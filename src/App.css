@@ -1,0 +1,403 @@
+.shell {
+  display: grid;
+  min-height: 100%;
+  padding: 18px;
+  background:
+    radial-gradient(circle at 18% 12%, rgba(121, 217, 255, 0.16), transparent 26%),
+    radial-gradient(circle at 86% 76%, rgba(255, 140, 140, 0.12), transparent 24%),
+    linear-gradient(180deg, #080a12 0%, #111728 100%);
+}
+
+.game-frame {
+  position: relative;
+  width: min(1440px, 100%);
+  min-height: calc(100vh - 36px);
+  margin: 0 auto;
+  overflow: hidden;
+  border: 1px solid rgba(132, 247, 213, 0.18);
+  border-radius: 8px;
+  background: #070b12;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.38);
+}
+
+.village-canvas {
+  position: absolute;
+  inset: 0;
+}
+
+.village-canvas canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  image-rendering: pixelated;
+}
+
+.top-bar,
+.resource-strip,
+.quickbar,
+.status-dock,
+.panel {
+  position: absolute;
+  z-index: 5;
+}
+
+.top-bar {
+  top: 18px;
+  left: 18px;
+  right: 18px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  pointer-events: none;
+}
+
+.top-bar h1,
+.panel h2,
+.upgrade-card h3 {
+  margin: 0;
+  letter-spacing: 0;
+}
+
+.top-bar h1 {
+  font-size: clamp(24px, 3vw, 44px);
+  line-height: 1;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
+}
+
+.eyebrow {
+  margin-bottom: 6px;
+  color: var(--mint);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.save-cluster,
+.quickbar,
+.resource-strip,
+.panel,
+.dock-card {
+  border: 1px solid var(--line);
+  background: var(--panel);
+  backdrop-filter: blur(16px);
+}
+
+.save-cluster {
+  display: flex;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 8px;
+  pointer-events: auto;
+}
+
+.save-cluster button,
+.quickbar button,
+.icon-button,
+.upgrade-card button,
+.primary-action,
+.secondary-action,
+.map-grid button,
+.route {
+  min-height: 38px;
+  border: 1px solid rgba(236, 255, 248, 0.1);
+  border-radius: 6px;
+  color: #ecfff8;
+  background: rgba(236, 255, 248, 0.08);
+  cursor: pointer;
+}
+
+button:disabled {
+  color: rgba(236, 255, 248, 0.38);
+  cursor: not-allowed;
+  background: rgba(236, 255, 248, 0.04);
+}
+
+button:not(:disabled):hover,
+.quickbar button.active,
+.route.active {
+  border-color: var(--line-strong);
+  background: rgba(132, 247, 213, 0.15);
+}
+
+.resource-strip {
+  top: 92px;
+  left: 18px;
+  display: flex;
+  width: fit-content;
+  max-width: min(920px, calc(100% - 36px));
+  gap: 6px;
+  overflow-x: auto;
+  padding: 6px;
+  border-radius: 8px;
+  scrollbar-width: none;
+}
+
+.resource-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.metric {
+  flex: 0 0 88px;
+  min-width: 0;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.055);
+}
+
+.metric span {
+  display: block;
+  overflow: hidden;
+  color: rgba(236, 255, 248, 0.62);
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.metric strong {
+  display: block;
+  overflow: hidden;
+  margin-top: 3px;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.quickbar {
+  left: 50%;
+  bottom: 18px;
+  display: flex;
+  gap: 8px;
+  max-width: calc(100% - 36px);
+  padding: 8px;
+  border-radius: 8px;
+  transform: translateX(-50%);
+}
+
+.quickbar button {
+  min-width: 72px;
+  padding: 0 12px;
+  font-weight: 800;
+}
+
+.status-dock {
+  right: 18px;
+  bottom: 92px;
+  display: grid;
+  width: min(330px, calc(100% - 36px));
+  gap: 10px;
+}
+
+.dock-card {
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+  border-radius: 8px;
+}
+
+.dock-card span,
+.feed p,
+.panel-copy,
+.upgrade-card p,
+.map-grid span,
+.route span,
+.state-card span,
+.state-card small,
+.dialog-card p,
+.prestige-box span {
+  color: rgba(236, 255, 248, 0.68);
+}
+
+.feed p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.panel {
+  top: 152px;
+  left: 18px;
+  width: min(430px, calc(100% - 36px));
+  max-height: calc(100% - 254px);
+  overflow: auto;
+  padding: 14px;
+  border-radius: 8px;
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.panel h2 {
+  font-size: 24px;
+}
+
+.panel-grid {
+  display: grid;
+  gap: 12px;
+}
+
+.panel-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 8px;
+}
+
+.panel-stats .metric {
+  flex: none;
+}
+
+.panel-copy {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.primary-action {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 14px;
+  font-weight: 900;
+  background: rgba(121, 217, 255, 0.15);
+}
+
+.secondary-action {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  font-weight: 800;
+}
+
+.state-card,
+.dialog-card {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid rgba(236, 255, 248, 0.1);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.052);
+}
+
+.state-card strong,
+.state-card small {
+  display: block;
+}
+
+.state-card small {
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.dialog-card p {
+  margin: 0;
+  line-height: 1.45;
+}
+
+.upgrade-card {
+  display: grid;
+  gap: 14px;
+  padding: 12px;
+  border: 1px solid rgba(236, 255, 248, 0.1);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.052);
+}
+
+.upgrade-card h3 {
+  font-size: 16px;
+}
+
+.upgrade-card p {
+  margin: 6px 0 0;
+  line-height: 1.4;
+}
+
+.upgrade-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.upgrade-footer span {
+  color: var(--amber);
+  font-weight: 800;
+}
+
+.upgrade-footer button {
+  padding: 0 12px;
+}
+
+.route-list,
+.map-grid {
+  display: grid;
+  gap: 8px;
+}
+
+.route,
+.map-grid button {
+  display: grid;
+  gap: 4px;
+  padding: 10px;
+  text-align: left;
+}
+
+.route.locked {
+  border-color: rgba(255, 202, 122, 0.18);
+  background: rgba(255, 202, 122, 0.06);
+}
+
+.prestige-box {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: 8px 12px;
+  padding: 12px;
+  border: 1px solid rgba(255, 202, 122, 0.2);
+  border-radius: 8px;
+  background: rgba(255, 202, 122, 0.08);
+}
+
+@media (max-width: 900px) {
+  .shell {
+    padding: 0;
+  }
+
+  .game-frame {
+    min-height: 100vh;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .top-bar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .save-cluster {
+    width: fit-content;
+  }
+
+  .resource-strip {
+    top: 142px;
+    width: calc(100% - 36px);
+    max-width: calc(100% - 36px);
+  }
+
+  .panel {
+    top: auto;
+    bottom: 86px;
+    max-height: 48vh;
+  }
+
+  .status-dock {
+    display: none;
+  }
+
+  .quickbar {
+    overflow-x: auto;
+  }
+}
