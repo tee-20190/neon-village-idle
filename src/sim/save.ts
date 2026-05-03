@@ -55,9 +55,48 @@ export function deserializeGame(raw: string, now = Date.now()): GameState {
     return createInitialGameState(now);
   }
 
+  const saveVersion = getSaveVersion(payload);
   const lastSavedAt = payload.lastSavedAt ?? payload.savedAt ?? now;
   const elapsedMs = Math.max(0, now - lastSavedAt);
-  return applyOfflineProgress(normalizeGameState(payload.state, now), elapsedMs);
+  const loaded = applyOfflineProgress(
+    normalizeGameState(payload.state, now),
+    elapsedMs
+  );
+  return appendSaveVersionWarning(loaded, saveVersion);
+}
+
+function getSaveVersion(payload: Partial<SavePayload>): number | null {
+  const payloadVersion =
+    typeof payload.version === "number" ? payload.version : null;
+  const stateVersion =
+    typeof payload.state?.version === "number" ? payload.state.version : null;
+  return payloadVersion ?? stateVersion;
+}
+
+function appendSaveVersionWarning(
+  state: GameState,
+  saveVersion: number | null
+): GameState {
+  const warning = getSaveVersionWarning(saveVersion);
+  if (!warning) return state;
+
+  return {
+    ...state,
+    notifications: [...state.notifications.slice(0, 7), warning]
+  };
+}
+
+function getSaveVersionWarning(saveVersion: number | null): string | null {
+  if (saveVersion === null) {
+    return "Save had no version marker, so it was loaded through the current migration defaults.";
+  }
+  if (saveVersion < SAVE_VERSION) {
+    return `Save v${saveVersion} was migrated to v${SAVE_VERSION}.`;
+  }
+  if (saveVersion > SAVE_VERSION) {
+    return `Save v${saveVersion} is newer than this build; loaded best-effort as v${SAVE_VERSION}.`;
+  }
+  return null;
 }
 
 function normalizeGameState(rawState: RawGameState, now: number): GameState {

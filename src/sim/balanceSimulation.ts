@@ -1,12 +1,15 @@
 import {
   advanceGame,
   applyRunObjectiveAction,
+  buyUpgrade,
+  canBuyUpgrade,
   completeMajorExpedition,
   createEmptyRouteCompletions,
   createInitialGameState,
   getPrestigePreview,
   getRates,
   getRunObjective,
+  getUpgradeCost,
   purchaseMemoryPrimerUpgrade
 } from "./core";
 import {
@@ -34,6 +37,13 @@ const FIRST_PRESTIGE_MAX_MS = 2 * HOUR;
 const FIRST_PRESTIGE_DESIGN_MIN_MS = 75 * MINUTE;
 const FIRST_PRESTIGE_DESIGN_MAX_MS = 105 * MINUTE;
 const POST_PRESTIGE_RECOVERY_HORIZON_MS = 45 * MINUTE;
+
+const FORCE_UPGRADE_ORDER: UpgradeId[] = [
+  "better_grow_lights",
+  "recycled_tooling",
+  "drone_packing",
+  "village_routing_terminal"
+];
 
 const ROUTE_PRIORITY: RouteId[] = [
   "old_arcology_door",
@@ -144,6 +154,7 @@ interface RunOptions {
   startState?: GameState;
   targets?: Array<{ label: string; elapsedMs: number }>;
   prestigeSearchLimitMs?: number;
+  forceUpgrades?: boolean;
 }
 
 interface SimRun {
@@ -167,14 +178,18 @@ export function runBalanceSimulation(
   );
   const horizonMs = targets.at(-1)?.elapsedMs ?? 24 * HOUR;
   const startState = options.startState ?? createInitialGameState(0);
-  const main = simulate(startState, horizonMs, targets);
+  const simulateOptions = { forceUpgrades: options.forceUpgrades ?? false };
+  const main = simulate(startState, horizonMs, targets, simulateOptions);
   const prestigeSearchLimitMs = options.prestigeSearchLimitMs ?? 30 * DAY;
 
   let prestigeAtMs = main.prestigeAtMs;
   let searchedUntilMs = horizonMs;
   let search: SimRun | null = null;
   if (prestigeAtMs === null && prestigeSearchLimitMs > horizonMs) {
-    search = simulate(startState, prestigeSearchLimitMs, [], true);
+    search = simulate(startState, prestigeSearchLimitMs, [], {
+      ...simulateOptions,
+      stopAtPrestige: true
+    });
     prestigeAtMs = search.prestigeAtMs;
     searchedUntilMs = search.state.totalElapsedMs;
   }
@@ -202,6 +217,12 @@ export function runBalanceSimulation(
     milestones: main.milestones,
     postPrestigeRecovery: comparePostPrestigeRecovery()
   };
+}
+
+export function runForcedUpgradeBalanceSimulation(
+  options: Omit<RunOptions, "forceUpgrades"> = {}
+): BalanceSimulationResult {
+  return runBalanceSimulation({ ...options, forceUpgrades: true });
 }
 
 export function formatBalanceSimulationReport(
@@ -297,7 +318,7 @@ function simulate(
   startState: GameState,
   untilMs: number,
   targets: Array<{ label: string; elapsedMs: number }>,
-  stopAtPrestige = false
+  options: { forceUpgrades?: boolean; stopAtPrestige?: boolean } = {}
 ): SimRun {
   let state = startState;
   let targetIndex = 0;
@@ -315,13 +336,13 @@ function simulate(
   updateMilestones(milestones, state, null);
 
   while (state.totalElapsedMs < untilMs) {
-    state = runStrategy(state, objectives, milestones);
+    state = runStrategy(state, objectives, milestones, upgrades, options);
     updateMilestones(milestones, state, null);
     if (prestigeAtMs === null && currentPrestigeTime(state) !== null) {
       prestigeAtMs = state.totalElapsedMs;
       firstPrestigeReadyState = state;
     }
-    if (stopAtPrestige && prestigeAtMs !== null) break;
+    if (options.stopAtPrestige && prestigeAtMs !== null) break;
 
     while (
       targetIndex < targets.length &&
@@ -361,10 +382,10 @@ function simulate(
       prestigeAtMs = state.totalElapsedMs;
       firstPrestigeReadyState = state;
     }
-    if (stopAtPrestige && prestigeAtMs !== null) break;
+    if (options.stopAtPrestige && prestigeAtMs !== null) break;
   }
 
-  state = runStrategy(state, objectives, milestones);
+  state = runStrategy(state, objectives, milestones, upgrades, options);
   updateMilestones(milestones, state, null);
   while (
     targetIndex < targets.length &&
@@ -391,11 +412,23 @@ function simulate(
 function runStrategy(
   state: GameState,
   objectives: ObjectiveEvent[],
-  milestones: BalanceMilestones
+  milestones: BalanceMilestones,
+  upgrades: UpgradePurchase[],
+  options: { forceUpgrades?: boolean } = {}
 ): GameState {
   let next = state;
 
   for (let guard = 0; guard < 100; guard += 1) {
+    if (options.forceUpgrades) {
+      const upgraded = forceNextAffordableUpgrade(next);
+      if (upgraded) {
+        next = upgraded.state;
+        upgrades.push(upgraded.purchase);
+        updateMilestones(milestones, next, null);
+        continue;
+      }
+    }
+
     const objective = getRunObjective(next);
     recordObjective(objectives, next, objective);
 
@@ -427,6 +460,29 @@ function runStrategy(
   }
 
   return next;
+}
+
+function forceNextAffordableUpgrade(
+  state: GameState
+): { state: GameState; purchase: UpgradePurchase } | null {
+  const upgradeId = FORCE_UPGRADE_ORDER.find((id) => canBuyUpgrade(state, id));
+  if (!upgradeId) return null;
+
+  const cost = getUpgradeCost(state, upgradeId)
+    .map((item) => `${fmt(item.amount)} ${item.resource}`)
+    .join(", ");
+  const next = buyUpgrade(state, upgradeId);
+  if (next === state) return null;
+
+  return {
+    state: next,
+    purchase: {
+      elapsedMs: state.totalElapsedMs,
+      upgradeId,
+      level: next.upgrades[upgradeId],
+      cost
+    }
+  };
 }
 
 function recordObjective(

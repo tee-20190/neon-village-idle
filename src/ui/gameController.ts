@@ -29,6 +29,7 @@ import type {
 } from "../sim/types";
 import { getVillageVisualState } from "../village/visualState";
 import {
+  createDebouncedLocalStorageSave,
   loadGameFromLocalStorage,
   saveGameToLocalStorage
 } from "./localStorageSave";
@@ -37,6 +38,7 @@ export type ActivePanel = PanelId | "map" | "prestige" | "miri" | null;
 
 export function useGameController() {
   const [game, setGame] = useState<GameState>(() => loadGameFromLocalStorage());
+  const debouncedSave = useMemo(() => createDebouncedLocalStorageSave(), []);
   const [activePanel, setActivePanel] = useState<ActivePanel>(null);
   const [selectedRoute, setSelectedRoute] =
     useState<RouteId>("market_alley_ruins");
@@ -50,8 +52,10 @@ export function useGameController() {
   }, []);
 
   useEffect(() => {
-    saveGameToLocalStorage(game);
-  }, [game]);
+    debouncedSave.schedule(game);
+  }, [debouncedSave, game]);
+
+  useEffect(() => () => debouncedSave.flush(), [debouncedSave]);
 
   const mutate = useCallback((action: (state: GameState) => GameState) => {
     setGame((current) => action(current));
@@ -95,14 +99,16 @@ export function useGameController() {
   }, []);
 
   const save = useCallback(() => {
-    saveGameToLocalStorage(game);
-  }, [game]);
+    debouncedSave.saveNow(game);
+  }, [debouncedSave, game]);
 
   const newGame = useCallback(() => {
-    setGame(createInitialGameState());
+    const fresh = createInitialGameState();
+    debouncedSave.saveNow(fresh);
+    setGame(fresh);
     setActivePanel(null);
     setSelectedRoute("market_alley_ruins");
-  }, []);
+  }, [debouncedSave]);
 
   const activeExpedition = game.expedition.active ? game.expedition : null;
   const expeditionRoute = activeExpedition

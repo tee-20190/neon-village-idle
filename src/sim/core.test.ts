@@ -47,7 +47,7 @@ import {
   startExpedition
 } from "./core";
 import { deserializeGame, serializeGame } from "./save";
-import type { ResourceId, RouteId, VillageProjectId } from "./types";
+import type { GameState, ResourceId, RouteId, VillageProjectId } from "./types";
 
 describe("simulation core", () => {
   it("creates the requested initial resource and building model", () => {
@@ -1424,6 +1424,30 @@ describe("simulation core", () => {
     expect(getPrestigePreview(prestiged).canPrestige).toBe(false);
     expect(getAvailableRoutes(prestiged)).not.toContain("old_arcology_door");
     expect(prestiged.buildings.workshop.visited).toBe(true);
+  });
+
+  it("keeps future top-level persistent fields through the prestige reset path", () => {
+    const futureState = {
+      ...createInitialGameState(),
+      futurePersistentMarker: { keep: true },
+      prestige: {
+        ...createInitialGameState().prestige,
+        currentRunRouteCompletions: {
+          ...createEmptyRouteCompletions(),
+          old_arcology_door: PRESTIGE_REQUIREMENTS.oldArcologyDoorCompletions
+        }
+      }
+    } as GameState & { futurePersistentMarker: { keep: boolean } };
+
+    const prestiged = completeMajorExpedition(futureState);
+
+    expect(
+      (prestiged as GameState & { futurePersistentMarker?: { keep: boolean } })
+        .futurePersistentMarker
+    ).toEqual({ keep: true });
+    expect(prestiged.prestige.currentRunRouteCompletions).toEqual(
+      createEmptyRouteCompletions()
+    );
   });
 
   it("writes a first major expedition return summary", () => {

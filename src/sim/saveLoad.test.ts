@@ -4,6 +4,7 @@ import {
   createInitialGameState,
   getRouteIntelStatus
 } from "./core";
+import { SAVE_VERSION } from "./balance";
 import { deserializeGame, serializeGame } from "./save";
 import type { VillageProjectId } from "./types";
 
@@ -87,6 +88,46 @@ describe("save and migration contracts", () => {
     );
     expect(getRouteIntelStatus(loaded, "flooded_server_farm").unlocked).toBe(
       false
+    );
+  });
+
+  it("warns when an old save version is migrated", () => {
+    const raw = JSON.stringify({
+      version: SAVE_VERSION - 1,
+      lastSavedAt: 1_000,
+      state: {
+        ...createInitialGameState(1_000),
+        version: SAVE_VERSION - 1
+      }
+    });
+
+    const loaded = deserializeGame(raw, 1_000);
+
+    expect(loaded.version).toBe(SAVE_VERSION);
+    expect(loaded.notifications).toContain(
+      `Save v${SAVE_VERSION - 1} was migrated to v${SAVE_VERSION}.`
+    );
+  });
+
+  it("warns but still loads best-effort when a save version is newer", () => {
+    const raw = JSON.stringify({
+      version: SAVE_VERSION + 1,
+      lastSavedAt: 1_000,
+      state: {
+        ...createInitialGameState(1_000),
+        version: SAVE_VERSION + 1,
+        resources: {
+          ...createInitialGameState(1_000).resources,
+          biomass: 11
+        }
+      }
+    });
+
+    const loaded = deserializeGame(raw, 1_000);
+
+    expect(loaded.resources.biomass).toBe(11);
+    expect(loaded.notifications).toContain(
+      `Save v${SAVE_VERSION + 1} is newer than this build; loaded best-effort as v${SAVE_VERSION}.`
     );
   });
 });

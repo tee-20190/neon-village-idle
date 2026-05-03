@@ -9,51 +9,9 @@ import {
 import type {
   Cost,
   GameState,
-  ResourceId,
   VillageProjectId
 } from "../sim/types";
-
-const RESOURCE_LABELS: Record<ResourceId, string> = {
-  biomass: "biomass",
-  parts: "parts",
-  supplies: "supplies",
-  scrap: "scrap",
-  routeData: "route data",
-  blueprints: "blueprints",
-  routeMemory: "route memory"
-};
-
-function format(value: number): string {
-  if (!Number.isFinite(value)) return "0";
-  const absolute = Math.abs(value);
-  if (absolute >= 1_000_000) return `${trimCompact(value / 1_000_000)}m`;
-  if (absolute >= 1_000) return `${trimCompact(value / 1_000)}k`;
-
-  const maximumFractionDigits =
-    Number.isInteger(value) || absolute >= 100 ? 0 : 1;
-  return new Intl.NumberFormat("en-US", {
-    maximumFractionDigits
-  }).format(value);
-}
-
-function trimCompact(value: number): string {
-  return value.toFixed(value >= 100 ? 0 : 1).replace(/\.0$/, "");
-}
-
-function formatCostList(costs: Cost[]) {
-  return costs
-    .map((cost) => `${format(cost.amount)} ${RESOURCE_LABELS[cost.resource]}`)
-    .join(", ");
-}
-
-function formatMissingCosts(costs: Cost[]) {
-  return costs
-    .map(
-      (cost) =>
-        `${format(cost.amount)} more ${RESOURCE_LABELS[cost.resource]}`
-    )
-    .join(", ");
-}
+import { formatCostList, formatMissingCosts } from "./format";
 
 function getMissingCosts(game: GameState, costs: Cost[]): Cost[] {
   return costs

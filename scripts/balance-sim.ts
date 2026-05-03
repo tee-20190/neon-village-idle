@@ -1,6 +1,12 @@
 import {
   formatBalanceSimulationReport,
+  runForcedUpgradeBalanceSimulation,
   runBalanceSimulation
 } from "../src/sim/balanceSimulation";
 
-console.log(formatBalanceSimulationReport(runBalanceSimulation()));
+const forceUpgrades = process.argv.includes("--forced-upgrades");
+const result = forceUpgrades
+  ? runForcedUpgradeBalanceSimulation()
+  : runBalanceSimulation();
+
+console.log(formatBalanceSimulationReport(result));

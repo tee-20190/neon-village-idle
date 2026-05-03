@@ -1,0 +1,115 @@
+import type { Cost, ResourceId } from "../sim/types";
+
+export const RESOURCE_LABELS: Record<ResourceId, string> = {
+  biomass: "biomass",
+  parts: "parts",
+  supplies: "supplies",
+  scrap: "scrap",
+  routeData: "route data",
+  blueprints: "blueprints",
+  routeMemory: "route memory"
+};
+
+export function formatNumber(value: number): string {
+  if (!Number.isFinite(value)) return "0";
+  const absolute = Math.abs(value);
+  if (absolute >= 1_000_000) return `${trimCompact(value / 1_000_000)}m`;
+  if (absolute >= 1_000) return `${trimCompact(value / 1_000)}k`;
+
+  const maximumFractionDigits =
+    Number.isInteger(value) || absolute >= 100 ? 0 : 1;
+  return new Intl.NumberFormat("en-US", {
+    maximumFractionDigits
+  }).format(value);
+}
+
+export function formatCostList(costs: Cost[]): string {
+  return costs
+    .map((cost) => `${formatNumber(cost.amount)} ${RESOURCE_LABELS[cost.resource]}`)
+    .join(", ");
+}
+
+export function formatCostObject(
+  costs: Partial<Record<ResourceId, number>>
+): string {
+  return formatCostList(
+    Object.entries(costs).map(([resource, amount]) => ({
+      resource: resource as ResourceId,
+      amount: amount ?? 0
+    }))
+  );
+}
+
+export function formatResourceObject(
+  resources: Partial<Record<ResourceId, number>>,
+  multiplier = 1
+): string {
+  const entries = Object.entries(resources);
+  if (entries.length === 0) return "none";
+  return formatCostList(
+    entries.map(([resource, amount]) => ({
+      resource: resource as ResourceId,
+      amount: (amount ?? 0) * multiplier
+    }))
+  );
+}
+
+export function formatRewardDefinitions(
+  rewards: Cost[],
+  multiplier = 1
+): string {
+  if (rewards.length === 0) return "none";
+  return formatCostList(
+    rewards.map((reward) => ({
+      resource: reward.resource,
+      amount: reward.amount * multiplier
+    }))
+  );
+}
+
+export function formatChanceRewards(
+  rewards: Array<{ resource: ResourceId; amount: number; chance: number }>,
+  multiplier = 1
+): string {
+  if (rewards.length === 0) return "none";
+  return rewards
+    .map(
+      (reward) =>
+        `${Math.round(reward.chance * 100)}% ${formatNumber(
+          reward.amount * multiplier
+        )} ${RESOURCE_LABELS[reward.resource]}`
+    )
+    .join(", ");
+}
+
+export function formatTimer(ms: number): string {
+  const totalSeconds = Math.max(0, Math.ceil(ms / 1000));
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  if (hours > 0) return `${hours}h ${minutes.toString().padStart(2, "0")}m`;
+  return `${minutes}:${seconds.toString().padStart(2, "0")}`;
+}
+
+export function formatRequirementProgress(
+  current: number | boolean,
+  required: number | boolean
+): string {
+  if (typeof current === "boolean" || typeof required === "boolean") {
+    return current === required ? "Complete" : "Pending";
+  }
+  return `${formatNumber(current)} / ${formatNumber(required)}`;
+}
+
+export function formatMissingCosts(costs: Cost[]): string {
+  return costs
+    .map(
+      (cost) =>
+        `${formatNumber(cost.amount)} more ${RESOURCE_LABELS[cost.resource]}`
+    )
+    .join(", ");
+}
+
+function trimCompact(value: number): string {
+  return value.toFixed(value >= 100 ? 0 : 1).replace(/\.0$/, "");
+}

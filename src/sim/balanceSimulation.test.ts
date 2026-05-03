@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   comparePostPrestigeRecovery,
   formatBalanceSimulationReport,
+  runForcedUpgradeBalanceSimulation,
   runBalanceSimulation
 } from "./balanceSimulation";
 
@@ -158,5 +159,20 @@ describe("balance simulation script", () => {
     expect(comparison.primerFirstExpeditionCompletedMs).not.toBeNull();
     expect(comparison.improvementMs ?? 0).toBeGreaterThan(0);
     expect(comparison.improvementRatio ?? 0).toBeGreaterThanOrEqual(0.05);
+  });
+
+  it("can run an upgrade-forcing diagnostic variant", () => {
+    const result = runForcedUpgradeBalanceSimulation({
+      targets: [],
+      prestigeSearchLimitMs: 2 * 60 * 60 * 1000
+    });
+
+    expect(result.upgradesPurchased.length).toBeGreaterThan(0);
+    expect(
+      result.upgradesPurchased.every(
+        (purchase) => purchase.elapsedMs <= result.finalState.totalElapsedMs
+      )
+    ).toBe(true);
+    expect(formatBalanceSimulationReport(result)).toContain("Upgrades purchased");
   });
 });
