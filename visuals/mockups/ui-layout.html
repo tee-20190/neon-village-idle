@@ -1,0 +1,725 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Rainline Commons — UI Mockup</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    /* Locked palette — mirrors src/index.css exactly. Do not drift. */
+    :root {
+      color: #ecfff8;
+      background: #080a12;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-synthesis: none;
+      text-rendering: geometricPrecision;
+      -webkit-font-smoothing: antialiased;
+      --panel: rgba(9, 17, 28, 0.9);
+      --panel-soft: rgba(19, 32, 45, 0.82);
+      --line: rgba(132, 247, 213, 0.22);
+      --line-strong: rgba(132, 247, 213, 0.52);
+      --mint: #84f7d5;
+      --coral: #ff8c8c;
+      --amber: #ffca7a;
+      --violet: #9aa2ff;
+      --sky: #79d9ff;
+      --ink: #10131f;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; }
+
+    body {
+      min-height: 100vh;
+      padding: 18px;
+      background:
+        radial-gradient(circle at 18% 12%, rgba(121, 217, 255, 0.16), transparent 26%),
+        radial-gradient(circle at 86% 76%, rgba(255, 140, 140, 0.12), transparent 24%),
+        linear-gradient(180deg, #080a12 0%, #111728 100%);
+    }
+
+    /* Game frame — matches App.css .game-frame */
+    .frame {
+      --bottom-ui-height: 144px;
+      position: relative;
+      width: min(1440px, 100%);
+      min-height: calc(100vh - 36px);
+      margin: 0 auto;
+      overflow: hidden;
+      border: 1px solid rgba(132, 247, 213, 0.18);
+      border-radius: 8px;
+      background: #070b12;
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.38);
+    }
+    .frame::after {
+      position: absolute;
+      z-index: 1;
+      right: 0; bottom: 0; left: 0;
+      height: var(--bottom-ui-height);
+      border-top: 1px solid rgba(132, 247, 213, 0.16);
+      background: linear-gradient(180deg, rgba(7, 11, 18, 0.82), #070b12 44%);
+      content: "";
+      pointer-events: none;
+    }
+
+    /* Phaser scene asset slot */
+    .scene {
+      position: absolute;
+      inset: 0 0 var(--bottom-ui-height);
+      background:
+        radial-gradient(ellipse at 50% 65%, rgba(255, 202, 122, 0.08), transparent 40%),
+        radial-gradient(ellipse at 18% 30%, rgba(132, 247, 213, 0.07), transparent 32%),
+        linear-gradient(180deg, #0a1220 0%, #060a14 100%);
+      overflow: hidden;
+    }
+
+    /* Building marker — placeholder where Phaser sprites render */
+    .scene-marker {
+      position: absolute;
+      width: 96px; height: 96px;
+      border: 1px dashed rgba(132, 247, 213, 0.35);
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      color: rgba(236, 255, 248, 0.55);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      text-align: center;
+      padding: 4px;
+      background: rgba(132, 247, 213, 0.04);
+    }
+    .scene-marker.glow { box-shadow: 0 0 32px rgba(255, 202, 122, 0.18); }
+    .scene-marker.mint { box-shadow: 0 0 28px rgba(132, 247, 213, 0.14); }
+
+    /* Layered overlay UI */
+    .top-bar, .objective-strip, .resource-strip, .quickbar, .status-dock, .panel {
+      position: absolute;
+      z-index: 5;
+    }
+
+    .top-bar {
+      top: 18px; left: 18px; right: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      pointer-events: none;
+    }
+    .top-bar h1 {
+      margin: 0;
+      font-size: clamp(24px, 3vw, 44px);
+      line-height: 1;
+      text-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
+    }
+    .eyebrow {
+      margin-bottom: 6px;
+      color: var(--mint);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .save-cluster, .objective-strip, .quickbar, .resource-strip, .panel, .dock-card {
+      border: 1px solid var(--line);
+      background: var(--panel);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+
+    .save-cluster {
+      display: flex;
+      gap: 8px;
+      padding: 8px;
+      border-radius: 8px;
+      pointer-events: auto;
+    }
+
+    button {
+      min-height: 38px;
+      border: 1px solid rgba(236, 255, 248, 0.1);
+      border-radius: 6px;
+      color: #ecfff8;
+      background: rgba(236, 255, 248, 0.08);
+      cursor: pointer;
+      font: inherit;
+      padding: 0 12px;
+    }
+    button:hover {
+      border-color: var(--line-strong);
+      background: rgba(132, 247, 213, 0.15);
+    }
+
+    /* Resource strip */
+    .resource-strip {
+      right: 18px; bottom: 78px; left: 18px;
+      display: grid;
+      grid-template-columns: repeat(8, minmax(82px, 1fr));
+      gap: 6px;
+      padding: 8px;
+      border-radius: 8px;
+    }
+    .metric {
+      display: grid;
+      gap: 3px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.055);
+      align-items: center;
+    }
+    .metric.with-icon {
+      grid-template-columns: 24px 1fr;
+      gap: 8px;
+    }
+    .metric-icon {
+      width: 24px; height: 24px;
+      display: grid;
+      place-items: center;
+    }
+    .metric-icon svg { width: 22px; height: 22px; }
+    .metric-text { display: grid; gap: 2px; min-width: 0; }
+    .metric-text span {
+      color: rgba(236, 255, 248, 0.62);
+      font-size: 10px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .metric-text strong {
+      font-size: 14px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* Objective strip */
+    .objective-strip {
+      top: 92px; left: 18px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 12px;
+      align-items: center;
+      width: min(430px, calc(100% - 36px));
+      padding: 12px;
+      border-radius: 8px;
+    }
+    .objective-strip strong { display: block; font-size: 16px; }
+    .objective-strip span {
+      display: block;
+      margin-top: 4px;
+      color: rgba(236, 255, 248, 0.68);
+      font-size: 13px;
+      line-height: 1.35;
+    }
+    .objective-progress {
+      display: grid;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .objective-progress > div:first-child {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .objective-progress > div:first-child span,
+    .objective-progress > div:first-child strong {
+      margin: 0;
+      font-size: 11px;
+    }
+    .objective-progress > div:first-child strong { color: var(--amber); }
+    .objective-progress-track {
+      height: 5px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: rgba(236, 255, 248, 0.1);
+    }
+    .objective-progress-track i {
+      display: block;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--mint), var(--sky));
+    }
+    .objective-strip > button {
+      min-height: 38px;
+      padding: 0 12px;
+      border: 1px solid rgba(132, 247, 213, 0.24);
+      color: #ecfff8;
+      background: rgba(132, 247, 213, 0.12);
+      font-weight: 800;
+    }
+
+    /* Quickbar */
+    .quickbar {
+      left: 50%; bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px;
+      border-radius: 8px;
+      transform: translateX(-50%);
+    }
+    .quickbar-label {
+      padding: 0 4px 0 2px;
+      color: var(--mint);
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .quickbar button { min-width: 72px; font-weight: 800; position: relative; }
+    .quickbar button.active {
+      border-color: var(--line-strong);
+      background: rgba(132, 247, 213, 0.15);
+    }
+    .quickbar-badge {
+      position: absolute;
+      top: -7px; right: -7px;
+      display: grid;
+      min-width: 18px; height: 18px;
+      place-items: center;
+      border: 1px solid rgba(7, 11, 18, 0.82);
+      border-radius: 999px;
+      color: #07111e;
+      background: var(--amber);
+      font-size: 11px;
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    /* Status dock */
+    .status-dock {
+      right: 18px;
+      bottom: calc(var(--bottom-ui-height) + 18px);
+      display: grid;
+      width: min(330px, calc(100% - 36px));
+      gap: 10px;
+    }
+    .dock-card {
+      display: grid;
+      gap: 6px;
+      padding: 12px;
+      border-radius: 8px;
+    }
+    .dock-card span,
+    .dock-card.feed p {
+      color: rgba(236, 255, 248, 0.68);
+    }
+    .dock-card.feed p {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.35;
+    }
+    .dock-thumb {
+      height: 64px;
+      border-radius: 6px;
+      background:
+        radial-gradient(ellipse at 50% 70%, rgba(255, 202, 122, 0.18), transparent 50%),
+        linear-gradient(180deg, rgba(132, 247, 213, 0.06), rgba(7, 11, 18, 0.6));
+      border: 1px dashed rgba(132, 247, 213, 0.18);
+      display: grid;
+      place-items: center;
+      color: rgba(236, 255, 248, 0.4);
+      font-size: 10px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    /* Panel — left side */
+    .panel {
+      top: 152px; left: 18px;
+      width: min(430px, calc(100% - 36px));
+      max-height: calc(100% - var(--bottom-ui-height) - 188px);
+      overflow: auto;
+      padding: 14px;
+      border-radius: 8px;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.32);
+    }
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .panel h2 { margin: 0; font-size: 24px; }
+    .panel-grid { display: grid; gap: 12px; }
+    .panel-copy { margin: 0; line-height: 1.5; color: rgba(236, 255, 248, 0.85); }
+
+    .route-list { display: grid; gap: 8px; }
+    .route {
+      display: grid;
+      gap: 6px;
+      padding: 0;
+      text-align: left;
+      overflow: hidden;
+      border: 1px solid rgba(236, 255, 248, 0.1);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.04);
+      cursor: pointer;
+    }
+    .route .route-art {
+      height: 96px;
+      background:
+        radial-gradient(ellipse at 30% 70%, rgba(255, 202, 122, 0.22), transparent 50%),
+        radial-gradient(ellipse at 70% 40%, rgba(132, 247, 213, 0.18), transparent 60%),
+        linear-gradient(180deg, #0a1220, #060a14);
+      border-bottom: 1px solid rgba(132, 247, 213, 0.14);
+      display: grid;
+      place-items: center;
+      color: rgba(236, 255, 248, 0.45);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .route .route-meta { padding: 10px 12px 12px; display: grid; gap: 4px; }
+    .route strong { font-size: 14px; }
+    .route span { color: rgba(236, 255, 248, 0.7); font-size: 12px; line-height: 1.35; }
+    .route span b { color: var(--mint); font-size: 10px; text-transform: uppercase; margin-right: 4px; }
+    .route.active { border-color: var(--line-strong); }
+    .route.objective-target {
+      border-color: rgba(132, 247, 213, 0.58);
+      box-shadow: 0 0 0 1px rgba(132, 247, 213, 0.4), 0 0 28px rgba(132, 247, 213, 0.12);
+    }
+    .objective-target-label {
+      display: inline-block;
+      margin-top: 2px;
+      width: fit-content;
+      padding: 2px 6px;
+      border-radius: 999px;
+      color: #07111e;
+      background: var(--amber);
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .primary-action {
+      width: 100%;
+      min-height: 46px;
+      font-weight: 900;
+      background: rgba(121, 217, 255, 0.15);
+    }
+    .primary-action.objective-target-action {
+      border-color: rgba(132, 247, 213, 0.62);
+      background: rgba(132, 247, 213, 0.16);
+      box-shadow: 0 0 0 1px rgba(132, 247, 213, 0.32), 0 0 24px rgba(132, 247, 213, 0.12);
+    }
+    .secondary-action { width: 100%; min-height: 44px; font-weight: 800; }
+
+    /* Annotation system — visible only via .show-notes toggle */
+    .annotation {
+      position: absolute;
+      z-index: 50;
+      padding: 6px 10px;
+      border: 1px solid var(--coral);
+      border-radius: 4px;
+      background: rgba(255, 140, 140, 0.18);
+      color: var(--coral);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      pointer-events: none;
+      display: none;
+    }
+    .show-notes .annotation { display: block; }
+
+    .toolbar {
+      position: fixed;
+      top: 8px; right: 8px;
+      z-index: 100;
+      display: flex;
+      gap: 8px;
+      padding: 6px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: rgba(9, 17, 28, 0.92);
+    }
+    .toolbar label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: rgba(236, 255, 248, 0.7);
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <label><input type="checkbox" id="annotations-toggle" /> Show annotations</label>
+  </div>
+
+  <main class="frame" id="frame">
+    <!-- ============================================================== -->
+    <!-- Phaser scene asset slot — buildings rendered here at runtime    -->
+    <!-- ============================================================== -->
+    <div class="scene" aria-label="Village scene">
+      <!-- Building markers approximate Phaser positions. Final Phaser scene
+           will use generated 512x512 building tier PNGs from
+           visuals/generated/buildings/. -->
+      <div class="scene-marker glow" style="top: 30%; left: 18%;">Glowhouse<br/>t1</div>
+      <div class="scene-marker mint" style="top: 50%; left: 38%;">Solder<br/>Nook t1</div>
+      <div class="scene-marker glow" style="top: 30%; left: 60%;">Lantern<br/>Gate t2</div>
+      <div class="scene-marker" style="top: 55%; left: 75%;">Project<br/>Board t2</div>
+      <!-- Miri marker -->
+      <div class="scene-marker" style="top: 68%; left: 50%; width: 64px; height: 64px;">Miri</div>
+    </div>
+    <span class="annotation" style="top: 32%; left: 26%;">Drop generated glowhouse_t1.png at this anchor</span>
+    <span class="annotation" style="top: 28%; left: 70%;">Lantern Gate uses video loop when expedition active</span>
+
+    <!-- ============================================================== -->
+    <!-- Top bar                                                         -->
+    <!-- ============================================================== -->
+    <div class="top-bar">
+      <div>
+        <div class="eyebrow">Neon Village Idle</div>
+        <h1>Rainline Commons</h1>
+      </div>
+      <div class="save-cluster">
+        <button>Save</button>
+        <button>Load</button>
+        <button>New</button>
+      </div>
+    </div>
+
+    <!-- ============================================================== -->
+    <!-- Objective strip — top-left, mint-edged                          -->
+    <!-- ============================================================== -->
+    <aside class="objective-strip" aria-label="Next commons step">
+      <div>
+        <div class="eyebrow">Next Commons Step</div>
+        <strong>Press parts at the Solder Nook</strong>
+        <span>Convert biomass into parts so the Lantern Gate can pack supplies.</span>
+        <div class="objective-progress">
+          <div>
+            <span>Biomass needed</span>
+            <strong>120 / 200</strong>
+          </div>
+          <div class="objective-progress-track" aria-hidden="true">
+            <i style="width: 60%;"></i>
+          </div>
+        </div>
+      </div>
+      <button>Press parts</button>
+    </aside>
+    <span class="annotation" style="top: 92px; left: 470px;">Mint chevron icon (ui_objective_chevron) goes left of "Next Commons Step" eyebrow once available</span>
+
+    <!-- ============================================================== -->
+    <!-- Active panel — Expedition Gate example                          -->
+    <!-- ============================================================== -->
+    <section class="panel" aria-label="Active panel">
+      <div class="panel-header">
+        <div>
+          <div class="eyebrow">Building</div>
+          <h2>Lantern Gate</h2>
+        </div>
+        <button>Close</button>
+      </div>
+      <div class="panel-grid">
+        <p class="panel-copy">
+          Send crews beyond the lantern line. Market Alley proves the loop:
+          supplies go out, scrap and route data come back, and those finds
+          fund Project Board upgrades for the commons.
+        </p>
+
+        <div class="route-list">
+          <button class="route active objective-target">
+            <div class="route-art">market_alley_ruins.png</div>
+            <div class="route-meta">
+              <strong>Market Alley Ruins</strong>
+              <span class="objective-target-label">Next commons step</span>
+              <span><b>Time</b> 1:50 <b>Cost</b> 1 supply</span>
+              <span><b>Guaranteed</b> 8 scrap</span>
+              <span><b>Intel</b> Old stall signs still point toward a dry service path into the Flooded Server Farm.</span>
+            </div>
+          </button>
+          <button class="route">
+            <div class="route-art">flooded_server_farm.png</div>
+            <div class="route-meta">
+              <strong>Flooded Server Farm</strong>
+              <span><b>Time</b> 3:00 <b>Cost</b> 3 supplies</span>
+              <span><b>Guaranteed</b> 36 scrap, 2 route data</span>
+              <span><b>Intel</b> Locked — clear Market Alley once.</span>
+            </div>
+          </button>
+          <button class="route">
+            <div class="route-art">canal_relay_rooftops.png</div>
+            <div class="route-meta">
+              <strong>Canal Relay Rooftops</strong>
+              <span><b>Time</b> 4:00 <b>Cost</b> 5 supplies</span>
+              <span><b>Guaranteed</b> 36 scrap, 2 route data</span>
+              <span><b>Intel</b> Locked — discover Flooded Server Farm.</span>
+            </div>
+          </button>
+        </div>
+
+        <button class="primary-action objective-target-action">
+          Dispatch Market Alley Ruins for 1 supply — 1:50
+        </button>
+        <button class="secondary-action">
+          Major expedition plan: First launch path: finish Old Arcology Door returns.
+        </button>
+      </div>
+    </section>
+    <span class="annotation" style="top: 200px; left: 470px;">Each .route-art slot accepts a 512×320 generated route PNG</span>
+
+    <!-- ============================================================== -->
+    <!-- Status dock — bottom-right                                      -->
+    <!-- ============================================================== -->
+    <aside class="status-dock">
+      <div class="dock-card">
+        <div class="eyebrow">Expedition</div>
+        <div class="dock-thumb">vid_gate_dispatch loop or ui_no_expedition.png</div>
+        <strong>Market Alley Ruins</strong>
+        <span>1:32 until return</span>
+      </div>
+      <div class="dock-card feed" aria-live="polite">
+        <div class="eyebrow">Village Feed</div>
+        <p>Glowhouse skylights settle into the rain.</p>
+        <p>Market Alley Ruins pinged another dry relay box.</p>
+        <p>Solder Nook packed a fresh supply crate.</p>
+        <p>Miri taps a soldering iron against the bench, twice.</p>
+      </div>
+    </aside>
+    <span class="annotation" style="bottom: 280px; right: 380px;">.dock-thumb cycles between gate dispatch loop and gate idle still based on expedition.active</span>
+
+    <!-- ============================================================== -->
+    <!-- Resource strip with palette-locked SVG icons                    -->
+    <!-- ============================================================== -->
+    <div class="resource-strip">
+      <div class="metric with-icon">
+        <div class="metric-icon">
+          <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <radialGradient id="leafGlow" cx="50%" cy="55%" r="55%">
+                <stop offset="0%" stop-color="#84f7d5" stop-opacity="0.65" />
+                <stop offset="100%" stop-color="#84f7d5" stop-opacity="0" />
+              </radialGradient>
+            </defs>
+            <circle cx="12" cy="13" r="10" fill="url(#leafGlow)" />
+            <path d="M12 4 C8 7 7 11 9 14 C11 12 12 9 12 4 Z" fill="#84f7d5" stroke="#0a1822" stroke-width="0.7" stroke-linejoin="round" />
+            <path d="M12 4 C16 7 17 11 15 14 C13 12 12 9 12 4 Z" fill="#5fd6b3" stroke="#0a1822" stroke-width="0.7" stroke-linejoin="round" />
+            <path d="M12 14 L12 20" stroke="#0a1822" stroke-width="1.2" stroke-linecap="round" />
+            <circle cx="9.4" cy="9.5" r="0.7" fill="#ffca7a" />
+          </svg>
+        </div>
+        <div class="metric-text"><span>Biomass</span><strong>1.24K</strong></div>
+      </div>
+      <div class="metric with-icon">
+        <div class="metric-icon">
+          <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <rect x="4" y="6" width="16" height="12" rx="1.5" fill="#3a4252" stroke="#0a1822" stroke-width="0.8" />
+            <rect x="4" y="6" width="16" height="6" rx="1.5" fill="#4a5468" stroke="#0a1822" stroke-width="0.8" />
+            <circle cx="6.5" cy="8.5" r="0.9" fill="#ffca7a" />
+            <circle cx="17.5" cy="8.5" r="0.9" fill="#ffca7a" />
+            <circle cx="6.5" cy="15.5" r="0.9" fill="#84f7d5" />
+            <circle cx="17.5" cy="15.5" r="0.9" fill="#84f7d5" />
+          </svg>
+        </div>
+        <div class="metric-text"><span>Parts</span><strong>32</strong></div>
+      </div>
+      <div class="metric with-icon">
+        <div class="metric-icon">
+          <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <path d="M5 8 L12 5 L19 8 L19 18 L12 21 L5 18 Z" fill="#5a4636" stroke="#0a1822" stroke-width="0.8" stroke-linejoin="round" />
+            <path d="M5 8 L12 11 L19 8" fill="none" stroke="#0a1822" stroke-width="0.6" />
+            <path d="M12 11 L12 21" stroke="#0a1822" stroke-width="0.6" />
+            <path d="M3 13 L21 13" stroke="#84f7d5" stroke-width="1.4" />
+            <circle cx="12" cy="13" r="1.4" fill="#84f7d5" stroke="#0a1822" stroke-width="0.5" />
+          </svg>
+        </div>
+        <div class="metric-text"><span>Supplies</span><strong>8</strong></div>
+      </div>
+      <div class="metric with-icon">
+        <div class="metric-icon">
+          <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <path d="M3 18 C 7 10, 11 14, 15 6" fill="none" stroke="#8a8e98" stroke-width="2.2" stroke-linecap="round" />
+            <path d="M9 8 C 14 10, 18 6, 21 14" fill="none" stroke="#a0a4ae" stroke-width="1.8" stroke-linecap="round" />
+            <circle cx="14" cy="11" r="2" fill="#5a4636" stroke="#0a1822" stroke-width="0.6" />
+            <path d="M11 16 L17 13" stroke="#ff8c8c" stroke-width="1.4" stroke-linecap="round" />
+          </svg>
+        </div>
+        <div class="metric-text"><span>Scrap</span><strong>140</strong></div>
+      </div>
+      <div class="metric with-icon">
+        <div class="metric-icon">
+          <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <path d="M4 6 L20 4 L20 18 L4 20 Z" fill="#d8c8a4" stroke="#0a1822" stroke-width="0.7" stroke-linejoin="round" />
+            <path d="M9 5.5 L9 19" stroke="#0a1822" stroke-width="0.5" stroke-dasharray="0.8 0.8" />
+            <path d="M15 4.7 L15 18.4" stroke="#0a1822" stroke-width="0.5" stroke-dasharray="0.8 0.8" />
+            <path d="M5 12 C 8 9, 12 13, 19 9" fill="none" stroke="#84f7d5" stroke-width="1.4" stroke-linecap="round" />
+            <circle cx="13" cy="10.5" r="1.4" fill="#84f7d5" stroke="#0a1822" stroke-width="0.5" />
+          </svg>
+        </div>
+        <div class="metric-text"><span>Route Data</span><strong>6</strong></div>
+      </div>
+      <div class="metric with-icon">
+        <div class="metric-icon">
+          <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <rect x="6" y="3" width="12" height="18" rx="1.2" fill="#3a6f8a" stroke="#0a1822" stroke-width="0.7" />
+            <rect x="6" y="3" width="12" height="18" rx="1.2" fill="url(#bluePaper)" opacity="0.5" />
+            <defs>
+              <linearGradient id="bluePaper" x1="0" x2="0" y1="0" y2="1">
+                <stop offset="0%" stop-color="#79d9ff" stop-opacity="0.4" />
+                <stop offset="100%" stop-color="#79d9ff" stop-opacity="0" />
+              </linearGradient>
+            </defs>
+            <path d="M8 6 L16 6 M8 9 L14 9 M8 12 L16 12 M8 15 L13 15 M8 18 L15 18" stroke="#79d9ff" stroke-width="0.6" />
+            <rect x="4" y="11" width="16" height="2" rx="1" fill="#79d9ff" stroke="#0a1822" stroke-width="0.5" />
+          </svg>
+        </div>
+        <div class="metric-text"><span>Blueprints</span><strong>2</strong></div>
+      </div>
+      <div class="metric with-icon">
+        <div class="metric-icon">
+          <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <radialGradient id="memoryGlow" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#84f7d5" stop-opacity="0.7" />
+                <stop offset="100%" stop-color="#84f7d5" stop-opacity="0" />
+              </radialGradient>
+            </defs>
+            <circle cx="12" cy="12" r="10" fill="url(#memoryGlow)" />
+            <path d="M7 9 C 9 6, 14 7, 14 11 C 14 14, 9 14, 9 17 C 9 19, 14 19, 17 16" fill="none" stroke="#0a1822" stroke-width="2.5" stroke-linecap="round" />
+            <path d="M7 9 C 9 6, 14 7, 14 11 C 14 14, 9 14, 9 17 C 9 19, 14 19, 17 16" fill="none" stroke="#84f7d5" stroke-width="1.2" stroke-linecap="round" />
+          </svg>
+        </div>
+        <div class="metric-text"><span>Route Memory</span><strong>0</strong></div>
+      </div>
+      <div class="metric">
+        <span>Growth</span>
+        <strong>4.2/s</strong>
+      </div>
+    </div>
+
+    <!-- ============================================================== -->
+    <!-- Quickbar — bottom center                                        -->
+    <!-- ============================================================== -->
+    <nav class="quickbar" aria-label="Quick access">
+      <span class="quickbar-label">Quick Access</span>
+      <button>Map</button>
+      <button>Grow</button>
+      <button>Build</button>
+      <button class="active">Gate</button>
+      <button style="padding-right: 22px;">
+        Board
+        <span class="quickbar-badge">2</span>
+      </button>
+    </nav>
+
+  </main>
+
+  <script>
+    const cb = document.getElementById("annotations-toggle");
+    cb.addEventListener("change", () => {
+      document.getElementById("frame").classList.toggle("show-notes", cb.checked);
+    });
+  </script>
+</body>
+</html>
