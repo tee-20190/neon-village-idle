@@ -1,0 +1,153 @@
+import { describe, expect, it } from "vitest";
+import {
+  MEMORY_PRIMER_EFFECTS,
+  PRESTIGE_REQUIREMENTS
+} from "./balance";
+import {
+  canPurchaseMemoryPrimerUpgrade,
+  completeMajorExpedition,
+  createEmptyRouteCompletions,
+  createInitialGameState,
+  getMemoryPrimerUpgradeStatus,
+  getRates,
+  purchaseMemoryPrimerUpgrade
+} from "./core";
+
+describe("Memory Primer route memory tutorial", () => {
+  it("stays locked until after the first Major Expedition", () => {
+    const start = createInitialGameState();
+
+    expect(canPurchaseMemoryPrimerUpgrade(start, "remembered_rows")).toBe(false);
+    expect(purchaseMemoryPrimerUpgrade(start, "remembered_rows")).toBe(start);
+    expect(
+      getMemoryPrimerUpgradeStatus(start).map((upgrade) => upgrade.canPurchase)
+    ).toEqual([false, false, false]);
+  });
+
+  it("spends routeMemory on one-time permanent tutorial upgrades", () => {
+    const postFirstPrestige = {
+      ...createInitialGameState(),
+      resources: {
+        ...createInitialGameState().resources,
+        routeMemory: 3
+      },
+      prestige: {
+        ...createInitialGameState().prestige,
+        runs: 1
+      }
+    };
+
+    const withRows = purchaseMemoryPrimerUpgrade(
+      postFirstPrestige,
+      "remembered_rows"
+    );
+    const withLantern = purchaseMemoryPrimerUpgrade(withRows, "lantern_recall");
+    const withSalvage = purchaseMemoryPrimerUpgrade(
+      withLantern,
+      "salvage_habits"
+    );
+    const withoutRowsAtSameMemory = {
+      ...postFirstPrestige,
+      resources: {
+        ...postFirstPrestige.resources,
+        routeMemory: withRows.resources.routeMemory
+      }
+    };
+
+    expect(withRows.resources.routeMemory).toBe(2);
+    expect(getRates(withRows).biomassPerSecond).toBeCloseTo(
+      getRates(withoutRowsAtSameMemory).biomassPerSecond *
+        MEMORY_PRIMER_EFFECTS.rememberedRowsBiomassMultiplier,
+      3
+    );
+    expect(getRates(withLantern).expeditionSpeedMultiplier).toBeCloseTo(
+      getRates(withRows).expeditionSpeedMultiplier +
+        MEMORY_PRIMER_EFFECTS.lanternRecallSpeedBonus,
+      3
+    );
+    expect(withSalvage.resources.routeMemory).toBe(0);
+    expect(withSalvage.resources.scrap).toBe(
+      MEMORY_PRIMER_EFFECTS.salvageHabitsScrap
+    );
+    expect(withSalvage.prestige.memoryPrimer.purchasedUpgradeIds).toEqual([
+      "remembered_rows",
+      "lantern_recall",
+      "salvage_habits"
+    ]);
+    expect(purchaseMemoryPrimerUpgrade(withSalvage, "salvage_habits")).toBe(
+      withSalvage
+    );
+  });
+
+  it("cannot purchase after the first Major Expedition without enough routeMemory", () => {
+    const postFirstPrestigeWithoutMemory = {
+      ...createInitialGameState(),
+      prestige: {
+        ...createInitialGameState().prestige,
+        runs: 1
+      }
+    };
+
+    expect(
+      canPurchaseMemoryPrimerUpgrade(
+        postFirstPrestigeWithoutMemory,
+        "lantern_recall"
+      )
+    ).toBe(false);
+    expect(
+      purchaseMemoryPrimerUpgrade(
+        postFirstPrestigeWithoutMemory,
+        "lantern_recall"
+      )
+    ).toBe(postFirstPrestigeWithoutMemory);
+  });
+
+  it("preserves Memory Primer choices and reapplies starter resources after prestige", () => {
+    const purchasedUpgradeIds = ["remembered_rows", "salvage_habits"] as const;
+    const ready = {
+      ...createInitialGameState(),
+      resources: {
+        ...createInitialGameState().resources,
+        scrap: 99,
+        routeData: PRESTIGE_REQUIREMENTS.routeData
+      },
+      prestige: {
+        ...createInitialGameState().prestige,
+        runs: 1,
+        currentRunRouteCompletions: {
+          ...createEmptyRouteCompletions(),
+          flooded_server_farm: 2
+        },
+        lifetimeRouteCompletions: {
+          ...createEmptyRouteCompletions(),
+          flooded_server_farm: 5
+        },
+        memoryPrimer: {
+          purchasedUpgradeIds: [...purchasedUpgradeIds]
+        }
+      }
+    };
+
+    const prestiged = completeMajorExpedition(ready);
+
+    expect(prestiged.prestige.memoryPrimer.purchasedUpgradeIds).toEqual([
+      "remembered_rows",
+      "salvage_habits"
+    ]);
+    expect(getRates(prestiged).biomassPerSecond).toBeCloseTo(
+      getRates({
+        ...prestiged,
+        prestige: {
+          ...prestiged.prestige,
+          memoryPrimer: { purchasedUpgradeIds: ["salvage_habits"] }
+        }
+      }).biomassPerSecond *
+        MEMORY_PRIMER_EFFECTS.rememberedRowsBiomassMultiplier,
+      3
+    );
+    expect(prestiged.resources.routeData).toBe(0);
+    expect(prestiged.resources.scrap).toBe(
+      MEMORY_PRIMER_EFFECTS.salvageHabitsScrap
+    );
+  });
+});

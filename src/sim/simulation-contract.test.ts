@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { BUILDING_ORDER, ROUTES } from "./balance";
+import {
+  BASE_BIOMASS_PER_PART,
+  BASE_PARTS_PER_SUPPLY,
+  BUILDING_ORDER,
+  PRESTIGE_REQUIREMENTS,
+  ROUTES
+} from "./balance";
 import {
   advanceGame,
   applyOfflineProgress,
@@ -14,6 +20,7 @@ import {
   startExpedition
 } from "./core";
 import { deserializeGame, serializeGame } from "./save";
+import type { ResourceId, RewardDefinition, RouteId } from "./types";
 
 describe("simulation deterministic contract", () => {
   it("initial state has expected resources and unlocked buildings", () => {
@@ -21,8 +28,8 @@ describe("simulation deterministic contract", () => {
 
     expect(state.resources).toEqual({
       biomass: 0,
-      parts: 8,
-      supplies: 10,
+      parts: 0,
+      supplies: 0,
       scrap: 0,
       routeData: 0,
       blueprints: 0,
@@ -30,7 +37,7 @@ describe("simulation deterministic contract", () => {
     });
     expect(
       BUILDING_ORDER.map((buildingId) => state.buildings[buildingId].unlocked)
-    ).toEqual([true, true, true]);
+    ).toEqual([true, true, true, true]);
   });
 
   it("greenhouse produces biomass over time", () => {
@@ -67,13 +74,17 @@ describe("simulation deterministic contract", () => {
   it("workshop conversion spends and grants correct resources", () => {
     const biomassState = {
       ...createInitialGameState(),
-      resources: { ...createInitialGameState().resources, biomass: 25, parts: 1 }
+      resources: {
+        ...createInitialGameState().resources,
+        biomass: BASE_BIOMASS_PER_PART * 2,
+        parts: 1
+      }
     };
     const partsState = {
       ...createInitialGameState(),
       resources: {
         ...createInitialGameState().resources,
-        parts: 10,
+        parts: BASE_PARTS_PER_SUPPLY * 2,
         supplies: 2
       }
     };
@@ -81,16 +92,16 @@ describe("simulation deterministic contract", () => {
     const convertedParts = convertBiomassToParts(biomassState, 2);
     const convertedSupplies = convertPartsToSupplies(partsState, 1);
 
-    expect(convertedParts.resources.biomass).toBe(5);
+    expect(convertedParts.resources.biomass).toBe(0);
     expect(convertedParts.resources.parts).toBe(3);
-    expect(convertedSupplies.resources.parts).toBe(5);
+    expect(convertedSupplies.resources.parts).toBe(BASE_PARTS_PER_SUPPLY);
     expect(convertedSupplies.resources.supplies).toBe(3);
   });
 
   it("expedition can be started when the player has enough supplies", () => {
     const state = {
       ...createInitialGameState(),
-      resources: { ...createInitialGameState().resources, scrap: 1 }
+      resources: { ...createInitialGameState().resources, scrap: 1, supplies: 3 }
     };
     const running = startExpedition(state, "flooded_server_farm");
 
@@ -114,7 +125,7 @@ describe("simulation deterministic contract", () => {
     const running = startExpedition(
       {
         ...createInitialGameState(),
-        resources: { ...createInitialGameState().resources, scrap: 1 }
+        resources: { ...createInitialGameState().resources, scrap: 1, supplies: 3 }
       },
       "flooded_server_farm"
     );
@@ -124,11 +135,13 @@ describe("simulation deterministic contract", () => {
     expect(completed.expedition.active).toBe(false);
     expect(completed.resources.scrap).toBe(
       running.resources.scrap +
-        (ROUTES.flooded_server_farm.guaranteedRewards.scrap ?? 0)
+        (ROUTES.flooded_server_farm.guaranteedRewards.scrap ?? 0) +
+        rewardAmount(ROUTES.flooded_server_farm.firstClearRewards, "scrap")
     );
     expect(completed.resources.routeData).toBe(
       running.resources.routeData +
-        (ROUTES.flooded_server_farm.guaranteedRewards.routeData ?? 0)
+        (ROUTES.flooded_server_farm.guaranteedRewards.routeData ?? 0) +
+        rewardAmount(ROUTES.flooded_server_farm.firstClearRewards, "routeData")
     );
   });
 
@@ -137,14 +150,14 @@ describe("simulation deterministic contract", () => {
 
     const loaded = applyOfflineProgress(state, 15_000);
 
-    expect(loaded.resources.biomass).toBeCloseTo(15, 3);
+    expect(loaded.resources.biomass).toBeCloseTo(75, 3);
   });
 
   it("offline progress completes expeditions", () => {
     const running = startExpedition(
       {
         ...createInitialGameState(),
-        resources: { ...createInitialGameState().resources, scrap: 1 }
+        resources: { ...createInitialGameState().resources, scrap: 1, supplies: 3 }
       },
       "flooded_server_farm"
     );
@@ -169,7 +182,11 @@ describe("simulation deterministic contract", () => {
           routeData: 1,
           blueprints: 0.5,
           routeMemory: 1
-        }
+        },
+        discoveries: [
+          "market_alley_ruins",
+          "neon_drain_switchyard"
+        ] as RouteId[]
       },
       "old_arcology_door"
     );
@@ -187,7 +204,7 @@ describe("simulation deterministic contract", () => {
         parts: 30,
         supplies: 20,
         scrap: 10,
-        routeData: 100,
+        routeData: 0,
         blueprints: 0,
         routeMemory: 2
       },
@@ -198,15 +215,18 @@ describe("simulation deterministic contract", () => {
         village_routing_terminal: 1
       },
       prestige: {
+        ...createInitialGameState().prestige,
         runs: 1,
         currentRunBlueprints: 0,
         currentRunRouteCompletions: {
           ...createEmptyRouteCompletions(),
-          flooded_server_farm: 2
+          flooded_server_farm: 2,
+          old_arcology_door: PRESTIGE_REQUIREMENTS.oldArcologyDoorCompletions
         },
         lifetimeRouteCompletions: {
           ...createEmptyRouteCompletions(),
-          flooded_server_farm: 5
+          flooded_server_farm: 5,
+          old_arcology_door: PRESTIGE_REQUIREMENTS.oldArcologyDoorCompletions
         }
       }
     };
@@ -221,8 +241,8 @@ describe("simulation deterministic contract", () => {
     );
     expect(prestiged.resources).toMatchObject({
       biomass: 0,
-      parts: 8,
-      supplies: 10,
+      parts: 0,
+      supplies: 0,
       scrap: 0,
       routeData: 0
     });
@@ -240,3 +260,12 @@ describe("simulation deterministic contract", () => {
     expect(completeMajorExpedition(state)).toBe(state);
   });
 });
+
+function rewardAmount(
+  rewards: RewardDefinition[] | undefined,
+  resource: ResourceId
+): number {
+  return rewards
+    ?.filter((reward) => reward.resource === resource)
+    .reduce((sum, reward) => sum + reward.amount, 0) ?? 0;
+}

@@ -1,6 +1,6 @@
 import Phaser from "phaser";
-import { BUILDINGS } from "../sim/balance";
-import type { BuildingId } from "../sim/types";
+import { BUILDINGS, ROUTE_ORDER } from "../sim/balance";
+import type { BuildingId, RouteId } from "../sim/types";
 import type { VillageVisualState } from "./visualState";
 
 interface BuildingSprite {
@@ -32,8 +32,19 @@ const DEFAULT_VISUAL_STATE: VillageVisualState = {
   greenhouseTier: 0,
   workshopTier: 0,
   gateTier: 0,
+  projectBoardTier: 0,
   activeExpedition: false,
+  affordableProjectCount: 0,
   prestigeRuns: 0,
+  routeMemory: 0,
+  routeCompletionTotal: 0,
+  completedRoutes: {
+    market_alley_ruins: false,
+    flooded_server_farm: false,
+    canal_relay_rooftops: false,
+    neon_drain_switchyard: false,
+    old_arcology_door: false
+  },
   buildings: {
     greenhouse: {
       unlocked: true,
@@ -49,6 +60,25 @@ const DEFAULT_VISUAL_STATE: VillageVisualState = {
       unlocked: true,
       visited: false,
       quickbarAvailable: false
+    },
+    project_board: {
+      unlocked: true,
+      visited: false,
+      quickbarAvailable: false
+    }
+  },
+  projects: {
+    "patch-glowhouse-skylights": {
+      completed: false
+    },
+    "rig-lantern-gate-beacon": {
+      completed: false
+    },
+    "map-the-switchyard": {
+      completed: false
+    },
+    "archive-departure-plans": {
+      completed: false
     }
   },
   miriLine: "Miri: I can fix anything here except the rain's attitude."
@@ -61,7 +91,10 @@ export class VillageScene extends Phaser.Scene {
   private buildings: BuildingSprite[] = [];
   private prompt!: Phaser.GameObjects.Text;
   private npcBubble!: Phaser.GameObjects.Text;
+  private runMarker!: Phaser.GameObjects.Text;
+  private firstPrestigeMarkerLabel!: Phaser.GameObjects.Text;
   private rain!: Phaser.GameObjects.Group;
+  private reactiveVisuals!: Phaser.GameObjects.Graphics;
   private blockers!: Phaser.Physics.Arcade.StaticGroup;
   private visualState = DEFAULT_VISUAL_STATE;
   private nearestBuilding: BuildingSprite | null = null;
@@ -82,6 +115,7 @@ export class VillageScene extends Phaser.Scene {
     this.drawVillage();
     this.createBuildings();
     this.createProps();
+    this.reactiveVisuals = this.add.graphics().setDepth(6);
     this.createNpc();
     this.createPlayer();
     this.createRain();
@@ -94,7 +128,7 @@ export class VillageScene extends Phaser.Scene {
     >;
 
     this.prompt = this.add
-      .text(480, 496, "WASD/arrows to walk. Press E or click/tap a hotspot.", {
+      .text(480, 496, "WASD/arrows - visit buildings for quick access.", {
         fontFamily: "monospace",
         fontSize: "14px",
         color: "#ecfff8",
@@ -105,9 +139,10 @@ export class VillageScene extends Phaser.Scene {
       .setDepth(20);
   }
 
-  update(_: number, delta: number) {
+  update(time: number, delta: number) {
     this.updatePlayer();
     this.updateInteractionPrompt();
+    this.updateReactiveVisuals(time);
     this.updateRain(delta);
 
     if (
@@ -132,6 +167,11 @@ export class VillageScene extends Phaser.Scene {
       this.redrawBuildings();
     }
     this.npcBubble?.setText(state.miriLine);
+    this.runMarker?.setText(`RUN ${state.prestigeRuns + 1}`);
+    this.firstPrestigeMarkerLabel?.setAlpha(state.prestigeRuns > 0 ? 0.86 : 0);
+    if (this.reactiveVisuals && this.time) {
+      this.updateReactiveVisuals(this.time.now);
+    }
   }
 
   private drawVillage() {
@@ -155,6 +195,9 @@ export class VillageScene extends Phaser.Scene {
     graphics.fillStyle(0x1b3a45, 1).fillRoundedRect(424, 148, 112, 294, 18);
     graphics.fillStyle(0x1f3247, 1).fillRoundedRect(250, 206, 460, 72, 18);
     graphics.fillStyle(0x070b12, 0.38).fillEllipse(480, 312, 260, 82);
+    graphics.fillStyle(0x79d9ff, 0.1).fillEllipse(314, 398, 120, 18);
+    graphics.fillStyle(0xffca7a, 0.12).fillEllipse(664, 396, 94, 14);
+    graphics.fillStyle(0x84f7d5, 0.08).fillEllipse(492, 250, 188, 24);
 
     for (let x = 214; x < 750; x += 54) {
       graphics.fillStyle(0x84f7d5, 0.22).fillRect(x, 378, 18, 4);
@@ -162,11 +205,30 @@ export class VillageScene extends Phaser.Scene {
     for (let y = 172; y < 420; y += 42) {
       graphics.fillStyle(0xffca7a, 0.18).fillRect(478, y, 4, 16);
     }
+    for (let x = 282; x <= 678; x += 44) {
+      const color = x % 88 === 0 ? 0xffca7a : 0x84f7d5;
+      graphics.fillStyle(color, 0.55).fillCircle(x, 286, 4);
+      graphics.lineStyle(1, 0x84f7d5, 0.16);
+      graphics.lineBetween(x - 22, 281, x, 286);
+      graphics.lineBetween(x, 286, x + 22, 281);
+    }
 
     graphics.fillStyle(0x0c111d, 0.86).fillRoundedRect(56, 106, 160, 98, 10);
     graphics.fillStyle(0x0c111d, 0.86).fillRoundedRect(752, 100, 158, 110, 10);
     graphics.fillStyle(0x0c111d, 0.86).fillRoundedRect(64, 418, 174, 72, 10);
     graphics.fillStyle(0x0c111d, 0.86).fillRoundedRect(724, 414, 172, 74, 10);
+    for (const window of [
+      { x: 82, y: 128, color: 0xffca7a },
+      { x: 128, y: 128, color: 0x84f7d5 },
+      { x: 774, y: 124, color: 0x79d9ff },
+      { x: 826, y: 124, color: 0xff8c8c },
+      { x: 96, y: 440, color: 0xffca7a },
+      { x: 752, y: 436, color: 0x84f7d5 },
+      { x: 808, y: 436, color: 0x79d9ff }
+    ]) {
+      graphics.fillStyle(window.color, 0.52).fillRoundedRect(window.x, window.y, 24, 10, 3);
+      graphics.fillStyle(window.color, 0.12).fillRoundedRect(window.x - 5, window.y - 4, 34, 18, 5);
+    }
 
     this.add.text(454, 314, "rainline", {
       fontFamily: "monospace",
@@ -174,13 +236,23 @@ export class VillageScene extends Phaser.Scene {
       color: "#79d9ff"
     }).setAlpha(0.58);
 
-    this.add
+    this.runMarker = this.add
       .text(782, 292, "V1", {
         fontFamily: "monospace",
         fontSize: "12px",
         color: "#79d9ff"
       })
       .setAlpha(0.7);
+
+    this.firstPrestigeMarkerLabel = this.add
+      .text(392, 352, "RETURN MARKER", {
+        fontFamily: "monospace",
+        fontSize: "10px",
+        color: "#ffca7a"
+      })
+      .setOrigin(0.5)
+      .setDepth(7)
+      .setAlpha(0);
   }
 
   private createBuildings() {
@@ -204,6 +276,16 @@ export class VillageScene extends Phaser.Scene {
         height: 116,
         color: 0xff8c8c,
         glow: 0xffca7a
+      },
+      {
+        id: "project_board",
+        name: BUILDINGS.project_board.displayName,
+        x: 480,
+        y: 224,
+        width: 150,
+        height: 78,
+        color: 0xffca7a,
+        glow: 0x84f7d5
       },
       {
         id: "expedition_gate",
@@ -230,7 +312,8 @@ export class VillageScene extends Phaser.Scene {
           fontFamily: "monospace",
           fontSize: "13px",
           color: "#ecfff8",
-          align: "center"
+          align: "center",
+          wordWrap: { width: 220 }
         })
         .setOrigin(0.5)
         .setDepth(4);
@@ -252,8 +335,12 @@ export class VillageScene extends Phaser.Scene {
       const tier = this.getTier(building.id);
       const access = this.visualState.buildings[building.id];
       const alpha = access.unlocked ? 1 : 0.36;
+      const projectGlowBoost = this.getProjectGlowBoost(building.id);
       building.graphics.clear();
-      building.graphics.fillStyle(building.glow, (0.08 + tier * 0.035) * alpha);
+      building.graphics.fillStyle(
+        building.glow,
+        (0.08 + tier * 0.035 + projectGlowBoost) * alpha
+      );
       building.graphics.fillRect(
         building.x - building.width / 2 - 10,
         building.y - building.height / 2 - 10,
@@ -320,6 +407,43 @@ export class VillageScene extends Phaser.Scene {
           building.y + building.height / 2 - 16
         );
       }
+      if (this.visualState.projects["patch-glowhouse-skylights"].completed) {
+        building.graphics.lineStyle(3, 0x84f7d5, 0.78 * alpha);
+        building.graphics.lineBetween(
+          building.x - building.width / 2 + 6,
+          building.y - building.height / 2 - 3,
+          building.x,
+          building.y - building.height / 2 - 29
+        );
+        building.graphics.lineBetween(
+          building.x,
+          building.y - building.height / 2 - 29,
+          building.x + building.width / 2 - 6,
+          building.y - building.height / 2 - 3
+        );
+        building.graphics.fillStyle(0x84f7d5, 0.5 * alpha);
+        for (let i = 0; i < 3; i += 1) {
+          building.graphics.fillRoundedRect(
+            building.x - 46 + i * 34,
+            building.y - building.height / 2 - 12,
+            24,
+            8,
+            3
+          );
+        }
+        for (let i = 0; i < 4; i += 1) {
+          building.graphics.fillStyle(i % 2 === 0 ? 0x84f7d5 : 0xffca7a, 0.72 * alpha);
+          building.graphics.fillRoundedRect(
+            building.x - 58 + i * 34,
+            building.y + 35,
+            18,
+            8,
+            3
+          );
+        }
+        building.graphics.lineStyle(2, 0xffca7a, 0.72 * alpha);
+        building.graphics.lineBetween(building.x - 54, building.y - 8, building.x + 54, building.y - 8);
+      }
       building.graphics.fillStyle(0x2fd68f, 0.42 * alpha);
       building.graphics.fillRoundedRect(
         building.x - 46,
@@ -353,6 +477,77 @@ export class VillageScene extends Phaser.Scene {
       return;
     }
 
+    if (building.id === "project_board") {
+      building.graphics.fillStyle(0x1b2233, 1);
+      building.graphics.fillRect(
+        building.x - building.width / 2 + 12,
+        building.y + building.height / 2 - 8,
+        building.width - 24,
+        12
+      );
+      building.graphics.lineStyle(2, 0xffca7a, 0.74 * alpha);
+      for (let i = 0; i < 4; i += 1) {
+        const y = building.y - building.height / 2 + 15 + i * 14;
+        building.graphics.lineBetween(
+          building.x - building.width / 2 + 16,
+          y,
+          building.x + building.width / 2 - 16,
+          y
+        );
+      }
+      const completedProjects = Object.values(this.visualState.projects).filter(
+        (project) => project.completed
+      ).length;
+      for (let i = 0; i < completedProjects; i += 1) {
+        const color = [0x84f7d5, 0x79d9ff, 0xffca7a, 0xff8c8c][i % 4];
+        building.graphics.fillStyle(color, 0.82 * alpha);
+        building.graphics.fillRoundedRect(
+          building.x - 58 + i * 28,
+          building.y - 11,
+          12,
+          10,
+          2
+        );
+        building.graphics.fillStyle(color, 0.22 * alpha);
+        building.graphics.fillCircle(building.x - 52 + i * 28, building.y - 6, 11);
+      }
+      if (this.visualState.affordableProjectCount > 0) {
+        building.graphics.fillStyle(0xffca7a, 0.22 * alpha);
+        building.graphics.fillCircle(building.x + 56, building.y - 26, 14);
+        building.graphics.fillStyle(0xffca7a, 0.9 * alpha);
+        building.graphics.fillTriangle(
+          building.x + 50,
+          building.y - 32,
+          building.x + 64,
+          building.y - 32,
+          building.x + 57,
+          building.y - 19
+        );
+      }
+      const routePips = Math.min(ROUTE_ORDER.length, this.getCompletedRouteIds().length);
+      for (let i = 0; i < routePips; i += 1) {
+        building.graphics.fillStyle(0xff8c8c, 0.72 * alpha);
+        building.graphics.fillRect(building.x - 54 + i * 24, building.y + 20, 12, 5);
+      }
+      if (this.visualState.projects["map-the-switchyard"].completed) {
+        building.graphics.lineStyle(2, 0x79d9ff, 0.78 * alpha);
+        building.graphics.lineBetween(building.x - 56, building.y + 28, building.x - 18, building.y + 12);
+        building.graphics.lineBetween(building.x - 18, building.y + 12, building.x + 28, building.y + 30);
+        building.graphics.fillStyle(0x79d9ff, 0.7 * alpha);
+        building.graphics.fillCircle(building.x + 34, building.y + 30, 4);
+      }
+      if (this.visualState.projects["archive-departure-plans"].completed) {
+        building.graphics.fillStyle(0x101827, 0.96 * alpha);
+        building.graphics.fillRoundedRect(building.x + 43, building.y - 30, 26, 24, 4);
+        building.graphics.lineStyle(2, 0xffca7a, 0.78 * alpha);
+        building.graphics.strokeRoundedRect(building.x + 43, building.y - 30, 26, 24, 4);
+        building.graphics.fillStyle(0x84f7d5, 0.76 * alpha);
+        building.graphics.fillRect(building.x + 48, building.y - 25, 16, 4);
+        building.graphics.fillRect(building.x + 48, building.y - 17, 10, 3);
+      }
+      return;
+    }
+
     building.graphics.lineStyle(5, building.glow, 0.78 * alpha);
     building.graphics.strokeRoundedRect(
       building.x - 54,
@@ -366,6 +561,155 @@ export class VillageScene extends Phaser.Scene {
       const x = building.x - 42 + i * 21;
       building.graphics.lineBetween(x, building.y - 28, x + 10, building.y + 28);
     }
+    if (this.visualState.projects["rig-lantern-gate-beacon"].completed) {
+      const pulseAlpha = this.visualState.activeExpedition ? 0.28 : 0.16;
+      building.graphics.lineStyle(2, 0xffca7a, 0.82 * alpha);
+      building.graphics.lineBetween(building.x, building.y - 52, building.x, building.y - 30);
+      building.graphics.fillStyle(0xffca7a, 0.9 * alpha);
+      building.graphics.fillCircle(building.x, building.y - 58, 7);
+      building.graphics.fillStyle(0xffca7a, pulseAlpha * alpha);
+      building.graphics.fillCircle(building.x, building.y - 58, this.visualState.activeExpedition ? 30 : 20);
+    }
+  }
+
+  private updateReactiveVisuals(time: number) {
+    if (!this.reactiveVisuals) return;
+
+    this.reactiveVisuals.clear();
+    this.drawRouteMemoryDetail(this.reactiveVisuals);
+    this.drawFirstPrestigeMarker(this.reactiveVisuals, time);
+    this.drawRouteMarkers(this.reactiveVisuals);
+    this.drawProjectBoardIndicator(this.reactiveVisuals, time);
+    this.drawLanternGateActivity(this.reactiveVisuals, time);
+  }
+
+  private drawLanternGateActivity(
+    graphics: Phaser.GameObjects.Graphics,
+    time: number
+  ) {
+    const hasBeacon = this.visualState.projects["rig-lantern-gate-beacon"].completed;
+    const pulse = 0.5 + Math.sin(time / 170) * 0.5;
+
+    if (this.visualState.activeExpedition) {
+      const progress = (time % 1400) / 1400;
+      const lightX = 420 + progress * 120;
+      const lightY = 408 - 8 + Math.sin(progress * Math.PI * 2) * 10;
+
+      graphics.lineStyle(2, 0x84f7d5, 0.24 + pulse * 0.18);
+      graphics.strokeRoundedRect(416, 370, 128, 76, 16);
+      graphics.fillStyle(0x84f7d5, 0.16 + pulse * 0.08);
+      graphics.fillCircle(lightX, lightY, 17);
+      graphics.fillStyle(hasBeacon ? 0xffca7a : 0x84f7d5, 0.92);
+      graphics.fillCircle(lightX, lightY, 4);
+    }
+
+    if (hasBeacon) {
+      const beaconAlpha = this.visualState.activeExpedition ? 0.48 : 0.3;
+      graphics.lineStyle(2, 0xffca7a, 0.78);
+      graphics.lineBetween(480, 356, 480, 326);
+      graphics.fillStyle(0xffca7a, 0.9);
+      graphics.fillCircle(480, 326, 5);
+      graphics.lineStyle(1, 0xffca7a, beaconAlpha + pulse * 0.18);
+      graphics.strokeCircle(480, 326, this.visualState.activeExpedition ? 24 + pulse * 12 : 18);
+      graphics.fillStyle(0xffca7a, 0.08 + pulse * 0.06);
+      graphics.fillCircle(480, 326, this.visualState.activeExpedition ? 34 : 24);
+    }
+  }
+
+  private drawProjectBoardIndicator(
+    graphics: Phaser.GameObjects.Graphics,
+    time: number
+  ) {
+    if (this.visualState.affordableProjectCount <= 0) return;
+
+    const pulse = 0.5 + Math.sin(time / 220) * 0.5;
+    graphics.fillStyle(0xffca7a, 0.08 + pulse * 0.08);
+    graphics.fillCircle(536, 196, 18);
+    graphics.fillStyle(0xffca7a, 0.7 + pulse * 0.18);
+    graphics.fillCircle(536, 196, 4);
+  }
+
+  private drawRouteMarkers(graphics: Phaser.GameObjects.Graphics) {
+    const completedRoutes = this.getCompletedRouteIds();
+    const colors = [0x84f7d5, 0x79d9ff, 0xffca7a, 0xff8c8c, 0x9aa2ff];
+
+    for (const [index] of completedRoutes.entries()) {
+      const x = 404 + index * 38;
+      const y = 456;
+      const color = colors[index % colors.length];
+      graphics.lineStyle(1, color, 0.48);
+      graphics.lineBetween(x, y + 4, x, y + 18);
+      graphics.fillStyle(color, 0.16);
+      graphics.fillCircle(x, y, 11);
+      graphics.fillStyle(color, 0.84);
+      graphics.fillCircle(x, y, 4);
+    }
+  }
+
+  private drawFirstPrestigeMarker(
+    graphics: Phaser.GameObjects.Graphics,
+    time: number
+  ) {
+    if (this.visualState.prestigeRuns <= 0) return;
+
+    const pulse = 0.5 + Math.sin(time / 260) * 0.5;
+    graphics.fillStyle(0xffca7a, 0.08 + pulse * 0.05);
+    graphics.fillRoundedRect(356, 332, 72, 46, 8);
+    graphics.lineStyle(2, 0xffca7a, 0.55 + pulse * 0.18);
+    graphics.strokeRoundedRect(356, 332, 72, 46, 8);
+    graphics.lineStyle(2, 0x84f7d5, 0.56);
+    graphics.lineBetween(372, 366, 412, 366);
+    graphics.fillStyle(0x84f7d5, 0.82);
+    graphics.fillCircle(392, 366, 5);
+    graphics.fillStyle(0xffca7a, 0.7);
+    graphics.fillRect(388, 340, 8, 18);
+  }
+
+  private drawRouteMemoryDetail(graphics: Phaser.GameObjects.Graphics) {
+    if (this.visualState.prestigeRuns <= 0 && this.visualState.routeMemory <= 0) {
+      return;
+    }
+
+    graphics.lineStyle(2, 0x79d9ff, 0.42);
+    graphics.lineBetween(392, 304, 570, 304);
+    graphics.lineStyle(1, 0x9aa2ff, 0.36);
+    for (let i = 0; i < 6; i += 1) {
+      const x = 414 + i * 24;
+      graphics.lineBetween(x, 298, x + 8, 311);
+    }
+    graphics.fillStyle(0x07111e, 0.82);
+    graphics.fillRoundedRect(574, 294, 22, 20, 3);
+    graphics.lineStyle(1, 0x79d9ff, 0.72);
+    graphics.strokeRoundedRect(574, 294, 22, 20, 3);
+    graphics.fillStyle(0x84f7d5, 0.68);
+    graphics.fillRect(579, 299, 12, 3);
+    graphics.fillRect(579, 306, 8, 3);
+  }
+
+  private getCompletedRouteIds(): RouteId[] {
+    return ROUTE_ORDER.filter((routeId) => this.visualState.completedRoutes[routeId]);
+  }
+
+  private getProjectGlowBoost(buildingId: BuildingId): number {
+    if (
+      buildingId === "greenhouse" &&
+      this.visualState.projects["patch-glowhouse-skylights"].completed
+    ) {
+      return 0.08;
+    }
+    if (
+      buildingId === "expedition_gate" &&
+      this.visualState.projects["rig-lantern-gate-beacon"].completed
+    ) {
+      return this.visualState.activeExpedition ? 0.08 : 0.05;
+    }
+    if (
+      buildingId === "project_board" &&
+      this.visualState.affordableProjectCount > 0
+    ) {
+      return 0.04;
+    }
+    return 0;
   }
 
   private createProps() {
@@ -418,6 +762,33 @@ export class VillageScene extends Phaser.Scene {
         color: 0x132033,
         accent: 0x2fd68f,
         blocker: true
+      },
+      {
+        name: "bench",
+        x: 302,
+        y: 372,
+        width: 58,
+        height: 18,
+        color: 0x251a24,
+        accent: 0xffca7a
+      },
+      {
+        name: "lantern",
+        x: 706,
+        y: 354,
+        width: 20,
+        height: 50,
+        color: 0x102235,
+        accent: 0x84f7d5
+      },
+      {
+        name: "steam",
+        x: 250,
+        y: 306,
+        width: 28,
+        height: 16,
+        color: 0x101827,
+        accent: 0x79d9ff
       }
     ];
 
@@ -502,6 +873,23 @@ export class VillageScene extends Phaser.Scene {
         graphics.fillStyle(0x2fd68f, 0.6);
         graphics.fillTriangle(prop.x - 14, prop.y - 6, prop.x - 4, prop.y - 20, prop.x + 1, prop.y - 6);
         graphics.fillTriangle(prop.x + 8, prop.y - 6, prop.x + 17, prop.y - 18, prop.x + 20, prop.y - 6);
+        break;
+      case "bench":
+        graphics.fillStyle(0xffca7a, 0.58).fillRect(prop.x - 22, prop.y - 4, 44, 3);
+        graphics.fillStyle(0x9aa2ff, 0.42).fillRect(prop.x - 18, prop.y + 5, 36, 3);
+        graphics.fillStyle(0x84f7d5, 0.18).fillEllipse(prop.x, prop.y + 13, 64, 8);
+        break;
+      case "lantern":
+        graphics.lineStyle(2, 0x84f7d5, 0.46);
+        graphics.lineBetween(prop.x, prop.y - 24, prop.x, prop.y + 20);
+        graphics.fillStyle(0xffca7a, 0.82).fillCircle(prop.x, prop.y - 4, 7);
+        graphics.fillStyle(0xffca7a, 0.12).fillCircle(prop.x, prop.y - 4, 22);
+        break;
+      case "steam":
+        graphics.lineStyle(2, 0x79d9ff, 0.28);
+        graphics.lineBetween(prop.x - 8, prop.y - 5, prop.x - 14, prop.y - 24);
+        graphics.lineBetween(prop.x, prop.y - 5, prop.x + 4, prop.y - 28);
+        graphics.lineBetween(prop.x + 9, prop.y - 5, prop.x + 16, prop.y - 22);
         break;
     }
   }
@@ -618,11 +1006,11 @@ export class VillageScene extends Phaser.Scene {
     this.nearestBuilding = nearestDistance < 128 ? nearest : null;
     if (this.nearNpc) {
       this.nearestBuilding = null;
-      this.prompt.setText("Press E: Talk to Miri");
+      this.prompt.setText("E: Talk to Miri");
     } else if (this.nearestBuilding) {
-      this.prompt.setText(`Press E / click: ${this.nearestBuilding.name}`);
+      this.prompt.setText(`E / click: ${this.nearestBuilding.name}`);
     } else {
-      this.prompt.setText("WASD/arrows to walk. Press E or click/tap a hotspot.");
+      this.prompt.setText("WASD/arrows - visit buildings for quick access.");
     }
   }
 
@@ -659,6 +1047,8 @@ export class VillageScene extends Phaser.Scene {
         return this.visualState.workshopTier;
       case "expedition_gate":
         return this.visualState.gateTier;
+      case "project_board":
+        return this.visualState.projectBoardTier;
     }
   }
 

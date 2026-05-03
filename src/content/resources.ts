@@ -29,11 +29,11 @@ export const RESOURCE_DEFS: Record<ResourceId, ResourceDefinition> = {
   blueprints: {
     id: "blueprints",
     displayName: "Blueprints",
-    source: "Rare expedition finds used for prestige-adjacent unlocks."
+    source: "Waterproof plans recovered from routes and pinned for departure prep."
   },
   routeMemory: {
     id: "routeMemory",
     displayName: "Route Memory",
-    source: "Permanent prestige currency from major expeditions."
+    source: "Permanent route knowledge brought home from major expeditions."
   }
 };

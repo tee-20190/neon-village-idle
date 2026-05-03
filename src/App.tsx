@@ -2,16 +2,28 @@ import "./App.css";
 import {
   BUILDING_ORDER,
   BUILDINGS,
-  PRESTIGE_REQUIREMENTS,
+  MAJOR_EXPEDITION_COPY,
+  MEMORY_PRIMER_COPY,
+  PROJECT_ORDER,
   ROUTE_ORDER,
   ROUTES,
   UPGRADE_DEFS
 } from "./sim/balance";
 import {
-  getPrestigePreview,
+  canBuyUpgrade,
+  canCompleteVillageProject,
+  canStartExpedition,
+  getMaxBiomassToPartsBatches,
+  getMaxPartsToSuppliesBatches,
+  getMajorExpeditionReadiness,
   getQuickbarBuildingIds,
   getRates,
+  getRouteChanceRewardPreview,
+  getRouteDurationMs,
+  getRouteGuaranteedRewardPreview,
+  getRouteIntelStatus,
   getRouteLockReason,
+  getMemoryPrimerUpgradeStatus,
   getMiriPanelLines,
   getUpgradeCost
 } from "./sim/core";
@@ -19,11 +31,14 @@ import type {
   GameState,
   PanelId,
   ResourceId,
+  RouteMemoryUpgradeId,
+  RunObjective,
   RouteId,
   UpgradeId
 } from "./sim/types";
 import type { ActivePanel } from "./ui/gameController";
 import { useGameController } from "./ui/gameController";
+import { ProjectBoardPanel } from "./ui/ProjectBoardPanel";
 import PhaserVillage from "./village/PhaserVillage";
 
 const RESOURCE_LABELS: Record<ResourceId, string> = {
@@ -52,13 +67,17 @@ const PANEL_LABELS: Record<
     eyebrow: "Building",
     title: BUILDINGS.expedition_gate.displayName
   },
+  project_board: {
+    eyebrow: "Village Project",
+    title: BUILDINGS.project_board.displayName
+  },
   map: {
     eyebrow: "Fast Access",
     title: "Village Map"
   },
   prestige: {
     eyebrow: "Major Expedition",
-    title: "Prestige Plan"
+    title: "Major Expedition"
   },
   miri: {
     eyebrow: "NPC",
@@ -67,13 +86,20 @@ const PANEL_LABELS: Record<
 };
 
 function format(value: number): string {
-  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(2)}m`;
-  if (value >= 1_000) return `${(value / 1_000).toFixed(2)}k`;
-  return value.toFixed(value >= 100 ? 0 : 1);
+  if (!Number.isFinite(value)) return "0";
+  const absolute = Math.abs(value);
+  if (absolute >= 1_000_000) return `${trimCompact(value / 1_000_000)}m`;
+  if (absolute >= 1_000) return `${trimCompact(value / 1_000)}k`;
+
+  const maximumFractionDigits =
+    Number.isInteger(value) || absolute >= 100 ? 0 : 1;
+  return new Intl.NumberFormat("en-US", {
+    maximumFractionDigits
+  }).format(value);
 }
 
-function formatCost(resource: ResourceId, amount: number): string {
-  return `${format(amount)} ${RESOURCE_LABELS[resource]}`;
+function trimCompact(value: number): string {
+  return value.toFixed(value >= 100 ? 0 : 1).replace(/\.0$/, "");
 }
 
 function formatCostList(costs: Array<{ resource: ResourceId; amount: number }>) {
@@ -105,6 +131,19 @@ function formatResourceObject(
   );
 }
 
+function formatRewardDefinitions(
+  rewards: Array<{ resource: ResourceId; amount: number }>,
+  multiplier = 1
+) {
+  if (rewards.length === 0) return "none";
+  return formatCostList(
+    rewards.map((reward) => ({
+      resource: reward.resource,
+      amount: reward.amount * multiplier
+    }))
+  );
+}
+
 function formatChanceRewards(
   rewards: (typeof ROUTES)[RouteId]["chanceRewards"],
   multiplier = 1
@@ -120,14 +159,65 @@ function formatChanceRewards(
     .join(", ");
 }
 
-function formatDuration(ms: number): string {
-  const seconds = Math.ceil(ms / 1000);
-  if (seconds < 90) return `${seconds}s`;
-  return `${Math.ceil(seconds / 60)}m`;
+function formatTimer(ms: number): string {
+  const totalSeconds = Math.max(0, Math.ceil(ms / 1000));
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  if (hours > 0) return `${hours}h ${minutes.toString().padStart(2, "0")}m`;
+  return `${minutes}:${seconds.toString().padStart(2, "0")}`;
 }
 
-function formatRequirementProgress(current: number, required: number) {
+function formatRequirementProgress(
+  current: number | boolean,
+  required: number | boolean
+) {
+  if (typeof current === "boolean" || typeof required === "boolean") {
+    return current === required ? "Complete" : "Pending";
+  }
   return `${format(current)} / ${format(required)}`;
+}
+
+function getMajorExpeditionPlanCopy(game: GameState): string {
+  return game.prestige.runs === 0
+    ? "First launch path: finish Old Arcology Door returns."
+    : "Later-run paths: route data, blueprints, or Old Arcology clears.";
+}
+
+function getMajorExpeditionChecklistItems(
+  game: GameState,
+  readiness: ReturnType<typeof getMajorExpeditionReadiness>
+) {
+  if (game.prestige.runs > 0) return readiness.checklist;
+
+  return readiness.checklist.filter(
+    (item) => item.id === "oldArcologyDoorCompletions"
+  );
+}
+
+function buildMajorExpeditionConfirmationText(
+  routeMemoryReward: number,
+  isFirstMajorExpedition: boolean
+): string {
+  const resetCopy = isFirstMajorExpedition
+    ? "Resets: biomass, parts, supplies, scrap, route data, route discoveries, Project Board builds, normal upgrades, and any active expedition."
+    : "Resets: biomass, parts, supplies, scrap, route data, route discoveries, Project Board builds, normal upgrades, and any active expedition. Remembered route habits reapply if learned.";
+
+  return [
+    MAJOR_EXPEDITION_COPY.confirmationTitle,
+    isFirstMajorExpedition
+      ? MAJOR_EXPEDITION_COPY.firstConfirmation
+      : MAJOR_EXPEDITION_COPY.repeatConfirmation,
+    `Return: ${format(routeMemoryReward)} route memory.`,
+    resetCopy,
+    "Persists: route memory, blueprints, lifetime route stats, visited-building quick access, and the village return marker."
+  ].join("\n\n");
+}
+
+function getAffordableProjectCount(game: GameState): number {
+  return PROJECT_ORDER.filter((projectId) =>
+    canCompleteVillageProject(game, projectId)
+  ).length;
 }
 
 function App() {
@@ -140,7 +230,8 @@ function App() {
     availableRoutes,
     villageVisualState,
     activeExpedition,
-    expeditionRoute
+    expeditionRoute,
+    runObjective
   } = controller;
 
   return (
@@ -166,6 +257,11 @@ function App() {
 
         <ResourceStrip game={game} rates={rates} />
 
+        <ObjectiveStrip
+          objective={runObjective}
+          onActivate={() => controller.activateObjective(runObjective)}
+        />
+
         <Quickbar
           game={game}
           activePanel={activePanel}
@@ -179,7 +275,11 @@ function App() {
         />
 
         {activePanel && (
-          <section className="panel" aria-label="Active panel">
+          <section
+            key={activePanel}
+            className="panel"
+            aria-label="Active panel"
+          >
             <div className="panel-header">
               <div>
                 <div className="eyebrow">{PANEL_LABELS[activePanel].eyebrow}</div>
@@ -196,6 +296,7 @@ function App() {
             {activePanel === "greenhouse" && (
               <GreenhousePanel
                 game={game}
+                objective={runObjective}
                 onBuy={controller.buyUpgrade}
               />
             )}
@@ -203,6 +304,7 @@ function App() {
             {activePanel === "workshop" && (
               <WorkshopPanel
                 game={game}
+                objective={runObjective}
                 onConvertBiomassToParts={controller.convertBiomassToParts}
                 onConvertPartsToSupplies={controller.convertPartsToSupplies}
                 onBuy={controller.buyUpgrade}
@@ -212,11 +314,21 @@ function App() {
             {activePanel === "expedition_gate" && (
               <ExpeditionPanel
                 game={game}
+                objective={runObjective}
                 selectedRoute={selectedRoute}
                 availableRoutes={availableRoutes}
                 onSelectRoute={controller.selectRoute}
                 onStart={controller.startSelectedExpedition}
                 onOpenPrestige={() => controller.openPanel("prestige")}
+              />
+            )}
+
+            {activePanel === "project_board" && (
+              <ProjectBoardPanel
+                game={game}
+                highlightedProjectId={runObjective.targetProjectId}
+                objectiveActionLabel={runObjective.actionLabel}
+                onComplete={controller.completeProject}
               />
             )}
 
@@ -231,6 +343,7 @@ function App() {
               <PrestigePanel
                 game={game}
                 onPrestige={controller.launchMajorExpedition}
+                onPurchaseMemoryUpgrade={controller.purchaseMemoryPrimerUpgrade}
               />
             )}
 
@@ -263,6 +376,95 @@ function ResourceStrip({
   );
 }
 
+function ObjectiveStrip({
+  objective,
+  onActivate
+}: {
+  objective: RunObjective;
+  onActivate: () => void;
+}) {
+  const progressPercent = objective.progress
+    ? Math.min(
+        100,
+        Math.max(
+          0,
+          (objective.progress.current /
+            Math.max(1, objective.progress.required)) *
+            100
+        )
+      )
+    : null;
+
+  return (
+    <aside className="objective-strip" aria-label="Next commons step">
+      <div>
+        <div className="eyebrow">Next Commons Step</div>
+        <strong>{objective.title}</strong>
+        <span>{objective.description}</span>
+        {objective.missingRequirement && (
+          <small className="objective-missing">
+            Needs {objective.missingRequirement}
+          </small>
+        )}
+        {objective.progress && progressPercent !== null && (
+          <div className="objective-progress">
+            <div>
+              <span>{objective.progress.label}</span>
+              <strong>
+                {format(objective.progress.current)} /{" "}
+                {format(objective.progress.required)}
+              </strong>
+            </div>
+            <div className="objective-progress-track" aria-hidden="true">
+              <i style={{ width: `${progressPercent}%` }} />
+            </div>
+          </div>
+        )}
+      </div>
+      <button disabled={!objective.targetPanel} onClick={onActivate}>
+        {getObjectiveActionLabel(objective)}
+      </button>
+    </aside>
+  );
+}
+
+function getObjectiveActionLabel(objective: RunObjective): string {
+  if (objective.actionLabel) return objective.actionLabel;
+
+  switch (objective.id) {
+    case "visit_greenhouse":
+      return "Open Glowhouse";
+    case "visit_workshop":
+      return "Open Solder Nook";
+    case "visit_expedition_gate":
+      return "Open Lantern Gate";
+    case "grow_biomass":
+      return "View Glowhouse";
+    case "craft_parts":
+      return "Press parts";
+    case "craft_supplies":
+      return "Pack supplies";
+    case "first_market_run":
+    case "dispatch_route":
+      return "Dispatch crew";
+    case "active_expedition":
+      return "Watch route";
+    case "complete_project":
+      return "Build project";
+    case "launch_major_expedition":
+      return "Review departure";
+    default:
+      break;
+  }
+
+  if (objective.targetPanel === "greenhouse") return "View Glowhouse";
+  if (objective.targetPanel === "workshop") return "Open Solder Nook";
+  if (objective.targetPanel === "expedition_gate") return "Open Lantern Gate";
+  if (objective.targetPanel === "project_board") return "Open Project Board";
+  if (objective.targetPanel === "prestige") return "Review departure";
+  return objective.availableNow === false ? "Review" : "Open";
+}
+
 function Metric({ label, value }: { label: string; value: string }) {
   return (
     <div className="metric">
@@ -282,24 +484,37 @@ function Quickbar({
   onOpen: (panel: PanelId | "map") => void;
 }) {
   const quickbarIds = getQuickbarBuildingIds(game);
+  const affordableProjectCount = getAffordableProjectCount(game);
   if (quickbarIds.length === 0) return null;
 
   return (
     <nav className="quickbar" aria-label="Quick access">
+      <span className="quickbar-label">Quick Access</span>
       <button
         className={activePanel === "map" ? "active" : ""}
         onClick={() => onOpen("map")}
+        title="Map of visited buildings"
       >
         Map
       </button>
       {quickbarIds.map((id) => (
         <button
           key={id}
-          className={activePanel === id ? "active" : ""}
+          className={[
+            activePanel === id ? "active" : "",
+            id === "project_board" && affordableProjectCount > 0
+              ? "has-badge"
+              : ""
+          ]
+            .filter(Boolean)
+            .join(" ")}
           onClick={() => onOpen(id)}
           title={BUILDINGS[id].displayName}
         >
           {BUILDINGS[id].shortName}
+          {id === "project_board" && affordableProjectCount > 0 && (
+            <span className="quickbar-badge">{affordableProjectCount}</span>
+          )}
         </button>
       ))}
     </nav>
@@ -322,16 +537,16 @@ function StatusDock({
         {expeditionRoute ? (
           <>
             <strong>{expeditionRoute.name}</strong>
-            <span>{Math.ceil(expeditionRemaining / 1000)}s until return</span>
+            <span>{formatTimer(expeditionRemaining)} until return</span>
           </>
         ) : (
           <>
             <strong>Gate idle</strong>
-            <span>Drones are warming under the awning.</span>
+            <span>Pick a route at the Lantern Gate when supplies are ready.</span>
           </>
         )}
       </div>
-      <div className="dock-card feed">
+      <div className="dock-card feed" aria-live="polite">
         <div className="eyebrow">Village Feed</div>
         {notifications.slice(0, 4).map((note, index) => (
           <p key={`${note}-${index}`}>{note}</p>
@@ -341,20 +556,27 @@ function StatusDock({
   );
 }
 
-function GreenhousePanel({
+export function GreenhousePanel({
   game,
+  objective,
   onBuy
 }: {
   game: GameState;
+  objective: RunObjective;
   onBuy: (id: UpgradeId) => void;
 }) {
   const rates = getRates(game);
+  const isObjectiveTarget = objective.targetPanel === "greenhouse";
   return (
     <div className="panel-grid">
       <p className="panel-copy">
-        Humid racks turn streetlight runoff into soft green biomass. The better
-        the racks, the louder the tiny fans get.
+        Home starts here. Biomass grows every second, then becomes parts at the
+        Solder Nook, supplies at the bench, and eventually crews beyond the
+        rainline.
       </p>
+      {isObjectiveTarget && (
+        <ObjectivePanelMarker objective={objective} />
+      )}
       <div className="panel-stats">
         <Metric label="Biomass" value={format(game.resources.biomass)} />
         <Metric
@@ -371,46 +593,60 @@ function GreenhousePanel({
   );
 }
 
-function WorkshopPanel({
+export function WorkshopPanel({
   game,
+  objective,
   onConvertBiomassToParts,
   onConvertPartsToSupplies,
   onBuy
 }: {
   game: GameState;
+  objective: RunObjective;
   onConvertBiomassToParts: (batches: number) => void;
   onConvertPartsToSupplies: (batches: number) => void;
   onBuy: (id: UpgradeId) => void;
 }) {
   const rates = getRates(game);
-  const biomassToPartsBatches = Math.floor(
-    game.resources.biomass / rates.biomassPerPart
-  );
-  const partsToSuppliesBatches = Math.floor(
-    game.resources.parts / rates.partsPerSupply
-  );
+  const biomassToPartsBatches = getMaxBiomassToPartsBatches(game);
+  const partsToSuppliesBatches = getMaxPartsToSuppliesBatches(game);
+  const partsAreObjective = objective.id === "craft_parts";
+  const suppliesAreObjective = objective.id === "craft_supplies";
   return (
     <div className="panel-grid">
       <p className="panel-copy">
-        The workshop presses wet biomass into parts, packs parts into sealed
-        expedition supplies, and buys the odd little upgrades that keep the
-        village moving. It smells like basil, solder, and questionable warranty
-        claims.
+        The Solder Nook is the conversion link between home and the unknown:
+        biomass becomes parts, parts become supplies, and supplies pay for
+        expeditions.
       </p>
+      {objective.targetPanel === "workshop" && (
+        <ObjectivePanelMarker objective={objective} />
+      )}
       <div className="panel-stats">
         <Metric label="Biomass" value={format(game.resources.biomass)} />
         <Metric label="Parts" value={format(game.resources.parts)} />
         <Metric label="Supplies" value={format(game.resources.supplies)} />
       </div>
       <button
-        className="primary-action"
+        className={[
+          "primary-action",
+          partsAreObjective ? "objective-target-action" : ""
+        ]
+          .filter(Boolean)
+          .join(" ")}
+        aria-current={partsAreObjective ? "step" : undefined}
         disabled={biomassToPartsBatches <= 0}
         onClick={() => onConvertBiomassToParts(1)}
       >
         Press {format(rates.biomassPerPart)} biomass to 1 part
       </button>
       <button
-        className="primary-action"
+        className={[
+          "primary-action",
+          suppliesAreObjective ? "objective-target-action" : ""
+        ]
+          .filter(Boolean)
+          .join(" ")}
+        aria-current={suppliesAreObjective ? "step" : undefined}
         disabled={partsToSuppliesBatches <= 0}
         onClick={() => onConvertPartsToSupplies(1)}
       >
@@ -435,8 +671,9 @@ function WorkshopPanel({
   );
 }
 
-function ExpeditionPanel({
+export function ExpeditionPanel({
   game,
+  objective,
   selectedRoute,
   availableRoutes,
   onSelectRoute,
@@ -444,6 +681,7 @@ function ExpeditionPanel({
   onOpenPrestige
 }: {
   game: GameState;
+  objective: RunObjective;
   selectedRoute: RouteId;
   availableRoutes: RouteId[];
   onSelectRoute: (route: RouteId) => void;
@@ -451,41 +689,46 @@ function ExpeditionPanel({
   onOpenPrestige: () => void;
 }) {
   const route = ROUTES[selectedRoute];
-  const active = game.expedition.active;
-  const rates = getRates(game);
   const availableRouteSet = new Set(availableRoutes);
-  const visibleRouteIds = ROUTE_ORDER.filter(
-    (routeId) => availableRouteSet.has(routeId) || routeId === selectedRoute
-  );
-  const selectedRouteLocked = !availableRouteSet.has(selectedRoute);
-  const selectedRouteCost = Object.entries(route.cost).map(
-    ([resource, amount]) => ({
-      resource: resource as ResourceId,
-      amount: amount ?? 0
-    })
-  );
-  const canAffordSelectedRoute = selectedRouteCost.every(
-    (cost) => game.resources[cost.resource] >= cost.amount
-  );
-  const prestigePreview = getPrestigePreview(game);
-  const selectedRouteDurationMs = Math.ceil(
-    route.durationMs / rates.expeditionSpeedMultiplier
-  );
+  const visibleRouteIds = ROUTE_ORDER;
+  const majorExpeditionReadiness = getMajorExpeditionReadiness(game);
+  const routeMemoryPreview =
+    majorExpeditionReadiness.rewardPreview.find(
+      (reward) => reward.resource === "routeMemory"
+    )?.amount ?? 0;
+  const selectedRouteDurationMs = getRouteDurationMs(game, selectedRoute);
+  const canDispatchSelectedRoute = canStartExpedition(game, selectedRoute);
+  const selectedRouteLockReason = getRouteLockReason(game, selectedRoute);
+  const launchStatusCopy = getMajorExpeditionPlanCopy(game);
+  const objectiveRouteId = objective.targetRouteId;
+  const dispatchButtonIsObjective =
+    Boolean(objectiveRouteId) &&
+    selectedRoute === objectiveRouteId &&
+    (objective.id === "first_market_run" ||
+      objective.id === "dispatch_route" ||
+      objective.id === "active_expedition");
   return (
     <div className="panel-grid">
       <p className="panel-copy">
-        Send little crews beyond the lantern line. They bring back scrap, route
-        data, blueprint fragments, and sometimes objects that hum at the wrong
-        time of night.
+        Send crews beyond the lantern line. Market Alley proves the loop:
+        supplies go out, scrap and route data come back, and those finds fund
+        Project Board upgrades for the commons.
       </p>
+      {objective.targetPanel === "expedition_gate" && (
+        <ObjectivePanelMarker objective={objective} />
+      )}
       <ExpeditionStateCard game={game} />
       <div className="route-list">
         {visibleRouteIds.map((routeId) => {
           const routeDefinition = ROUTES[routeId];
           const lockReason = getRouteLockReason(game, routeId);
-          const durationMs = Math.ceil(
-            routeDefinition.durationMs / rates.expeditionSpeedMultiplier
-          );
+          const durationMs = getRouteDurationMs(game, routeId);
+          const currentRunCompletions =
+            game.prestige.currentRunRouteCompletions[routeId];
+          const lifetimeCompletions =
+            game.prestige.lifetimeRouteCompletions[routeId];
+          const routeIntel = getRouteIntelStatus(game, routeId);
+          const isObjectiveTarget = routeId === objectiveRouteId;
 
           return (
             <button
@@ -493,56 +736,108 @@ function ExpeditionPanel({
               className={[
                 "route",
                 selectedRoute === routeId ? "active" : "",
-                lockReason ? "locked" : ""
+                lockReason ? "locked" : "",
+                availableRouteSet.has(routeId) ? "available" : "",
+                isObjectiveTarget ? "objective-target" : ""
               ]
                 .filter(Boolean)
                 .join(" ")}
+              aria-current={isObjectiveTarget ? "step" : undefined}
               onClick={() => onSelectRoute(routeId)}
             >
               <strong>{routeDefinition.name}</strong>
+              {isObjectiveTarget && (
+                <span className="objective-target-label">Next commons step</span>
+              )}
               <span>
-                {formatDuration(durationMs)} route - {formatCostObject(routeDefinition.cost)}
+                <b>Time</b> {formatTimer(durationMs)} <b>Cost</b>{" "}
+                {formatCostObject(routeDefinition.cost)}
               </span>
               <span>
-                Reward:{" "}
+                <b>Guaranteed</b>{" "}
                 {formatResourceObject(
-                  routeDefinition.guaranteedRewards,
-                  rates.expeditionMultiplier
+                  getRouteGuaranteedRewardPreview(game, routeId)
                 )}
               </span>
               <span>
-                Chance:{" "}
+                <b>Chance find</b>{" "}
                 {formatChanceRewards(
-                  routeDefinition.chanceRewards,
-                  rates.expeditionMultiplier
+                  getRouteChanceRewardPreview(game, routeId)
                 )}
               </span>
-              <span>{lockReason ?? routeDefinition.description}</span>
+              <span>
+                <b>Completions</b> run {format(currentRunCompletions)} /
+                lifetime {format(lifetimeCompletions)}
+              </span>
+              {routeDefinition.firstClearRewards &&
+                game.prestige.lifetimeRouteCompletions[routeId] <= 0 && (
+                  <span>
+                    <b>First clear</b>{" "}
+                    {formatRewardDefinitions(routeDefinition.firstClearRewards)}
+                  </span>
+                )}
+              <span>
+                <b>Intel</b>{" "}
+                {routeIntel.unlocked
+                  ? routeIntel.intel
+                  : `Locked - ${routeIntel.lockReason}`}
+              </span>
+              <span className={lockReason ? "route-lock" : ""}>
+                {lockReason ? (
+                  <>
+                    <b>Locked</b> {lockReason}
+                  </>
+                ) : (
+                  routeDefinition.description
+                )}
+              </span>
             </button>
           );
         })}
       </div>
       <button
-        className="primary-action"
-        disabled={
-          active ||
-          selectedRouteLocked ||
-          !canAffordSelectedRoute
-        }
+        className={[
+          "primary-action",
+          dispatchButtonIsObjective ? "objective-target-action" : ""
+        ]
+          .filter(Boolean)
+          .join(" ")}
+        aria-current={dispatchButtonIsObjective ? "step" : undefined}
+        disabled={!canDispatchSelectedRoute}
         onClick={onStart}
       >
-        Dispatch {route.name} for {formatCostObject(route.cost)} -{" "}
-        {formatDuration(selectedRouteDurationMs)}
+        {game.expedition.active
+          ? `Crew returns in ${formatTimer(game.expedition.remainingMs)}`
+          : selectedRouteLockReason
+            ? `Locked: ${selectedRouteLockReason}`
+            : `Dispatch ${route.name} for ${formatCostObject(
+                route.cost
+              )} - ${formatTimer(selectedRouteDurationMs)}`}
       </button>
       <button
         className="secondary-action"
         onClick={onOpenPrestige}
       >
         Major expedition plan:{" "}
-        {prestigePreview.canPrestige
-          ? `${format(prestigePreview.routeMemoryGained)} route memory ready`
-          : "requirements pending"}
+        {majorExpeditionReadiness.isReady
+          ? `${format(routeMemoryPreview)} route memory ready`
+          : launchStatusCopy}
       </button>
+    </div>
+  );
+}
+
+function ObjectivePanelMarker({ objective }: { objective: RunObjective }) {
+  return (
+    <div className="objective-panel-marker">
+      <span>Next Commons Step</span>
+      <strong>{objective.title}</strong>
+      {objective.progress && (
+        <small>
+          {objective.progress.label}: {format(objective.progress.current)} /{" "}
+          {format(objective.progress.required)}
+        </small>
+      )}
     </div>
   );
 }
@@ -555,19 +850,29 @@ function ExpeditionStateCard({ game }: { game: GameState }) {
     (sum, routeId) => sum + game.prestige.currentRunRouteCompletions[routeId],
     0
   );
+  const activeProgressPercent =
+    game.expedition.active && game.expedition.durationMs > 0
+      ? Math.floor(
+          ((game.expedition.durationMs - game.expedition.remainingMs) /
+            game.expedition.durationMs) *
+            100
+        )
+      : 0;
 
   return (
     <div className="state-card">
-      <div>
-        <span>Active</span>
+      <div className={game.expedition.active ? "active-timer" : ""}>
+        <span>Active expedition timer</span>
         <strong>
           {game.expedition.active && activeRoute
-            ? activeRoute.name
+            ? `${formatTimer(game.expedition.remainingMs)} until return`
             : "No crew outside"}
         </strong>
         <small>
-          {game.expedition.active
-            ? `${formatDuration(game.expedition.remainingMs)} remaining`
+          {game.expedition.active && activeRoute
+            ? `${activeRoute.name} is ${format(
+                activeProgressPercent
+              )}% complete.`
             : "Gate is idle and mildly humming."}
         </small>
       </div>
@@ -597,72 +902,173 @@ function MapPanel({
   const visitedIds = BUILDING_ORDER.filter(
     (buildingId) => game.buildings[buildingId].visited
   );
+  const affordableProjectCount = getAffordableProjectCount(game);
 
   return (
-    <div className="map-grid">
-      {visitedIds.map((id) => (
-        <button
-          key={id}
-          onClick={() => onOpen(id)}
-        >
-          <strong>{BUILDINGS[id].displayName}</strong>
-          <span>{BUILDINGS[id].description}</span>
-        </button>
-      ))}
+    <div className="panel-grid">
+      <p className="panel-copy">
+        Buildings appear here and on the bottom quickbar after you visit them in
+        the village.
+      </p>
+      <div className="map-grid">
+        {visitedIds.map((id) => (
+          <button
+            key={id}
+            className={
+              id === "project_board" && affordableProjectCount > 0
+                ? "has-badge"
+                : ""
+            }
+            onClick={() => onOpen(id)}
+          >
+            <strong>{BUILDINGS[id].displayName}</strong>
+            <span>{BUILDINGS[id].description}</span>
+            {id === "project_board" && affordableProjectCount > 0 && (
+              <span className="map-badge">
+                {affordableProjectCount} ready
+              </span>
+            )}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
 
 function PrestigePanel({
   game,
-  onPrestige
+  onPrestige,
+  onPurchaseMemoryUpgrade
 }: {
   game: GameState;
   onPrestige: () => void;
+  onPurchaseMemoryUpgrade: (upgradeId: RouteMemoryUpgradeId) => void;
 }) {
-  const prestigePreview = getPrestigePreview(game);
+  const majorExpeditionReadiness = getMajorExpeditionReadiness(game);
+  const routeMemoryReward =
+    majorExpeditionReadiness.rewardPreview.find(
+      (reward) => reward.resource === "routeMemory"
+    )?.amount ?? 0;
+  const isFirstMajorExpedition = game.prestige.runs === 0;
+  const launchStatusCopy = getMajorExpeditionPlanCopy(game);
+  const checklistItems = getMajorExpeditionChecklistItems(
+    game,
+    majorExpeditionReadiness
+  );
+  const showMemoryPrimer =
+    game.prestige.runs > 0 || game.resources.routeMemory > 0;
+  const memoryPrimerUpgrades = getMemoryPrimerUpgradeStatus(game);
 
   return (
     <div className="panel-grid">
       <p className="panel-copy">
-        A major expedition resets the current village run and turns route
-        knowledge into permanent route memory.
+        {MAJOR_EXPEDITION_COPY.panelIntro}
       </p>
-      <div className="prestige-box">
-        <span>Route data</span>
+      <div className="ceremony-card">
+        <span>Departure ceremony</span>
         <strong>
-          {formatRequirementProgress(
-            game.resources.routeData,
-            PRESTIGE_REQUIREMENTS.routeData
-          )}
+          {isFirstMajorExpedition
+            ? "First launch from Rainline Commons"
+            : `Run ${format(game.prestige.runs + 1)} launch from Rainline Commons`}
         </strong>
-        <span>Blueprints this run</span>
-        <strong>
-          {formatRequirementProgress(
-            game.prestige.currentRunBlueprints,
-            PRESTIGE_REQUIREMENTS.blueprints
-          )}
-        </strong>
-        <span>Old Arcology Door</span>
-        <strong>
-          {formatRequirementProgress(
-            game.prestige.currentRunRouteCompletions.old_arcology_door,
-            PRESTIGE_REQUIREMENTS.oldArcologyDoorCompletions
-          )}
-        </strong>
-        <span>Reward preview</span>
-        <strong>
-          {format(prestigePreview.routeMemoryGained)} permanent route memory
-        </strong>
-        <span>Keeps</span>
-        <strong>Route memory, blueprints, stats, and quick access</strong>
+        <small>{MAJOR_EXPEDITION_COPY.ceremony}</small>
       </div>
+      <div className="prestige-checklist">
+        <div className="checklist-summary">
+          <span>Launch status</span>
+          <strong>
+            {isFirstMajorExpedition
+              ? launchStatusCopy
+              : majorExpeditionReadiness.isReady
+              ? "Ready to launch"
+              : launchStatusCopy}
+          </strong>
+        </div>
+        {checklistItems.map((item) => (
+          <div
+            key={item.id}
+            className={item.complete ? "checklist-row complete" : "checklist-row"}
+          >
+            <span>{item.label}</span>
+            <strong>{formatRequirementProgress(item.current, item.required)}</strong>
+          </div>
+        ))}
+        {isFirstMajorExpedition && (
+          <div className="checklist-row">
+            <span>Later-run paths</span>
+            <strong>Route data and blueprint paths open after first departure</strong>
+          </div>
+        )}
+      </div>
+      <div className="prestige-box">
+        <span>Route memory reward</span>
+        <strong>{format(routeMemoryReward)} route memory</strong>
+        <span>Persists</span>
+        <strong>Route memory, blueprints, lifetime route stats, and quick access</strong>
+        <span>Resets</span>
+        <strong>
+          Biomass, scrap, route data, route discoveries, project-board builds,
+          normal upgrades, active expeditions, and parts and supplies return to
+          the starting kit
+        </strong>
+      </div>
+      {showMemoryPrimer && (
+        <section className="memory-primer" aria-label={MEMORY_PRIMER_COPY.title}>
+          <div className="memory-primer-header">
+            <span>{MEMORY_PRIMER_COPY.eyebrow}</span>
+            <strong>{MEMORY_PRIMER_COPY.title}</strong>
+            <small>{MEMORY_PRIMER_COPY.intro}</small>
+          </div>
+          <div className="memory-upgrade-list">
+            {memoryPrimerUpgrades.map((upgrade) => (
+              <article
+                key={upgrade.id}
+                className={[
+                  "memory-upgrade",
+                  upgrade.purchased ? "complete" : ""
+                ]
+                  .filter(Boolean)
+                  .join(" ")}
+              >
+                <div>
+                  <h3>{upgrade.name}</h3>
+                  <p>{upgrade.description}</p>
+                  <span>{upgrade.effect}</span>
+                </div>
+                <button
+                  disabled={!upgrade.canPurchase}
+                  onClick={() => onPurchaseMemoryUpgrade(upgrade.id)}
+                >
+                  {upgrade.purchased
+                    ? "Remembered"
+                    : upgrade.lockReason
+                      ? upgrade.lockReason
+                      : `Spend ${format(upgrade.cost.amount)} route memory`}
+                </button>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
       <button
         className="primary-action"
-        disabled={!prestigePreview.canPrestige}
-        onClick={onPrestige}
+        disabled={!majorExpeditionReadiness.isReady}
+        onClick={() => {
+          if (
+            window.confirm(
+              buildMajorExpeditionConfirmationText(
+                routeMemoryReward,
+                isFirstMajorExpedition
+              )
+            )
+          ) {
+            onPrestige();
+          }
+        }}
       >
-        Launch major expedition
+        {majorExpeditionReadiness.isReady
+          ? MAJOR_EXPEDITION_COPY.launchReady
+          : MAJOR_EXPEDITION_COPY.launchLocked}
       </button>
     </div>
   );
@@ -691,9 +1097,7 @@ function UpgradeCard({
 }) {
   const definition = UPGRADE_DEFS[upgradeId];
   const cost = getUpgradeCost(game, upgradeId);
-  const disabled = cost.some(
-    (entry) => game.resources[entry.resource] < entry.amount
-  );
+  const disabled = !canBuyUpgrade(game, upgradeId);
 
   return (
     <article className="upgrade-card">
@@ -702,9 +1106,12 @@ function UpgradeCard({
         <p>{definition.description}</p>
       </div>
       <div className="upgrade-footer">
-        <span>Level {game.upgrades[upgradeId]}</span>
+        <div className="upgrade-meta">
+          <span>Level {game.upgrades[upgradeId]}</span>
+          <span>Cost {formatCostList(cost)}</span>
+        </div>
         <button disabled={disabled} onClick={onClick}>
-          Buy: {formatCostList(cost)}
+          {disabled ? "Need resources" : "Upgrade"}
         </button>
       </div>
     </article>

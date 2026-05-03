@@ -1,8 +1,14 @@
-import { ROUTES, SAVE_VERSION } from "./balance";
+import {
+  MEMORY_PRIMER_ORDER,
+  PROJECT_ORDER,
+  ROUTES,
+  SAVE_VERSION
+} from "./balance";
 import {
   applyOfflineProgress,
   createEmptyRouteCompletions,
   createInitialBuildingStates,
+  createInitialMemoryPrimerState,
   createInitialGameState
 } from "./core";
 import type {
@@ -10,8 +16,12 @@ import type {
   BuildingState,
   ExpeditionState,
   GameState,
+  MemoryPrimerState,
+  RouteMemoryUpgradeId,
   RouteId,
-  UpgradeId
+  UpgradeId,
+  VillageProjectId,
+  VillageProjectState
 } from "./types";
 
 interface SavePayload {
@@ -20,6 +30,15 @@ interface SavePayload {
   savedAt?: number;
   state: GameState;
 }
+
+type LegacyProjectRecord = Partial<
+  Record<string, { completed?: boolean; completedAtMs?: number | null }>
+>;
+
+type RawGameState = Partial<GameState> & {
+  projects?: LegacyProjectRecord;
+  villageProjects?: Partial<VillageProjectState>;
+};
 
 export function serializeGame(state: GameState, now = Date.now()): string {
   const payload: SavePayload = {
@@ -41,7 +60,7 @@ export function deserializeGame(raw: string, now = Date.now()): GameState {
   return applyOfflineProgress(normalizeGameState(payload.state, now), elapsedMs);
 }
 
-function normalizeGameState(rawState: Partial<GameState>, now: number): GameState {
+function normalizeGameState(rawState: RawGameState, now: number): GameState {
   const fresh = createInitialGameState(now);
   const legacyResources = rawState.resources as
     | Partial<GameState["resources"]> & { data?: number }
@@ -49,10 +68,12 @@ function normalizeGameState(rawState: Partial<GameState>, now: number): GameStat
   const legacyState = rawState as Partial<GameState> & {
     visitedBuildings?: string[];
     buildings?: Partial<Record<string, Partial<BuildingState>>>;
+    projects?: LegacyProjectRecord;
   };
   const {
     visitedBuildings: _legacyVisitedBuildings,
     buildings: _legacyBuildings,
+    projects: _legacyProjects,
     ...rawStateWithoutLegacyBuildingShape
   } = legacyState;
 
@@ -73,11 +94,19 @@ function normalizeGameState(rawState: Partial<GameState>, now: number): GameStat
       blueprints: legacyResources?.blueprints ?? 0,
       routeMemory: legacyResources?.routeMemory ?? fresh.resources.routeMemory
     },
-    upgrades: normalizeUpgrades(rawState.upgrades),
+    upgrades: normalizeUpgrades(rawState.upgrades, fresh.upgrades),
     buildings: normalizeBuildingStates(legacyState),
-    discoveries: normalizeDiscoveries(rawState.discoveries),
+    discoveries: normalizeDiscoveries(rawState.discoveries, fresh.discoveries),
+    villageProjects: normalizeVillageProjects(
+      rawState.villageProjects,
+      rawState.projects
+    ),
     expedition: normalizeExpedition(rawState.expedition, totalElapsedMs, fresh),
-    prestige: normalizePrestige(rawState.prestige, legacyResources?.blueprints),
+    prestige: normalizePrestige(
+      rawState.prestige,
+      legacyResources?.blueprints,
+      fresh.prestige
+    ),
     notifications: (rawState.notifications ?? fresh.notifications).map(
       normalizeNotification
     )
@@ -85,9 +114,9 @@ function normalizeGameState(rawState: Partial<GameState>, now: number): GameStat
 }
 
 function normalizeUpgrades(
-  rawUpgrades: Partial<Record<UpgradeId | LegacyUpgradeId, number>> | undefined
+  rawUpgrades: Partial<Record<UpgradeId | LegacyUpgradeId, number>> | undefined,
+  fresh: GameState["upgrades"]
 ): GameState["upgrades"] {
-  const fresh = createInitialGameState().upgrades;
   return {
     better_grow_lights:
       rawUpgrades?.better_grow_lights ??
@@ -107,9 +136,9 @@ function normalizeUpgrades(
 }
 
 function normalizeDiscoveries(
-  rawDiscoveries: readonly string[] | undefined
+  rawDiscoveries: readonly string[] | undefined,
+  fresh: GameState["discoveries"]
 ): RouteId[] {
-  const fresh = createInitialGameState().discoveries;
   const normalized = (rawDiscoveries ?? fresh)
     .map(normalizeRouteId)
     .filter((routeId): routeId is RouteId => Boolean(routeId));
@@ -119,9 +148,9 @@ function normalizeDiscoveries(
 
 function normalizePrestige(
   rawPrestige: Partial<GameState["prestige"]> | undefined,
-  legacyBlueprints = 0
+  legacyBlueprints = 0,
+  fresh: GameState["prestige"]
 ): GameState["prestige"] {
-  const fresh = createInitialGameState().prestige;
   return {
     runs: rawPrestige?.runs ?? fresh.runs,
     currentRunBlueprints:
@@ -131,7 +160,8 @@ function normalizePrestige(
     ),
     lifetimeRouteCompletions: normalizeRouteCompletions(
       rawPrestige?.lifetimeRouteCompletions
-    )
+    ),
+    memoryPrimer: normalizeMemoryPrimer(rawPrestige?.memoryPrimer)
   };
 }
 
@@ -143,6 +173,66 @@ function normalizeRouteCompletions(
     completions[routeId] = rawCompletions?.[routeId] ?? 0;
   }
   return completions;
+}
+
+function normalizeVillageProjects(
+  rawVillageProjects: Partial<VillageProjectState> | undefined,
+  legacyProjects: LegacyProjectRecord | undefined
+): GameState["villageProjects"] {
+  const completedProjectIds = new Set<VillageProjectId>();
+  const rawCompletedProjectIds = Array.isArray(
+    rawVillageProjects?.completedProjectIds
+  )
+    ? rawVillageProjects.completedProjectIds
+    : [];
+
+  for (const projectId of rawCompletedProjectIds) {
+    const normalized = normalizeVillageProjectId(projectId);
+    if (normalized) completedProjectIds.add(normalized);
+  }
+
+  for (const [projectId, projectState] of Object.entries(legacyProjects ?? {})) {
+    if (!projectState?.completed) continue;
+    const normalized = normalizeVillageProjectId(projectId);
+    if (normalized) completedProjectIds.add(normalized);
+  }
+
+  return {
+    completedProjectIds: PROJECT_ORDER.filter((projectId) =>
+      completedProjectIds.has(projectId)
+    )
+  };
+}
+
+function normalizeMemoryPrimer(
+  rawMemoryPrimer: Partial<MemoryPrimerState> | undefined
+): MemoryPrimerState {
+  const fresh = createInitialMemoryPrimerState();
+  const purchasedUpgradeIds = new Set<RouteMemoryUpgradeId>();
+  for (const upgradeId of rawMemoryPrimer?.purchasedUpgradeIds ?? []) {
+    const normalized = normalizeRouteMemoryUpgradeId(upgradeId);
+    if (normalized) purchasedUpgradeIds.add(normalized);
+  }
+
+  return {
+    ...fresh,
+    purchasedUpgradeIds: MEMORY_PRIMER_ORDER.filter((upgradeId) =>
+      purchasedUpgradeIds.has(upgradeId)
+    )
+  };
+}
+
+function normalizeRouteMemoryUpgradeId(
+  upgradeId: string | null | undefined
+): RouteMemoryUpgradeId | null {
+  switch (upgradeId) {
+    case "remembered_rows":
+    case "lantern_recall":
+    case "salvage_habits":
+      return upgradeId;
+    default:
+      return null;
+  }
 }
 
 function normalizeExpedition(
@@ -180,6 +270,8 @@ function normalizeRouteId(routeId: string | null | undefined): RouteId | null {
   switch (routeId) {
     case "market_alley_ruins":
     case "flooded_server_farm":
+    case "canal_relay_rooftops":
+    case "neon_drain_switchyard":
     case "old_arcology_door":
       return routeId;
     case "drizzle_market":
@@ -188,6 +280,29 @@ function normalizeRouteId(routeId: string | null | undefined): RouteId | null {
       return "flooded_server_farm";
     case "server_farm_ruins":
       return "old_arcology_door";
+    case "switchyard":
+    case "neon_switchyard":
+      return "neon_drain_switchyard";
+    default:
+      return null;
+  }
+}
+
+function normalizeVillageProjectId(
+  projectId: string | null | undefined
+): VillageProjectId | null {
+  switch (projectId) {
+    case "patch-glowhouse-skylights":
+    case "rig-lantern-gate-beacon":
+    case "map-the-switchyard":
+    case "archive-departure-plans":
+      return projectId;
+    case "market_string_lights":
+      return "patch-glowhouse-skylights";
+    case "canal_relay_beacon":
+      return "rig-lantern-gate-beacon";
+    case "arcology_go_bag":
+      return "archive-departure-plans";
     default:
       return null;
   }

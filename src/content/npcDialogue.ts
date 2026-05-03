@@ -1,14 +1,27 @@
-import type { BuildingId, ResourceId } from "../sim/types";
+import type {
+  BuildingId,
+  ResourceId,
+  RouteId,
+  VillageProjectId
+} from "../sim/types";
 
 export type MiriDialogueCondition =
   | { kind: "active_expedition" }
   | { kind: "all_buildings_quickbar" }
   | { kind: "always" }
+  | { kind: "all"; conditions: MiriDialogueCondition[] }
   | { kind: "building_visited"; buildingId: BuildingId }
   | { kind: "blueprints"; min: number }
   | { kind: "expedition_count"; min?: number; max?: number }
+  | { kind: "prestige_nearly_ready" }
   | { kind: "prestige_ready" }
+  | { kind: "prestige_runs"; min?: number; max?: number }
+  | { kind: "project_affordable"; projectId: VillageProjectId }
+  | { kind: "project_available"; projectId: VillageProjectId }
+  | { kind: "project_completed"; projectId: VillageProjectId }
+  | { kind: "project_count"; min?: number; max?: number }
   | { kind: "resource"; resource: ResourceId; min: number }
+  | { kind: "route_completed"; routeId: RouteId; min: number }
   | { kind: "route_completions"; min: number };
 
 export interface MiriDialogueDefinition {
@@ -19,9 +32,59 @@ export interface MiriDialogueDefinition {
 
 export const MIRI_PRIMARY_DIALOGUE: MiriDialogueDefinition[] = [
   {
+    id: "first-prestige-return",
+    text: "Miri: See that mark by the gate? That is us coming back with proof, not just stories.",
+    condition: { kind: "prestige_runs", min: 1 }
+  },
+  {
+    id: "prestige-ready",
+    text: "Miri: If we go, we come back different. Better maps. Fewer excuses.",
+    condition: { kind: "prestige_ready" }
+  },
+  {
+    id: "prestige-nearly-ready",
+    text: "Miri: You're close to the kind of trip people pretend they're not scared of.",
+    condition: { kind: "prestige_nearly_ready" }
+  },
+  {
+    id: "old-arcology-first-clear",
+    text: "Miri: The old door heard you knock. That makes the Major Expedition real trouble, not theory.",
+    condition: { kind: "route_completed", routeId: "old_arcology_door", min: 1 }
+  },
+  {
+    id: "switchyard-first-clear",
+    text: "Miri: That route's ugly, but it points straight at the old door.",
+    condition: { kind: "route_completed", routeId: "neon_drain_switchyard", min: 1 }
+  },
+  {
+    id: "canal-relay-first-clear",
+    text: "Miri: The canal relays are still talking. Half the trick is getting them to admit it.",
+    condition: { kind: "route_completed", routeId: "canal_relay_rooftops", min: 1 }
+  },
+  {
+    id: "server-farm-first-clear",
+    text: "Miri: Flooded Server Farm means the city still has a memory. Rude place to keep one.",
+    condition: { kind: "route_completed", routeId: "flooded_server_farm", min: 1 }
+  },
+  {
     id: "route-memory",
     text: "Miri: The gate remembers you now. That is useful, and rude.",
     condition: { kind: "resource", resource: "routeMemory", min: 1 }
+  },
+  {
+    id: "departure-plans",
+    text: "Miri: Departure archive is filed. If the snack speaks, do not answer during the briefing.",
+    condition: { kind: "project_completed", projectId: "archive-departure-plans" }
+  },
+  {
+    id: "switchyard-map-ready",
+    text: "Miri: If you can trace the switchyard, the Lantern Gate can stop guessing.",
+    condition: { kind: "project_available", projectId: "map-the-switchyard" }
+  },
+  {
+    id: "lantern-beacon",
+    text: "Miri: The gate beacon works. Crews now get lost ten percent faster, which is progress.",
+    condition: { kind: "project_completed", projectId: "rig-lantern-gate-beacon" }
   },
   {
     id: "blueprints",
@@ -30,13 +93,34 @@ export const MIRI_PRIMARY_DIALOGUE: MiriDialogueDefinition[] = [
   },
   {
     id: "active-expedition",
-    text: "Miri: If the drones whistle twice, ignore the first whistle.",
+    text: "Miri: Gate is out. If the drones whistle twice, ignore the first whistle.",
     condition: { kind: "active_expedition" }
   },
   {
+    id: "first-project-ready",
+    text: "Miri: You've got enough to patch the Glowhouse. Rain gets into everything eventually.",
+    condition: { kind: "project_affordable", projectId: "patch-glowhouse-skylights" }
+  },
+  {
+    id: "board-discovered-no-projects",
+    text: "Miri: The Board is where we stop surviving and start choosing what this place becomes.",
+    condition: {
+      kind: "all",
+      conditions: [
+        { kind: "building_visited", buildingId: "project_board" },
+        { kind: "project_count", max: 0 }
+      ]
+    }
+  },
+  {
     id: "first-return",
-    text: "Miri: The gate coughed. That means the drone came back, probably on purpose.",
-    condition: { kind: "route_completions", min: 1 }
+    text: "Miri: The scrap's not junk. Around here, scrap is tomorrow's furniture.",
+    condition: { kind: "route_completed", routeId: "market_alley_ruins", min: 1 }
+  },
+  {
+    id: "quickbar-complete",
+    text: "Miri: Whole hub is mapped. Try not to look too competent.",
+    condition: { kind: "all_buildings_quickbar" }
   },
   {
     id: "scrap",
@@ -44,9 +128,29 @@ export const MIRI_PRIMARY_DIALOGUE: MiriDialogueDefinition[] = [
     condition: { kind: "resource", resource: "scrap", min: 1 }
   },
   {
-    id: "quickbar-complete",
-    text: "Miri: Whole hub is mapped. Try not to look too competent.",
-    condition: { kind: "all_buildings_quickbar" }
+    id: "biomass-ready",
+    text: "Miri: That is enough biomass to press parts. The bench is pretending to be patient.",
+    condition: { kind: "resource", resource: "biomass", min: 10 }
+  },
+  {
+    id: "gate-visited",
+    text: "Miri: The Lantern Gate likes supplies, clean boots, and unreasonable optimism.",
+    condition: { kind: "building_visited", buildingId: "expedition_gate" }
+  },
+  {
+    id: "board-visited",
+    text: "Miri: Project Board rule: spend finds on lights now or hoard data for bigger trouble.",
+    condition: { kind: "building_visited", buildingId: "project_board" }
+  },
+  {
+    id: "workshop-visited",
+    text: "Miri: Solder Nook rule: if it hisses, stand left and call it testing.",
+    condition: { kind: "building_visited", buildingId: "workshop" }
+  },
+  {
+    id: "greenhouse-visited",
+    text: "Miri: Glowhouse mist is good for plants and terrible for hair.",
+    condition: { kind: "building_visited", buildingId: "greenhouse" }
   },
   {
     id: "default",
@@ -58,18 +162,58 @@ export const MIRI_PRIMARY_DIALOGUE: MiriDialogueDefinition[] = [
 export const MIRI_PANEL_DIALOGUE: MiriDialogueDefinition[] = [
   {
     id: "greenhouse-visited",
-    text: "The greenhouse likes compliments. It grows faster when ignored.",
+    text: "Glowhouse first: let biomass climb, then spend it on warmer lights or press it into parts.",
     condition: { kind: "building_visited", buildingId: "greenhouse" }
   },
   {
     id: "workshop-visited",
-    text: "Workshop rule: if it hisses, call it a feature and stand left.",
+    text: "Solder Nook turns biomass into parts. Parts become supplies. Supplies become trips.",
     condition: { kind: "building_visited", buildingId: "workshop" }
   },
   {
     id: "gate-visited",
-    text: "Gate crews need supplies, nerves, and a convincing little wave.",
+    text: "Lantern Gate crews need one supply for the first alley run. That return opens the next route.",
     condition: { kind: "building_visited", buildingId: "expedition_gate" }
+  },
+  {
+    id: "board-visited",
+    text: "The Project Board spends scrap and route data on visible commons work. Patch Glowhouse Skylights is the first useful build.",
+    condition: { kind: "building_visited", buildingId: "project_board" }
+  },
+  {
+    id: "market-clear",
+    text: "Market Alley first-clear data can fund the board, or you can save it for routing and departure prep.",
+    condition: { kind: "route_completed", routeId: "market_alley_ruins", min: 1 }
+  },
+  {
+    id: "server-farm-clear",
+    text: "Flooded Server Farm confirms the first route was not luck; follow the relay labels toward canal rooftops.",
+    condition: { kind: "route_completed", routeId: "flooded_server_farm", min: 1 }
+  },
+  {
+    id: "canal-relay-clear",
+    text: "Canal Relay Rooftops gives the board enough signal context to make the switchyard feel less like a dare.",
+    condition: { kind: "route_completed", routeId: "canal_relay_rooftops", min: 1 }
+  },
+  {
+    id: "old-arcology-clear",
+    text: "Old Arcology Door clears prove the major route is repeatable enough to make leaving worth it.",
+    condition: { kind: "route_completed", routeId: "old_arcology_door", min: 1 }
+  },
+  {
+    id: "canal-beacon",
+    text: "Rig Lantern Gate Beacon shortens expedition timers and makes active crews easier to spot.",
+    condition: { kind: "project_completed", projectId: "rig-lantern-gate-beacon" }
+  },
+  {
+    id: "switchyard-map",
+    text: "Map the Switchyard opens the Neon Drain Switchyard route between the server farm and the old door.",
+    condition: { kind: "project_completed", projectId: "map-the-switchyard" }
+  },
+  {
+    id: "active-route",
+    text: "When a crew is out, watch the expedition card. The route pays out when the timer hits zero.",
+    condition: { kind: "active_expedition" }
   },
   {
     id: "no-expeditions",
@@ -78,12 +222,17 @@ export const MIRI_PANEL_DIALOGUE: MiriDialogueDefinition[] = [
   },
   {
     id: "first-route",
-    text: "First route is logged. The village is pretending not to be proud.",
+    text: "First route is logged. The village feed will call out what came back.",
     condition: { kind: "expedition_count", min: 1 }
   },
   {
+    id: "quickbar-complete",
+    text: "All four stops are on the quickbar now. The Map button is your visited-building directory.",
+    condition: { kind: "all_buildings_quickbar" }
+  },
+  {
     id: "prestige-ready",
-    text: "The big route is ready. Pack light; the map will remember the rest.",
+    text: "The departure checklist has at least one green path. Launch when you are done squeezing this run.",
     condition: { kind: "prestige_ready" }
   },
   {

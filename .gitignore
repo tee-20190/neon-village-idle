@@ -4,8 +4,13 @@ dist
 coverage
 *.local
 *.log
+.codex-vite-*.log
+vite-*.log
+vite-smoke-*.log
 *.tsbuildinfo
 vite.config.js
 vite.config.d.ts
 .playwright-cli
 output/playwright
+.claude/
+gpt55-pro-extended-context-*/

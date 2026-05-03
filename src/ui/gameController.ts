@@ -2,18 +2,31 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { BUILDINGS, ROUTES } from "../sim/balance";
 import {
   advanceGame,
+  applyRunObjectiveAction,
   buyUpgrade,
+  completeVillageProject,
   completeMajorExpedition,
   convertBiomassToParts,
   convertPartsToSupplies,
   createInitialGameState,
   getAvailableRoutes,
   getRates,
+  getRunObjective,
   markBuildingVisited,
+  purchaseMemoryPrimerUpgrade,
   talkToMiri,
   startExpedition
 } from "../sim/core";
-import type { BuildingId, GameState, PanelId, RouteId, UpgradeId } from "../sim/types";
+import type {
+  BuildingId,
+  GameState,
+  PanelId,
+  RouteMemoryUpgradeId,
+  RunObjective,
+  RouteId,
+  VillageProjectId,
+  UpgradeId
+} from "../sim/types";
 import { getVillageVisualState } from "../village/visualState";
 import {
   loadGameFromLocalStorage,
@@ -48,6 +61,19 @@ export function useGameController() {
     setActivePanel(panel);
   }, []);
 
+  const activateObjective = useCallback((objective: RunObjective) => {
+    if (objective.targetRouteId) {
+      setSelectedRoute(objective.targetRouteId);
+    }
+    setActivePanel(objective.targetPanel ?? null);
+    mutate((current) => {
+      const next = applyRunObjectiveAction(current, objective, {
+        allowMajorExpedition: false
+      });
+      return withVisitNotificationIfNeeded(current, next, objective);
+    });
+  }, [mutate]);
+
   const visitBuilding = useCallback((buildingId: BuildingId) => {
     setGame((current) => {
       const next = markBuildingVisited(current, buildingId);
@@ -55,7 +81,7 @@ export function useGameController() {
       return {
         ...next,
         notifications: [
-          `${BUILDINGS[buildingId].displayName} added to quick access.`,
+          `Quick access unlocked: ${BUILDINGS[buildingId].displayName} is now on the bottom bar. Map tracks visited buildings.`,
           ...next.notifications
         ].slice(0, 8)
       };
@@ -85,6 +111,7 @@ export function useGameController() {
   const rates = useMemo(() => getRates(game), [game]);
   const availableRoutes = useMemo(() => getAvailableRoutes(game), [game]);
   const villageVisualState = useMemo(() => getVillageVisualState(game), [game]);
+  const runObjective = useMemo(() => getRunObjective(game), [game]);
 
   return {
     game,
@@ -95,7 +122,9 @@ export function useGameController() {
     villageVisualState,
     activeExpedition,
     expeditionRoute,
+    runObjective,
     openPanel,
+    activateObjective,
     selectRoute: setSelectedRoute,
     visitBuilding,
     buyUpgrade: (upgradeId: UpgradeId) =>
@@ -104,6 +133,8 @@ export function useGameController() {
       mutate((state) => convertBiomassToParts(state, batches)),
     convertPartsToSupplies: (batches: number) =>
       mutate((state) => convertPartsToSupplies(state, batches)),
+    completeProject: (projectId: VillageProjectId) =>
+      mutate((state) => completeVillageProject(state, projectId)),
     talkToMiri: () => {
       mutate(talkToMiri);
       setActivePanel("miri");
@@ -111,8 +142,34 @@ export function useGameController() {
     startSelectedExpedition: () =>
       mutate((state) => startExpedition(state, selectedRoute)),
     launchMajorExpedition: () => mutate(completeMajorExpedition),
+    purchaseMemoryPrimerUpgrade: (upgradeId: RouteMemoryUpgradeId) =>
+      mutate((state) => purchaseMemoryPrimerUpgrade(state, upgradeId)),
     save,
     load,
     newGame
+  };
+}
+
+function withVisitNotificationIfNeeded(
+  previous: GameState,
+  state: GameState,
+  objective: RunObjective
+): GameState {
+  if (
+    state === previous ||
+    !objective.id.startsWith("visit_") ||
+    !objective.targetBuildingId ||
+    previous.buildings[objective.targetBuildingId]?.visited ||
+    !state.buildings[objective.targetBuildingId]?.visited
+  ) {
+    return state;
+  }
+
+  return {
+    ...state,
+    notifications: [
+      `Quick access unlocked: ${BUILDINGS[objective.targetBuildingId].displayName} is now on the bottom bar. Map tracks visited buildings.`,
+      ...state.notifications
+    ].slice(0, 8)
   };
 }

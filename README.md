@@ -39,4 +39,6 @@ npm run build
 - `src/App.tsx`: React panels, quickbar, map, notifications, save/load buttons,
   and prestige screen wired through the controller.
 
-The next useful milestone is turning this from a proof slice into a slightly deeper first-session loop: more village reactions, a second expedition unlock, and a clearer first prestige run.
+The next useful milestone is documented in `NEXT_PLAN.md`: make the existing
+first run, first major expedition, and first return impossible to misunderstand,
+then deepen only the village/project/expedition systems that already work.

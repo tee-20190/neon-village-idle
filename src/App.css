@@ -9,6 +9,7 @@
 }
 
 .game-frame {
+  --bottom-ui-height: 144px;
   position: relative;
   width: min(1440px, 100%);
   min-height: calc(100vh - 36px);
@@ -20,9 +21,22 @@
   box-shadow: 0 24px 80px rgba(0, 0, 0, 0.38);
 }
 
+.game-frame::after {
+  position: absolute;
+  z-index: 1;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: var(--bottom-ui-height);
+  border-top: 1px solid rgba(132, 247, 213, 0.16);
+  background: linear-gradient(180deg, rgba(7, 11, 18, 0.82), #070b12 44%);
+  content: "";
+  pointer-events: none;
+}
+
 .village-canvas {
   position: absolute;
-  inset: 0;
+  inset: 0 0 var(--bottom-ui-height);
 }
 
 .village-canvas canvas {
@@ -33,6 +47,7 @@
 }
 
 .top-bar,
+.objective-strip,
 .resource-strip,
 .quickbar,
 .status-dock,
@@ -54,7 +69,8 @@
 
 .top-bar h1,
 .panel h2,
-.upgrade-card h3 {
+.upgrade-card h3,
+.project-card h3 {
   margin: 0;
   letter-spacing: 0;
 }
@@ -75,6 +91,7 @@
 }
 
 .save-cluster,
+.objective-strip,
 .quickbar,
 .resource-strip,
 .panel,
@@ -96,6 +113,7 @@
 .quickbar button,
 .icon-button,
 .upgrade-card button,
+.project-card button,
 .primary-action,
 .secondary-action,
 .map-grid button,
@@ -122,11 +140,13 @@ button:not(:disabled):hover,
 }
 
 .resource-strip {
-  top: 92px;
+  right: 18px;
+  bottom: 78px;
   left: 18px;
-  display: flex;
-  width: fit-content;
-  max-width: min(920px, calc(100% - 36px));
+  display: grid;
+  grid-template-columns: repeat(8, minmax(82px, 1fr));
+  width: auto;
+  max-width: none;
   gap: 6px;
   overflow-x: auto;
   padding: 6px;
@@ -136,6 +156,90 @@ button:not(:disabled):hover,
 
 .resource-strip::-webkit-scrollbar {
   display: none;
+}
+
+.objective-strip {
+  top: 92px;
+  left: 18px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  width: min(430px, calc(100% - 36px));
+  padding: 12px;
+  border-radius: 8px;
+}
+
+.objective-strip strong,
+.objective-strip span,
+.objective-strip small {
+  display: block;
+}
+
+.objective-strip strong {
+  font-size: 16px;
+}
+
+.objective-strip span {
+  margin-top: 4px;
+  color: rgba(236, 255, 248, 0.68);
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.objective-missing {
+  margin-top: 5px;
+  color: var(--amber);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.objective-progress {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.objective-progress > div:first-child {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.objective-progress > div:first-child span,
+.objective-progress > div:first-child strong {
+  margin: 0;
+  font-size: 11px;
+}
+
+.objective-progress > div:first-child strong {
+  color: var(--amber);
+}
+
+.objective-progress-track {
+  height: 5px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(236, 255, 248, 0.1);
+}
+
+.objective-progress-track i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--mint), var(--sky));
+}
+
+.objective-strip button {
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid rgba(132, 247, 213, 0.24);
+  border-radius: 6px;
+  color: #ecfff8;
+  background: rgba(132, 247, 213, 0.12);
+  cursor: pointer;
+  font-weight: 800;
 }
 
 .metric {
@@ -166,7 +270,8 @@ button:not(:disabled):hover,
 
 .quickbar {
   left: 50%;
-  bottom: 18px;
+  bottom: 14px;
+  align-items: center;
   display: flex;
   gap: 8px;
   max-width: calc(100% - 36px);
@@ -175,15 +280,47 @@ button:not(:disabled):hover,
   transform: translateX(-50%);
 }
 
+.quickbar-label {
+  padding: 0 4px 0 2px;
+  color: var(--mint);
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
 .quickbar button {
+  position: relative;
   min-width: 72px;
   padding: 0 12px;
   font-weight: 800;
 }
 
+.quickbar button.has-badge {
+  padding-right: 22px;
+}
+
+.quickbar-badge {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  display: grid;
+  min-width: 18px;
+  height: 18px;
+  place-items: center;
+  border: 1px solid rgba(7, 11, 18, 0.82);
+  border-radius: 999px;
+  color: #07111e;
+  background: var(--amber);
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 1;
+}
+
 .status-dock {
   right: 18px;
-  bottom: 92px;
+  bottom: calc(var(--bottom-ui-height) + 18px);
   display: grid;
   width: min(330px, calc(100% - 36px));
   gap: 10px;
@@ -200,12 +337,17 @@ button:not(:disabled):hover,
 .feed p,
 .panel-copy,
 .upgrade-card p,
+.project-card p,
+.project-meta span,
 .map-grid span,
 .route span,
 .state-card span,
 .state-card small,
+.ceremony-card span,
+.ceremony-card small,
 .dialog-card p,
-.prestige-box span {
+.prestige-box span,
+.prestige-checklist span {
   color: rgba(236, 255, 248, 0.68);
 }
 
@@ -219,10 +361,11 @@ button:not(:disabled):hover,
   top: 152px;
   left: 18px;
   width: min(430px, calc(100% - 36px));
-  max-height: calc(100% - 254px);
+  max-height: calc(100% - var(--bottom-ui-height) - 188px);
   overflow: auto;
   padding: 14px;
   border-radius: 8px;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.32);
 }
 
 .panel-header {
@@ -265,6 +408,13 @@ button:not(:disabled):hover,
   background: rgba(121, 217, 255, 0.15);
 }
 
+.primary-action.objective-target-action {
+  border-color: rgba(132, 247, 213, 0.62);
+  background: rgba(132, 247, 213, 0.16);
+  box-shadow: 0 0 0 1px rgba(132, 247, 213, 0.32),
+    0 0 24px rgba(132, 247, 213, 0.12);
+}
+
 .secondary-action {
   width: 100%;
   min-height: 44px;
@@ -273,6 +423,7 @@ button:not(:disabled):hover,
 }
 
 .state-card,
+.ceremony-card,
 .dialog-card {
   display: grid;
   gap: 10px;
@@ -283,13 +434,59 @@ button:not(:disabled):hover,
 }
 
 .state-card strong,
-.state-card small {
+.state-card small,
+.ceremony-card strong,
+.ceremony-card small {
   display: block;
 }
 
-.state-card small {
+.state-card small,
+.ceremony-card small {
   margin-top: 4px;
   font-size: 12px;
+  line-height: 1.35;
+}
+
+.ceremony-card {
+  border-color: rgba(255, 202, 122, 0.24);
+  background: rgba(255, 202, 122, 0.07);
+}
+
+.ceremony-card strong {
+  color: #ffca7a;
+}
+
+.active-timer {
+  padding: 10px;
+  border: 1px solid rgba(132, 247, 213, 0.24);
+  border-radius: 6px;
+  background: rgba(132, 247, 213, 0.07);
+}
+
+.objective-panel-marker {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid rgba(132, 247, 213, 0.28);
+  border-radius: 8px;
+  background: rgba(132, 247, 213, 0.08);
+}
+
+.objective-panel-marker span {
+  color: var(--mint);
+  font-size: 11px;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.objective-panel-marker strong,
+.objective-panel-marker small {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.objective-panel-marker small {
+  color: rgba(236, 255, 248, 0.72);
   line-height: 1.35;
 }
 
@@ -323,17 +520,29 @@ button:not(:disabled):hover,
   gap: 10px;
 }
 
-.upgrade-footer span {
+.upgrade-meta {
+  display: grid;
+  gap: 3px;
+}
+
+.upgrade-meta span:first-child {
   color: var(--amber);
   font-weight: 800;
 }
 
+.upgrade-meta span:last-child {
+  color: rgba(236, 255, 248, 0.68);
+  font-size: 12px;
+}
+
 .upgrade-footer button {
+  flex: 0 0 auto;
   padding: 0 12px;
 }
 
 .route-list,
-.map-grid {
+.map-grid,
+.project-list {
   display: grid;
   gap: 8px;
 }
@@ -346,19 +555,242 @@ button:not(:disabled):hover,
   text-align: left;
 }
 
+.route b {
+  color: var(--mint);
+  font-size: 10px;
+  text-transform: uppercase;
+}
+
+.route .route-lock {
+  color: var(--amber);
+}
+
 .route.locked {
   border-color: rgba(255, 202, 122, 0.18);
   background: rgba(255, 202, 122, 0.06);
 }
 
+.route.objective-target {
+  border-color: rgba(132, 247, 213, 0.58);
+  box-shadow: 0 0 0 1px rgba(132, 247, 213, 0.4),
+    0 0 28px rgba(132, 247, 213, 0.12);
+}
+
+.map-grid button {
+  position: relative;
+}
+
+.map-grid button.has-badge {
+  border-color: rgba(255, 202, 122, 0.42);
+}
+
+.map-badge,
+.first-affordable,
+.objective-target-label {
+  width: fit-content;
+  border-radius: 999px;
+  color: #07111e;
+  background: var(--amber);
+  font-size: 11px;
+  font-weight: 900;
+}
+
+.map-grid .map-badge {
+  padding: 3px 7px;
+  color: #07111e;
+}
+
+.project-card {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid rgba(236, 255, 248, 0.1);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.052);
+}
+
+.project-card.complete {
+  border-color: rgba(132, 247, 213, 0.38);
+  background: rgba(132, 247, 213, 0.08);
+}
+
+.project-card.affordable {
+  border-color: rgba(255, 202, 122, 0.34);
+}
+
+.project-card.featured {
+  box-shadow: 0 0 0 1px rgba(255, 202, 122, 0.35),
+    0 0 24px rgba(255, 202, 122, 0.1);
+}
+
+.project-card.objective-target {
+  border-color: rgba(132, 247, 213, 0.58);
+  box-shadow: 0 0 0 1px rgba(132, 247, 213, 0.4),
+    0 0 28px rgba(132, 247, 213, 0.12);
+}
+
+.project-card.locked {
+  border-color: rgba(255, 202, 122, 0.16);
+  background: rgba(255, 202, 122, 0.05);
+}
+
+.project-card-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: start;
+}
+
+.project-card h3 {
+  font-size: 16px;
+}
+
+.project-card p {
+  margin: 6px 0 0;
+  line-height: 1.4;
+}
+
+.project-meta {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+}
+
+.project-meta b {
+  color: var(--mint);
+  font-size: 10px;
+  text-transform: uppercase;
+}
+
+.project-status {
+  padding: 4px 7px;
+  border: 1px solid rgba(236, 255, 248, 0.12);
+  border-radius: 999px;
+  color: var(--mint);
+  font-size: 10px;
+  font-weight: 900;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.project-meta .project-affordability {
+  color: rgba(236, 255, 248, 0.82);
+}
+
+.first-affordable,
+.objective-target-label {
+  padding: 4px 8px;
+}
+
+.project-card button {
+  width: 100%;
+  font-weight: 800;
+}
+
+.prestige-checklist {
+  display: grid;
+  gap: 8px;
+}
+
+.checklist-summary,
+.checklist-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 12px;
+  border: 1px solid rgba(236, 255, 248, 0.1);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.052);
+}
+
+.checklist-row.complete {
+  border-color: rgba(132, 247, 213, 0.36);
+  background: rgba(132, 247, 213, 0.08);
+}
+
 .prestige-box {
   display: grid;
-  grid-template-columns: 1fr 1.4fr;
+  grid-template-columns: minmax(92px, 0.7fr) minmax(0, 1.6fr);
   gap: 8px 12px;
   padding: 12px;
   border: 1px solid rgba(255, 202, 122, 0.2);
   border-radius: 8px;
   background: rgba(255, 202, 122, 0.08);
+}
+
+.prestige-box strong,
+.checklist-row strong,
+.checklist-summary strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.memory-primer {
+  display: grid;
+  gap: 10px;
+}
+
+.memory-primer-header {
+  display: grid;
+  gap: 4px;
+  padding: 12px;
+  border: 1px solid rgba(132, 247, 213, 0.2);
+  border-radius: 8px;
+  background: rgba(132, 247, 213, 0.07);
+}
+
+.memory-primer-header span,
+.memory-upgrade span {
+  color: rgba(236, 255, 248, 0.72);
+  font-size: 0.78rem;
+  text-transform: uppercase;
+}
+
+.memory-primer-header strong {
+  font-size: 1.05rem;
+}
+
+.memory-primer-header small {
+  color: rgba(236, 255, 248, 0.76);
+  line-height: 1.45;
+}
+
+.memory-upgrade-list {
+  display: grid;
+  gap: 8px;
+}
+
+.memory-upgrade {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(132px, auto);
+  gap: 12px;
+  align-items: center;
+  padding: 12px;
+  border: 1px solid rgba(236, 255, 248, 0.11);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.memory-upgrade.complete {
+  border-color: rgba(132, 247, 213, 0.34);
+  background: rgba(132, 247, 213, 0.08);
+}
+
+.memory-upgrade h3 {
+  margin: 0 0 4px;
+  font-size: 0.98rem;
+}
+
+.memory-upgrade p {
+  margin: 0 0 6px;
+  color: rgba(236, 255, 248, 0.78);
+  line-height: 1.35;
+}
+
+.memory-upgrade button {
+  min-height: 42px;
+  white-space: normal;
 }
 
 @media (max-width: 900px) {
@@ -367,6 +799,7 @@ button:not(:disabled):hover,
   }
 
   .game-frame {
+    --bottom-ui-height: 156px;
     min-height: 100vh;
     border: 0;
     border-radius: 0;
@@ -382,15 +815,29 @@ button:not(:disabled):hover,
   }
 
   .resource-strip {
-    top: 142px;
-    width: calc(100% - 36px);
-    max-width: calc(100% - 36px);
+    right: 12px;
+    bottom: 72px;
+    left: 12px;
+    display: flex;
+    width: auto;
+    max-width: none;
   }
 
   .panel {
     top: auto;
-    bottom: 86px;
+    bottom: var(--bottom-ui-height);
     max-height: 48vh;
+  }
+
+  .objective-strip {
+    top: 132px;
+    right: 12px;
+    left: 12px;
+    width: auto;
+  }
+
+  .memory-upgrade {
+    grid-template-columns: 1fr;
   }
 
   .status-dock {
@@ -398,6 +845,15 @@ button:not(:disabled):hover,
   }
 
   .quickbar {
+    right: 12px;
+    left: 12px;
+    bottom: 10px;
+    max-width: none;
     overflow-x: auto;
+    transform: none;
+  }
+
+  .quickbar-label {
+    display: none;
   }
 }
