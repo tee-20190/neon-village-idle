@@ -3,6 +3,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { PRESTIGE_REQUIREMENTS, PROJECTS } from "../sim/balance";
 import {
   advanceGame,
+  completeMajorExpedition,
+  createEmptyRouteCompletions,
   createInitialGameState,
   getAvailableRoutes,
   getRunObjective,
@@ -268,6 +270,36 @@ describe("objective target routing", () => {
     expect(result.current.game.prestige.runs).toBe(0);
     expect(result.current.game.resources.routeMemory).toBe(0);
   });
+
+  it("opens the Memory Primer and learns the targeted post-return habit", () => {
+    vi.useFakeTimers();
+    saveGameToLocalStorage(makePostFirstPrestigeState());
+
+    const { result } = renderHook(() => useGameController());
+
+    expect(result.current.runObjective).toMatchObject({
+      id: "spend_route_memory",
+      actionLabel: "Learn Remembered Rows",
+      targetPanel: "prestige",
+      targetMemoryPrimerUpgradeId: "remembered_rows"
+    });
+
+    const beforeRouteMemory = result.current.game.resources.routeMemory;
+
+    act(() => {
+      result.current.activateObjective(result.current.runObjective);
+    });
+
+    expect(result.current.activePanel).toBe("prestige");
+    expect(result.current.game.resources.routeMemory).toBe(beforeRouteMemory - 1);
+    expect(
+      result.current.game.prestige.memoryPrimer.purchasedUpgradeIds
+    ).toContain("remembered_rows");
+    expect(result.current.runObjective).toMatchObject({
+      id: "spend_route_memory",
+      targetMemoryPrimerUpgradeId: "lantern_recall"
+    });
+  });
 });
 
 function makeFloodedServerFarmReady(): GameState {
@@ -365,4 +397,27 @@ function makeMajorExpeditionReady(): GameState {
       }
     }
   };
+}
+
+function makePostFirstPrestigeState(): GameState {
+  const visited = ([
+    "greenhouse",
+    "workshop",
+    "expedition_gate",
+    "project_board"
+  ] as const).reduce(
+    (state, buildingId) => markBuildingVisited(state, buildingId),
+    createInitialGameState()
+  );
+
+  return completeMajorExpedition({
+    ...visited,
+    prestige: {
+      ...visited.prestige,
+      currentRunRouteCompletions: {
+        ...createEmptyRouteCompletions(),
+        old_arcology_door: PRESTIGE_REQUIREMENTS.oldArcologyDoorCompletions
+      }
+    }
+  });
 }

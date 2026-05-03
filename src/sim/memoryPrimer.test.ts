@@ -4,12 +4,15 @@ import {
   PRESTIGE_REQUIREMENTS
 } from "./balance";
 import {
+  applyRunObjectiveAction,
   canPurchaseMemoryPrimerUpgrade,
   completeMajorExpedition,
   createEmptyRouteCompletions,
   createInitialGameState,
   getMemoryPrimerUpgradeStatus,
   getRates,
+  getRunObjective,
+  markBuildingVisited,
   purchaseMemoryPrimerUpgrade
 } from "./core";
 
@@ -77,6 +80,37 @@ describe("Memory Primer route memory tutorial", () => {
     expect(purchaseMemoryPrimerUpgrade(withSalvage, "salvage_habits")).toBe(
       withSalvage
     );
+  });
+
+  it("makes the first spendable route memory habit the post-return objective", () => {
+    const postFirstPrestige = makePostFirstPrestigeState();
+    const objective = getRunObjective(postFirstPrestige);
+
+    expect(objective).toMatchObject({
+      id: "spend_route_memory",
+      title: "Learn Remembered Rows",
+      actionLabel: "Learn Remembered Rows",
+      targetPanel: "prestige",
+      targetMemoryPrimerUpgradeId: "remembered_rows",
+      progress: {
+        current: 1,
+        required: 1,
+        label: "Route memory ready"
+      }
+    });
+
+    const withRows = applyRunObjectiveAction(postFirstPrestige, objective);
+
+    expect(withRows.resources.routeMemory).toBe(
+      postFirstPrestige.resources.routeMemory - 1
+    );
+    expect(withRows.prestige.memoryPrimer.purchasedUpgradeIds).toEqual([
+      "remembered_rows"
+    ]);
+    expect(getRunObjective(withRows)).toMatchObject({
+      id: "spend_route_memory",
+      targetMemoryPrimerUpgradeId: "lantern_recall"
+    });
   });
 
   it("cannot purchase after the first Major Expedition without enough routeMemory", () => {
@@ -151,3 +185,24 @@ describe("Memory Primer route memory tutorial", () => {
     );
   });
 });
+
+function makePostFirstPrestigeState() {
+  const visited = (
+    ["greenhouse", "workshop", "expedition_gate", "project_board"] as const
+  ).reduce(
+    (state, buildingId) => markBuildingVisited(state, buildingId),
+    createInitialGameState()
+  );
+  const ready = {
+    ...visited,
+    prestige: {
+      ...visited.prestige,
+      currentRunRouteCompletions: {
+        ...createEmptyRouteCompletions(),
+        old_arcology_door: PRESTIGE_REQUIREMENTS.oldArcologyDoorCompletions
+      }
+    }
+  };
+
+  return completeMajorExpedition(ready);
+}
