@@ -639,6 +639,16 @@ export function applyRunObjectiveAction(
     return options.allowMajorExpedition ? completeMajorExpedition(state) : state;
   }
 
+  if (
+    objective.id === "spend_route_memory" &&
+    objective.targetMemoryPrimerUpgradeId
+  ) {
+    return purchaseMemoryPrimerUpgrade(
+      state,
+      objective.targetMemoryPrimerUpgradeId
+    );
+  }
+
   if (objective.id === "complete_project" && objective.targetProjectId) {
     return completeVillageProject(state, objective.targetProjectId);
   }

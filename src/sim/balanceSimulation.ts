@@ -157,6 +157,12 @@ interface RunOptions {
   forceUpgrades?: boolean;
 }
 
+interface SimOptions {
+  forceUpgrades?: boolean;
+  stopAtPrestige?: boolean;
+  skipMemoryPrimerObjectives?: boolean;
+}
+
 interface SimRun {
   state: GameState;
   snapshots: BalanceSnapshot[];
@@ -281,7 +287,8 @@ export function comparePostPrestigeRecovery(
   const baselineRun = simulate(
     baseline,
     baseline.totalElapsedMs + horizonMs,
-    []
+    [],
+    { skipMemoryPrimerObjectives: true }
   );
   const primerRun = simulate(primer, primer.totalElapsedMs + horizonMs, []);
   const baselineFirstExpeditionCompletedMs = relativeMilestone(
@@ -318,7 +325,7 @@ function simulate(
   startState: GameState,
   untilMs: number,
   targets: Array<{ label: string; elapsedMs: number }>,
-  options: { forceUpgrades?: boolean; stopAtPrestige?: boolean } = {}
+  options: SimOptions = {}
 ): SimRun {
   let state = startState;
   let targetIndex = 0;
@@ -414,7 +421,7 @@ function runStrategy(
   objectives: ObjectiveEvent[],
   milestones: BalanceMilestones,
   upgrades: UpgradePurchase[],
-  options: { forceUpgrades?: boolean } = {}
+  options: SimOptions = {}
 ): GameState {
   let next = state;
 
@@ -429,7 +436,7 @@ function runStrategy(
       }
     }
 
-    const objective = getRunObjective(next);
+    const objective = getStrategyObjective(next, options);
     recordObjective(objectives, next, objective);
 
     if (objective.id === "active_expedition" || objective.id === "grow_biomass") {
@@ -460,6 +467,33 @@ function runStrategy(
   }
 
   return next;
+}
+
+function getStrategyObjective(
+  state: GameState,
+  options: SimOptions
+): RunObjective {
+  const objective = getRunObjective(state);
+  if (
+    !options.skipMemoryPrimerObjectives ||
+    objective.id !== "spend_route_memory"
+  ) {
+    return objective;
+  }
+
+  return getRunObjective({
+    ...state,
+    resources: {
+      ...state.resources,
+      routeMemory: 0
+    },
+    prestige: {
+      ...state.prestige,
+      memoryPrimer: {
+        purchasedUpgradeIds: [...MEMORY_PRIMER_ORDER]
+      }
+    }
+  });
 }
 
 function forceNextAffordableUpgrade(

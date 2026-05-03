@@ -1,4 +1,6 @@
 import {
+  MEMORY_PRIMER_ORDER,
+  MEMORY_PRIMER_UPGRADES,
   PRESTIGE_REQUIREMENTS,
   PROJECT_ORDER,
   PROJECTS,
@@ -18,6 +20,7 @@ import {
 import type {
   GameState,
   ResourceId,
+  RouteMemoryUpgradeId,
   RouteId,
   RunObjective,
   VillageProjectId
@@ -166,6 +169,28 @@ export function getRunObjective(state: GameState): RunObjective {
     if (rule.matches(state)) return rule.build(state);
   }
 
+  const nextMemoryPrimerUpgradeId = getNextMemoryPrimerUpgradeId(state);
+  if (nextMemoryPrimerUpgradeId) {
+    const upgrade = MEMORY_PRIMER_UPGRADES[nextMemoryPrimerUpgradeId];
+    return {
+      id: "spend_route_memory",
+      title: `Learn ${upgrade.name}`,
+      description:
+        `${upgrade.effect} Spend route memory before rebuilding the route chain so the return changes the next run.`,
+      status: "active",
+      priority: 87,
+      actionLabel: `Learn ${upgrade.name}`,
+      availableNow: true,
+      targetPanel: "prestige",
+      targetMemoryPrimerUpgradeId: nextMemoryPrimerUpgradeId,
+      progress: {
+        current: Math.min(state.resources.routeMemory, upgrade.cost.amount),
+        required: upgrade.cost.amount,
+        label: "Route memory ready"
+      }
+    };
+  }
+
   if (state.prestige.currentRunRouteCompletions.market_alley_ruins <= 0) {
     return getRouteRunObjective(
       state,
@@ -213,6 +238,26 @@ export function getRunObjective(state: GameState): RunObjective {
   }
 
   return getSupplyObjective(state);
+}
+
+function getNextMemoryPrimerUpgradeId(
+  state: GameState
+): RouteMemoryUpgradeId | null {
+  if (state.prestige.runs <= 0) return null;
+
+  const purchasedUpgradeIds = new Set(
+    state.prestige.memoryPrimer?.purchasedUpgradeIds ?? []
+  );
+
+  return (
+    MEMORY_PRIMER_ORDER.find((upgradeId) => {
+      const upgrade = MEMORY_PRIMER_UPGRADES[upgradeId];
+      return (
+        !purchasedUpgradeIds.has(upgradeId) &&
+        state.resources.routeMemory >= upgrade.cost.amount
+      );
+    }) ?? null
+  );
 }
 
 function getNextProgressionProjectId(

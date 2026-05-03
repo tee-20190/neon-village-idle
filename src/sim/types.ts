@@ -85,6 +85,7 @@ export interface RunObjective {
   targetBuildingId?: BuildingId;
   targetRouteId?: RouteId;
   targetProjectId?: VillageProjectId;
+  targetMemoryPrimerUpgradeId?: RouteMemoryUpgradeId;
   progress?: {
     current: number;
     required: number;
