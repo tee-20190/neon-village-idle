@@ -249,6 +249,7 @@ function App() {
             {activePanel === "prestige" && (
               <PrestigePanel
                 game={game}
+                objective={runObjective}
                 onPrestige={controller.launchMajorExpedition}
                 onPurchaseMemoryUpgrade={controller.purchaseMemoryPrimerUpgrade}
               />
@@ -360,6 +361,8 @@ function getObjectiveActionLabel(objective: RunObjective): string {
       return "Build project";
     case "launch_major_expedition":
       return "Review departure";
+    case "spend_route_memory":
+      return "Spend route memory";
     default:
       break;
   }
@@ -844,10 +847,12 @@ function MapPanel({
 
 function PrestigePanel({
   game,
+  objective,
   onPrestige,
   onPurchaseMemoryUpgrade
 }: {
   game: GameState;
+  objective: RunObjective;
   onPrestige: () => void;
   onPurchaseMemoryUpgrade: (upgradeId: RouteMemoryUpgradeId) => void;
 }) {
@@ -865,12 +870,19 @@ function PrestigePanel({
   const showMemoryPrimer =
     game.prestige.runs > 0 || game.resources.routeMemory > 0;
   const memoryPrimerUpgrades = getMemoryPrimerUpgradeStatus(game);
+  const highlightedMemoryUpgradeId =
+    objective.id === "spend_route_memory"
+      ? objective.targetMemoryPrimerUpgradeId
+      : null;
 
   return (
     <div className="panel-grid">
       <p className="panel-copy">
         {MAJOR_EXPEDITION_COPY.panelIntro}
       </p>
+      {objective.targetPanel === "prestige" && (
+        <ObjectivePanelMarker objective={objective} />
+      )}
       <div className="ceremony-card">
         <span>Departure ceremony</span>
         <strong>
@@ -927,33 +939,46 @@ function PrestigePanel({
             <small>{MEMORY_PRIMER_COPY.intro}</small>
           </div>
           <div className="memory-upgrade-list">
-            {memoryPrimerUpgrades.map((upgrade) => (
-              <article
-                key={upgrade.id}
-                className={[
-                  "memory-upgrade",
-                  upgrade.purchased ? "complete" : ""
-                ]
-                  .filter(Boolean)
-                  .join(" ")}
-              >
-                <div>
-                  <h3>{upgrade.name}</h3>
-                  <p>{upgrade.description}</p>
-                  <span>{upgrade.effect}</span>
-                </div>
-                <button
-                  disabled={!upgrade.canPurchase}
-                  onClick={() => onPurchaseMemoryUpgrade(upgrade.id)}
+            {memoryPrimerUpgrades.map((upgrade) => {
+              const isObjectiveTarget =
+                upgrade.id === highlightedMemoryUpgradeId;
+              return (
+                <article
+                  key={upgrade.id}
+                  className={[
+                    "memory-upgrade",
+                    upgrade.purchased ? "complete" : "",
+                    isObjectiveTarget ? "objective-target" : ""
+                  ]
+                    .filter(Boolean)
+                    .join(" ")}
+                  aria-current={isObjectiveTarget ? "step" : undefined}
                 >
-                  {upgrade.purchased
-                    ? "Remembered"
-                    : upgrade.lockReason
-                      ? upgrade.lockReason
-                      : `Spend ${format(upgrade.cost.amount)} route memory`}
-                </button>
-              </article>
-            ))}
+                  <div>
+                    <h3>{upgrade.name}</h3>
+                    <p>{upgrade.description}</p>
+                    <span>{upgrade.effect}</span>
+                    {isObjectiveTarget && (
+                      <span className="objective-target-label">
+                        Next commons step
+                      </span>
+                    )}
+                  </div>
+                  <button
+                    disabled={!upgrade.canPurchase}
+                    onClick={() => onPurchaseMemoryUpgrade(upgrade.id)}
+                  >
+                    {upgrade.purchased
+                      ? "Remembered"
+                      : upgrade.lockReason
+                        ? upgrade.lockReason
+                        : isObjectiveTarget && objective.actionLabel
+                          ? objective.actionLabel
+                          : `Spend ${format(upgrade.cost.amount)} route memory`}
+                  </button>
+                </article>
+              );
+            })}
           </div>
         </section>
       )}

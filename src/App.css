@@ -777,6 +777,12 @@ button:not(:disabled):hover,
   background: rgba(132, 247, 213, 0.08);
 }
 
+.memory-upgrade.objective-target {
+  border-color: rgba(132, 247, 213, 0.58);
+  box-shadow: 0 0 0 1px rgba(132, 247, 213, 0.4),
+    0 0 28px rgba(132, 247, 213, 0.12);
+}
+
 .memory-upgrade h3 {
   margin: 0 0 4px;
   font-size: 0.98rem;
