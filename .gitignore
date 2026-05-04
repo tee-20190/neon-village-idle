@@ -20,3 +20,10 @@ vite.config.d.ts
 output/playwright
 .claude/
 gpt55-pro-extended-context-*/
+
+# Generated browser profiles and smoke artifacts
+output/
+smoke-artifacts/
+test-results/
+chrome-smoke-profile/
+asset-preview.html
