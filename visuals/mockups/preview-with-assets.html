@@ -1,0 +1,869 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Rainline Commons — Asset Preview</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    :root {
+      color: #ecfff8;
+      background: #080a12;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+      --panel: rgba(9, 17, 28, 0.9);
+      --panel-soft: rgba(19, 32, 45, 0.82);
+      --line: rgba(132, 247, 213, 0.22);
+      --line-strong: rgba(132, 247, 213, 0.52);
+      --mint: #84f7d5;
+      --coral: #ff8c8c;
+      --amber: #ffca7a;
+      --violet: #9aa2ff;
+      --sky: #79d9ff;
+      --ink: #10131f;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; }
+    body {
+      min-height: 100vh;
+      padding: 24px;
+      background:
+        radial-gradient(circle at 18% 12%, rgba(121, 217, 255, 0.16), transparent 26%),
+        radial-gradient(circle at 86% 76%, rgba(255, 140, 140, 0.12), transparent 24%),
+        linear-gradient(180deg, #080a12 0%, #111728 100%);
+    }
+    h1 { font-size: 28px; margin: 0 0 4px; }
+    h2 {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--mint);
+      margin: 36px 0 14px;
+    }
+    p.note {
+      max-width: 1200px;
+      margin: 0 auto 28px;
+      color: rgba(236, 255, 248, 0.7);
+      font-size: 14px;
+      line-height: 1.55;
+    }
+    .header { max-width: 1200px; margin: 0 auto 36px; }
+    .header .eyebrow {
+      color: var(--mint);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    /* ===== SECTION 1: In-game scene mockup ===== */
+    .frame {
+      position: relative;
+      max-width: 1400px;
+      margin: 0 auto;
+      aspect-ratio: 16 / 9;
+      border: 1px solid rgba(132, 247, 213, 0.22);
+      border-radius: 10px;
+      overflow: hidden;
+      background: #060a14;
+      box-shadow: 0 30px 90px rgba(0, 0, 0, 0.5);
+    }
+    .scene-bg {
+      position: absolute; inset: 0;
+      background-image: url('../generated/routes/canal_relay_rooftops.jpg');
+      background-size: cover;
+      background-position: center 40%;
+      filter: brightness(0.55) contrast(1.1) saturate(1.1);
+    }
+    .scene-bg::after {
+      content: "";
+      position: absolute; inset: 0;
+      background: linear-gradient(180deg, rgba(8, 10, 18, 0.5) 0%, rgba(8, 10, 18, 0.15) 35%, rgba(8, 10, 18, 0.7) 100%);
+    }
+    .scene-buildings {
+      position: absolute;
+      inset: 22% 4% 22% 4%;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-around;
+      gap: 12px;
+      z-index: 2;
+    }
+    .scene-buildings img {
+      max-height: 100%;
+      max-width: 22%;
+      filter: drop-shadow(0 18px 24px rgba(0, 0, 0, 0.55));
+      transition: transform 0.3s ease;
+    }
+    .scene-buildings img:hover { transform: translateY(-6px); }
+
+    /* Top bar */
+    .top-bar {
+      position: absolute;
+      top: 18px; left: 18px; right: 18px;
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 16px;
+      z-index: 5;
+    }
+    .top-bar .title-block .eyebrow {
+      color: var(--mint);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+    .top-bar h3 {
+      margin: 0;
+      font-size: 28px;
+      line-height: 1;
+      text-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
+    }
+    .save-cluster {
+      display: flex; gap: 6px;
+      padding: 6px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--panel);
+      backdrop-filter: blur(16px);
+      font-size: 12px;
+    }
+    .save-cluster button {
+      border: 1px solid rgba(236, 255, 248, 0.1);
+      border-radius: 4px;
+      background: rgba(236, 255, 248, 0.06);
+      color: #ecfff8;
+      padding: 4px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    /* Objective strip */
+    .objective-strip {
+      position: absolute;
+      top: 78px; left: 18px;
+      width: min(380px, 30%);
+      padding: 12px 14px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      backdrop-filter: blur(16px);
+      z-index: 5;
+    }
+    .objective-strip .eyebrow {
+      color: var(--mint);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+    .objective-strip strong { display: block; font-size: 15px; }
+    .objective-strip span.desc {
+      display: block;
+      margin-top: 4px;
+      color: rgba(236, 255, 248, 0.66);
+      font-size: 12px;
+      line-height: 1.4;
+    }
+    .objective-progress { margin-top: 10px; display: grid; gap: 6px; }
+    .objective-progress-row {
+      display: flex; justify-content: space-between; gap: 10px;
+      font-size: 11px;
+    }
+    .objective-progress-row strong { color: var(--amber); font-size: 11px; }
+    .objective-progress-track {
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(236, 255, 248, 0.1);
+      overflow: hidden;
+    }
+    .objective-progress-track i {
+      display: block; height: 100%;
+      width: 64%;
+      background: linear-gradient(90deg, var(--mint), var(--sky));
+    }
+
+    /* Resource strip */
+    .resource-strip {
+      position: absolute;
+      bottom: 18px; left: 18px; right: 18px;
+      display: grid;
+      grid-template-columns: repeat(7, minmax(110px, 1fr));
+      gap: 6px;
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      backdrop-filter: blur(16px);
+      z-index: 5;
+    }
+    .metric {
+      display: grid;
+      grid-template-columns: 28px 1fr;
+      gap: 8px;
+      align-items: center;
+      padding: 6px 8px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.05);
+    }
+    .metric .icon {
+      width: 28px; height: 28px;
+      display: grid; place-items: center;
+    }
+    .metric .icon img { width: 26px; height: 26px; }
+    .metric .text { display: grid; gap: 2px; min-width: 0; }
+    .metric .text span {
+      color: rgba(236, 255, 248, 0.6);
+      font-size: 9px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .metric .text strong { font-size: 13px; }
+
+    /* Project board side panel */
+    .project-panel {
+      position: absolute;
+      top: 78px; right: 18px;
+      width: 220px;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      backdrop-filter: blur(16px);
+      z-index: 5;
+    }
+    .project-panel .eyebrow {
+      color: var(--mint);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+    .project-row {
+      display: grid;
+      grid-template-columns: 36px 1fr;
+      gap: 10px;
+      align-items: center;
+      padding: 6px 4px;
+      border-bottom: 1px solid rgba(132, 247, 213, 0.08);
+    }
+    .project-row:last-child { border-bottom: none; }
+    .project-row img {
+      width: 36px; height: 36px;
+      object-fit: contain;
+      border-radius: 4px;
+      background: rgba(132, 247, 213, 0.05);
+    }
+    .project-row .text { display: grid; gap: 2px; min-width: 0; }
+    .project-row .text strong { font-size: 12px; }
+    .project-row .text span {
+      color: rgba(236, 255, 248, 0.5);
+      font-size: 10px;
+    }
+    .project-row.complete .text strong { color: var(--mint); }
+    .project-row.complete::after {
+      content: "✓";
+      color: var(--mint);
+      font-size: 14px;
+      margin-left: auto;
+    }
+
+    /* Crew dock (portraits) */
+    .crew-dock {
+      position: absolute;
+      bottom: 100px; left: 18px;
+      display: flex; gap: 8px;
+      padding: 8px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      backdrop-filter: blur(16px);
+      z-index: 5;
+    }
+    .crew-portrait {
+      position: relative;
+      width: 44px; height: 64px;
+      border-radius: 6px;
+      overflow: hidden;
+      border: 1px solid rgba(132, 247, 213, 0.18);
+      background: var(--ink);
+    }
+    .crew-portrait img {
+      width: 100%; height: 100%;
+      object-fit: cover;
+      object-position: center top;
+    }
+    .crew-portrait::after {
+      content: attr(data-name);
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      padding: 2px 4px;
+      background: linear-gradient(180deg, transparent, rgba(8, 10, 18, 0.92));
+      color: var(--mint);
+      font-size: 9px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      text-align: center;
+    }
+
+    /* Active expedition card */
+    .expedition-card {
+      position: absolute;
+      bottom: 100px; right: 18px;
+      width: 240px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      backdrop-filter: blur(16px);
+      overflow: hidden;
+      z-index: 5;
+    }
+    .expedition-card .route-img {
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      background-size: cover;
+      background-position: center;
+      background-image: url('../generated/routes/flooded_server_farm.jpg');
+      position: relative;
+    }
+    .expedition-card .route-img::after {
+      content: "";
+      position: absolute; inset: 0;
+      background: linear-gradient(180deg, transparent 50%, rgba(8, 10, 18, 0.85));
+    }
+    .expedition-card .info { padding: 8px 12px 10px; }
+    .expedition-card .eyebrow {
+      color: var(--coral);
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      margin-bottom: 2px;
+    }
+    .expedition-card .info strong { display: block; font-size: 13px; }
+    .expedition-card .info span {
+      display: block;
+      margin-top: 4px;
+      color: rgba(236, 255, 248, 0.6);
+      font-size: 10px;
+    }
+    .expedition-card .info .progress {
+      margin-top: 8px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(236, 255, 248, 0.1);
+      overflow: hidden;
+    }
+    .expedition-card .info .progress i {
+      display: block; height: 100%;
+      width: 38%;
+      background: var(--coral);
+    }
+
+    /* ===== SECTION 2: Tier progression demo ===== */
+    .tier-demo {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 24px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--panel);
+    }
+    .tier-row {
+      display: grid;
+      grid-template-columns: 1fr 60px 1fr 60px 1fr;
+      gap: 16px;
+      align-items: center;
+    }
+    .tier-card {
+      display: grid;
+      gap: 8px;
+      text-align: center;
+    }
+    .tier-card .image-wrap {
+      aspect-ratio: 1;
+      background: linear-gradient(180deg, rgba(132, 247, 213, 0.05), rgba(8, 10, 18, 0.4));
+      border: 1px solid rgba(132, 247, 213, 0.12);
+      border-radius: 8px;
+      padding: 12px;
+      display: grid; place-items: center;
+    }
+    .tier-card .image-wrap img {
+      max-width: 100%; max-height: 100%;
+      object-fit: contain;
+    }
+    .tier-card .label .tier {
+      color: var(--mint);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+    .tier-card .label strong { display: block; font-size: 14px; margin: 2px 0; }
+    .tier-card .label span {
+      color: rgba(236, 255, 248, 0.55);
+      font-size: 11px;
+    }
+    .tier-arrow {
+      display: grid; gap: 6px; place-items: center;
+      color: var(--mint);
+    }
+    .tier-arrow .arrow {
+      font-size: 24px;
+      line-height: 1;
+    }
+    .tier-arrow .desc {
+      font-size: 9px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(236, 255, 248, 0.6);
+      text-align: center;
+    }
+    .tier-arrow .icon-img {
+      width: 32px; height: 32px;
+      object-fit: contain;
+      filter: drop-shadow(0 0 8px rgba(132, 247, 213, 0.4));
+    }
+
+    /* ===== SECTION 3: Ceremony hero overlay demo ===== */
+    .ceremony-demo {
+      max-width: 1400px;
+      margin: 0 auto;
+      position: relative;
+      aspect-ratio: 16 / 9;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      overflow: hidden;
+      background-image: url('../generated/heroes/ceremony_first_launch.png');
+      background-size: cover;
+      background-position: center;
+    }
+    .ceremony-demo::after {
+      content: "";
+      position: absolute; inset: 0;
+      background: linear-gradient(180deg, rgba(8, 10, 18, 0.3) 0%, transparent 30%, rgba(8, 10, 18, 0.7) 100%);
+    }
+    .ceremony-overlay {
+      position: absolute;
+      bottom: 40px; left: 0; right: 0;
+      text-align: center;
+      z-index: 2;
+    }
+    .ceremony-overlay .eyebrow {
+      color: var(--mint);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.32em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+    .ceremony-overlay h3 {
+      margin: 0;
+      font-size: 36px;
+      letter-spacing: 0.04em;
+      text-shadow: 0 4px 20px rgba(0, 0, 0, 0.7);
+    }
+    .ceremony-overlay span {
+      display: block;
+      margin-top: 8px;
+      color: rgba(236, 255, 248, 0.75);
+      font-size: 14px;
+    }
+
+    /* ===== SECTION 4: Asset inventory grid ===== */
+    .asset-grid {
+      max-width: 1400px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 12px;
+    }
+    .asset-card {
+      background: var(--panel-soft);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      overflow: hidden;
+      display: grid;
+      grid-template-rows: auto 1fr;
+    }
+    .asset-card .preview {
+      aspect-ratio: 1;
+      display: grid; place-items: center;
+      background: linear-gradient(180deg, rgba(8, 10, 18, 0.6), rgba(132, 247, 213, 0.04));
+      padding: 8px;
+    }
+    .asset-card.route .preview { aspect-ratio: 16 / 10; }
+    .asset-card.hero .preview { aspect-ratio: 16 / 9; }
+    .asset-card.portrait .preview { aspect-ratio: 2 / 3; }
+    .asset-card .preview img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+    .asset-card.route .preview img,
+    .asset-card.hero .preview img,
+    .asset-card.portrait .preview img {
+      object-fit: cover;
+      width: 100%; height: 100%;
+    }
+    .asset-card .meta {
+      padding: 8px 10px;
+    }
+    .asset-card .meta strong {
+      display: block;
+      font-size: 12px;
+      color: var(--text);
+    }
+    .asset-card .meta span {
+      display: block;
+      color: rgba(236, 255, 248, 0.5);
+      font-size: 10px;
+      margin-top: 2px;
+    }
+    .asset-grid.icons {
+      grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+    }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <div class="eyebrow">Rainline Commons / Asset Translation Preview</div>
+  <h1>What 25 approved assets look like in your game</h1>
+</div>
+
+<p class="note">
+  Every image below is a real generated asset from <code>visuals/generated/</code>, dropped into UI shapes that mirror what your codex-built React app already has (resource strip, objective strip, project board, crew dock, expedition card). Buildings drop into the Phaser scene as sprites; routes back the expedition cards; portraits sit in the crew dock; project icons appear on the Project Board panel; ceremony heroes are full-screen overlays at major-expedition moments. The mockup uses CSS positioning for layout — codex translates this into React + Phaser components.
+</p>
+
+<h2>1. In-game scene — the village viewport with all UI panels</h2>
+
+<div class="frame">
+  <div class="scene-bg"></div>
+  <div class="scene-buildings">
+    <img src="../generated/buildings/glowhouse_t2.png" alt="Glowhouse t2 (player just completed skylights)" title="Glowhouse t2 — visible upgrade reward">
+    <img src="../generated/buildings/solder_nook_t1.png" alt="Solder Nook t1">
+    <img src="../generated/buildings/lantern_gate_t1.png" alt="Lantern Gate t1">
+    <img src="../generated/buildings/project_board_t1.png" alt="Project Board t1">
+  </div>
+
+  <div class="top-bar">
+    <div class="title-block">
+      <div class="eyebrow">Rainline Commons</div>
+      <h3>Day 14 · Cycle 3</h3>
+    </div>
+    <div class="save-cluster">
+      <button>Save</button>
+      <button>Export</button>
+      <button>Settings</button>
+    </div>
+  </div>
+
+  <div class="objective-strip">
+    <div class="eyebrow">Next Commons Step</div>
+    <strong>Map the Switchyard</strong>
+    <span class="desc">Patch a route map so future expeditions don't get lost in the drain tunnels.</span>
+    <div class="objective-progress">
+      <div class="objective-progress-row">
+        <span>Route Data</span>
+        <strong>32 / 50</strong>
+      </div>
+      <div class="objective-progress-track"><i></i></div>
+    </div>
+  </div>
+
+  <div class="project-panel">
+    <div class="eyebrow">Project Board</div>
+    <div class="project-row complete">
+      <img src="../generated/projects/proj_skylights.png" alt="Skylights">
+      <div class="text">
+        <strong>Skylights</strong>
+        <span>Glowhouse +20% biomass</span>
+      </div>
+    </div>
+    <div class="project-row">
+      <img src="../generated/projects/proj_beacon.jpg" alt="Beacon">
+      <div class="text">
+        <strong>Beacon</strong>
+        <span>Lantern Gate +1 dispatch</span>
+      </div>
+    </div>
+    <div class="project-row">
+      <img src="../generated/projects/proj_switchyard_map.png" alt="Switchyard map">
+      <div class="text">
+        <strong>Switchyard Map</strong>
+        <span>Unlocks Drain route</span>
+      </div>
+    </div>
+    <div class="project-row">
+      <img src="../generated/projects/proj_archive_terminal.png" alt="Archive terminal">
+      <div class="text">
+        <strong>Archive</strong>
+        <span>Saves route memory</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="crew-dock">
+    <div class="crew-portrait" data-name="Miri">
+      <img src="../generated/portraits/portrait_miri.png" alt="Miri">
+    </div>
+    <div class="crew-portrait" data-name="You">
+      <img src="../generated/portraits/portrait_player.jpg" alt="Player avatar">
+    </div>
+  </div>
+
+  <div class="expedition-card">
+    <div class="route-img"></div>
+    <div class="info">
+      <div class="eyebrow">Active Expedition</div>
+      <strong>Flooded Server Farm</strong>
+      <span>Crew returns in 4m 12s</span>
+      <div class="progress"><i></i></div>
+    </div>
+  </div>
+
+  <div class="resource-strip">
+    <div class="metric">
+      <div class="icon"><img src="../generated/icons/biomass.svg" alt="Biomass"></div>
+      <div class="text"><span>Biomass</span><strong>248</strong></div>
+    </div>
+    <div class="metric">
+      <div class="icon"><img src="../generated/icons/parts.svg" alt="Parts"></div>
+      <div class="text"><span>Parts</span><strong>87</strong></div>
+    </div>
+    <div class="metric">
+      <div class="icon"><img src="../generated/icons/supplies.svg" alt="Supplies"></div>
+      <div class="text"><span>Supplies</span><strong>43</strong></div>
+    </div>
+    <div class="metric">
+      <div class="icon"><img src="../generated/icons/scrap.svg" alt="Scrap"></div>
+      <div class="text"><span>Scrap</span><strong>156</strong></div>
+    </div>
+    <div class="metric">
+      <div class="icon"><img src="../generated/icons/route_data.svg" alt="Route data"></div>
+      <div class="text"><span>Route Data</span><strong>32</strong></div>
+    </div>
+    <div class="metric">
+      <div class="icon"><img src="../generated/icons/blueprints.svg" alt="Blueprints"></div>
+      <div class="text"><span>Blueprints</span><strong>4</strong></div>
+    </div>
+    <div class="metric">
+      <div class="icon"><img src="../generated/icons/route_memory.svg" alt="Route memory"></div>
+      <div class="text"><span>Memory</span><strong>2</strong></div>
+    </div>
+  </div>
+</div>
+
+<h2>2. Tier progression — the project-completion mechanic in action</h2>
+
+<p class="note">
+  When the player completes a project, the building visibly upgrades — the t1 sprite is replaced by t2. The detail icon on the right shows the small overlay element that tells the player "the project is done; here's the visible reward." Same pattern for all 4 buildings × 3 tiers.
+</p>
+
+<div class="tier-demo">
+  <div class="tier-row">
+    <div class="tier-card">
+      <div class="image-wrap">
+        <img src="../generated/buildings/glowhouse_t1.png" alt="Glowhouse t1">
+      </div>
+      <div class="label">
+        <div class="tier">Tier 1</div>
+        <strong>Glowhouse</strong>
+        <span>Base building, no skylights yet</span>
+      </div>
+    </div>
+
+    <div class="tier-arrow">
+      <div class="arrow">→</div>
+      <div class="desc">Project<br>completes</div>
+      <img class="icon-img" src="../generated/projects/proj_skylights.png" alt="Skylights project icon">
+    </div>
+
+    <div class="tier-card">
+      <div class="image-wrap">
+        <img src="../generated/buildings/glowhouse_t2.png" alt="Glowhouse t2">
+      </div>
+      <div class="label">
+        <div class="tier">Tier 2</div>
+        <strong>Glowhouse + Skylights</strong>
+        <span>Patched skylights inset on roof, mint plant glow</span>
+      </div>
+    </div>
+
+    <div class="tier-arrow">
+      <div class="arrow">→</div>
+      <div class="desc">T3 project<br>(pending)</div>
+      <img class="icon-img" src="../generated/projects/proj_skylights.png" alt="Future" style="opacity:0.4;">
+    </div>
+
+    <div class="tier-card">
+      <div class="image-wrap" style="opacity: 0.5;">
+        <img src="../generated/buildings/glowhouse_t2_reference.png" alt="Glowhouse t3 (concept)">
+      </div>
+      <div class="label">
+        <div class="tier" style="color: rgba(132, 247, 213, 0.5);">Tier 3 (concept)</div>
+        <strong>Fully developed</strong>
+        <span>Vine canopy + extra pane stack</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<h2>3. Ceremony hero — full-screen moment when crew launches major expedition</h2>
+
+<p class="note">
+  At the major-expedition departure, the village viewport fades and this hero scene takes over. Same again for the return scene when crew arrives back. The two ceremony heroes bookend the expedition arc.
+</p>
+
+<div class="ceremony-demo">
+  <div class="ceremony-overlay">
+    <div class="eyebrow">Rainline Commons</div>
+    <h3>The Crew Leaves</h3>
+    <span>Press any key to step beyond the rainline.</span>
+  </div>
+</div>
+
+<h2>4. Full asset inventory — every approved file</h2>
+
+<p class="note">
+  All 25 assets approved across Sessions 1 + 2. Buildings (4 base + 1 t2), routes (5), project icons (4), portraits (2), ceremony heroes (2), SVG resource icons (7).
+</p>
+
+<h2 style="color: var(--amber);">Buildings — base tier + t2 (5)</h2>
+<div class="asset-grid">
+  <div class="asset-card">
+    <div class="preview"><img src="../generated/buildings/glowhouse_t1.png"></div>
+    <div class="meta"><strong>glowhouse_t1</strong><span>GPT · 1024×1024 PNG</span></div>
+  </div>
+  <div class="asset-card">
+    <div class="preview"><img src="../generated/buildings/glowhouse_t2.png"></div>
+    <div class="meta"><strong>glowhouse_t2</strong><span>GPT · skylights added</span></div>
+  </div>
+  <div class="asset-card">
+    <div class="preview"><img src="../generated/buildings/solder_nook_t1.png"></div>
+    <div class="meta"><strong>solder_nook_t1</strong><span>GPT · 1024×1024 PNG</span></div>
+  </div>
+  <div class="asset-card">
+    <div class="preview"><img src="../generated/buildings/lantern_gate_t1.png"></div>
+    <div class="meta"><strong>lantern_gate_t1</strong><span>GPT · 1024×1024 PNG</span></div>
+  </div>
+  <div class="asset-card">
+    <div class="preview"><img src="../generated/buildings/project_board_t1.png"></div>
+    <div class="meta"><strong>project_board_t1</strong><span>GPT · 1024×1024 PNG</span></div>
+  </div>
+</div>
+
+<h2 style="color: var(--sky);">Routes — expedition card backdrops (5)</h2>
+<div class="asset-grid">
+  <div class="asset-card route">
+    <div class="preview"><img src="../generated/routes/market_alley_ruins.png"></div>
+    <div class="meta"><strong>market_alley_ruins</strong><span>GPT</span></div>
+  </div>
+  <div class="asset-card route">
+    <div class="preview"><img src="../generated/routes/flooded_server_farm.jpg"></div>
+    <div class="meta"><strong>flooded_server_farm</strong><span>Gemini</span></div>
+  </div>
+  <div class="asset-card route">
+    <div class="preview"><img src="../generated/routes/canal_relay_rooftops.jpg"></div>
+    <div class="meta"><strong>canal_relay_rooftops</strong><span>Gemini</span></div>
+  </div>
+  <div class="asset-card route">
+    <div class="preview"><img src="../generated/routes/neon_drain_switchyard.jpg"></div>
+    <div class="meta"><strong>neon_drain_switchyard</strong><span>Gemini</span></div>
+  </div>
+  <div class="asset-card route">
+    <div class="preview"><img src="../generated/routes/old_arcology_door.jpg"></div>
+    <div class="meta"><strong>old_arcology_door</strong><span>Gemini</span></div>
+  </div>
+</div>
+
+<h2 style="color: var(--mint);">Project icons — overlay onto buildings on completion (4)</h2>
+<div class="asset-grid">
+  <div class="asset-card">
+    <div class="preview"><img src="../generated/projects/proj_skylights.png"></div>
+    <div class="meta"><strong>proj_skylights</strong><span>GPT · 128×128</span></div>
+  </div>
+  <div class="asset-card">
+    <div class="preview"><img src="../generated/projects/proj_beacon.jpg"></div>
+    <div class="meta"><strong>proj_beacon</strong><span>Gemini · 128×128</span></div>
+  </div>
+  <div class="asset-card">
+    <div class="preview"><img src="../generated/projects/proj_switchyard_map.png"></div>
+    <div class="meta"><strong>proj_switchyard_map</strong><span>GPT · 128×128</span></div>
+  </div>
+  <div class="asset-card">
+    <div class="preview"><img src="../generated/projects/proj_archive_terminal.png"></div>
+    <div class="meta"><strong>proj_archive_terminal</strong><span>GPT · 128×128</span></div>
+  </div>
+</div>
+
+<h2 style="color: var(--violet);">Portraits — crew dock (2)</h2>
+<div class="asset-grid" style="grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));">
+  <div class="asset-card portrait">
+    <div class="preview"><img src="../generated/portraits/portrait_miri.png"></div>
+    <div class="meta"><strong>portrait_miri</strong><span>GPT · mentor NPC</span></div>
+  </div>
+  <div class="asset-card portrait">
+    <div class="preview"><img src="../generated/portraits/portrait_player.jpg"></div>
+    <div class="meta"><strong>portrait_player</strong><span>Gemini · player avatar</span></div>
+  </div>
+</div>
+
+<h2 style="color: var(--amber);">Ceremony heroes — major expedition bookends (2)</h2>
+<div class="asset-grid" style="grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));">
+  <div class="asset-card hero">
+    <div class="preview"><img src="../generated/heroes/ceremony_first_launch.png"></div>
+    <div class="meta"><strong>ceremony_first_launch</strong><span>GPT · 1280×720 · departure</span></div>
+  </div>
+  <div class="asset-card hero">
+    <div class="preview"><img src="../generated/heroes/ceremony_return.jpg"></div>
+    <div class="meta"><strong>ceremony_return</strong><span>Gemini · 1280×720 · homecoming</span></div>
+  </div>
+</div>
+
+<h2 style="color: var(--mint);">Resource icons — HUD strip (7 SVG, hand-built)</h2>
+<div class="asset-grid icons">
+  <div class="asset-card">
+    <div class="preview"><img src="../generated/icons/biomass.svg"></div>
+    <div class="meta"><strong>biomass</strong><span>SVG</span></div>
+  </div>
+  <div class="asset-card">
+    <div class="preview"><img src="../generated/icons/parts.svg"></div>
+    <div class="meta"><strong>parts</strong><span>SVG</span></div>
+  </div>
+  <div class="asset-card">
+    <div class="preview"><img src="../generated/icons/supplies.svg"></div>
+    <div class="meta"><strong>supplies</strong><span>SVG</span></div>
+  </div>
+  <div class="asset-card">
+    <div class="preview"><img src="../generated/icons/scrap.svg"></div>
+    <div class="meta"><strong>scrap</strong><span>SVG</span></div>
+  </div>
+  <div class="asset-card">
+    <div class="preview"><img src="../generated/icons/route_data.svg"></div>
+    <div class="meta"><strong>route_data</strong><span>SVG</span></div>
+  </div>
+  <div class="asset-card">
+    <div class="preview"><img src="../generated/icons/blueprints.svg"></div>
+    <div class="meta"><strong>blueprints</strong><span>SVG</span></div>
+  </div>
+  <div class="asset-card">
+    <div class="preview"><img src="../generated/icons/route_memory.svg"></div>
+    <div class="meta"><strong>route_memory</strong><span>SVG</span></div>
+  </div>
+</div>
+
+<p class="note" style="margin-top: 36px; padding: 16px; border-left: 3px solid var(--mint); background: rgba(132, 247, 213, 0.04);">
+  <strong style="color: var(--mint);">How codex translates this into the actual app:</strong><br>
+  • Buildings (transparent PNGs) → Phaser sprites in <code>VillageScene.ts</code>, positioned at scene coordinates, swapped by tier when projects complete.<br>
+  • Routes (opaque JPGs/PNGs) → <code>background-image</code> on expedition cards in React, also potentially used as scene backdrops during expedition cinematics.<br>
+  • Project icons (transparent PNGs) → React <code>&lt;img&gt;</code> elements in <code>ProjectBoardPanel.tsx</code>, also overlay sprites on building tier upgrades.<br>
+  • Portraits (PNG/JPG) → React <code>&lt;img&gt;</code> in crew dock + dialogue UI.<br>
+  • Ceremony heroes (1280×720) → React full-screen overlay components for major-expedition transition moments.<br>
+  • SVG icons → React inline-SVG components, recolorable via CSS variables (already palette-locked to <code>src/index.css</code>).
+</p>
+
+</body>
+</html>

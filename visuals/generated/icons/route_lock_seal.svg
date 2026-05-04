@@ -1,0 +1,19 @@
+<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" width="64" height="64">
+  <defs>
+    <radialGradient id="waxGlow" cx="50%" cy="58%" r="40%">
+      <stop offset="0%" stop-color="#ffca7a" stop-opacity="0.8" />
+      <stop offset="100%" stop-color="#ffca7a" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="lockBody" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0%" stop-color="#2a3548" />
+      <stop offset="100%" stop-color="#10131f" />
+    </linearGradient>
+  </defs>
+  <circle cx="12" cy="14" r="9" fill="url(#waxGlow)" />
+  <path d="M8 11 V8 a4 4 0 0 1 8 0 V11" fill="none" stroke="#0a1822" stroke-width="2.4" stroke-linecap="round" />
+  <path d="M8 11 V8 a4 4 0 0 1 8 0 V11" fill="none" stroke="#79d9ff" stroke-width="1" stroke-linecap="round" opacity="0.6" />
+  <rect x="6" y="11" width="12" height="9" rx="1.4" fill="url(#lockBody)" stroke="#0a1822" stroke-width="0.7" />
+  <circle cx="12" cy="15" r="3.2" fill="#ffca7a" stroke="#0a1822" stroke-width="0.6" />
+  <circle cx="12" cy="15" r="2.2" fill="#ff8c8c" opacity="0.55" />
+  <path d="M11 15 L12.4 17 L13 16" fill="none" stroke="#0a1822" stroke-width="0.7" stroke-linecap="round" />
+</svg>
