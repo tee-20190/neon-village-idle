@@ -1,0 +1,141 @@
+import type {
+  RainlineConditionDefinition,
+  RainlineConditionId,
+  SignalArchiveRecordDefinition,
+  SignalArchiveRecordId
+} from "../sim/types";
+
+export const SIGNAL_ARCHIVE_ORDER = [
+  "rainline_markers",
+  "dry_map_index",
+  "gate_timing_notes",
+  "switchyard_records"
+] as const satisfies SignalArchiveRecordId[];
+
+export const RAINLINE_CONDITION_ORDER = [
+  "switchyard_blackout"
+] as const satisfies RainlineConditionId[];
+
+export const SIGNAL_ARCHIVE_COPY = {
+  eyebrow: "Signal Archive",
+  title: "Signal Archive",
+  intro:
+    "A compact map of recovered route signals. Spend route memory, blueprints, and current-run route data here so repeated clears turn into permanent planning.",
+  currentLabel: "Archive records"
+} as const;
+
+export const RAINLINE_CONDITIONS_COPY = {
+  eyebrow: "Rainline Conditions",
+  title: "Rainline Conditions",
+  intro:
+    "Optional constrained departures. Conditions change the route plan for one run and pay out when a Major Expedition returns."
+} as const;
+
+export const SIGNAL_ARCHIVE_EFFECTS = {
+  rainlineMarkersFlatRouteMemory: 2,
+  rainlineMarkersLifetimeClearsPerMemory: 20,
+  gateTimingSupplyTargetBonus: 10,
+  switchyardBlackoutRequiredSwitchyardClears: 3,
+  switchyardBlackoutRouteMemoryReward: 3
+} as const;
+
+export const SIGNAL_ARCHIVE_RECORDS: Record<
+  SignalArchiveRecordId,
+  SignalArchiveRecordDefinition
+> = {
+  rainline_markers: {
+    id: "rainline_markers",
+    name: "Rainline Markers",
+    description:
+      "Permanent pins for the places crews can now find without arguing with the rain.",
+    effect:
+      "Major Expedition route-memory rewards gain a flat bonus and later add value from lifetime route clears.",
+    cost: [{ resource: "routeMemory", amount: 2 }],
+    requires: {
+      prestigeRuns: 1,
+      routeIntel: ["market_alley_ruins", "flooded_server_farm"]
+    }
+  },
+  dry_map_index: {
+    id: "dry_map_index",
+    name: "Dry Map Index",
+    description:
+      "A waterproof route index that turns recovered first-clear intel into a readiness map.",
+    effect:
+      "The Major Expedition plan names Archive-backed readiness and keeps route-data and blueprint paths visible after the first return.",
+    cost: [
+      { resource: "routeData", amount: 12 },
+      { resource: "blueprints", amount: 2 }
+    ],
+    requires: {
+      prestigeRuns: 1,
+      routeIntel: [
+        "market_alley_ruins",
+        "flooded_server_farm",
+        "canal_relay_rooftops"
+      ],
+      recordId: "rainline_markers"
+    }
+  },
+  gate_timing_notes: {
+    id: "gate_timing_notes",
+    name: "Gate Timing Notes",
+    description:
+      "A narrow stack of departure windows, supply targets, and rainy return margins.",
+    effect:
+      "Solder Nook automation can hold a larger supply target for longer route plans.",
+    cost: [
+      { resource: "routeMemory", amount: 2 },
+      { resource: "routeData", amount: 18 }
+    ],
+    requires: {
+      prestigeRuns: 1,
+      routeIntel: ["old_arcology_door"],
+      recordId: "dry_map_index"
+    }
+  },
+  switchyard_records: {
+    id: "switchyard_records",
+    name: "Switchyard Records",
+    description:
+      "Annotated breaker-yard returns that make the first constrained rainline run legible.",
+    effect:
+      "Unlocks Switchyard Blackout, the first Rainline Condition.",
+    cost: [
+      { resource: "routeMemory", amount: 2 },
+      { resource: "blueprints", amount: 3 }
+    ],
+    requires: {
+      prestigeRuns: 1,
+      routeIntel: ["neon_drain_switchyard"],
+      lifetimeRouteCompletions: {
+        neon_drain_switchyard: 3
+      },
+      recordId: "gate_timing_notes"
+    },
+    unlocksConditionId: "switchyard_blackout"
+  }
+};
+
+export const RAINLINE_CONDITIONS: Record<
+  RainlineConditionId,
+  RainlineConditionDefinition
+> = {
+  switchyard_blackout: {
+    id: "switchyard_blackout",
+    name: "Switchyard Blackout",
+    description:
+      "Run the next departure under bad breaker-yard signal and prove the Switchyard route is more than an unlock step.",
+    constraint:
+      "Old Arcology Door stays unavailable until the current run has three Neon Drain Switchyard clears.",
+    reward:
+      "The returning Major Expedition adds route memory and files the condition as mastered.",
+    rewardPreview: [
+      {
+        resource: "routeMemory",
+        amount: SIGNAL_ARCHIVE_EFFECTS.switchyardBlackoutRouteMemoryReward
+      }
+    ],
+    requiresRecordId: "switchyard_records"
+  }
+};

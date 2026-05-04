@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   advanceGame,
+  createEmptyRouteCompletions,
   getRates,
   markBuildingVisited,
   startExpedition
 } from "./core";
+import { PRESTIGE_REQUIREMENTS } from "./balance";
 import { getRunObjective } from "./objectives";
 import { createInitialGameState } from "./core";
 
@@ -61,5 +63,79 @@ describe("run objective selector", () => {
       "active_expedition",
       "visit_project_board"
     ]);
+  });
+
+  it("uses rule priority for overlapping objective states", () => {
+    const postReturnWithMemory = {
+      ...createInitialGameState(),
+      resources: {
+        ...createInitialGameState().resources,
+        routeMemory: 1
+      },
+      prestige: {
+        ...createInitialGameState().prestige,
+        runs: 1
+      }
+    };
+
+    expect(getRunObjective(postReturnWithMemory)).toMatchObject({
+      id: "spend_route_memory",
+      priority: 94.75,
+      targetMemoryPrimerUpgradeId: "remembered_rows"
+    });
+
+    const postReturnWithMemoryAndArchive = {
+      ...postReturnWithMemory,
+      resources: {
+        ...postReturnWithMemory.resources,
+        routeMemory: 5
+      },
+      prestige: {
+        ...postReturnWithMemory.prestige,
+        lifetimeRouteCompletions: {
+          ...postReturnWithMemory.prestige.lifetimeRouteCompletions,
+          market_alley_ruins: 1,
+          flooded_server_farm: 1
+        }
+      }
+    };
+
+    expect(getRunObjective(postReturnWithMemoryAndArchive)).toMatchObject({
+      id: "spend_route_memory",
+      priority: 94.75,
+      targetMemoryPrimerUpgradeId: "remembered_rows"
+    });
+
+    const activeWithMemory = startExpedition(
+      {
+        ...postReturnWithMemory,
+        resources: {
+          ...postReturnWithMemory.resources,
+          supplies: 1
+        }
+      },
+      "market_alley_ruins"
+    );
+
+    expect(getRunObjective(activeWithMemory)).toMatchObject({
+      id: "active_expedition",
+      priority: 95
+    });
+
+    const activeButReady = {
+      ...activeWithMemory,
+      prestige: {
+        ...activeWithMemory.prestige,
+        currentRunRouteCompletions: {
+          ...createEmptyRouteCompletions(),
+          old_arcology_door: PRESTIGE_REQUIREMENTS.oldArcologyDoorCompletions
+        }
+      }
+    };
+
+    expect(getRunObjective(activeButReady)).toMatchObject({
+      id: "launch_major_expedition",
+      priority: 100
+    });
   });
 });

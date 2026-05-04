@@ -1,4 +1,4 @@
-import { act, cleanup, render, renderHook } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PRESTIGE_REQUIREMENTS, PROJECTS } from "../sim/balance";
 import {
@@ -7,6 +7,7 @@ import {
   createEmptyRouteCompletions,
   createInitialGameState,
   getAvailableRoutes,
+  getRates,
   getRunObjective,
   markBuildingVisited,
   startExpedition
@@ -32,6 +33,9 @@ afterEach(() => {
 });
 
 describe("objective target routing", () => {
+  const greenhouseQuickAccessNotification =
+    "Quick access unlocked: Glowhouse is now on the bottom bar. Map tracks visited buildings.";
+
   it("visits a building when the objective targets an unvisited building", () => {
     vi.useFakeTimers();
     saveGameToLocalStorage(createInitialGameState());
@@ -51,8 +55,26 @@ describe("objective target routing", () => {
     expect(result.current.activePanel).toBe("greenhouse");
     expect(result.current.game.buildings.greenhouse.visited).toBe(true);
     expect(result.current.game.buildings.greenhouse.quickbarAvailable).toBe(true);
-    expect(result.current.game.notifications[0]).toContain(
-      "Quick access unlocked: Glowhouse"
+    expect(result.current.game.notifications[0]).toBe(
+      greenhouseQuickAccessNotification
+    );
+  });
+
+  it("uses the same quick access notification when visiting directly", () => {
+    vi.useFakeTimers();
+    saveGameToLocalStorage(createInitialGameState());
+
+    const { result } = renderHook(() => useGameController());
+
+    act(() => {
+      result.current.visitBuilding("greenhouse");
+    });
+
+    expect(result.current.activePanel).toBe("greenhouse");
+    expect(result.current.game.buildings.greenhouse.visited).toBe(true);
+    expect(result.current.game.buildings.greenhouse.quickbarAvailable).toBe(true);
+    expect(result.current.game.notifications[0]).toBe(
+      greenhouseQuickAccessNotification
     );
   });
 
@@ -173,6 +195,10 @@ describe("objective target routing", () => {
     expect(target?.className).toContain("objective-target");
     expect(target?.getAttribute("aria-current")).toBe("step");
     expect(target?.textContent).toContain("Next commons step");
+    expect(target?.textContent).toContain("Home upgrade");
+    expect(target?.textContent).toContain(
+      "raises Glowhouse biomass output so the commons can fund route supplies"
+    );
     expect(target?.querySelector("button")?.textContent).toBe("Build project");
   });
 
@@ -186,6 +212,7 @@ describe("objective target routing", () => {
         objective,
         onConvertBiomassToParts: vi.fn(),
         onConvertPartsToSupplies: vi.fn(),
+        onPressSmartPlan: vi.fn(),
         onBuy: vi.fn()
       })
     );
@@ -197,6 +224,65 @@ describe("objective target routing", () => {
     expect(container.textContent).toContain("Next Commons Step");
     expect(targetButton?.getAttribute("aria-current")).toBe("step");
     expect(targetButton?.textContent).toContain("Press");
+  });
+
+  it("calls workshop bulk conversion handlers with max sim batches", () => {
+    const pressState = makeMarketPartsReady();
+    const onConvertBiomassToParts = vi.fn();
+    const onConvertPartsToSupplies = vi.fn();
+    const pressMax = Math.floor(
+      pressState.resources.biomass / getRates(pressState).biomassPerPart
+    );
+
+    const pressRender = render(
+      React.createElement(WorkshopPanel, {
+        game: pressState,
+        objective: getRunObjective(pressState),
+        onConvertBiomassToParts,
+        onConvertPartsToSupplies,
+        onPressSmartPlan: vi.fn(),
+        onBuy: vi.fn()
+      })
+    );
+
+    fireEvent.click(getButtonByText(pressRender.container, "Press max"));
+    expect(onConvertBiomassToParts).toHaveBeenCalledWith(pressMax);
+    pressRender.unmount();
+
+    const packState = makeMarketSuppliesReady();
+    const packMax = Math.floor(
+      packState.resources.parts / getRates(packState).partsPerSupply
+    );
+    const packRender = render(
+      React.createElement(WorkshopPanel, {
+        game: packState,
+        objective: getRunObjective(packState),
+        onConvertBiomassToParts,
+        onConvertPartsToSupplies,
+        onPressSmartPlan: vi.fn(),
+        onBuy: vi.fn()
+      })
+    );
+
+    fireEvent.click(getButtonByText(packRender.container, "Pack max"));
+    expect(onConvertPartsToSupplies).toHaveBeenCalledWith(packMax);
+  });
+
+  it("labels disabled workshop conversions with the missing resource", () => {
+    const emptyState = createInitialGameState();
+    const { container } = render(
+      React.createElement(WorkshopPanel, {
+        game: emptyState,
+        objective: getRunObjective(emptyState),
+        onConvertBiomassToParts: vi.fn(),
+        onConvertPartsToSupplies: vi.fn(),
+        onPressSmartPlan: vi.fn(),
+        onBuy: vi.fn()
+      })
+    );
+
+    expect(container.textContent).toContain("Need 120 biomass");
+    expect(container.textContent).toContain("Need 3 parts");
   });
 
   it("marks the exact route row and dispatch button for the current objective", () => {
@@ -279,7 +365,7 @@ describe("objective target routing", () => {
 
     expect(result.current.runObjective).toMatchObject({
       id: "spend_route_memory",
-      actionLabel: "Learn Remembered Rows",
+      actionLabel: "Open Route Memory",
       targetPanel: "prestige",
       targetMemoryPrimerUpgradeId: "remembered_rows"
     });
@@ -291,6 +377,15 @@ describe("objective target routing", () => {
     });
 
     expect(result.current.activePanel).toBe("prestige");
+    expect(result.current.game.resources.routeMemory).toBe(beforeRouteMemory);
+    expect(
+      result.current.game.prestige.memoryPrimer.purchasedUpgradeIds
+    ).not.toContain("remembered_rows");
+
+    act(() => {
+      result.current.purchaseMemoryPrimerUpgrade("remembered_rows");
+    });
+
     expect(result.current.game.resources.routeMemory).toBe(beforeRouteMemory - 1);
     expect(
       result.current.game.prestige.memoryPrimer.purchasedUpgradeIds
@@ -299,6 +394,26 @@ describe("objective target routing", () => {
       id: "spend_route_memory",
       targetMemoryPrimerUpgradeId: "lantern_recall"
     });
+  });
+
+  it("flushes pending autosave work on page unload", () => {
+    vi.useFakeTimers();
+    window.localStorage.clear();
+
+    const { result } = renderHook(() => useGameController());
+
+    act(() => {
+      result.current.activateObjective(result.current.runObjective);
+    });
+
+    expect(window.localStorage.getItem(STORAGE_KEY)).toBeNull();
+
+    act(() => {
+      window.dispatchEvent(new Event("pagehide"));
+    });
+
+    const payload = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "{}");
+    expect(payload.state.buildings.greenhouse.visited).toBe(true);
   });
 });
 
@@ -420,4 +535,14 @@ function makePostFirstPrestigeState(): GameState {
       }
     }
   });
+}
+
+function getButtonByText(container: HTMLElement, text: string): HTMLButtonElement {
+  const button = Array.from(container.querySelectorAll("button")).find((item) =>
+    item.textContent?.includes(text)
+  );
+  if (!(button instanceof HTMLButtonElement)) {
+    throw new Error(`Button containing "${text}" not found.`);
+  }
+  return button;
 }

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   MEMORY_PRIMER_EFFECTS,
-  PRESTIGE_REQUIREMENTS
+  PRESTIGE_REQUIREMENTS,
+  PROJECTS
 } from "./balance";
 import {
   applyRunObjectiveAction,
@@ -11,6 +12,7 @@ import {
   createInitialGameState,
   getMemoryPrimerUpgradeStatus,
   getRates,
+  getRouteDurationMs,
   getRunObjective,
   markBuildingVisited,
   purchaseMemoryPrimerUpgrade
@@ -45,6 +47,14 @@ describe("Memory Primer route memory tutorial", () => {
       "remembered_rows"
     );
     const withLantern = purchaseMemoryPrimerUpgrade(withRows, "lantern_recall");
+    const marketDurationBeforeLantern = getRouteDurationMs(
+      withRows,
+      "market_alley_ruins"
+    );
+    const marketDurationAfterLantern = getRouteDurationMs(
+      withLantern,
+      "market_alley_ruins"
+    );
     const withSalvage = purchaseMemoryPrimerUpgrade(
       withLantern,
       "salvage_habits"
@@ -68,15 +78,31 @@ describe("Memory Primer route memory tutorial", () => {
         MEMORY_PRIMER_EFFECTS.lanternRecallSpeedBonus,
       3
     );
+    expect(marketDurationAfterLantern).toBeLessThan(marketDurationBeforeLantern);
     expect(withSalvage.resources.routeMemory).toBe(0);
     expect(withSalvage.resources.scrap).toBe(
       MEMORY_PRIMER_EFFECTS.salvageHabitsScrap
+    );
+    expect(withSalvage.resources.scrap).toBeGreaterThanOrEqual(
+      PROJECTS["patch-glowhouse-skylights"].cost.find(
+        (cost) => cost.resource === "scrap"
+      )?.amount ?? Infinity
     );
     expect(withSalvage.prestige.memoryPrimer.purchasedUpgradeIds).toEqual([
       "remembered_rows",
       "lantern_recall",
       "salvage_habits"
     ]);
+    expect(withRows.notifications[0]).toContain("Route memory learned");
+    expect(withRows.notifications[1]).toContain(
+      "Visible now: Glowhouse biomass production is higher"
+    );
+    expect(withLantern.notifications[1]).toContain(
+      "Visible now: Lantern Gate route timers are shorter"
+    );
+    expect(withSalvage.notifications[1]).toContain(
+      "Visible now: the run recovers to at least 70 scrap"
+    );
     expect(purchaseMemoryPrimerUpgrade(withSalvage, "salvage_habits")).toBe(
       withSalvage
     );
@@ -88,14 +114,14 @@ describe("Memory Primer route memory tutorial", () => {
 
     expect(objective).toMatchObject({
       id: "spend_route_memory",
-      title: "Learn Remembered Rows",
-      actionLabel: "Learn Remembered Rows",
+      title: "Spend route memory",
+      actionLabel: "Open Route Memory",
       targetPanel: "prestige",
       targetMemoryPrimerUpgradeId: "remembered_rows",
       progress: {
         current: 1,
         required: 1,
-        label: "Route memory ready"
+        label: "Remembered Rows memory"
       }
     });
 

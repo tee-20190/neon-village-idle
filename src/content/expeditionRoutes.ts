@@ -16,7 +16,7 @@ export const ROUTES: Record<RouteId, RouteDefinition> = {
     returnFlavor:
       "A damp courier drone skids under the awning, tape flags fluttering from its side panels.",
     firstClearIntel:
-      "First-clear intel: old stall signs still point toward a dry service path into the Flooded Server Farm.",
+      "Stall-sign service arrows prove Flooded Server Farm has a dry approach; next, run it for scrap and Board-ready route data.",
     durationMs: 110_000,
     cost: {
       supplies: 1
@@ -25,7 +25,15 @@ export const ROUTES: Record<RouteId, RouteDefinition> = {
       scrap: 8
     },
     firstClearRewards: [{ resource: "routeData", amount: 1 }],
-    chanceRewards: []
+    chanceRewards: [
+      {
+        resource: "scrap",
+        amount: 4,
+        chance: 0.05,
+        notification:
+          "Market Alley side cache: a vending alcove coughs up usable scrap."
+      }
+    ]
   },
   flooded_server_farm: {
     id: "flooded_server_farm",
@@ -34,7 +42,7 @@ export const ROUTES: Record<RouteId, RouteDefinition> = {
     returnFlavor:
       "The crew comes back smelling like ozone and old coolant, carrying labels peeled from machines that should be dead.",
     firstClearIntel:
-      "First-clear intel: the server tank labels confirm the canal relay rooftops are still wired into the old route grid.",
+      "Server tank labels connect the farm to Canal Relay Rooftops; next, use that rooftop route to trace the switchyard grid.",
     durationMs: 180_000,
     unlock: {
       resource: "scrap",
@@ -53,7 +61,15 @@ export const ROUTES: Record<RouteId, RouteDefinition> = {
       { resource: "routeData", amount: 2 },
       { resource: "blueprints", amount: 1 }
     ],
-    chanceRewards: []
+    chanceRewards: [
+      {
+        resource: "routeData",
+        amount: 1,
+        chance: 0.05,
+        notification:
+          "Server Farm side cache: a dry label strip adds a little route data."
+      }
+    ]
   },
   canal_relay_rooftops: {
     id: "canal_relay_rooftops",
@@ -63,7 +79,7 @@ export const ROUTES: Record<RouteId, RouteDefinition> = {
     returnFlavor:
       "A relay drone drops onto the dock, steaming politely while its antenna blinks out a rooftop path.",
     firstClearIntel:
-      "First-clear intel: canal pings line up with switchyard breaker marks, enough for the board to sketch a safer path.",
+      "Canal relay pings prove the breaker marks match Map the Switchyard; next, build that Board project to open Neon Drain Switchyard.",
     durationMs: 240_000,
     unlock: {
       discovery: "flooded_server_farm",
@@ -77,7 +93,15 @@ export const ROUTES: Record<RouteId, RouteDefinition> = {
       routeData: 2
     },
     firstClearRewards: [{ resource: "routeData", amount: 3 }],
-    chanceRewards: []
+    chanceRewards: [
+      {
+        resource: "scrap",
+        amount: 12,
+        chance: 0.05,
+        notification:
+          "Rooftop side cache: a relay locker still has salvageable brackets."
+      }
+    ]
   },
   neon_drain_switchyard: {
     id: "neon_drain_switchyard",
@@ -87,7 +111,7 @@ export const ROUTES: Record<RouteId, RouteDefinition> = {
     returnFlavor:
       "The crew returns with taped switch labels and a map that keeps trying to glow through the bag.",
     firstClearIntel:
-      "First-clear intel: the switchyard map marks a clean approach to the Old Arcology Door.",
+      "Switchyard breaker map connects a clean line to the Old Arcology Door; next, clear the door repeatedly for first Major Expedition readiness.",
     durationMs: 380_000,
     unlock: {
       project: "map-the-switchyard",
@@ -110,7 +134,15 @@ export const ROUTES: Record<RouteId, RouteDefinition> = {
           "Neon Drain Switchyard reveals a cleaner path toward the Major Expedition."
       }
     ],
-    chanceRewards: []
+    chanceRewards: [
+      {
+        resource: "routeData",
+        amount: 2,
+        chance: 0.05,
+        notification:
+          "Switchyard side cache: breaker tags add extra route data."
+      }
+    ]
   },
   old_arcology_door: {
     id: "old_arcology_door",
@@ -119,8 +151,8 @@ export const ROUTES: Record<RouteId, RouteDefinition> = {
     returnFlavor:
       "The gate lights dim as the crew drags home a door-sized story and one alarm tone still stuck in a recorder.",
     firstClearIntel:
-      "First-clear intel: the door will not open cleanly yet, but its patrol rhythm can anchor a Major Expedition.",
-    durationMs: 600_000,
+      "Arcology patrol rhythm proves the door can anchor a Major Expedition; next, finish six Old Arcology Door returns to launch.",
+    durationMs: 500_000,
     unlock: {
       discovery: "neon_drain_switchyard",
       description: "Discover Neon Drain Switchyard."
@@ -134,6 +166,14 @@ export const ROUTES: Record<RouteId, RouteDefinition> = {
       blueprints: 1
     },
     firstClearRewards: [{ resource: "blueprints", amount: 1 }],
-    chanceRewards: []
+    chanceRewards: [
+      {
+        resource: "blueprints",
+        amount: 1,
+        chance: 0.05,
+        notification:
+          "Old Door side cache: a sealed panel sketch still scans clean."
+      }
+    ]
   }
 };

@@ -34,7 +34,7 @@ describe("expedition completion contracts", () => {
     expect(getRouteIntelStatus(start, "market_alley_ruins")).toMatchObject({
       unlocked: false,
       intel:
-        "First-clear intel: old stall signs still point toward a dry service path into the Flooded Server Farm."
+        "Stall-sign service arrows prove Flooded Server Farm has a dry approach; next, run it for scrap and Board-ready route data."
     });
 
     const firstRun = startExpedition(
@@ -55,8 +55,13 @@ describe("expedition completion contracts", () => {
       "First clear of Market Alley Ruins: +1 route data."
     );
     expect(afterFirstClear.notifications).toContain(
-      "Recovered intel: First-clear intel: old stall signs still point toward a dry service path into the Flooded Server Farm."
+      "Recovered intel: Stall-sign service arrows prove Flooded Server Farm has a dry approach; next, run it for scrap and Board-ready route data."
     );
+    expect(
+      afterFirstClear.notifications.some((note) =>
+        note.includes("Recovered intel: First-clear intel:")
+      )
+    ).toBe(false);
     expect(afterFirstClear.notifications).toContain(
       "A damp courier drone skids under the awning, tape flags fluttering from its side panels."
     );
@@ -67,7 +72,7 @@ describe("expedition completion contracts", () => {
     ).toHaveLength(1);
     expect(
       afterRepeat.notifications.filter((note) =>
-        note.startsWith("Recovered intel: First-clear intel:")
+        note.startsWith("Recovered intel:")
       )
     ).toHaveLength(1);
     expect(
@@ -96,6 +101,17 @@ describe("expedition completion contracts", () => {
     expect(running.expedition.active).toBe(true);
     expect(running.expedition.routeId).toBe("neon_drain_switchyard");
     expect(running.resources.supplies).toBe(0);
+  });
+
+  it("uses Lantern Gate Beacon dispatch and return feed copy when routing is upgraded", () => {
+    const mapped = completeSwitchyardMap();
+    const ready = withResources(mapped, { supplies: 1 });
+
+    const running = startExpedition(ready, "market_alley_ruins");
+    expect(running.notifications[0]).toContain("followed the Lantern Gate beacon");
+
+    const completed = advanceGame(running, running.expedition.durationMs);
+    expect(completed.notifications[0]).toContain("Beacon routing brought them back");
   });
 });
 

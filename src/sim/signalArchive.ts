@@ -1,0 +1,307 @@
+import {
+  RAINLINE_CONDITIONS,
+  RAINLINE_CONDITION_ORDER,
+  SIGNAL_ARCHIVE_EFFECTS,
+  SIGNAL_ARCHIVE_ORDER,
+  SIGNAL_ARCHIVE_RECORDS
+} from "./balance";
+import {
+  canAffordCosts,
+  cloneSignalArchiveState,
+  cloneState,
+  formatShort,
+  getCurrentRunRouteCompletionCount,
+  roundState,
+  spendCosts
+} from "./state";
+import type {
+  GameState,
+  RainlineConditionId,
+  RainlineConditionStatus,
+  RouteId,
+  SignalArchiveRecordId,
+  SignalArchiveRecordStatus
+} from "./types";
+
+export function getSignalArchiveRecordStatus(
+  state: GameState
+): SignalArchiveRecordStatus[] {
+  return SIGNAL_ARCHIVE_ORDER.map((recordId) => {
+    const record = SIGNAL_ARCHIVE_RECORDS[recordId];
+    const purchased = hasSignalArchiveRecord(state, recordId);
+    const lockReason = purchased
+      ? null
+      : getSignalArchiveRecordLockReason(state, recordId);
+    return {
+      ...record,
+      purchased,
+      canPurchase: !purchased && lockReason === null,
+      lockReason
+    };
+  });
+}
+
+export function canPurchaseSignalArchiveRecord(
+  state: GameState,
+  recordId: SignalArchiveRecordId
+): boolean {
+  return getSignalArchiveRecordLockReason(state, recordId) === null;
+}
+
+export function purchaseSignalArchiveRecord(
+  state: GameState,
+  recordId: SignalArchiveRecordId
+): GameState {
+  if (!canPurchaseSignalArchiveRecord(state, recordId)) return state;
+
+  const record = SIGNAL_ARCHIVE_RECORDS[recordId];
+  const next = cloneState(state);
+  spendCosts(next.resources, record.cost);
+  next.prestige.signalArchive = cloneSignalArchiveState({
+    ...next.prestige.signalArchive,
+    purchasedRecordIds: [
+      ...next.prestige.signalArchive.purchasedRecordIds,
+      recordId
+    ]
+  });
+  next.notifications = [
+    `Signal Archive filed: ${record.name}. ${record.effect}`,
+    ...next.notifications
+  ].slice(0, 8);
+  return roundState(next);
+}
+
+export function hasSignalArchiveRecord(
+  state: GameState,
+  recordId: SignalArchiveRecordId
+): boolean {
+  return (
+    state.prestige.signalArchive?.purchasedRecordIds.includes(recordId) ?? false
+  );
+}
+
+export function getNextPurchasableSignalArchiveRecordId(
+  state: GameState
+): SignalArchiveRecordId | null {
+  return (
+    getSignalArchiveRecordStatus(state).find((record) => record.canPurchase)
+      ?.id ?? null
+  );
+}
+
+export function getRainlineConditionStatus(
+  state: GameState
+): RainlineConditionStatus[] {
+  return RAINLINE_CONDITION_ORDER.map((conditionId) => {
+    const condition = RAINLINE_CONDITIONS[conditionId];
+    const unlocked = hasSignalArchiveRecord(state, condition.requiresRecordId);
+    const active = state.prestige.signalArchive.activeConditionId === conditionId;
+    const completed =
+      state.prestige.signalArchive.completedConditionIds.includes(conditionId);
+    const lockReason = getRainlineConditionLockReason(state, conditionId);
+    return {
+      ...condition,
+      unlocked,
+      active,
+      completed,
+      canStart: lockReason === null,
+      lockReason
+    };
+  });
+}
+
+export function canStartRainlineCondition(
+  state: GameState,
+  conditionId: RainlineConditionId
+): boolean {
+  return getRainlineConditionLockReason(state, conditionId) === null;
+}
+
+export function startRainlineCondition(
+  state: GameState,
+  conditionId: RainlineConditionId
+): GameState {
+  if (!canStartRainlineCondition(state, conditionId)) return state;
+
+  const condition = RAINLINE_CONDITIONS[conditionId];
+  const next = cloneState(state);
+  next.prestige.signalArchive = cloneSignalArchiveState({
+    ...next.prestige.signalArchive,
+    activeConditionId: conditionId
+  });
+  next.notifications = [
+    `Rainline Condition set: ${condition.name}. ${condition.constraint}`,
+    ...next.notifications
+  ].slice(0, 8);
+  return roundState(next);
+}
+
+export function hasActiveRainlineCondition(
+  state: GameState,
+  conditionId: RainlineConditionId
+): boolean {
+  return state.prestige.signalArchive.activeConditionId === conditionId;
+}
+
+export function getActiveRainlineConditionReward(state: GameState) {
+  const conditionId = state.prestige.signalArchive.activeConditionId;
+  if (!conditionId) return [];
+  return RAINLINE_CONDITIONS[conditionId].rewardPreview;
+}
+
+export function completeActiveRainlineCondition(
+  state: GameState
+): GameState {
+  const conditionId = state.prestige.signalArchive.activeConditionId;
+  if (!conditionId) return state;
+
+  const next = cloneState(state);
+  const condition = RAINLINE_CONDITIONS[conditionId];
+  for (const reward of condition.rewardPreview) {
+    next.resources[reward.resource] += reward.amount;
+  }
+  next.prestige.signalArchive = cloneSignalArchiveState({
+    ...next.prestige.signalArchive,
+    activeConditionId: null,
+    completedConditionIds: [
+      ...next.prestige.signalArchive.completedConditionIds,
+      conditionId
+    ]
+  });
+  next.notifications = [
+    `Rainline Condition mastered: ${condition.name}. ${condition.reward}`,
+    ...next.notifications
+  ].slice(0, 8);
+  return roundState(next);
+}
+
+export function getSignalArchiveRouteMemoryBonus(state: GameState): number {
+  if (!hasSignalArchiveRecord(state, "rainline_markers")) return 0;
+
+  return (
+    SIGNAL_ARCHIVE_EFFECTS.rainlineMarkersFlatRouteMemory +
+    Math.floor(
+      getLifetimeRouteCompletionCount(state) /
+        SIGNAL_ARCHIVE_EFFECTS.rainlineMarkersLifetimeClearsPerMemory
+    )
+  );
+}
+
+export function getSignalArchiveReadinessLabel(state: GameState): string {
+  if (hasSignalArchiveRecord(state, "dry_map_index")) {
+    return "Archive-backed paths: route data, blueprints, or Old Arcology clears.";
+  }
+  return "Later-run paths: route data, blueprints, or Old Arcology clears.";
+}
+
+export function getRainlineConditionOldDoorLockReason(
+  state: GameState
+): string | null {
+  if (!hasActiveRainlineCondition(state, "switchyard_blackout")) return null;
+
+  const required =
+    SIGNAL_ARCHIVE_EFFECTS.switchyardBlackoutRequiredSwitchyardClears;
+  const current =
+    state.prestige.currentRunRouteCompletions.neon_drain_switchyard;
+  if (current >= required) return null;
+
+  return `Switchyard Blackout needs ${formatShort(
+    required - current
+  )} more Neon Drain Switchyard clears before Old Arcology Door.`;
+}
+
+export function isRainlineConditionRunSatisfied(state: GameState): boolean {
+  if (!hasActiveRainlineCondition(state, "switchyard_blackout")) return true;
+
+  return (
+    state.prestige.currentRunRouteCompletions.neon_drain_switchyard >=
+    SIGNAL_ARCHIVE_EFFECTS.switchyardBlackoutRequiredSwitchyardClears
+  );
+}
+
+function getSignalArchiveRecordLockReason(
+  state: GameState,
+  recordId: SignalArchiveRecordId
+): string | null {
+  const record = SIGNAL_ARCHIVE_RECORDS[recordId];
+  if (hasSignalArchiveRecord(state, recordId)) return "Filed.";
+  if (state.prestige.runs < (record.requires.prestigeRuns ?? 0)) {
+    return "Return from a Major Expedition first.";
+  }
+  if (
+    record.requires.recordId &&
+    !hasSignalArchiveRecord(state, record.requires.recordId)
+  ) {
+    return `File ${SIGNAL_ARCHIVE_RECORDS[record.requires.recordId].name} first.`;
+  }
+
+  const missingIntel = (record.requires.routeIntel ?? []).find(
+    (routeId) => state.prestige.lifetimeRouteCompletions[routeId] <= 0
+  );
+  if (missingIntel) {
+    return `Recover first-clear intel from ${routeName(missingIntel)}.`;
+  }
+
+  for (const [routeId, required] of Object.entries(
+    record.requires.lifetimeRouteCompletions ?? {}
+  )) {
+    const typedRouteId = routeId as RouteId;
+    const current = state.prestige.lifetimeRouteCompletions[typedRouteId] ?? 0;
+    if (current < (required ?? 0)) {
+      return `Need ${formatShort(
+        (required ?? 0) - current
+      )} more lifetime ${routeName(typedRouteId)} clear${
+        (required ?? 0) - current === 1 ? "" : "s"
+      }.`;
+    }
+  }
+
+  if (!canAffordCosts(state.resources, record.cost)) {
+    const missing = record.cost.find(
+      (cost) => state.resources[cost.resource] < cost.amount
+    );
+    return missing
+      ? `Need ${formatShort(
+          missing.amount - state.resources[missing.resource]
+        )} more ${missing.resource}.`
+      : "Need archive materials.";
+  }
+
+  return null;
+}
+
+function getRainlineConditionLockReason(
+  state: GameState,
+  conditionId: RainlineConditionId
+): string | null {
+  const condition = RAINLINE_CONDITIONS[conditionId];
+  if (!hasSignalArchiveRecord(state, condition.requiresRecordId)) {
+    return `File ${SIGNAL_ARCHIVE_RECORDS[condition.requiresRecordId].name} first.`;
+  }
+  if (state.prestige.signalArchive.completedConditionIds.includes(conditionId)) {
+    return "Condition mastered.";
+  }
+  if (state.prestige.signalArchive.activeConditionId) {
+    return state.prestige.signalArchive.activeConditionId === conditionId
+      ? "Condition is active."
+      : "Finish the active Rainline Condition first.";
+  }
+  if (state.expedition.active || getCurrentRunRouteCompletionCount(state) > 0) {
+    return "Start a condition before dispatching the first crew of a run.";
+  }
+  return null;
+}
+
+function getLifetimeRouteCompletionCount(state: GameState): number {
+  return Object.values(state.prestige.lifetimeRouteCompletions).reduce(
+    (sum, count) => sum + count,
+    0
+  );
+}
+
+function routeName(routeId: RouteId): string {
+  return routeId
+    .split("_")
+    .map((part) => `${part.charAt(0).toUpperCase()}${part.slice(1)}`)
+    .join(" ");
+}

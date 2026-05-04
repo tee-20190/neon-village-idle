@@ -39,6 +39,9 @@ describe("balance simulation script", () => {
     );
     expect(formatBalanceSimulationReport(result)).toContain("Objective path");
     expect(formatBalanceSimulationReport(result)).toContain(
+      "Press parts for Skylights -> Flooded Server Farm (scrap for Skylights)"
+    );
+    expect(formatBalanceSimulationReport(result)).toContain(
       "First-run route repetitions"
     );
     expect(formatBalanceSimulationReport(result)).toContain(
@@ -88,7 +91,7 @@ describe("balance simulation script", () => {
     );
     expect(
       result.milestones.patchGlowhouseSkylightsCompletedMs ?? 0
-    ).toBeGreaterThanOrEqual(10 * 60 * 1000);
+    ).toBeGreaterThanOrEqual(7 * 60 * 1000);
     expect(
       result.milestones.patchGlowhouseSkylightsCompletedMs ?? Infinity
     ).toBeLessThanOrEqual(22 * 60 * 1000);
@@ -145,20 +148,210 @@ describe("balance simulation script", () => {
     expect(formatBalanceSimulationReport(result)).toContain(
       "Final readiness path used: Old Arcology Door completions"
     );
+    expect(formatBalanceSimulationReport(result)).toContain(
+      "Major Expedition ready (Old Arcology Door completions: 6 / 6, deterministic)."
+    );
+    expect(result.timeToFirstWatershedResetMs).not.toBeNull();
+    expect(result.timeToFirstWatershedMarkSpentMs).not.toBeNull();
+    expect(result.watershedEvents.slice(0, 2).map((event) => event.event)).toEqual([
+      "reset",
+      "mark_spent"
+    ]);
+    expect(result.postWatershedCycle.passes).toBe(true);
+    expect(result.postWatershedCycle.routeMemoryPerMinuteLift ?? 0)
+      .toBeGreaterThanOrEqual(0.1);
+    expect(formatBalanceSimulationReport(result)).toContain(
+      "Watershed:"
+    );
+    expect(formatBalanceSimulationReport(result)).toContain(
+      "Route memory per minute lift"
+    );
+    expectObjectiveTimelineIncludesOrdered(result.objectiveTimeline, [
+      {
+        id: "visit_greenhouse",
+        title: "Visit the Glowhouse",
+        targetRouteId: null,
+        targetProjectId: null
+      },
+      {
+        id: "visit_workshop",
+        title: "Visit the Solder Nook",
+        targetRouteId: null,
+        targetProjectId: null
+      },
+      {
+        id: "visit_expedition_gate",
+        title: "Visit the Lantern Gate",
+        targetRouteId: null,
+        targetProjectId: null
+      },
+      {
+        id: "grow_biomass",
+        title: "Grow biomass for Market Alley",
+        targetRouteId: "market_alley_ruins",
+        targetProjectId: null,
+        progressLabel: "Biomass for Market Alley"
+      },
+      {
+        id: "craft_parts",
+        title: "Press parts for Market Alley",
+        targetRouteId: "market_alley_ruins",
+        targetProjectId: null,
+        progressLabel: "Parts for Market Alley"
+      },
+      {
+        id: "craft_supplies",
+        title: "Pack supplies for Market Alley",
+        targetRouteId: "market_alley_ruins",
+        targetProjectId: null,
+        progressLabel: "Supplies for Market Alley"
+      },
+      {
+        id: "first_market_run",
+        title: "Send a crew to Market Alley",
+        targetRouteId: "market_alley_ruins",
+        targetProjectId: null,
+        progressLabel: "Supplies for Market Alley"
+      },
+      {
+        id: "visit_project_board",
+        title: "Visit the Project Board",
+        targetRouteId: null,
+        targetProjectId: null
+      },
+      {
+        id: "craft_parts",
+        title: "Press parts for Skylights",
+        targetRouteId: "flooded_server_farm",
+        targetProjectId: "patch-glowhouse-skylights",
+        progressLabel: "scrap for Skylights"
+      },
+      {
+        id: "complete_project",
+        title: "Build Patch Glowhouse Skylights",
+        targetRouteId: null,
+        targetProjectId: "patch-glowhouse-skylights"
+      },
+      {
+        id: "complete_project",
+        title: "Build Rig Lantern Gate Beacon",
+        targetRouteId: null,
+        targetProjectId: "rig-lantern-gate-beacon"
+      },
+      {
+        id: "complete_project",
+        title: "Build Map the Switchyard",
+        targetRouteId: null,
+        targetProjectId: "map-the-switchyard"
+      },
+      {
+        id: "dispatch_route",
+        title: "Run Neon Drain Switchyard",
+        targetRouteId: "neon_drain_switchyard",
+        targetProjectId: null
+      },
+      {
+        id: "dispatch_route",
+        title: "Complete Old Arcology Door",
+        targetRouteId: "old_arcology_door",
+        targetProjectId: null
+      },
+      {
+        id: "launch_major_expedition",
+        title: "Launch the Major Expedition",
+        targetRouteId: null,
+        targetProjectId: null
+      }
+    ]);
+  });
+
+  it("reaches first Watershed in the intended long-tail window", () => {
+    const result = runBalanceSimulation({
+      targets: [],
+      prestigeSearchLimitMs: 30 * 60 * 60 * 1000
+    });
+
+    expect(result.watershed.firstCompletedMs).not.toBeNull();
+    expect(result.watershed.firstCompletedMs ?? 0).toBeGreaterThanOrEqual(
+      3 * 60 * 60 * 1000
+    );
+    expect(result.watershed.firstCompletedMs ?? Infinity).toBeLessThanOrEqual(
+      20 * 60 * 60 * 1000
+    );
+    expect(result.watershed.marksAfterFirstWatershed).toBeGreaterThanOrEqual(1);
+  });
+
+  it("shows a Watershed Mark improves the next post-Watershed cycle", () => {
+    const result = runBalanceSimulation({
+      targets: [],
+      prestigeSearchLimitMs: 30 * 60 * 60 * 1000
+    });
+
+    expect(result.watershed.postWatershedRouteMemoryPerMinute).not.toBeNull();
+    expect(result.watershed.zeroMarkBaselineRouteMemoryPerMinute).not.toBeNull();
+    expect(result.watershed.improvementRatio ?? 0).toBeGreaterThanOrEqual(0.1);
   });
 
   it("shows Memory Primer makes post-prestige recovery measurably faster", () => {
     const comparison = comparePostPrestigeRecovery();
+    const baseline = comparison.scenarios.find(
+      (scenario) => scenario.id === "no_primer"
+    );
+    const rememberedRows = comparison.scenarios.find(
+      (scenario) => scenario.id === "remembered_rows"
+    );
+    const lanternRecall = comparison.scenarios.find(
+      (scenario) => scenario.id === "lantern_recall"
+    );
+    const salvageHabits = comparison.scenarios.find(
+      (scenario) => scenario.id === "salvage_habits"
+    );
+    const allPrimers = comparison.scenarios.find(
+      (scenario) => scenario.id === "all_primers"
+    );
+    const automated = comparison.scenarios.find(
+      (scenario) => scenario.id === "all_primers_automation"
+    );
 
+    expect(comparison.scenarios.map((scenario) => scenario.id)).toEqual([
+      "no_primer",
+      "remembered_rows",
+      "lantern_recall",
+      "salvage_habits",
+      "all_primers",
+      "all_primers_automation"
+    ]);
     expect(comparison.purchasedUpgradeIds).toEqual([
       "remembered_rows",
       "lantern_recall",
       "salvage_habits"
     ]);
+    expect(baseline?.timeToFirstPartsMs).not.toBeNull();
+    expect(baseline?.timeToFirstSuppliesMs).not.toBeNull();
+    expect(baseline?.timeToFirstExpeditionStartedMs).not.toBeNull();
     expect(comparison.baselineFirstExpeditionCompletedMs).not.toBeNull();
     expect(comparison.primerFirstExpeditionCompletedMs).not.toBeNull();
-    expect(comparison.improvementMs ?? 0).toBeGreaterThan(0);
-    expect(comparison.improvementRatio ?? 0).toBeGreaterThanOrEqual(0.05);
+    expect(rememberedRows?.timeToFirstPartsMs ?? Infinity).toBeLessThan(
+      baseline?.timeToFirstPartsMs ?? 0
+    );
+    expect(salvageHabits?.manualConversionActionsBeforeFirstUsefulExpedition)
+      .toBe(baseline?.manualConversionActionsBeforeFirstUsefulExpedition);
+    expect(salvageHabits?.purchasedUpgradeIds).toEqual(["salvage_habits"]);
+    expect(lanternRecall?.firstExpeditionImprovementMs ?? 0).toBeGreaterThanOrEqual(
+      30 * 1000
+    );
+    expect(allPrimers?.firstExpeditionImprovementRatio ?? 0).toBeGreaterThanOrEqual(
+      0.2
+    );
+    expect(allPrimers?.automationEnabled).toBe(false);
+    expect(automated?.automationEnabled).toBe(true);
+    expect(
+      automated?.manualConversionActionsBeforeFirstUsefulExpedition ?? Infinity
+    ).toBeLessThan(
+      allPrimers?.manualConversionActionsBeforeFirstUsefulExpedition ?? 0
+    );
+    expect(comparison.improvementMs ?? 0).toBeGreaterThanOrEqual(45 * 1000);
+    expect(comparison.improvementRatio ?? 0).toBeGreaterThanOrEqual(0.2);
   });
 
   it("can run an upgrade-forcing diagnostic variant", () => {
@@ -176,3 +369,32 @@ describe("balance simulation script", () => {
     expect(formatBalanceSimulationReport(result)).toContain("Upgrades purchased");
   });
 });
+
+type ExpectedObjectiveEvent = {
+  id: string;
+  title: string;
+  targetRouteId?: string | null;
+  targetProjectId?: string | null;
+  progressLabel?: string | null;
+};
+
+function expectObjectiveTimelineIncludesOrdered(
+  timeline: ExpectedObjectiveEvent[],
+  expected: ExpectedObjectiveEvent[]
+): void {
+  let searchFrom = 0;
+
+  for (const expectedEvent of expected) {
+    const matchedIndex = timeline.findIndex(
+      (event, index) =>
+        index >= searchFrom &&
+        Object.entries(expectedEvent).every(
+          ([key, value]) =>
+            event[key as keyof ExpectedObjectiveEvent] === value
+        )
+    );
+
+    expect(matchedIndex).toBeGreaterThanOrEqual(searchFrom);
+    searchFrom = matchedIndex + 1;
+  }
+}

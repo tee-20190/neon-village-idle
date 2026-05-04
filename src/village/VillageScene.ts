@@ -3,6 +3,59 @@ import { BUILDINGS, ROUTE_ORDER } from "../sim/balance";
 import type { BuildingId, RouteId } from "../sim/types";
 import type { VillageVisualState } from "./visualState";
 
+const BUILDING_SPRITES = {
+  greenhouse: [
+    {
+      key: "building-glowhouse-t1",
+      url: new URL(
+        "../../visuals/generated/buildings/sprites/glowhouse_t1.png",
+        import.meta.url
+      ).href
+    },
+    {
+      key: "building-glowhouse-t2",
+      url: new URL(
+        "../../visuals/generated/buildings/sprites/glowhouse_t2.png",
+        import.meta.url
+      ).href
+    },
+    {
+      key: "building-glowhouse-t3",
+      url: new URL(
+        "../../visuals/generated/buildings/sprites/glowhouse_t3.png",
+        import.meta.url
+      ).href
+    }
+  ],
+  workshop: [
+    {
+      key: "building-solder-nook-t1",
+      url: new URL(
+        "../../visuals/generated/buildings/sprites/solder_nook_t1.png",
+        import.meta.url
+      ).href
+    }
+  ],
+  expedition_gate: [
+    {
+      key: "building-lantern-gate-t1",
+      url: new URL(
+        "../../visuals/generated/buildings/sprites/lantern_gate_t1.png",
+        import.meta.url
+      ).href
+    }
+  ],
+  project_board: [
+    {
+      key: "building-project-board-t1",
+      url: new URL(
+        "../../visuals/generated/buildings/sprites/project_board_t1.png",
+        import.meta.url
+      ).href
+    }
+  ]
+} as const satisfies Record<BuildingId, Array<{ key: string; url: string }>>;
+
 interface BuildingSprite {
   id: BuildingId;
   name: string;
@@ -12,10 +65,60 @@ interface BuildingSprite {
   height: number;
   color: number;
   glow: number;
+  image: Phaser.GameObjects.Image | null;
   label: Phaser.GameObjects.Text;
   zone: Phaser.GameObjects.Zone;
   graphics: Phaser.GameObjects.Graphics;
 }
+
+interface BuildingRenderDefinition {
+  id: BuildingId;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  color: number;
+  glow: number;
+}
+
+export const BUILDING_RENDER_DEFS: Record<BuildingId, BuildingRenderDefinition> = {
+  greenhouse: {
+    id: "greenhouse",
+    x: 246,
+    y: 214,
+    width: 172,
+    height: 116,
+    color: 0x2fd68f,
+    glow: 0x84f7d5
+  },
+  workshop: {
+    id: "workshop",
+    x: 714,
+    y: 214,
+    width: 172,
+    height: 116,
+    color: 0xff8c8c,
+    glow: 0xffca7a
+  },
+  project_board: {
+    id: "project_board",
+    x: 480,
+    y: 224,
+    width: 150,
+    height: 78,
+    color: 0xffca7a,
+    glow: 0x84f7d5
+  },
+  expedition_gate: {
+    id: "expedition_gate",
+    x: 480,
+    y: 408,
+    width: 204,
+    height: 94,
+    color: 0x79d9ff,
+    glow: 0x9aa2ff
+  }
+};
 
 interface DecorProp {
   name: string;
@@ -81,7 +184,8 @@ const DEFAULT_VISUAL_STATE: VillageVisualState = {
       completed: false
     }
   },
-  miriLine: "Miri: I can fix anything here except the rain's attitude."
+  miriLine: "Miri: I can fix anything here except the rain's attitude.",
+  walkingMoment: "Rain ticks on the Commons while Miri keeps one eye on the gutters."
 };
 
 export class VillageScene extends Phaser.Scene {
@@ -91,6 +195,7 @@ export class VillageScene extends Phaser.Scene {
   private buildings: BuildingSprite[] = [];
   private prompt!: Phaser.GameObjects.Text;
   private npcBubble!: Phaser.GameObjects.Text;
+  private walkingMomentLabel!: Phaser.GameObjects.Text;
   private runMarker!: Phaser.GameObjects.Text;
   private firstPrestigeMarkerLabel!: Phaser.GameObjects.Text;
   private rain!: Phaser.GameObjects.Group;
@@ -99,12 +204,21 @@ export class VillageScene extends Phaser.Scene {
   private visualState = DEFAULT_VISUAL_STATE;
   private nearestBuilding: BuildingSprite | null = null;
   private nearNpc = false;
+  private glowhouseSmokeTier = 0;
 
   constructor(
     private readonly onVisitBuilding: (buildingId: BuildingId) => void,
     private readonly onTalkToNpc: () => void
   ) {
     super("VillageScene");
+  }
+
+  preload() {
+    for (const sprites of Object.values(BUILDING_SPRITES)) {
+      for (const sprite of sprites) {
+        this.load.image(sprite.key, sprite.url);
+      }
+    }
   }
 
   create() {
@@ -122,18 +236,20 @@ export class VillageScene extends Phaser.Scene {
     this.physics.add.collider(this.player, this.blockers);
 
     this.cursors = this.input.keyboard!.createCursorKeys();
-    this.keys = this.input.keyboard!.addKeys("W,A,S,D,E") as Record<
+    this.keys = this.input.keyboard!.addKeys("W,A,S,D,E,T") as Record<
       string,
       Phaser.Input.Keyboard.Key
     >;
 
     this.prompt = this.add
-      .text(480, 496, "WASD/arrows - visit buildings for quick access.", {
+      .text(780, 502, "WASD/arrows - visit buildings for quick access.", {
         fontFamily: "monospace",
         fontSize: "14px",
         color: "#ecfff8",
         backgroundColor: "rgba(7, 11, 18, 0.72)",
-        padding: { x: 10, y: 6 }
+        padding: { x: 10, y: 6 },
+        align: "center",
+        wordWrap: { width: 320 }
       })
       .setOrigin(0.5)
       .setDepth(20);
@@ -144,6 +260,10 @@ export class VillageScene extends Phaser.Scene {
     this.updateInteractionPrompt();
     this.updateReactiveVisuals(time);
     this.updateRain(delta);
+
+    if (Phaser.Input.Keyboard.JustDown(this.keys.T)) {
+      this.cycleGlowhouseSmokeTier();
+    }
 
     if (
       this.nearNpc &&
@@ -169,6 +289,7 @@ export class VillageScene extends Phaser.Scene {
     this.npcBubble?.setText(state.miriLine);
     this.runMarker?.setText(`RUN ${state.prestigeRuns + 1}`);
     this.firstPrestigeMarkerLabel?.setAlpha(state.prestigeRuns > 0 ? 0.86 : 0);
+    this.walkingMomentLabel?.setText(state.walkingMoment);
     if (this.reactiveVisuals && this.time) {
       this.updateReactiveVisuals(this.time.now);
     }
@@ -253,54 +374,40 @@ export class VillageScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setDepth(7)
       .setAlpha(0);
+
+    this.walkingMomentLabel = this.add
+      .text(690, 132, this.visualState.walkingMoment, {
+        fontFamily: "monospace",
+        fontSize: "12px",
+        color: "#ecfff8",
+        align: "right",
+        backgroundColor: "rgba(7, 11, 18, 0.62)",
+        padding: { x: 9, y: 5 },
+        wordWrap: { width: 360 }
+      })
+      .setOrigin(1, 0.5)
+      .setDepth(8)
+      .setAlpha(0.88);
   }
 
   private createBuildings() {
-    const definitions: Array<Omit<BuildingSprite, "label" | "zone" | "graphics">> = [
-      {
-        id: "greenhouse",
-        name: BUILDINGS.greenhouse.displayName,
-        x: 246,
-        y: 214,
-        width: 172,
-        height: 116,
-        color: 0x2fd68f,
-        glow: 0x84f7d5
-      },
-      {
-        id: "workshop",
-        name: BUILDINGS.workshop.displayName,
-        x: 714,
-        y: 214,
-        width: 172,
-        height: 116,
-        color: 0xff8c8c,
-        glow: 0xffca7a
-      },
-      {
-        id: "project_board",
-        name: BUILDINGS.project_board.displayName,
-        x: 480,
-        y: 224,
-        width: 150,
-        height: 78,
-        color: 0xffca7a,
-        glow: 0x84f7d5
-      },
-      {
-        id: "expedition_gate",
-        name: BUILDINGS.expedition_gate.displayName,
-        x: 480,
-        y: 408,
-        width: 204,
-        height: 94,
-        color: 0x79d9ff,
-        glow: 0x9aa2ff
-      }
-    ];
+    const definitions = ([
+      "greenhouse",
+      "workshop",
+      "project_board",
+      "expedition_gate"
+    ] as const).map((buildingId) => ({
+      ...BUILDING_RENDER_DEFS[buildingId],
+      name: getVillageBuildingLabel(buildingId)
+    }));
 
     for (const def of definitions) {
       const graphics = this.add.graphics().setDepth(2);
+      const image = this.add
+        .image(def.x, def.y, this.getBuildingTextureKey(def.id))
+        .setDisplaySize(def.width, def.width)
+        .setDepth(3)
+        .setAlpha(0.96);
       const zone = this.add
         .zone(def.x, def.y, def.width + 36, def.height + 36)
         .setInteractive({ useHandCursor: true });
@@ -321,6 +428,7 @@ export class VillageScene extends Phaser.Scene {
       const sprite: BuildingSprite = {
         ...def,
         graphics,
+        image,
         label,
         zone
       };
@@ -336,34 +444,19 @@ export class VillageScene extends Phaser.Scene {
       const access = this.visualState.buildings[building.id];
       const alpha = access.unlocked ? 1 : 0.36;
       const projectGlowBoost = this.getProjectGlowBoost(building.id);
+      building.image?.setTexture(this.getBuildingTextureKey(building.id));
+      building.image?.setAlpha(alpha);
       building.graphics.clear();
       building.graphics.fillStyle(
         building.glow,
-        (0.08 + tier * 0.035 + projectGlowBoost) * alpha
+        (0.1 + tier * 0.035 + projectGlowBoost) * alpha
       );
-      building.graphics.fillRect(
-        building.x - building.width / 2 - 10,
-        building.y - building.height / 2 - 10,
-        building.width + 20,
-        building.height + 20
+      building.graphics.fillEllipse(
+        building.x,
+        building.y + building.width / 2 - 22,
+        building.width * 0.84,
+        28
       );
-      building.graphics.fillStyle(0x0d1320, 0.96);
-      building.graphics.fillRect(
-        building.x - building.width / 2,
-        building.y - building.height / 2,
-        building.width,
-        building.height
-      );
-      building.graphics.lineStyle(3, building.color, 0.7);
-      building.graphics.strokeRect(
-        building.x - building.width / 2,
-        building.y - building.height / 2,
-        building.width,
-        building.height
-      );
-
-      const rows = 3 + tier;
-      this.drawBuildingDetails(building, rows, alpha);
 
       if (access.quickbarAvailable) {
         building.graphics.fillStyle(0x84f7d5, 0.9);
@@ -379,196 +472,6 @@ export class VillageScene extends Phaser.Scene {
         building.graphics.lineBetween(building.x - 42, building.y, building.x + 42, building.y);
       }
       building.label.setAlpha(access.unlocked ? 1 : 0.45);
-    }
-  }
-
-  private drawBuildingDetails(
-    building: BuildingSprite,
-    rows: number,
-    alpha: number
-  ) {
-    if (building.id === "greenhouse") {
-      building.graphics.fillStyle(0x101827, 1);
-      building.graphics.fillTriangle(
-        building.x - building.width / 2,
-        building.y - building.height / 2,
-        building.x,
-        building.y - building.height / 2 - 34,
-        building.x + building.width / 2,
-        building.y - building.height / 2
-      );
-      building.graphics.lineStyle(2, building.glow, 0.7 * alpha);
-      for (let i = 0; i < rows; i += 1) {
-        const x = building.x - building.width / 2 + 26 + i * 24;
-        building.graphics.lineBetween(
-          x,
-          building.y - building.height / 2 + 8,
-          x + 22,
-          building.y + building.height / 2 - 16
-        );
-      }
-      if (this.visualState.projects["patch-glowhouse-skylights"].completed) {
-        building.graphics.lineStyle(3, 0x84f7d5, 0.78 * alpha);
-        building.graphics.lineBetween(
-          building.x - building.width / 2 + 6,
-          building.y - building.height / 2 - 3,
-          building.x,
-          building.y - building.height / 2 - 29
-        );
-        building.graphics.lineBetween(
-          building.x,
-          building.y - building.height / 2 - 29,
-          building.x + building.width / 2 - 6,
-          building.y - building.height / 2 - 3
-        );
-        building.graphics.fillStyle(0x84f7d5, 0.5 * alpha);
-        for (let i = 0; i < 3; i += 1) {
-          building.graphics.fillRoundedRect(
-            building.x - 46 + i * 34,
-            building.y - building.height / 2 - 12,
-            24,
-            8,
-            3
-          );
-        }
-        for (let i = 0; i < 4; i += 1) {
-          building.graphics.fillStyle(i % 2 === 0 ? 0x84f7d5 : 0xffca7a, 0.72 * alpha);
-          building.graphics.fillRoundedRect(
-            building.x - 58 + i * 34,
-            building.y + 35,
-            18,
-            8,
-            3
-          );
-        }
-        building.graphics.lineStyle(2, 0xffca7a, 0.72 * alpha);
-        building.graphics.lineBetween(building.x - 54, building.y - 8, building.x + 54, building.y - 8);
-      }
-      building.graphics.fillStyle(0x2fd68f, 0.42 * alpha);
-      building.graphics.fillRoundedRect(
-        building.x - 46,
-        building.y + 10,
-        92,
-        22,
-        8
-      );
-      return;
-    }
-
-    if (building.id === "workshop") {
-      building.graphics.fillStyle(0x1b2233, 1);
-      building.graphics.fillRect(
-        building.x - building.width / 2 + 22,
-        building.y - building.height / 2 - 22,
-        28,
-        24
-      );
-      building.graphics.fillStyle(0xffca7a, 0.48 * alpha);
-      for (let i = 0; i < rows; i += 1) {
-        building.graphics.fillRect(
-          building.x - building.width / 2 + 24 + i * 22,
-          building.y - 22 + (i % 2) * 24,
-          16,
-          10
-        );
-      }
-      building.graphics.lineStyle(3, 0xff8c8c, 0.75 * alpha);
-      building.graphics.strokeCircle(building.x + 48, building.y + 16, 17);
-      return;
-    }
-
-    if (building.id === "project_board") {
-      building.graphics.fillStyle(0x1b2233, 1);
-      building.graphics.fillRect(
-        building.x - building.width / 2 + 12,
-        building.y + building.height / 2 - 8,
-        building.width - 24,
-        12
-      );
-      building.graphics.lineStyle(2, 0xffca7a, 0.74 * alpha);
-      for (let i = 0; i < 4; i += 1) {
-        const y = building.y - building.height / 2 + 15 + i * 14;
-        building.graphics.lineBetween(
-          building.x - building.width / 2 + 16,
-          y,
-          building.x + building.width / 2 - 16,
-          y
-        );
-      }
-      const completedProjects = Object.values(this.visualState.projects).filter(
-        (project) => project.completed
-      ).length;
-      for (let i = 0; i < completedProjects; i += 1) {
-        const color = [0x84f7d5, 0x79d9ff, 0xffca7a, 0xff8c8c][i % 4];
-        building.graphics.fillStyle(color, 0.82 * alpha);
-        building.graphics.fillRoundedRect(
-          building.x - 58 + i * 28,
-          building.y - 11,
-          12,
-          10,
-          2
-        );
-        building.graphics.fillStyle(color, 0.22 * alpha);
-        building.graphics.fillCircle(building.x - 52 + i * 28, building.y - 6, 11);
-      }
-      if (this.visualState.affordableProjectCount > 0) {
-        building.graphics.fillStyle(0xffca7a, 0.22 * alpha);
-        building.graphics.fillCircle(building.x + 56, building.y - 26, 14);
-        building.graphics.fillStyle(0xffca7a, 0.9 * alpha);
-        building.graphics.fillTriangle(
-          building.x + 50,
-          building.y - 32,
-          building.x + 64,
-          building.y - 32,
-          building.x + 57,
-          building.y - 19
-        );
-      }
-      const routePips = Math.min(ROUTE_ORDER.length, this.getCompletedRouteIds().length);
-      for (let i = 0; i < routePips; i += 1) {
-        building.graphics.fillStyle(0xff8c8c, 0.72 * alpha);
-        building.graphics.fillRect(building.x - 54 + i * 24, building.y + 20, 12, 5);
-      }
-      if (this.visualState.projects["map-the-switchyard"].completed) {
-        building.graphics.lineStyle(2, 0x79d9ff, 0.78 * alpha);
-        building.graphics.lineBetween(building.x - 56, building.y + 28, building.x - 18, building.y + 12);
-        building.graphics.lineBetween(building.x - 18, building.y + 12, building.x + 28, building.y + 30);
-        building.graphics.fillStyle(0x79d9ff, 0.7 * alpha);
-        building.graphics.fillCircle(building.x + 34, building.y + 30, 4);
-      }
-      if (this.visualState.projects["archive-departure-plans"].completed) {
-        building.graphics.fillStyle(0x101827, 0.96 * alpha);
-        building.graphics.fillRoundedRect(building.x + 43, building.y - 30, 26, 24, 4);
-        building.graphics.lineStyle(2, 0xffca7a, 0.78 * alpha);
-        building.graphics.strokeRoundedRect(building.x + 43, building.y - 30, 26, 24, 4);
-        building.graphics.fillStyle(0x84f7d5, 0.76 * alpha);
-        building.graphics.fillRect(building.x + 48, building.y - 25, 16, 4);
-        building.graphics.fillRect(building.x + 48, building.y - 17, 10, 3);
-      }
-      return;
-    }
-
-    building.graphics.lineStyle(5, building.glow, 0.78 * alpha);
-    building.graphics.strokeRoundedRect(
-      building.x - 54,
-      building.y - 30,
-      108,
-      62,
-      16
-    );
-    building.graphics.lineStyle(2, 0x79d9ff, 0.62 * alpha);
-    for (let i = 0; i < rows; i += 1) {
-      const x = building.x - 42 + i * 21;
-      building.graphics.lineBetween(x, building.y - 28, x + 10, building.y + 28);
-    }
-    if (this.visualState.projects["rig-lantern-gate-beacon"].completed) {
-      const pulseAlpha = this.visualState.activeExpedition ? 0.28 : 0.16;
-      building.graphics.lineStyle(2, 0xffca7a, 0.82 * alpha);
-      building.graphics.lineBetween(building.x, building.y - 52, building.x, building.y - 30);
-      building.graphics.fillStyle(0xffca7a, 0.9 * alpha);
-      building.graphics.fillCircle(building.x, building.y - 58, 7);
-      building.graphics.fillStyle(0xffca7a, pulseAlpha * alpha);
-      building.graphics.fillCircle(building.x, building.y - 58, this.visualState.activeExpedition ? 30 : 20);
     }
   }
 
@@ -928,18 +831,49 @@ export class VillageScene extends Phaser.Scene {
   }
 
   private createPlayer() {
-    const texture = this.textures.createCanvas("player-avatar", 18, 24);
+    if (this.textures.exists("player-avatar")) {
+      this.textures.remove("player-avatar");
+    }
+
+    const texture = this.textures.createCanvas("player-avatar", 32, 40);
     const ctx = texture!.getContext();
+
+    ctx.shadowColor = "#84f7d5";
+    ctx.shadowBlur = 10;
+    ctx.fillStyle = "rgba(132, 247, 213, 0.28)";
+    ctx.fillRect(4, 4, 24, 32);
+    ctx.shadowBlur = 0;
+
+    ctx.strokeStyle = "#ffca7a";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(3, 3, 26, 34);
+    ctx.fillStyle = "#07111e";
+    ctx.fillRect(9, 3, 14, 12);
+    ctx.fillRect(7, 15, 18, 21);
     ctx.fillStyle = "#84f7d5";
-    ctx.fillRect(4, 2, 10, 8);
+    ctx.fillRect(11, 5, 10, 8);
     ctx.fillStyle = "#20263a";
-    ctx.fillRect(3, 10, 12, 12);
+    ctx.fillRect(9, 15, 14, 18);
     ctx.fillStyle = "#ffca7a";
-    ctx.fillRect(5, 13, 3, 3);
-    ctx.fillRect(10, 13, 3, 3);
+    ctx.fillRect(12, 20, 3, 4);
+    ctx.fillRect(18, 20, 3, 4);
+    ctx.fillStyle = "#ecfff8";
+    ctx.fillRect(13, 7, 2, 2);
+    ctx.fillRect(18, 7, 2, 2);
+    ctx.strokeStyle = "#84f7d5";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(8, 14, 16, 20);
+    ctx.fillStyle = "#ffca7a";
+    ctx.beginPath();
+    ctx.moveTo(16, 39);
+    ctx.lineTo(10, 34);
+    ctx.lineTo(22, 34);
+    ctx.closePath();
+    ctx.fill();
     texture!.refresh();
 
     this.player = this.physics.add.sprite(480, 318, "player-avatar");
+    this.player.setSize(18, 24).setOffset(7, 10);
     this.player.setDepth(10);
     this.player.setCollideWorldBounds(true);
   }
@@ -1052,9 +986,28 @@ export class VillageScene extends Phaser.Scene {
     }
   }
 
+  private getBuildingTextureKey(buildingId: BuildingId): string {
+    if (buildingId === "greenhouse") {
+      return BUILDING_SPRITES.greenhouse[this.glowhouseSmokeTier].key;
+    }
+
+    return BUILDING_SPRITES[buildingId][0].key;
+  }
+
+  private cycleGlowhouseSmokeTier() {
+    this.glowhouseSmokeTier =
+      (this.glowhouseSmokeTier + 1) % BUILDING_SPRITES.greenhouse.length;
+    this.redrawBuildings();
+  }
+
   private addBlocker(x: number, y: number, width: number, height: number) {
     const blocker = this.add.rectangle(x, y, width, height, 0xffffff, 0);
     this.physics.add.existing(blocker, true);
     this.blockers.add(blocker);
   }
+}
+
+function getVillageBuildingLabel(buildingId: BuildingId): string {
+  if (buildingId === "project_board") return "Project Board";
+  return BUILDINGS[buildingId].displayName;
 }

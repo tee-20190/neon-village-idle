@@ -5,27 +5,43 @@ import {
   canBuyUpgrade,
   completeMajorExpedition,
   createEmptyRouteCompletions,
+  createInitialWatershedState,
   createInitialGameState,
   getPrestigePreview,
   getRates,
   getRunObjective,
   getUpgradeCost,
-  purchaseMemoryPrimerUpgrade
+  getWatershedReadiness,
+  getWatershedSealStatuses,
+  getWatershedStatus,
+  purchaseWatershedSeal,
+  purchaseMemoryPrimerUpgrade,
+  setAutomationConfig
 } from "./core";
 import {
   MEMORY_PRIMER_ORDER,
   PRESTIGE_REQUIREMENTS,
   ROUTE_ORDER,
   ROUTES,
-  UPGRADE_DEFS
+  SIGNAL_ARCHIVE_RECORDS,
+  UPGRADE_DEFS,
+  WATERSHED_CONFIG,
+  WATERSHED_ORDER,
+  WATERSHED_UPGRADES
 } from "./balance";
+import { cloneState } from "./state";
 import type {
+  AutomationState,
   GameState,
   ResourceBag,
+  RainlineConditionId,
   RouteMemoryUpgradeId,
   RouteId,
   RunObjective,
-  UpgradeId
+  SignalArchiveRecordId,
+  UpgradeId,
+  WatershedSealId,
+  WatershedUpgradeId
 } from "./types";
 
 const MINUTE = 60 * 1000;
@@ -37,6 +53,10 @@ const FIRST_PRESTIGE_MAX_MS = 2 * HOUR;
 const FIRST_PRESTIGE_DESIGN_MIN_MS = 75 * MINUTE;
 const FIRST_PRESTIGE_DESIGN_MAX_MS = 105 * MINUTE;
 const POST_PRESTIGE_RECOVERY_HORIZON_MS = 45 * MINUTE;
+const POST_WATERSHED_CYCLE_LIMIT_MS = 6 * HOUR;
+const WATERSHED_MIN_MS = 3 * HOUR;
+const WATERSHED_MAX_MS = 20 * HOUR;
+const WATERSHED_SEARCH_LIMIT_MS = 30 * HOUR;
 
 const FORCE_UPGRADE_ORDER: UpgradeId[] = [
   "better_grow_lights",
@@ -69,21 +89,77 @@ export const BALANCE_SIM_STRATEGY = [
   "Launch the first Major Expedition as soon as getRunObjective points to it."
 ];
 
+const POST_PRESTIGE_RECOVERY_SCENARIOS: Array<{
+  id: PostPrestigeRecoveryScenarioId;
+  label: string;
+  purchasedUpgradeIds: RouteMemoryUpgradeId[];
+  automation?: Partial<AutomationState>;
+}> = [
+  {
+    id: "no_primer",
+    label: "No primer spend",
+    purchasedUpgradeIds: []
+  },
+  {
+    id: "remembered_rows",
+    label: "Remembered Rows",
+    purchasedUpgradeIds: ["remembered_rows"]
+  },
+  {
+    id: "lantern_recall",
+    label: "Lantern Recall",
+    purchasedUpgradeIds: ["lantern_recall"]
+  },
+  {
+    id: "salvage_habits",
+    label: "Salvage Habits",
+    purchasedUpgradeIds: ["salvage_habits"]
+  },
+  {
+    id: "all_primers",
+    label: "All three primers",
+    purchasedUpgradeIds: [...MEMORY_PRIMER_ORDER]
+  },
+  {
+    id: "all_primers_automation",
+    label: "All three primers + Solder Nook automation",
+    purchasedUpgradeIds: [...MEMORY_PRIMER_ORDER],
+    automation: {
+      autoPressParts: true,
+      autoPackSupplies: true,
+      supplyTarget: 3,
+      autoRepeatRouteId: "market_alley_ruins"
+    }
+  }
+];
+
 export interface BalanceSimulationResult {
   snapshots: BalanceSnapshot[];
   upgradesPurchased: UpgradePurchase[];
+  archivePurchases: ArchivePurchase[];
+  rainlineConditions: RainlineConditionEvent[];
+  watershedEvents: WatershedEvent[];
   expeditionCompletions: Record<RouteId, number>;
   firstRunExpeditionCompletions: Record<RouteId, number>;
   expeditionTimeline: ExpeditionEvent[];
   objectiveTimeline: ObjectiveEvent[];
   bottlenecks: string[];
   idleNoExpeditionMs: number;
+  manualConversionActionsBeforeFirstExpedition: number;
   timeToFirstPrestigeEligibilityMs: number | null;
+  timeToSignalArchiveUnlockMs: number | null;
+  timeToFirstArchivePurchaseMs: number | null;
+  timeToSecondMajorExpeditionMs: number | null;
+  timeToFirstWatershedResetMs: number | null;
+  timeToFirstWatershedMarkSpentMs: number | null;
   prestigeSearchedUntilMs: number;
   finalReadinessPath: ReadinessPathReport | null;
   finalState: GameState;
   milestones: BalanceMilestones;
+  watershed: WatershedSimulationReport;
   postPrestigeRecovery: PostPrestigeRecoveryComparison;
+  postWatershedCycle: PostWatershedCycleComparison;
+  repeatedClearStrategicReason: string;
 }
 
 export interface BalanceSnapshot {
@@ -99,6 +175,27 @@ export interface UpgradePurchase {
   upgradeId: UpgradeId;
   level: number;
   cost: string;
+}
+
+export interface ArchivePurchase {
+  elapsedMs: number;
+  recordId: SignalArchiveRecordId;
+  cost: string;
+}
+
+export interface RainlineConditionEvent {
+  elapsedMs: number;
+  conditionId: RainlineConditionId;
+  event: "started" | "completed";
+}
+
+export interface WatershedEvent {
+  elapsedMs: number;
+  event: "reset" | "mark_spent";
+  generation: number;
+  marks: number;
+  spentMarks: number;
+  upgradeId?: WatershedUpgradeId;
 }
 
 export interface ExpeditionEvent {
@@ -131,15 +228,73 @@ export interface BalanceMilestones {
   oldArcologyDoorFirstCompletedMs: number | null;
   majorExpeditionReadinessMs: number | null;
   majorExpeditionLaunchedMs: number | null;
+  signalArchiveUnlockedMs: number | null;
+  firstArchivePurchaseMs: number | null;
+  secondMajorExpeditionLaunchedMs: number | null;
+  firstWatershedResetMs: number | null;
+  firstWatershedRevealedMs: number | null;
+  firstWatershedReadyMs: number | null;
+  firstWatershedCompletedMs: number | null;
+  firstWatershedMarkSpentMs: number | null;
+}
+
+export interface WatershedSimulationReport {
+  firstRevealedMs: number | null;
+  firstReadyMs: number | null;
+  firstCompletedMs: number | null;
+  firstSealPurchased: WatershedSealId | null;
+  majorExpeditionsThisGenerationAtCompletion: number | null;
+  marksAfterFirstWatershed: number;
+  lifetimeMarksAfterFirstWatershed: number;
+  postWatershedRouteMemoryPerMinute: number | null;
+  zeroMarkBaselineRouteMemoryPerMinute: number | null;
+  improvementRatio: number | null;
 }
 
 export interface PostPrestigeRecoveryComparison {
   horizonMs: number;
+  scenarios: PostPrestigeRecoveryScenario[];
   purchasedUpgradeIds: RouteMemoryUpgradeId[];
   baselineFirstExpeditionCompletedMs: number | null;
   primerFirstExpeditionCompletedMs: number | null;
   improvementMs: number | null;
   improvementRatio: number | null;
+}
+
+export interface PostWatershedCycleComparison {
+  measured: boolean;
+  horizonMs: number;
+  spentMarks: number;
+  baseline: WatershedCycleResult | null;
+  withMarks: WatershedCycleResult | null;
+  routeMemoryPerMinuteLift: number | null;
+  passes: boolean;
+}
+
+export interface WatershedCycleResult {
+  elapsedMs: number | null;
+  routeMemoryGained: number;
+  routeMemoryPerMinute: number;
+}
+
+export type PostPrestigeRecoveryScenarioId =
+  | "no_primer"
+  | RouteMemoryUpgradeId
+  | "all_primers"
+  | "all_primers_automation";
+
+export interface PostPrestigeRecoveryScenario {
+  id: PostPrestigeRecoveryScenarioId;
+  label: string;
+  purchasedUpgradeIds: RouteMemoryUpgradeId[];
+  automationEnabled: boolean;
+  timeToFirstPartsMs: number | null;
+  timeToFirstSuppliesMs: number | null;
+  timeToFirstExpeditionStartedMs: number | null;
+  timeToFirstExpeditionCompletedMs: number | null;
+  manualConversionActionsBeforeFirstUsefulExpedition: number;
+  firstExpeditionImprovementMs: number | null;
+  firstExpeditionImprovementRatio: number | null;
 }
 
 export interface ReadinessPathReport {
@@ -160,6 +315,7 @@ interface RunOptions {
 interface SimOptions {
   forceUpgrades?: boolean;
   stopAtPrestige?: boolean;
+  stopAfterMajorExpeditionLaunch?: boolean;
   skipMemoryPrimerObjectives?: boolean;
 }
 
@@ -167,6 +323,9 @@ interface SimRun {
   state: GameState;
   snapshots: BalanceSnapshot[];
   upgrades: UpgradePurchase[];
+  archivePurchases: ArchivePurchase[];
+  conditionEvents: RainlineConditionEvent[];
+  watershedEvents: WatershedEvent[];
   expeditions: ExpeditionEvent[];
   objectives: ObjectiveEvent[];
   idleWaitMs: number;
@@ -174,6 +333,12 @@ interface SimRun {
   prestigeAtMs: number | null;
   firstPrestigeReadyState: GameState | null;
   milestones: BalanceMilestones;
+  manualConversionActionsBeforeFirstUsefulExpedition: number;
+  firstWatershedMarkSpentState: GameState | null;
+}
+
+interface SimCounters {
+  manualConversionActionsBeforeFirstUsefulExpedition: number;
 }
 
 export function runBalanceSimulation(
@@ -202,10 +367,17 @@ export function runBalanceSimulation(
   const proofRun = main.firstPrestigeReadyState ? main : search ?? main;
   const firstPrestigeReadyState = proofRun.firstPrestigeReadyState;
   const firstPrestigeCutoff = prestigeAtMs ?? Number.POSITIVE_INFINITY;
+  const postWatershedCycle = comparePostWatershedCycle(
+    main.firstWatershedMarkSpentState
+  );
+  const watershed = buildWatershedSimulationReport(main, postWatershedCycle);
 
   return {
     snapshots: main.snapshots,
     upgradesPurchased: main.upgrades,
+    archivePurchases: main.archivePurchases,
+    rainlineConditions: main.conditionEvents,
+    watershedEvents: main.watershedEvents,
     expeditionCompletions: countCompletions(main.expeditions),
     firstRunExpeditionCompletions: countCompletions(
       proofRun.expeditions.filter((event) => event.elapsedMs <= firstPrestigeCutoff)
@@ -214,14 +386,26 @@ export function runBalanceSimulation(
     objectiveTimeline: main.objectives,
     bottlenecks: describeBottlenecks(main, prestigeAtMs),
     idleNoExpeditionMs: proofRun.idleWaitBeforeFirstPrestigeMs,
+    manualConversionActionsBeforeFirstExpedition:
+      main.manualConversionActionsBeforeFirstUsefulExpedition,
     timeToFirstPrestigeEligibilityMs: prestigeAtMs,
+    timeToSignalArchiveUnlockMs: main.milestones.signalArchiveUnlockedMs,
+    timeToFirstArchivePurchaseMs: main.milestones.firstArchivePurchaseMs,
+    timeToSecondMajorExpeditionMs:
+      main.milestones.secondMajorExpeditionLaunchedMs,
+    timeToFirstWatershedResetMs: main.milestones.firstWatershedResetMs,
+    timeToFirstWatershedMarkSpentMs:
+      main.milestones.firstWatershedMarkSpentMs,
     prestigeSearchedUntilMs: searchedUntilMs,
     finalReadinessPath: firstPrestigeReadyState
       ? getReadinessPathReport(firstPrestigeReadyState)
       : null,
     finalState: main.state,
     milestones: main.milestones,
-    postPrestigeRecovery: comparePostPrestigeRecovery()
+    watershed,
+    postPrestigeRecovery: comparePostPrestigeRecovery(),
+    postWatershedCycle,
+    repeatedClearStrategicReason: describeRepeatedClearStrategy(main)
   };
 }
 
@@ -264,8 +448,14 @@ export function formatBalanceSimulationReport(
     "Prestige eligibility:",
     prestigeSummary(result),
     "",
-    "Post-prestige Memory Primer recovery:",
-    postPrestigeRecoverySummary(result.postPrestigeRecovery),
+    "Post-prestige Memory Primer recovery and babysitting:",
+    postPrestigeRecoverySummary(result),
+    "",
+    "Watershed:",
+    watershedSummary(result),
+    "",
+    "Signal Archive and Conditions:",
+    signalArchiveSummary(result),
     "",
     "Bottlenecks observed:",
     result.bottlenecks.map((line) => `- ${line}`).join("\n"),
@@ -280,25 +470,19 @@ export function comparePostPrestigeRecovery(
   horizonMs = POST_PRESTIGE_RECOVERY_HORIZON_MS
 ): PostPrestigeRecoveryComparison {
   const baseline = createPostFirstPrestigeState();
-  const primer = MEMORY_PRIMER_ORDER.reduce(
-    (state, upgradeId) => purchaseMemoryPrimerUpgrade(state, upgradeId),
-    baseline
+  const rawScenarios = POST_PRESTIGE_RECOVERY_SCENARIOS.map((scenario) =>
+    runPostPrestigeRecoveryScenario(baseline, scenario, horizonMs)
   );
-  const baselineRun = simulate(
-    baseline,
-    baseline.totalElapsedMs + horizonMs,
-    [],
-    { skipMemoryPrimerObjectives: true }
+  const baselineFirstExpeditionCompletedMs =
+    rawScenarios[0].timeToFirstExpeditionCompletedMs;
+  const scenarios = rawScenarios.map((scenario) =>
+    withRecoveryImprovement(scenario, baselineFirstExpeditionCompletedMs)
   );
-  const primerRun = simulate(primer, primer.totalElapsedMs + horizonMs, []);
-  const baselineFirstExpeditionCompletedMs = relativeMilestone(
-    baseline,
-    baselineRun.milestones.firstExpeditionCompletedMs
+  const allPrimerScenario = scenarios.find(
+    (scenario) => scenario.id === "all_primers"
   );
-  const primerFirstExpeditionCompletedMs = relativeMilestone(
-    primer,
-    primerRun.milestones.firstExpeditionCompletedMs
-  );
+  const primerFirstExpeditionCompletedMs =
+    allPrimerScenario?.timeToFirstExpeditionCompletedMs ?? null;
   const improvementMs =
     baselineFirstExpeditionCompletedMs !== null &&
     primerFirstExpeditionCompletedMs !== null
@@ -313,12 +497,217 @@ export function comparePostPrestigeRecovery(
 
   return {
     horizonMs,
-    purchasedUpgradeIds: [...primer.prestige.memoryPrimer.purchasedUpgradeIds],
+    scenarios,
+    purchasedUpgradeIds: allPrimerScenario?.purchasedUpgradeIds ?? [],
     baselineFirstExpeditionCompletedMs,
     primerFirstExpeditionCompletedMs,
     improvementMs,
     improvementRatio
   };
+}
+
+function runPostPrestigeRecoveryScenario(
+  baseline: GameState,
+  scenario: {
+    id: PostPrestigeRecoveryScenarioId;
+    label: string;
+    purchasedUpgradeIds: RouteMemoryUpgradeId[];
+    automation?: Partial<AutomationState>;
+  },
+  horizonMs: number
+): Omit<
+  PostPrestigeRecoveryScenario,
+  "firstExpeditionImprovementMs" | "firstExpeditionImprovementRatio"
+> {
+  const primerState = scenario.purchasedUpgradeIds.reduce(
+    (state, upgradeId) => purchaseMemoryPrimerUpgrade(state, upgradeId),
+    baseline
+  );
+  const startState = scenario.automation
+    ? setAutomationConfig(primerState, scenario.automation)
+    : primerState;
+  const run = simulate(
+    startState,
+    startState.totalElapsedMs + horizonMs,
+    [],
+    { skipMemoryPrimerObjectives: true }
+  );
+
+  return {
+    id: scenario.id,
+    label: scenario.label,
+    purchasedUpgradeIds: [...startState.prestige.memoryPrimer.purchasedUpgradeIds],
+    automationEnabled:
+      startState.automation.autoPressParts || startState.automation.autoPackSupplies,
+    timeToFirstPartsMs: relativeMilestone(
+      startState,
+      run.milestones.firstPartsMs
+    ),
+    timeToFirstSuppliesMs: relativeMilestone(
+      startState,
+      run.milestones.firstSuppliesMs
+    ),
+    timeToFirstExpeditionStartedMs: relativeMilestone(
+      startState,
+      run.milestones.firstExpeditionStartedMs
+    ),
+    timeToFirstExpeditionCompletedMs: relativeMilestone(
+      startState,
+      run.milestones.firstExpeditionCompletedMs
+    ),
+    manualConversionActionsBeforeFirstUsefulExpedition:
+      run.manualConversionActionsBeforeFirstUsefulExpedition
+  };
+}
+
+function withRecoveryImprovement(
+  scenario: Omit<
+    PostPrestigeRecoveryScenario,
+    "firstExpeditionImprovementMs" | "firstExpeditionImprovementRatio"
+  >,
+  baselineFirstExpeditionCompletedMs: number | null
+): PostPrestigeRecoveryScenario {
+  const firstExpeditionImprovementMs =
+    baselineFirstExpeditionCompletedMs !== null &&
+    scenario.timeToFirstExpeditionCompletedMs !== null
+      ? baselineFirstExpeditionCompletedMs -
+        scenario.timeToFirstExpeditionCompletedMs
+      : null;
+  const firstExpeditionImprovementRatio =
+    firstExpeditionImprovementMs !== null &&
+    baselineFirstExpeditionCompletedMs !== null &&
+    baselineFirstExpeditionCompletedMs > 0
+      ? firstExpeditionImprovementMs / baselineFirstExpeditionCompletedMs
+      : null;
+
+  return {
+    ...scenario,
+    firstExpeditionImprovementMs,
+    firstExpeditionImprovementRatio
+  };
+}
+
+export function comparePostWatershedCycle(
+  firstMarkSpentState: GameState | null,
+  horizonMs = POST_WATERSHED_CYCLE_LIMIT_MS
+): PostWatershedCycleComparison {
+  if (!firstMarkSpentState) {
+    return {
+      measured: false,
+      horizonMs,
+      spentMarks: 0,
+      baseline: null,
+      withMarks: null,
+      routeMemoryPerMinuteLift: null,
+      passes: false
+    };
+  }
+
+  const withMarks = runWatershedMajorExpeditionCycle(
+    firstMarkSpentState,
+    horizonMs
+  );
+  const baseline = runWatershedMajorExpeditionCycle(
+    zeroWatershedMarkClone(firstMarkSpentState),
+    horizonMs
+  );
+  const lift =
+    baseline.routeMemoryPerMinute > 0
+      ? (withMarks.routeMemoryPerMinute - baseline.routeMemoryPerMinute) /
+        baseline.routeMemoryPerMinute
+      : null;
+
+  return {
+    measured: true,
+    horizonMs,
+    spentMarks: getWatershedSpentMarkCount(firstMarkSpentState),
+    baseline,
+    withMarks,
+    routeMemoryPerMinuteLift: lift,
+    passes: lift !== null && lift >= 0.1
+  };
+}
+
+function buildWatershedSimulationReport(
+  run: SimRun,
+  comparison: PostWatershedCycleComparison
+): WatershedSimulationReport {
+  const firstReset = run.watershedEvents.find((event) => event.event === "reset");
+  const firstSpend = run.watershedEvents.find(
+    (event) => event.event === "mark_spent"
+  );
+
+  return {
+    firstRevealedMs: run.milestones.firstWatershedRevealedMs,
+    firstReadyMs: run.milestones.firstWatershedReadyMs,
+    firstCompletedMs:
+      run.milestones.firstWatershedCompletedMs ??
+      run.milestones.firstWatershedResetMs,
+    firstSealPurchased: firstSpend?.upgradeId ?? null,
+    majorExpeditionsThisGenerationAtCompletion: firstReset
+      ? WATERSHED_CONFIG.requiredMajorExpeditions
+      : null,
+    marksAfterFirstWatershed: firstReset?.marks ?? 0,
+    lifetimeMarksAfterFirstWatershed: firstReset
+      ? firstReset.marks + firstReset.spentMarks
+      : 0,
+    postWatershedRouteMemoryPerMinute:
+      comparison.withMarks?.routeMemoryPerMinute ?? null,
+    zeroMarkBaselineRouteMemoryPerMinute:
+      comparison.baseline?.routeMemoryPerMinute ?? null,
+    improvementRatio: comparison.routeMemoryPerMinuteLift
+  };
+}
+
+function runWatershedMajorExpeditionCycle(
+  startState: GameState,
+  horizonMs: number
+): WatershedCycleResult {
+  const startRouteMemory = startState.resources.routeMemory;
+  const run = simulate(
+    startState,
+    startState.totalElapsedMs + horizonMs,
+    [],
+    {
+      stopAfterMajorExpeditionLaunch: true
+    }
+  );
+  const elapsedMs =
+    run.milestones.majorExpeditionLaunchedMs === null
+      ? null
+      : run.milestones.majorExpeditionLaunchedMs - startState.totalElapsedMs;
+  const routeMemoryGained = Math.max(
+    0,
+    run.state.resources.routeMemory - startRouteMemory
+  );
+  const routeMemoryPerMinute =
+    elapsedMs && elapsedMs > 0
+      ? routeMemoryGained / (elapsedMs / MINUTE)
+      : 0;
+
+  return {
+    elapsedMs,
+    routeMemoryGained,
+    routeMemoryPerMinute
+  };
+}
+
+function zeroWatershedMarkClone(state: GameState): GameState {
+  const baseline = cloneState(state);
+  baseline.prestige.watershed = {
+    ...baseline.prestige.watershed,
+    marks: 0,
+    lifetimeMarks: 0,
+    sealLevels: createInitialWatershedState().sealLevels
+  };
+  return baseline;
+}
+
+function getWatershedSpentMarkCount(state: GameState): number {
+  return WATERSHED_ORDER.reduce(
+    (sum, sealId) => sum + (state.prestige.watershed.sealLevels[sealId] ?? 0),
+    0
+  );
 }
 
 function simulate(
@@ -337,14 +726,40 @@ function simulate(
   let firstPrestigeReadyState = prestigeAtMs !== null ? state : null;
   const snapshots: BalanceSnapshot[] = [];
   const upgrades: UpgradePurchase[] = [];
+  const archivePurchases: ArchivePurchase[] = [];
+  const conditionEvents: RainlineConditionEvent[] = [];
+  const watershedEvents: WatershedEvent[] = [];
   const expeditions: ExpeditionEvent[] = [];
   const objectives: ObjectiveEvent[] = [];
+  let firstWatershedMarkSpentState: GameState | null = null;
   const milestones = createEmptyMilestones();
+  const counters: SimCounters = {
+    manualConversionActionsBeforeFirstUsefulExpedition: 0
+  };
   updateMilestones(milestones, state, null);
 
   while (state.totalElapsedMs < untilMs) {
-    state = runStrategy(state, objectives, milestones, upgrades, options);
+    state = runStrategy(
+      state,
+      objectives,
+      milestones,
+      upgrades,
+      archivePurchases,
+      conditionEvents,
+      watershedEvents,
+      (captureState) => {
+        firstWatershedMarkSpentState ??= captureState;
+      },
+      options,
+      counters
+    );
     updateMilestones(milestones, state, null);
+    if (
+      options.stopAfterMajorExpeditionLaunch &&
+      milestones.majorExpeditionLaunchedMs !== null
+    ) {
+      break;
+    }
     if (prestigeAtMs === null && currentPrestigeTime(state) !== null) {
       prestigeAtMs = state.totalElapsedMs;
       firstPrestigeReadyState = state;
@@ -392,8 +807,26 @@ function simulate(
     if (options.stopAtPrestige && prestigeAtMs !== null) break;
   }
 
-  state = runStrategy(state, objectives, milestones, upgrades, options);
-  updateMilestones(milestones, state, null);
+  if (
+    !options.stopAfterMajorExpeditionLaunch ||
+    milestones.majorExpeditionLaunchedMs === null
+  ) {
+    state = runStrategy(
+      state,
+      objectives,
+      milestones,
+      upgrades,
+      archivePurchases,
+      conditionEvents,
+      watershedEvents,
+      (captureState) => {
+        firstWatershedMarkSpentState ??= captureState;
+      },
+      options,
+      counters
+    );
+    updateMilestones(milestones, state, null);
+  }
   while (
     targetIndex < targets.length &&
     targets[targetIndex].elapsedMs <= state.totalElapsedMs
@@ -406,13 +839,19 @@ function simulate(
     state,
     snapshots,
     upgrades,
+    archivePurchases,
+    conditionEvents,
+    watershedEvents,
     expeditions,
     objectives,
     idleWaitMs,
     idleWaitBeforeFirstPrestigeMs,
     prestigeAtMs,
     firstPrestigeReadyState,
-    milestones
+    milestones,
+    manualConversionActionsBeforeFirstUsefulExpedition:
+      counters.manualConversionActionsBeforeFirstUsefulExpedition,
+    firstWatershedMarkSpentState
   };
 }
 
@@ -421,7 +860,12 @@ function runStrategy(
   objectives: ObjectiveEvent[],
   milestones: BalanceMilestones,
   upgrades: UpgradePurchase[],
-  options: SimOptions = {}
+  archivePurchases: ArchivePurchase[],
+  conditionEvents: RainlineConditionEvent[],
+  watershedEvents: WatershedEvent[],
+  captureFirstWatershedMarkSpentState: (state: GameState) => void,
+  options: SimOptions = {},
+  counters?: SimCounters
 ): GameState {
   let next = state;
 
@@ -436,6 +880,25 @@ function runStrategy(
       }
     }
 
+    const sealed = purchaseBestWatershedSeal(next);
+    if (sealed !== next) {
+      const purchasedSeal = getPurchasedWatershedSealId(next, sealed);
+      const watershed = getWatershedStatus(sealed);
+      watershedEvents.push({
+        elapsedMs: next.totalElapsedMs,
+        event: "mark_spent",
+        generation: watershed.generation,
+        marks: watershed.marks,
+        spentMarks: watershed.lifetimeMarks - watershed.marks,
+        upgradeId: purchasedSeal ?? undefined
+      });
+      milestones.firstWatershedMarkSpentMs ??= next.totalElapsedMs;
+      captureFirstWatershedMarkSpentState(sealed);
+      next = sealed;
+      updateMilestones(milestones, next, null);
+      continue;
+    }
+
     const objective = getStrategyObjective(next, options);
     recordObjective(objectives, next, objective);
 
@@ -448,8 +911,79 @@ function runStrategy(
     });
     if (acted === next) break;
 
+    if (
+      counters &&
+      milestones.firstExpeditionStartedMs === null &&
+      (objective.id === "craft_parts" || objective.id === "craft_supplies")
+    ) {
+      counters.manualConversionActionsBeforeFirstUsefulExpedition += 1;
+    }
+
     if (objective.id === "launch_major_expedition") {
       milestones.majorExpeditionLaunchedMs ??= next.totalElapsedMs;
+      if (next.prestige.runs >= 1) {
+        milestones.secondMajorExpeditionLaunchedMs ??= next.totalElapsedMs;
+      }
+      if (next.prestige.signalArchive.activeConditionId) {
+        conditionEvents.push({
+          elapsedMs: next.totalElapsedMs,
+          conditionId: next.prestige.signalArchive.activeConditionId,
+          event: "completed"
+        });
+      }
+    }
+    if (objective.id === "complete_watershed" || objective.id === "reset_watershed") {
+      const watershed = getWatershedStatus(acted);
+      watershedEvents.push({
+        elapsedMs: next.totalElapsedMs,
+        event: "reset",
+        generation: watershed.generation,
+        marks: watershed.marks,
+        spentMarks: watershed.lifetimeMarks - watershed.marks
+      });
+      milestones.firstWatershedResetMs ??= next.totalElapsedMs;
+      milestones.firstWatershedCompletedMs ??= next.totalElapsedMs;
+    }
+    if (
+      objective.id === "spend_watershed_mark" &&
+      objective.targetWatershedUpgradeId
+    ) {
+      const watershed = getWatershedStatus(acted);
+      watershedEvents.push({
+        elapsedMs: next.totalElapsedMs,
+        event: "mark_spent",
+        generation: watershed.generation,
+        marks: watershed.marks,
+        spentMarks: watershed.lifetimeMarks - watershed.marks,
+        upgradeId: objective.targetWatershedUpgradeId
+      });
+      milestones.firstWatershedMarkSpentMs ??= next.totalElapsedMs;
+      captureFirstWatershedMarkSpentState(acted);
+    }
+    if (
+      objective.id === "study_signal_archive" &&
+      objective.targetSignalArchiveRecordId
+    ) {
+      const record = SIGNAL_ARCHIVE_RECORDS[objective.targetSignalArchiveRecordId];
+      const purchase = {
+        elapsedMs: next.totalElapsedMs,
+        recordId: objective.targetSignalArchiveRecordId,
+        cost: record.cost
+          .map((item) => `${fmt(item.amount)} ${item.resource}`)
+          .join(", ")
+      };
+      archivePurchases.push(purchase);
+      milestones.firstArchivePurchaseMs ??= purchase.elapsedMs;
+    }
+    if (
+      objective.id === "start_rainline_condition" &&
+      objective.targetRainlineConditionId
+    ) {
+      conditionEvents.push({
+        elapsedMs: next.totalElapsedMs,
+        conditionId: objective.targetRainlineConditionId,
+        event: "started"
+      });
     }
     if (objective.id === "complete_project" && objective.targetProjectId) {
       milestones.firstProjectCompletedMs ??= acted.totalElapsedMs;
@@ -494,6 +1028,35 @@ function getStrategyObjective(
       }
     }
   });
+}
+
+function purchaseBestWatershedSeal(state: GameState): GameState {
+  const priority: WatershedSealId[] = [
+    "gate_afterimage",
+    "rows_under_glass",
+    "dry_salvage_ledger"
+  ];
+
+  const sealId = priority.find((id) =>
+    getWatershedSealStatuses(state).find(
+      (status) => status.id === id && status.canPurchase
+    )
+  );
+
+  return sealId ? purchaseWatershedSeal(state, sealId) : state;
+}
+
+function getPurchasedWatershedSealId(
+  before: GameState,
+  after: GameState
+): WatershedSealId | null {
+  return (
+    WATERSHED_ORDER.find(
+      (sealId) =>
+        (after.prestige.watershed.sealLevels[sealId] ?? 0) >
+        (before.prestige.watershed.sealLevels[sealId] ?? 0)
+    ) ?? null
+  );
 }
 
 function forceNextAffordableUpgrade(
@@ -564,7 +1127,15 @@ function createEmptyMilestones(): BalanceMilestones {
     firstBlueprintRecoveredMs: null,
     oldArcologyDoorFirstCompletedMs: null,
     majorExpeditionReadinessMs: null,
-    majorExpeditionLaunchedMs: null
+    majorExpeditionLaunchedMs: null,
+    signalArchiveUnlockedMs: null,
+    firstArchivePurchaseMs: null,
+    secondMajorExpeditionLaunchedMs: null,
+    firstWatershedResetMs: null,
+    firstWatershedRevealedMs: null,
+    firstWatershedReadyMs: null,
+    firstWatershedCompletedMs: null,
+    firstWatershedMarkSpentMs: null
   };
 }
 
@@ -576,6 +1147,9 @@ function updateMilestones(
   if (state.resources.parts > 0) milestones.firstPartsMs ??= state.totalElapsedMs;
   if (state.resources.supplies > 0) {
     milestones.firstSuppliesMs ??= state.totalElapsedMs;
+  }
+  if (state.expedition.active) {
+    milestones.firstExpeditionStartedMs ??= state.totalElapsedMs;
   }
   if (state.prestige.currentRunBlueprints > 0 || state.resources.blueprints > 0) {
     milestones.firstBlueprintRecoveredMs ??= state.totalElapsedMs;
@@ -597,6 +1171,16 @@ function updateMilestones(
   }
   if (getPrestigePreview(state).canPrestige) {
     milestones.majorExpeditionReadinessMs ??= state.totalElapsedMs;
+  }
+  if (state.prestige.runs > 0) {
+    milestones.signalArchiveUnlockedMs ??= state.totalElapsedMs;
+  }
+  const watershedReadiness = getWatershedReadiness(state);
+  if (watershedReadiness.isRevealed) {
+    milestones.firstWatershedRevealedMs ??= state.totalElapsedMs;
+  }
+  if (watershedReadiness.isReady) {
+    milestones.firstWatershedReadyMs ??= state.totalElapsedMs;
   }
 
   if (!previousCompletions) return;
@@ -755,7 +1339,25 @@ function objectiveTimeline(result: BalanceSimulationResult): string {
     );
   }
 
+  if (result.timeToFirstPrestigeEligibilityMs !== null) {
+    rows.push(
+      `- ${duration(
+        result.timeToFirstPrestigeEligibilityMs
+      )}: Major Expedition ready (${readinessPathSummary(result)}).`
+    );
+  }
+
   return rows.length > 0 ? rows.join("\n") : "- None.";
+}
+
+function readinessPathSummary(result: BalanceSimulationResult): string {
+  if (!result.finalReadinessPath) return "readiness path not recorded";
+
+  return `${result.finalReadinessPath.label}: ${fmt(
+    result.finalReadinessPath.current
+  )} / ${fmt(result.finalReadinessPath.required)}${
+    result.finalReadinessPath.deterministic ? ", deterministic" : ""
+  }`;
 }
 
 function milestoneSummary(result: BalanceSimulationResult): string {
@@ -798,7 +1400,18 @@ function milestoneSummary(result: BalanceSimulationResult): string {
       result.milestones.oldArcologyDoorFirstCompletedMs
     ],
     ["Major Expedition ready", result.milestones.majorExpeditionReadinessMs],
-    ["Major Expedition launched", result.milestones.majorExpeditionLaunchedMs]
+    ["Major Expedition launched", result.milestones.majorExpeditionLaunchedMs],
+    ["Signal Archive unlocked", result.milestones.signalArchiveUnlockedMs],
+    ["first Signal Archive record filed", result.milestones.firstArchivePurchaseMs],
+    [
+      "second Major Expedition launched",
+      result.milestones.secondMajorExpeditionLaunchedMs
+    ],
+    ["first Watershed reset", result.milestones.firstWatershedResetMs],
+    [
+      "first Watershed Mark spent",
+      result.milestones.firstWatershedMarkSpentMs
+    ]
   ];
 
   return milestones
@@ -910,26 +1523,205 @@ function getReadinessPathReport(state: GameState): ReadinessPathReport {
   );
 }
 
-function postPrestigeRecoverySummary(
-  comparison: PostPrestigeRecoveryComparison
-): string {
-  const baseline = comparison.baselineFirstExpeditionCompletedMs;
-  const primer = comparison.primerFirstExpeditionCompletedMs;
-  if (baseline === null || primer === null || comparison.improvementMs === null) {
-    return `- First recovery expedition was not completed within ${duration(
-      comparison.horizonMs
-    )}.`;
-  }
+function postPrestigeRecoverySummary(result: BalanceSimulationResult): string {
+  const comparison = result.postPrestigeRecovery;
+  const rows = [
+    [
+      "First run",
+      "n/a",
+      "off",
+      durationOrDash(result.milestones.firstPartsMs),
+      durationOrDash(result.milestones.firstSuppliesMs),
+      durationOrDash(result.milestones.firstExpeditionStartedMs),
+      durationOrDash(result.milestones.firstExpeditionCompletedMs),
+      String(result.manualConversionActionsBeforeFirstExpedition),
+      "n/a"
+    ],
+    ...comparison.scenarios.map((scenario) => [
+      scenario.label,
+      scenario.purchasedUpgradeIds.length > 0
+        ? scenario.purchasedUpgradeIds.length.toString()
+        : "0",
+      scenario.automationEnabled
+        ? scenario.id === "all_primers_automation"
+          ? "on + repeat"
+          : "on"
+        : "off",
+      durationOrDash(scenario.timeToFirstPartsMs),
+      durationOrDash(scenario.timeToFirstSuppliesMs),
+      durationOrDash(scenario.timeToFirstExpeditionStartedMs),
+      durationOrDash(scenario.timeToFirstExpeditionCompletedMs),
+      String(scenario.manualConversionActionsBeforeFirstUsefulExpedition),
+      recoveryImprovementLabel(scenario)
+    ])
+  ];
 
   return [
-    `- Baseline first post-prestige expedition completion: ${duration(baseline)}.`,
-    `- With ${comparison.purchasedUpgradeIds.length} Memory Primer upgrades: ${duration(
-      primer
-    )}.`,
-    `- Improvement: ${duration(comparison.improvementMs)} faster (${Math.round(
-      (comparison.improvementRatio ?? 0) * 100
-    )}%).`
+    `Recovery horizon: ${duration(comparison.horizonMs)} after the first Major Expedition.`,
+    "Manual is the count of player conversion/crafting actions before the first useful expedition.",
+    table(
+      [
+        "scenario",
+        "spent",
+        "auto",
+        "parts",
+        "supplies",
+        "dispatch",
+        "return",
+        "manual",
+        "return faster"
+      ],
+      rows
+    )
   ].join("\n");
+}
+
+function watershedSummary(result: BalanceSimulationResult): string {
+  const comparison = result.postWatershedCycle;
+  const report = result.watershed;
+  const eventRows =
+    result.watershedEvents.length > 0
+      ? [
+          ...result.watershedEvents.slice(0, 12).map((event) =>
+            event.event === "reset"
+              ? `- ${duration(event.elapsedMs)}: Watershed reset to generation ${event.generation}; ${fmt(event.marks)} Mark ready.`
+              : `- ${duration(event.elapsedMs)}: spent ${WATERSHED_UPGRADES[
+                  event.upgradeId ?? "rows_under_glass"
+                ].name}; ${fmt(event.spentMarks)} Mark spent.`
+          ),
+          ...(result.watershedEvents.length > 12
+            ? [
+                `- ...and ${result.watershedEvents.length - 12} more Watershed events.`
+              ]
+            : [])
+        ].join("\n")
+      : "- No Watershed reset reached.";
+  const cycleRows =
+    comparison.measured && comparison.baseline && comparison.withMarks
+      ? [
+          `- Zero-Mark clone: ${fmt(
+            comparison.baseline.routeMemoryGained
+          )} route memory over ${durationOrDash(
+            comparison.baseline.elapsedMs
+          )} (${fmt(comparison.baseline.routeMemoryPerMinute)} / min).`,
+          `- Spent-Mark cycle: ${fmt(
+            comparison.withMarks.routeMemoryGained
+          )} route memory over ${durationOrDash(
+            comparison.withMarks.elapsedMs
+          )} (${fmt(comparison.withMarks.routeMemoryPerMinute)} / min).`,
+          `- Route memory per minute lift: ${formatPercent(
+            comparison.routeMemoryPerMinuteLift
+          )} (${comparison.passes ? "PASS" : "FAIL"}; target >= 10%).`
+        ].join("\n")
+      : `- Post-Watershed cycle comparison not measured within ${duration(
+          comparison.horizonMs
+        )}.`;
+
+  return [
+    `- Revealed: ${durationOrDash(report.firstRevealedMs)}.`,
+    `- Ready: ${durationOrDash(report.firstReadyMs)}.`,
+    `- Completed: ${durationOrDash(report.firstCompletedMs)}.`,
+    `- Hard window: ${duration(WATERSHED_MIN_MS)}-${duration(WATERSHED_MAX_MS)}.`,
+    `- Search limit: ${duration(WATERSHED_SEARCH_LIMIT_MS)}.`,
+    `- Major Expeditions this generation at completion: ${
+      report.majorExpeditionsThisGenerationAtCompletion ?? "--"
+    }.`,
+    `- Marks after first Watershed: ${fmt(report.marksAfterFirstWatershed)}.`,
+    `- First seal purchased: ${report.firstSealPurchased ?? "--"}.`,
+    `- Post-Watershed route memory/min: ${
+      report.postWatershedRouteMemoryPerMinute === null
+        ? "--"
+        : fmt(report.postWatershedRouteMemoryPerMinute)
+    }.`,
+    `- Zero-mark baseline route memory/min: ${
+      report.zeroMarkBaselineRouteMemoryPerMinute === null
+        ? "--"
+        : fmt(report.zeroMarkBaselineRouteMemoryPerMinute)
+    }.`,
+    `- Improvement: ${formatPercent(report.improvementRatio)}.`,
+    "",
+    "Watershed events:",
+    eventRows,
+    "",
+    "Post-Watershed Major Expedition cycle:",
+    cycleRows
+  ].join("\n");
+}
+
+function recoveryImprovementLabel(
+  scenario: PostPrestigeRecoveryScenario
+): string {
+  if (scenario.id === "no_primer") return "baseline";
+  if (scenario.firstExpeditionImprovementMs === null) return "--";
+
+  const faster = scenario.firstExpeditionImprovementMs >= 0;
+  const amount = duration(Math.abs(scenario.firstExpeditionImprovementMs));
+  const ratio = Math.round((scenario.firstExpeditionImprovementRatio ?? 0) * 100);
+  return `${faster ? "" : "-"}${amount} (${ratio}%)`;
+}
+
+function signalArchiveSummary(result: BalanceSimulationResult): string {
+  const archiveRows =
+    result.archivePurchases.length > 0
+      ? result.archivePurchases
+          .map(
+            (purchase) =>
+              `- ${duration(purchase.elapsedMs)}: ${
+                SIGNAL_ARCHIVE_RECORDS[purchase.recordId].name
+              } (${purchase.cost})`
+          )
+          .join("\n")
+      : "- No Signal Archive records filed.";
+  const conditionRows =
+    result.rainlineConditions.length > 0
+      ? result.rainlineConditions
+          .map(
+            (event) =>
+              `- ${duration(event.elapsedMs)}: ${event.conditionId} ${event.event}`
+          )
+          .join("\n")
+      : "- No Rainline Conditions started.";
+
+  return [
+    `- Signal Archive unlock: ${durationOrDash(
+      result.timeToSignalArchiveUnlockMs
+    )}.`,
+    `- First archive purchase: ${durationOrDash(
+      result.timeToFirstArchivePurchaseMs
+    )}.`,
+    `- Second Major Expedition: ${durationOrDash(
+      result.timeToSecondMajorExpeditionMs
+    )}.`,
+    `- Repeated clears: ${result.repeatedClearStrategicReason}`,
+    "",
+    "Archive purchases:",
+    archiveRows,
+    "",
+    "Conditions:",
+    conditionRows
+  ].join("\n");
+}
+
+function describeRepeatedClearStrategy(run: SimRun): string {
+  const final = run.state;
+  if (
+    final.prestige.signalArchive.purchasedRecordIds.includes(
+      "switchyard_records"
+    )
+  ) {
+    return "Switchyard lifetime clears unlocked Switchyard Records and the first Rainline Condition.";
+  }
+  if (
+    final.prestige.signalArchive.purchasedRecordIds.includes(
+      "rainline_markers"
+    )
+  ) {
+    return "Rainline Markers turns lifetime route clears into extra route memory on later Major Expeditions.";
+  }
+  if (run.archivePurchases.length > 0) {
+    return "Archive costs are consuming route memory, blueprints, and current-run route data.";
+  }
+  return "No repeat-clear Archive reason emerged within this horizon.";
 }
 
 function createPostFirstPrestigeState(): GameState {
@@ -996,6 +1788,10 @@ function fmt(value: number): string {
   return value.toFixed(1).replace(/\.0$/, "");
 }
 
+function formatPercent(value: number | null): string {
+  return value === null ? "--" : `${Math.round(value * 100)}%`;
+}
+
 function duration(ms: number): string {
   const totalSeconds = Math.round(ms / 1000);
   const days = Math.floor(totalSeconds / 86_400);
@@ -1007,8 +1803,15 @@ function duration(ms: number): string {
   if (days > 0) parts.push(`${days}d`);
   if (hours > 0) parts.push(`${hours}h`);
   if (minutes > 0 && parts.length < 2) parts.push(`${minutes}m`);
+  if (seconds > 0 && days === 0 && hours === 0 && minutes > 0) {
+    parts.push(`${seconds}s`);
+  }
   if (seconds > 0 && parts.length === 0) parts.push(`${seconds}s`);
   return parts.join(" ") || "0s";
+}
+
+function durationOrDash(ms: number | null): string {
+  return ms === null ? "--" : duration(ms);
 }
 
 function timestamp(ms: number): string {

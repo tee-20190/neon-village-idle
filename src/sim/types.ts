@@ -1,3 +1,5 @@
+import type { SaveVersion } from "./saveVersion";
+
 export type ResourceId =
   | "biomass"
   | "parts"
@@ -25,6 +27,21 @@ export type RouteMemoryUpgradeId =
   | "remembered_rows"
   | "lantern_recall"
   | "salvage_habits";
+
+export type WatershedSealId =
+  | "rows_under_glass"
+  | "gate_afterimage"
+  | "dry_salvage_ledger";
+
+export type WatershedUpgradeId = WatershedSealId;
+
+export type SignalArchiveRecordId =
+  | "rainline_markers"
+  | "dry_map_index"
+  | "gate_timing_notes"
+  | "switchyard_records";
+
+export type RainlineConditionId = "switchyard_blackout";
 
 export type RouteId =
   | "market_alley_ruins"
@@ -86,6 +103,9 @@ export interface RunObjective {
   targetRouteId?: RouteId;
   targetProjectId?: VillageProjectId;
   targetMemoryPrimerUpgradeId?: RouteMemoryUpgradeId;
+  targetWatershedUpgradeId?: WatershedUpgradeId;
+  targetSignalArchiveRecordId?: SignalArchiveRecordId;
+  targetRainlineConditionId?: RainlineConditionId;
   progress?: {
     current: number;
     required: number;
@@ -128,7 +148,7 @@ export interface ExpeditionState {
 }
 
 export interface GameState {
-  version: 10;
+  version: SaveVersion;
   createdAt: number;
   totalElapsedMs: number;
   rngSeed: number;
@@ -139,12 +159,15 @@ export interface GameState {
   discoveries: RouteId[];
   villageProjects: VillageProjectState;
   expedition: ExpeditionState;
+  automation: AutomationState;
   prestige: {
     runs: number;
     currentRunBlueprints: number;
     currentRunRouteCompletions: RouteCompletionState;
     lifetimeRouteCompletions: RouteCompletionState;
     memoryPrimer: MemoryPrimerState;
+    watershed: WatershedState;
+    signalArchive: SignalArchiveState;
   };
   notifications: string[];
 }
@@ -155,6 +178,45 @@ export interface VillageProjectState {
 
 export interface MemoryPrimerState {
   purchasedUpgradeIds: RouteMemoryUpgradeId[];
+}
+
+export interface WatershedState {
+  generation: number;
+  marks: number;
+  lifetimeMarks: number;
+  majorExpeditionsThisGeneration: number;
+  sealLevels: Record<WatershedSealId, number>;
+  lastCompletedAtMs: number | null;
+}
+
+export interface WatershedReadiness {
+  isRevealed: boolean;
+  isReady: boolean;
+  progress: {
+    current: number;
+    required: number;
+    label: string;
+  };
+  rewardPreview: {
+    marks: number;
+    lifetimeMarksAfter: number;
+  };
+  resetSummary: string[];
+  effectPreview: string[];
+  lockReason: string | null;
+}
+
+export interface SignalArchiveState {
+  purchasedRecordIds: SignalArchiveRecordId[];
+  activeConditionId: RainlineConditionId | null;
+  completedConditionIds: RainlineConditionId[];
+}
+
+export interface AutomationState {
+  autoPressParts: boolean;
+  autoPackSupplies: boolean;
+  supplyTarget: number;
+  autoRepeatRouteId: RouteId | null;
 }
 
 export interface Cost {
@@ -168,6 +230,64 @@ export interface RouteMemoryUpgradeDefinition {
   description: string;
   effect: string;
   cost: Cost;
+}
+
+export interface WatershedSealDefinition {
+  id: WatershedSealId;
+  name: string;
+  primerId: RouteMemoryUpgradeId;
+  description: string;
+  effect: string;
+}
+
+export interface WatershedSealStatus extends WatershedSealDefinition {
+  level: number;
+  cost: number;
+  purchased: boolean;
+  canPurchase: boolean;
+  lockReason: string | null;
+}
+
+export type WatershedUpgradeDefinition = WatershedSealDefinition;
+export type WatershedUpgradeStatus = WatershedSealStatus;
+
+export interface SignalArchiveRecordDefinition {
+  id: SignalArchiveRecordId;
+  name: string;
+  description: string;
+  effect: string;
+  cost: Cost[];
+  requires: {
+    prestigeRuns?: number;
+    routeIntel?: RouteId[];
+    lifetimeRouteCompletions?: Partial<Record<RouteId, number>>;
+    recordId?: SignalArchiveRecordId;
+  };
+  unlocksConditionId?: RainlineConditionId;
+}
+
+export interface SignalArchiveRecordStatus extends SignalArchiveRecordDefinition {
+  purchased: boolean;
+  canPurchase: boolean;
+  lockReason: string | null;
+}
+
+export interface RainlineConditionDefinition {
+  id: RainlineConditionId;
+  name: string;
+  description: string;
+  constraint: string;
+  reward: string;
+  rewardPreview: Cost[];
+  requiresRecordId: SignalArchiveRecordId;
+}
+
+export interface RainlineConditionStatus extends RainlineConditionDefinition {
+  unlocked: boolean;
+  active: boolean;
+  completed: boolean;
+  canStart: boolean;
+  lockReason: string | null;
 }
 
 export interface RewardDefinition {
@@ -213,7 +333,10 @@ export interface ProjectDefinition {
   id: VillageProjectId;
   name: string;
   shortName: string;
+  role: "Home upgrade" | "Route unlock" | "Expedition upgrade" | "Major Expedition prep";
+  boardPurpose: string;
   description: string;
+  completionFeedLine: string;
   cost: Cost[];
   unlock?: {
     project?: VillageProjectId;

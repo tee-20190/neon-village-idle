@@ -1,9 +1,8 @@
 import "./App.css";
+import { useState } from "react";
 import {
   BUILDING_ORDER,
   BUILDINGS,
-  MAJOR_EXPEDITION_COPY,
-  MEMORY_PRIMER_COPY,
   PROJECT_ORDER,
   ROUTE_ORDER,
   ROUTES,
@@ -13,6 +12,9 @@ import {
   canBuyUpgrade,
   canCompleteVillageProject,
   canStartExpedition,
+  getAutomationStatus,
+  getAutomationSummary,
+  getAutomationMaxSupplyTarget,
   getMaxBiomassToPartsBatches,
   getMaxPartsToSuppliesBatches,
   getMajorExpeditionReadiness,
@@ -23,14 +25,16 @@ import {
   getRouteGuaranteedRewardPreview,
   getRouteIntelStatus,
   getRouteLockReason,
-  getMemoryPrimerUpgradeStatus,
   getMiriPanelLines,
-  getUpgradeCost
+  getUpgradeEffectPreview,
+  getUpgradeCost,
+  getWorkshopSmartPressPlan,
+  isVillageProjectCompleted
 } from "./sim/core";
 import type {
   GameState,
+  AutomationState,
   PanelId,
-  RouteMemoryUpgradeId,
   RunObjective,
   RouteId,
   UpgradeId
@@ -41,15 +45,30 @@ import {
   formatCostList,
   formatCostObject,
   formatNumber as format,
-  formatRequirementProgress,
   formatResourceObject,
   formatRewardDefinitions,
   formatTimer,
-  RESOURCE_LABELS
+  formatTimerPair,
+  getMissingCosts
 } from "./ui/format";
 import { useGameController } from "./ui/gameController";
+import { ObjectivePanelMarker } from "./ui/ObjectivePanelMarker";
+import {
+  getMajorExpeditionPlanCopy,
+  PrestigePanel
+} from "./ui/PrestigePanel";
 import { ProjectBoardPanel } from "./ui/ProjectBoardPanel";
 import PhaserVillage from "./village/PhaserVillage";
+
+const RESOURCE_ICON_URLS = {
+  biomass: new URL("../visuals/generated/icons/biomass.svg", import.meta.url).href,
+  parts: new URL("../visuals/generated/icons/parts.svg", import.meta.url).href,
+  supplies: new URL("../visuals/generated/icons/supplies.svg", import.meta.url).href,
+  scrap: new URL("../visuals/generated/icons/scrap.svg", import.meta.url).href,
+  routeData: new URL("../visuals/generated/icons/route_data.svg", import.meta.url).href,
+  blueprints: new URL("../visuals/generated/icons/blueprints.svg", import.meta.url).href,
+  routeMemory: new URL("../visuals/generated/icons/route_memory.svg", import.meta.url).href
+} as const;
 
 const PANEL_LABELS: Record<
   Exclude<ActivePanel, null>,
@@ -85,40 +104,16 @@ const PANEL_LABELS: Record<
   }
 };
 
-function getMajorExpeditionPlanCopy(game: GameState): string {
-  return game.prestige.runs === 0
-    ? "First launch path: finish Old Arcology Door returns."
-    : "Later-run paths: route data, blueprints, or Old Arcology clears.";
-}
+function getRouteTimingNote(game: GameState, routeId: RouteId): string | null {
+  if (isVillageProjectCompleted(game, "rig-lantern-gate-beacon")) {
+    return "Lantern Gate Beacon active: this timer is shortened by cleaner routing.";
+  }
 
-function getMajorExpeditionChecklistItems(
-  game: GameState,
-  readiness: ReturnType<typeof getMajorExpeditionReadiness>
-) {
-  if (game.prestige.runs > 0) return readiness.checklist;
+  if (routeId === "neon_drain_switchyard") {
+    return "Map the Switchyard pins this route to the commons board.";
+  }
 
-  return readiness.checklist.filter(
-    (item) => item.id === "oldArcologyDoorCompletions"
-  );
-}
-
-function buildMajorExpeditionConfirmationText(
-  routeMemoryReward: number,
-  isFirstMajorExpedition: boolean
-): string {
-  const resetCopy = isFirstMajorExpedition
-    ? "Resets: biomass, parts, supplies, scrap, route data, route discoveries, Project Board builds, normal upgrades, and any active expedition."
-    : "Resets: biomass, parts, supplies, scrap, route data, route discoveries, Project Board builds, normal upgrades, and any active expedition. Remembered route habits reapply if learned.";
-
-  return [
-    MAJOR_EXPEDITION_COPY.confirmationTitle,
-    isFirstMajorExpedition
-      ? MAJOR_EXPEDITION_COPY.firstConfirmation
-      : MAJOR_EXPEDITION_COPY.repeatConfirmation,
-    `Return: ${format(routeMemoryReward)} route memory.`,
-    resetCopy,
-    "Persists: route memory, blueprints, lifetime route stats, visited-building quick access, and the village return marker."
-  ].join("\n\n");
+  return null;
 }
 
 function getAffordableProjectCount(game: GameState): number {
@@ -129,6 +124,7 @@ function getAffordableProjectCount(game: GameState): number {
 
 function App() {
   const controller = useGameController();
+  const [newGameConfirmOpen, setNewGameConfirmOpen] = useState(false);
   const {
     game,
     activePanel,
@@ -152,13 +148,13 @@ function App() {
 
         <div className="top-bar">
           <div>
-            <div className="eyebrow">Neon Village Idle</div>
+            <div className="eyebrow">Build 0.6 · Watershed</div>
             <h1>Rainline Commons</h1>
           </div>
           <div className="save-cluster">
             <button onClick={controller.save}>Save</button>
             <button onClick={controller.load}>Load</button>
-            <button onClick={controller.newGame}>New</button>
+            <button onClick={() => setNewGameConfirmOpen(true)}>New</button>
           </div>
         </div>
 
@@ -178,6 +174,7 @@ function App() {
         <StatusDock
           expeditionRoute={expeditionRoute}
           expeditionRemaining={activeExpedition?.remainingMs ?? 0}
+          expeditionDuration={activeExpedition?.durationMs ?? 0}
           notifications={game.notifications}
         />
 
@@ -214,6 +211,8 @@ function App() {
                 objective={runObjective}
                 onConvertBiomassToParts={controller.convertBiomassToParts}
                 onConvertPartsToSupplies={controller.convertPartsToSupplies}
+                onPressSmartPlan={controller.pressWorkshopSmartPlan}
+                onSetAutomation={controller.setAutomationConfig}
                 onBuy={controller.buyUpgrade}
               />
             )}
@@ -225,6 +224,7 @@ function App() {
                 selectedRoute={selectedRoute}
                 availableRoutes={availableRoutes}
                 onSelectRoute={controller.selectRoute}
+                onSetAutomation={controller.setAutomationConfig}
                 onStart={controller.startSelectedExpedition}
                 onOpenPrestige={() => controller.openPanel("prestige")}
               />
@@ -251,15 +251,69 @@ function App() {
                 game={game}
                 objective={runObjective}
                 onPrestige={controller.launchMajorExpedition}
+                onCompleteWatershed={controller.completeWatershed}
                 onPurchaseMemoryUpgrade={controller.purchaseMemoryPrimerUpgrade}
+                onPurchaseWatershedSeal={controller.purchaseWatershedSeal}
+                onPurchaseSignalArchiveRecord={
+                  controller.purchaseSignalArchiveRecord
+                }
+                onStartRainlineCondition={controller.startRainlineCondition}
               />
             )}
 
             {activePanel === "miri" && <MiriDialogPanel game={game} />}
           </section>
         )}
+
+        {newGameConfirmOpen && (
+          <NewGameConfirmationModal
+            onCancel={() => setNewGameConfirmOpen(false)}
+            onConfirm={() => {
+              controller.newGame();
+              setNewGameConfirmOpen(false);
+            }}
+          />
+        )}
       </section>
     </main>
+  );
+}
+
+function NewGameConfirmationModal({
+  onCancel,
+  onConfirm
+}: {
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  return (
+    <div className="modal-scrim" role="presentation">
+      <section
+        className="confirmation-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="new-game-confirm-title"
+      >
+        <div className="eyebrow">New Game</div>
+        <h2 id="new-game-confirm-title">Wake the village from the beginning?</h2>
+        <p>
+          The lanterns go dark, this local save is cleared, and Rainline Commons
+          starts again at the first Glowhouse visit.
+        </p>
+        <p>
+          Route memory, projects, expeditions, quick access, and stored
+          resources return to the opening state.
+        </p>
+        <div className="confirmation-actions">
+          <button className="secondary-action" onClick={onCancel}>
+            Keep current run
+          </button>
+          <button className="primary-action danger-action" onClick={onConfirm}>
+            Begin again
+          </button>
+        </div>
+      </section>
+    </div>
   );
 }
 
@@ -272,13 +326,41 @@ function ResourceStrip({
 }) {
   return (
     <div className="resource-strip">
-      <Metric label="Biomass" value={format(game.resources.biomass)} />
-      <Metric label="Parts" value={format(game.resources.parts)} />
-      <Metric label="Supplies" value={format(game.resources.supplies)} />
-      <Metric label="Scrap" value={format(game.resources.scrap)} />
-      <Metric label="Route Data" value={format(game.resources.routeData)} />
-      <Metric label="Blueprints" value={format(game.resources.blueprints)} />
-      <Metric label="Route Memory" value={format(game.resources.routeMemory)} />
+      <Metric
+        label="Biomass"
+        value={format(game.resources.biomass)}
+        iconUrl={RESOURCE_ICON_URLS.biomass}
+      />
+      <Metric
+        label="Parts"
+        value={format(game.resources.parts)}
+        iconUrl={RESOURCE_ICON_URLS.parts}
+      />
+      <Metric
+        label="Supplies"
+        value={format(game.resources.supplies)}
+        iconUrl={RESOURCE_ICON_URLS.supplies}
+      />
+      <Metric
+        label="Scrap"
+        value={format(game.resources.scrap)}
+        iconUrl={RESOURCE_ICON_URLS.scrap}
+      />
+      <Metric
+        label="Route Data"
+        value={format(game.resources.routeData)}
+        iconUrl={RESOURCE_ICON_URLS.routeData}
+      />
+      <Metric
+        label="Blueprints"
+        value={format(game.resources.blueprints)}
+        iconUrl={RESOURCE_ICON_URLS.blueprints}
+      />
+      <Metric
+        label="Route Memory"
+        value={format(game.resources.routeMemory)}
+        iconUrl={RESOURCE_ICON_URLS.routeMemory}
+      />
       <Metric label="Growth" value={`${format(rates.biomassPerSecond)}/s`} />
     </div>
   );
@@ -319,8 +401,14 @@ function ObjectiveStrip({
             <div>
               <span>{objective.progress.label}</span>
               <strong>
-                {format(objective.progress.current)} /{" "}
-                {format(objective.progress.required)}
+                {objective.id === "active_expedition"
+                  ? formatTimerPair(
+                      objective.progress.required - objective.progress.current,
+                      objective.progress.required
+                    )
+                  : `${format(objective.progress.current)} / ${format(
+                      objective.progress.required
+                    )}`}
               </strong>
             </div>
             <div className="objective-progress-track" aria-hidden="true">
@@ -363,6 +451,10 @@ function getObjectiveActionLabel(objective: RunObjective): string {
       return "Review departure";
     case "spend_route_memory":
       return "Spend route memory";
+    case "study_signal_archive":
+      return "Open Signal Archive";
+    case "start_rainline_condition":
+      return "Open Conditions";
     default:
       break;
   }
@@ -375,9 +467,18 @@ function getObjectiveActionLabel(objective: RunObjective): string {
   return objective.availableNow === false ? "Review" : "Open";
 }
 
-function Metric({ label, value }: { label: string; value: string }) {
+function Metric({
+  label,
+  value,
+  iconUrl
+}: {
+  label: string;
+  value: string;
+  iconUrl?: string;
+}) {
   return (
-    <div className="metric">
+    <div className={iconUrl ? "metric metric-with-icon" : "metric"}>
+      {iconUrl && <img src={iconUrl} alt="" aria-hidden="true" />}
       <span>{label}</span>
       <strong>{value}</strong>
     </div>
@@ -434,10 +535,12 @@ function Quickbar({
 function StatusDock({
   expeditionRoute,
   expeditionRemaining,
+  expeditionDuration,
   notifications
 }: {
   expeditionRoute: (typeof ROUTES)[RouteId] | null;
   expeditionRemaining: number;
+  expeditionDuration: number;
   notifications: string[];
 }) {
   return (
@@ -447,7 +550,7 @@ function StatusDock({
         {expeditionRoute ? (
           <>
             <strong>{expeditionRoute.name}</strong>
-            <span>{formatTimer(expeditionRemaining)} until return</span>
+            <span>{formatTimerPair(expeditionRemaining, expeditionDuration)}</span>
           </>
         ) : (
           <>
@@ -480,9 +583,9 @@ export function GreenhousePanel({
   return (
     <div className="panel-grid">
       <p className="panel-copy">
-        Home starts here. Biomass grows every second, then becomes parts at the
-        Solder Nook, supplies at the bench, and eventually crews beyond the
-        rainline.
+        Rainwater runs across repaired glass, warm racks, and gutter trays here.
+        The Glowhouse grows biomass for the Solder Nook, where it becomes the
+        parts and packed supplies that let crews cross the Lantern Gate.
       </p>
       {isObjectiveTarget && (
         <ObjectivePanelMarker objective={objective} />
@@ -508,25 +611,38 @@ export function WorkshopPanel({
   objective,
   onConvertBiomassToParts,
   onConvertPartsToSupplies,
+  onPressSmartPlan,
+  onSetAutomation,
   onBuy
 }: {
   game: GameState;
   objective: RunObjective;
   onConvertBiomassToParts: (batches: number) => void;
   onConvertPartsToSupplies: (batches: number) => void;
+  onPressSmartPlan: () => void;
+  onSetAutomation?: (patch: Partial<AutomationState>) => void;
   onBuy: (id: UpgradeId) => void;
 }) {
   const rates = getRates(game);
   const biomassToPartsBatches = getMaxBiomassToPartsBatches(game);
   const partsToSuppliesBatches = getMaxPartsToSuppliesBatches(game);
+  const automation = getAutomationStatus(game);
+  const automationSummary = getAutomationSummary(game);
+  const automationMaxSupplyTarget = getAutomationMaxSupplyTarget(game);
+  const showAutomation = game.prestige.runs > 0;
+  const smartPressPlan = getWorkshopSmartPressPlan(game);
   const partsAreObjective = objective.id === "craft_parts";
   const suppliesAreObjective = objective.id === "craft_supplies";
+  const biomassMissing = Math.max(0, rates.biomassPerPart - game.resources.biomass);
+  const partsMissing = Math.max(0, rates.partsPerSupply - game.resources.parts);
+  const biomassMissingLabel = `Need ${format(biomassMissing)} biomass`;
+  const partsMissingLabel = `Need ${format(partsMissing)} parts`;
   return (
     <div className="panel-grid">
       <p className="panel-copy">
-        The Solder Nook is the conversion link between home and the unknown:
-        biomass becomes parts, parts become supplies, and supplies pay for
-        expeditions.
+        This bench turns Glowhouse biomass into sealed parts, then packs those
+        parts into dry supplies. Every route starts with something waterproof
+        enough to survive the drains beyond the gate.
       </p>
       {objective.targetPanel === "workshop" && (
         <ObjectivePanelMarker objective={objective} />
@@ -536,32 +652,147 @@ export function WorkshopPanel({
         <Metric label="Parts" value={format(game.resources.parts)} />
         <Metric label="Supplies" value={format(game.resources.supplies)} />
       </div>
-      <button
-        className={[
-          "primary-action",
-          partsAreObjective ? "objective-target-action" : ""
-        ]
-          .filter(Boolean)
-          .join(" ")}
-        aria-current={partsAreObjective ? "step" : undefined}
-        disabled={biomassToPartsBatches <= 0}
-        onClick={() => onConvertBiomassToParts(1)}
-      >
-        Press {format(rates.biomassPerPart)} biomass to 1 part
-      </button>
-      <button
-        className={[
-          "primary-action",
-          suppliesAreObjective ? "objective-target-action" : ""
-        ]
-          .filter(Boolean)
-          .join(" ")}
-        aria-current={suppliesAreObjective ? "step" : undefined}
-        disabled={partsToSuppliesBatches <= 0}
-        onClick={() => onConvertPartsToSupplies(1)}
-      >
-        Pack {format(rates.partsPerSupply)} parts to 1 supply
-      </button>
+      <div className="conversion-row">
+        <div>
+          <strong>Biomass to parts</strong>
+          <span>{format(rates.biomassPerPart)} biomass makes 1 part.</span>
+        </div>
+        <div className="conversion-actions">
+          <button
+            className={[
+              "primary-action",
+              partsAreObjective ? "objective-target-action" : ""
+            ]
+              .filter(Boolean)
+              .join(" ")}
+            aria-current={partsAreObjective ? "step" : undefined}
+            disabled={biomassToPartsBatches <= 0}
+            onClick={() => onConvertBiomassToParts(1)}
+          >
+            {biomassToPartsBatches <= 0 ? biomassMissingLabel : "Press 1 part"}
+          </button>
+          <button
+            className="secondary-action"
+            disabled={biomassToPartsBatches <= 0}
+            onClick={() => onConvertBiomassToParts(biomassToPartsBatches)}
+          >
+            {biomassToPartsBatches <= 0
+              ? biomassMissingLabel
+              : `Press max (${format(biomassToPartsBatches)} parts)`}
+          </button>
+        </div>
+      </div>
+      <div className="conversion-row">
+        <div>
+          <strong>Solder Nook helper</strong>
+          <span>{smartPressPlan.reason}</span>
+        </div>
+        <button
+          className="secondary-action"
+          disabled={!smartPressPlan.enabled}
+          onClick={onPressSmartPlan}
+        >
+          {smartPressPlan.label}
+        </button>
+      </div>
+      <div className="conversion-row">
+        <div>
+          <strong>Parts to supplies</strong>
+          <span>{format(rates.partsPerSupply)} parts packs 1 supply.</span>
+        </div>
+        <div className="conversion-actions">
+          <button
+            className={[
+              "primary-action",
+              suppliesAreObjective ? "objective-target-action" : ""
+            ]
+              .filter(Boolean)
+              .join(" ")}
+            aria-current={suppliesAreObjective ? "step" : undefined}
+            disabled={partsToSuppliesBatches <= 0}
+            onClick={() => onConvertPartsToSupplies(1)}
+          >
+            {partsToSuppliesBatches <= 0 ? partsMissingLabel : "Pack 1 supply"}
+          </button>
+          <button
+            className="secondary-action"
+            disabled={partsToSuppliesBatches <= 0}
+            onClick={() => onConvertPartsToSupplies(partsToSuppliesBatches)}
+          >
+            {partsToSuppliesBatches <= 0
+              ? partsMissingLabel
+              : `Pack max (${format(partsToSuppliesBatches)} supplies)`}
+          </button>
+        </div>
+      </div>
+      {showAutomation && (
+      <section className="automation-panel" aria-label="Solder Nook automation">
+        <div>
+          <strong>Routine memory</strong>
+          <span>{automationSummary}</span>
+        </div>
+        <div className="automation-controls">
+          <label
+            className={
+              automation.autoPressPartsUnlocked ? "automation-toggle" : "automation-toggle locked"
+            }
+          >
+            <input
+              type="checkbox"
+              checked={automation.autoPressPartsActive}
+              disabled={!automation.autoPressPartsUnlocked}
+              onChange={(event) =>
+                onSetAutomation?.({ autoPressParts: event.target.checked })
+              }
+            />
+            <span>Auto-press parts</span>
+          </label>
+          <label
+            className={
+              automation.autoPackSuppliesUnlocked ? "automation-toggle" : "automation-toggle locked"
+            }
+          >
+            <input
+              type="checkbox"
+              checked={automation.autoPackSuppliesActive}
+              disabled={!automation.autoPackSuppliesUnlocked}
+              onChange={(event) =>
+                onSetAutomation?.({ autoPackSupplies: event.target.checked })
+              }
+            />
+            <span>Auto-pack supplies</span>
+          </label>
+          <label className="automation-target">
+            <span>Supply target</span>
+            <input
+              type="number"
+              min={0}
+              max={automationMaxSupplyTarget}
+              step={1}
+              value={game.automation.supplyTarget}
+              disabled={!automation.autoPackSuppliesUnlocked}
+              onChange={(event) =>
+                onSetAutomation?.({ supplyTarget: Number(event.target.value) })
+              }
+            />
+          </label>
+        </div>
+        <div className="automation-locks">
+          <span>
+            Auto-press:{" "}
+            {automation.autoPressPartsUnlocked
+              ? automation.autoPressUnlock.name
+              : `learn ${automation.autoPressUnlock.name}`}
+          </span>
+          <span>
+            Auto-pack:{" "}
+            {automation.autoPackSuppliesUnlocked
+              ? automation.autoPackUnlock.name
+              : `learn ${automation.autoPackUnlock.name}`}
+          </span>
+        </div>
+      </section>
+      )}
       <UpgradeCard
         upgradeId="recycled_tooling"
         game={game}
@@ -587,6 +818,7 @@ export function ExpeditionPanel({
   selectedRoute,
   availableRoutes,
   onSelectRoute,
+  onSetAutomation,
   onStart,
   onOpenPrestige
 }: {
@@ -595,6 +827,7 @@ export function ExpeditionPanel({
   selectedRoute: RouteId;
   availableRoutes: RouteId[];
   onSelectRoute: (route: RouteId) => void;
+  onSetAutomation?: (patch: Partial<AutomationState>) => void;
   onStart: () => void;
   onOpenPrestige: () => void;
 }) {
@@ -609,6 +842,22 @@ export function ExpeditionPanel({
   const selectedRouteDurationMs = getRouteDurationMs(game, selectedRoute);
   const canDispatchSelectedRoute = canStartExpedition(game, selectedRoute);
   const selectedRouteLockReason = getRouteLockReason(game, selectedRoute);
+  const automation = getAutomationStatus(game);
+  const showAutomation = game.prestige.runs > 0;
+  const repeatRouteActive =
+    automation.autoPressPartsActive || automation.autoPackSuppliesActive;
+  const selectedRepeatRouteId = game.automation.autoRepeatRouteId;
+  const selectedRepeatRouteLockReason = selectedRepeatRouteId
+    ? getRouteLockReason(game, selectedRepeatRouteId)
+    : null;
+  const repeatRouteStatus =
+    selectedRepeatRouteId === null
+      ? "No route selected for repeat dispatch."
+      : repeatRouteActive
+        ? selectedRepeatRouteLockReason
+          ? `Waiting: ${selectedRepeatRouteLockReason}`
+          : `Repeats ${ROUTES[selectedRepeatRouteId].name} when supplies are ready and no crew is out.`
+        : "Turn on a learned Solder Nook routine before route repeat can launch crews.";
   const launchStatusCopy = getMajorExpeditionPlanCopy(game);
   const objectiveRouteId = objective.targetRouteId;
   const dispatchButtonIsObjective =
@@ -620,9 +869,9 @@ export function ExpeditionPanel({
   return (
     <div className="panel-grid">
       <p className="panel-copy">
-        Send crews beyond the lantern line. Market Alley proves the loop:
-        supplies go out, scrap and route data come back, and those finds fund
-        Project Board upgrades for the commons.
+        The Lantern Gate sends supplied crews past the commons and into old
+        drains, alleys, relays, and sealed doors. When they return, Miri stamps
+        the route notes before the Board turns salvage into repairs.
       </p>
       {objective.targetPanel === "expedition_gate" && (
         <ObjectivePanelMarker objective={objective} />
@@ -639,6 +888,11 @@ export function ExpeditionPanel({
             game.prestige.lifetimeRouteCompletions[routeId];
           const routeIntel = getRouteIntelStatus(game, routeId);
           const isObjectiveTarget = routeId === objectiveRouteId;
+          const routeTimingNote = getRouteTimingNote(game, routeId);
+          const switchyardUnlocked =
+            routeId === "neon_drain_switchyard" &&
+            isVillageProjectCompleted(game, "map-the-switchyard") &&
+            !lockReason;
 
           return (
             <button
@@ -648,6 +902,7 @@ export function ExpeditionPanel({
                 selectedRoute === routeId ? "active" : "",
                 lockReason ? "locked" : "",
                 availableRouteSet.has(routeId) ? "available" : "",
+                switchyardUnlocked ? "switchyard-unlocked" : "",
                 isObjectiveTarget ? "objective-target" : ""
               ]
                 .filter(Boolean)
@@ -663,6 +918,9 @@ export function ExpeditionPanel({
                 <b>Time</b> {formatTimer(durationMs)} <b>Cost</b>{" "}
                 {formatCostObject(routeDefinition.cost)}
               </span>
+              {routeTimingNote && (
+                <span className="route-timing-note">{routeTimingNote}</span>
+              )}
               <span>
                 <b>Guaranteed</b>{" "}
                 {formatResourceObject(
@@ -733,20 +991,50 @@ export function ExpeditionPanel({
           ? `${format(routeMemoryPreview)} route memory ready`
           : launchStatusCopy}
       </button>
-    </div>
-  );
-}
-
-function ObjectivePanelMarker({ objective }: { objective: RunObjective }) {
-  return (
-    <div className="objective-panel-marker">
-      <span>Next Commons Step</span>
-      <strong>{objective.title}</strong>
-      {objective.progress && (
-        <small>
-          {objective.progress.label}: {format(objective.progress.current)} /{" "}
-          {format(objective.progress.required)}
-        </small>
+      {showAutomation && (
+      <section className="automation-panel" aria-label="Route repeat automation">
+        <div>
+          <strong>Repeat dispatch</strong>
+          <span>{repeatRouteStatus}</span>
+        </div>
+        <div className="automation-controls route-repeat-controls">
+          <label className="automation-target route-repeat-target">
+            <span>Repeat route</span>
+            <select
+              value={selectedRepeatRouteId ?? ""}
+              disabled={
+                !automation.autoPressPartsUnlocked &&
+                !automation.autoPackSuppliesUnlocked
+              }
+              onChange={(event) =>
+                onSetAutomation?.({
+                  autoRepeatRouteId: event.target.value
+                    ? (event.target.value as RouteId)
+                    : null
+                })
+              }
+            >
+              <option value="">None</option>
+              {visibleRouteIds.map((routeId) => (
+                <option key={routeId} value={routeId}>
+                  {ROUTES[routeId].name}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <div className="automation-locks">
+          <span>
+            Requires:{" "}
+            {automation.autoPressPartsUnlocked
+              ? automation.autoPressUnlock.name
+              : `learn ${automation.autoPressUnlock.name}`}
+          </span>
+          <span>
+            Launch check: supplies, unlock, and idle crew
+          </span>
+        </div>
+      </section>
       )}
     </div>
   );
@@ -775,7 +1063,10 @@ function ExpeditionStateCard({ game }: { game: GameState }) {
         <span>Active expedition timer</span>
         <strong>
           {game.expedition.active && activeRoute
-            ? `${formatTimer(game.expedition.remainingMs)} until return`
+            ? formatTimerPair(
+                game.expedition.remainingMs,
+                game.expedition.durationMs
+              )
             : "No crew outside"}
         </strong>
         <small>
@@ -817,8 +1108,9 @@ function MapPanel({
   return (
     <div className="panel-grid">
       <p className="panel-copy">
-        Buildings appear here and on the bottom quickbar after you visit them in
-        the village.
+        The Map is a rain-smudged directory of places you have actually reached:
+        repaired glass, solder benches, gate relays, and board notes become
+        quick routes back into the commons.
       </p>
       <div className="map-grid">
         {visitedIds.map((id) => (
@@ -841,167 +1133,6 @@ function MapPanel({
           </button>
         ))}
       </div>
-    </div>
-  );
-}
-
-function PrestigePanel({
-  game,
-  objective,
-  onPrestige,
-  onPurchaseMemoryUpgrade
-}: {
-  game: GameState;
-  objective: RunObjective;
-  onPrestige: () => void;
-  onPurchaseMemoryUpgrade: (upgradeId: RouteMemoryUpgradeId) => void;
-}) {
-  const majorExpeditionReadiness = getMajorExpeditionReadiness(game);
-  const routeMemoryReward =
-    majorExpeditionReadiness.rewardPreview.find(
-      (reward) => reward.resource === "routeMemory"
-    )?.amount ?? 0;
-  const isFirstMajorExpedition = game.prestige.runs === 0;
-  const launchStatusCopy = getMajorExpeditionPlanCopy(game);
-  const checklistItems = getMajorExpeditionChecklistItems(
-    game,
-    majorExpeditionReadiness
-  );
-  const showMemoryPrimer =
-    game.prestige.runs > 0 || game.resources.routeMemory > 0;
-  const memoryPrimerUpgrades = getMemoryPrimerUpgradeStatus(game);
-  const highlightedMemoryUpgradeId =
-    objective.id === "spend_route_memory"
-      ? objective.targetMemoryPrimerUpgradeId
-      : null;
-
-  return (
-    <div className="panel-grid">
-      <p className="panel-copy">
-        {MAJOR_EXPEDITION_COPY.panelIntro}
-      </p>
-      {objective.targetPanel === "prestige" && (
-        <ObjectivePanelMarker objective={objective} />
-      )}
-      <div className="ceremony-card">
-        <span>Departure ceremony</span>
-        <strong>
-          {isFirstMajorExpedition
-            ? "First launch from Rainline Commons"
-            : `Run ${format(game.prestige.runs + 1)} launch from Rainline Commons`}
-        </strong>
-        <small>{MAJOR_EXPEDITION_COPY.ceremony}</small>
-      </div>
-      <div className="prestige-checklist">
-        <div className="checklist-summary">
-          <span>Launch status</span>
-          <strong>
-            {isFirstMajorExpedition
-              ? launchStatusCopy
-              : majorExpeditionReadiness.isReady
-              ? "Ready to launch"
-              : launchStatusCopy}
-          </strong>
-        </div>
-        {checklistItems.map((item) => (
-          <div
-            key={item.id}
-            className={item.complete ? "checklist-row complete" : "checklist-row"}
-          >
-            <span>{item.label}</span>
-            <strong>{formatRequirementProgress(item.current, item.required)}</strong>
-          </div>
-        ))}
-        {isFirstMajorExpedition && (
-          <div className="checklist-row">
-            <span>Later-run paths</span>
-            <strong>Route data and blueprint paths open after first departure</strong>
-          </div>
-        )}
-      </div>
-      <div className="prestige-box">
-        <span>Route memory reward</span>
-        <strong>{format(routeMemoryReward)} route memory</strong>
-        <span>Persists</span>
-        <strong>Route memory, blueprints, lifetime route stats, and quick access</strong>
-        <span>Resets</span>
-        <strong>
-          Biomass, scrap, route data, route discoveries, project-board builds,
-          normal upgrades, active expeditions, and parts and supplies return to
-          the starting kit
-        </strong>
-      </div>
-      {showMemoryPrimer && (
-        <section className="memory-primer" aria-label={MEMORY_PRIMER_COPY.title}>
-          <div className="memory-primer-header">
-            <span>{MEMORY_PRIMER_COPY.eyebrow}</span>
-            <strong>{MEMORY_PRIMER_COPY.title}</strong>
-            <small>{MEMORY_PRIMER_COPY.intro}</small>
-          </div>
-          <div className="memory-upgrade-list">
-            {memoryPrimerUpgrades.map((upgrade) => {
-              const isObjectiveTarget =
-                upgrade.id === highlightedMemoryUpgradeId;
-              return (
-                <article
-                  key={upgrade.id}
-                  className={[
-                    "memory-upgrade",
-                    upgrade.purchased ? "complete" : "",
-                    isObjectiveTarget ? "objective-target" : ""
-                  ]
-                    .filter(Boolean)
-                    .join(" ")}
-                  aria-current={isObjectiveTarget ? "step" : undefined}
-                >
-                  <div>
-                    <h3>{upgrade.name}</h3>
-                    <p>{upgrade.description}</p>
-                    <span>{upgrade.effect}</span>
-                    {isObjectiveTarget && (
-                      <span className="objective-target-label">
-                        Next commons step
-                      </span>
-                    )}
-                  </div>
-                  <button
-                    disabled={!upgrade.canPurchase}
-                    onClick={() => onPurchaseMemoryUpgrade(upgrade.id)}
-                  >
-                    {upgrade.purchased
-                      ? "Remembered"
-                      : upgrade.lockReason
-                        ? upgrade.lockReason
-                        : isObjectiveTarget && objective.actionLabel
-                          ? objective.actionLabel
-                          : `Spend ${format(upgrade.cost.amount)} route memory`}
-                  </button>
-                </article>
-              );
-            })}
-          </div>
-        </section>
-      )}
-      <button
-        className="primary-action"
-        disabled={!majorExpeditionReadiness.isReady}
-        onClick={() => {
-          if (
-            window.confirm(
-              buildMajorExpeditionConfirmationText(
-                routeMemoryReward,
-                isFirstMajorExpedition
-              )
-            )
-          ) {
-            onPrestige();
-          }
-        }}
-      >
-        {majorExpeditionReadiness.isReady
-          ? MAJOR_EXPEDITION_COPY.launchReady
-          : MAJOR_EXPEDITION_COPY.launchLocked}
-      </button>
     </div>
   );
 }
@@ -1030,6 +1161,8 @@ function UpgradeCard({
   const definition = UPGRADE_DEFS[upgradeId];
   const cost = getUpgradeCost(game, upgradeId);
   const disabled = !canBuyUpgrade(game, upgradeId);
+  const missingCosts = getMissingCosts(game.resources, cost);
+  const preview = getUpgradeEffectPreview(game, upgradeId);
 
   return (
     <article className="upgrade-card">
@@ -1041,9 +1174,15 @@ function UpgradeCard({
         <div className="upgrade-meta">
           <span>Level {game.upgrades[upgradeId]}</span>
           <span>Cost {formatCostList(cost)}</span>
+          <span>Now: {preview.current}</span>
+          <span>Next: {preview.next}</span>
         </div>
         <button disabled={disabled} onClick={onClick}>
-          {disabled ? "Need resources" : "Upgrade"}
+          {disabled
+            ? missingCosts.length > 0
+              ? `Need ${formatCostList(missingCosts)}`
+              : "Unavailable"
+            : "Upgrade"}
         </button>
       </div>
     </article>

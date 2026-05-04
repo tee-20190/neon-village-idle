@@ -1,0 +1,439 @@
+import {
+  BUILDING_ORDER,
+  BUILDINGS,
+  INITIAL_NOTIFICATIONS,
+  MEMORY_PRIMER_ORDER,
+  RAINLINE_CONDITION_ORDER,
+  ROUTE_ORDER,
+  SIGNAL_ARCHIVE_ORDER,
+  WATERSHED_ORDER
+} from "./balance";
+import { SAVE_VERSION } from "./saveVersion";
+import type {
+  BuildingId,
+  BuildingState,
+  AutomationState,
+  GameState,
+  MemoryPrimerState,
+  RainlineConditionId,
+  ResourceBag,
+  ResourceId,
+  RouteCompletionState,
+  RouteId,
+  RouteMemoryUpgradeId,
+  WatershedSealId,
+  SignalArchiveRecordId,
+  SignalArchiveState,
+  VillageProjectState,
+  WatershedState
+} from "./types";
+
+const RESOURCE_LABELS: Record<ResourceId, string> = {
+  biomass: "biomass",
+  parts: "parts",
+  supplies: "supplies",
+  scrap: "scrap",
+  routeData: "route data",
+  blueprints: "blueprints",
+  routeMemory: "route memory"
+};
+
+const emptyResources: ResourceBag = {
+  biomass: 0,
+  parts: 0,
+  supplies: 0,
+  scrap: 0,
+  routeData: 0,
+  blueprints: 0,
+  routeMemory: 0
+};
+
+export function createInitialResources(): ResourceBag {
+  return { ...emptyResources };
+}
+
+export function createInitialUpgrades(): GameState["upgrades"] {
+  return {
+    better_grow_lights: 0,
+    recycled_tooling: 0,
+    drone_packing: 0,
+    village_routing_terminal: 0
+  };
+}
+
+export function createInitialExpeditionState(): GameState["expedition"] {
+  return {
+    active: false,
+    routeId: null,
+    startedAtMs: 0,
+    remainingMs: 0,
+    durationMs: 0,
+    expectedCompletionAtMs: 0,
+    cost: {},
+    seed: 0
+  };
+}
+
+export function createInitialAutomationState(): AutomationState {
+  return {
+    autoPressParts: false,
+    autoPackSupplies: false,
+    supplyTarget: 3,
+    autoRepeatRouteId: null
+  };
+}
+
+export function createInitialGameState(now = Date.now()): GameState {
+  return {
+    version: SAVE_VERSION,
+    createdAt: now,
+    totalElapsedMs: 0,
+    rngSeed: 424242,
+    expeditionCount: 0,
+    resources: createInitialResources(),
+    upgrades: createInitialUpgrades(),
+    buildings: createInitialBuildingStates(),
+    discoveries: ["market_alley_ruins"],
+    villageProjects: createInitialVillageProjects(),
+    expedition: createInitialExpeditionState(),
+    automation: createInitialAutomationState(),
+    prestige: {
+      runs: 0,
+      currentRunBlueprints: 0,
+      currentRunRouteCompletions: createEmptyRouteCompletions(),
+      lifetimeRouteCompletions: createEmptyRouteCompletions(),
+      memoryPrimer: createInitialMemoryPrimerState(),
+      watershed: createInitialWatershedState(),
+      signalArchive: createInitialSignalArchiveState()
+    },
+    notifications: INITIAL_NOTIFICATIONS
+  };
+}
+
+export function createInitialBuildingStates(): Record<BuildingId, BuildingState> {
+  return Object.fromEntries(
+    BUILDING_ORDER.map((buildingId) => {
+      const definition = BUILDINGS[buildingId];
+      return [
+        buildingId,
+        {
+          id: definition.id,
+          displayName: definition.displayName,
+          unlocked: true,
+          visited: false,
+          panelId: definition.panelId,
+          quickbarAvailable: false
+        }
+      ];
+    })
+  ) as Record<BuildingId, BuildingState>;
+}
+
+export function createInitialVillageProjects(): VillageProjectState {
+  return {
+    completedProjectIds: []
+  };
+}
+
+export function createInitialMemoryPrimerState(): MemoryPrimerState {
+  return {
+    purchasedUpgradeIds: []
+  };
+}
+
+export function createInitialWatershedState(): WatershedState {
+  return {
+    generation: 0,
+    marks: 0,
+    lifetimeMarks: 0,
+    majorExpeditionsThisGeneration: 0,
+    sealLevels: createInitialWatershedSealLevels(),
+    lastCompletedAtMs: null
+  };
+}
+
+export function createInitialWatershedSealLevels(): Record<WatershedSealId, number> {
+  return Object.fromEntries(WATERSHED_ORDER.map((sealId) => [sealId, 0])) as
+    Record<WatershedSealId, number>;
+}
+
+export function createInitialSignalArchiveState(): SignalArchiveState {
+  return {
+    purchasedRecordIds: [],
+    activeConditionId: null,
+    completedConditionIds: []
+  };
+}
+
+export function createEmptyRouteCompletions(): RouteCompletionState {
+  return Object.fromEntries(ROUTE_ORDER.map((routeId) => [routeId, 0])) as
+    RouteCompletionState;
+}
+
+export function cloneState<TState extends GameState>(state: TState): TState {
+  return {
+    ...state,
+    resources: { ...state.resources },
+    upgrades: { ...state.upgrades },
+    buildings: cloneBuildings(state.buildings),
+    discoveries: [...state.discoveries],
+    villageProjects: cloneVillageProjects(state.villageProjects),
+    expedition: {
+      ...state.expedition,
+      cost: { ...state.expedition.cost }
+    },
+    automation: cloneAutomationState(state.automation),
+    prestige: {
+      ...state.prestige,
+      currentRunBlueprints: state.prestige.currentRunBlueprints,
+      currentRunRouteCompletions: cloneRouteCompletions(
+        state.prestige.currentRunRouteCompletions
+      ),
+      lifetimeRouteCompletions: cloneRouteCompletions(
+        state.prestige.lifetimeRouteCompletions
+      ),
+      memoryPrimer: cloneMemoryPrimerState(state.prestige.memoryPrimer),
+      watershed: cloneWatershedState(state.prestige.watershed),
+      signalArchive: cloneSignalArchiveState(state.prestige.signalArchive)
+    },
+    notifications: [...state.notifications]
+  };
+}
+
+export function cloneAutomationState(
+  automation: Partial<AutomationState> | undefined
+): AutomationState {
+  const supplyTarget = automation?.supplyTarget;
+  const autoRepeatRouteId = automation?.autoRepeatRouteId;
+
+  return {
+    autoPressParts: Boolean(automation?.autoPressParts),
+    autoPackSupplies: Boolean(automation?.autoPackSupplies),
+    supplyTarget:
+      typeof supplyTarget === "number" && Number.isFinite(supplyTarget)
+        ? Math.max(0, Math.min(30, Math.floor(supplyTarget)))
+        : 3,
+    autoRepeatRouteId:
+      autoRepeatRouteId && ROUTE_ORDER.includes(autoRepeatRouteId)
+        ? autoRepeatRouteId
+        : null
+  };
+}
+
+export function cloneBuildings(
+  buildings: Record<BuildingId, BuildingState>
+): Record<BuildingId, BuildingState> {
+  return Object.fromEntries(
+    BUILDING_ORDER.map((buildingId) => [
+      buildingId,
+      { ...buildings[buildingId] }
+    ])
+  ) as Record<BuildingId, BuildingState>;
+}
+
+export function cloneVillageProjects(
+  projects: Partial<VillageProjectState>
+): VillageProjectState {
+  return {
+    completedProjectIds: [...(projects.completedProjectIds ?? [])]
+  };
+}
+
+export function cloneMemoryPrimerState(
+  memoryPrimer: Partial<MemoryPrimerState> | undefined
+): MemoryPrimerState {
+  const purchasedUpgradeIds = new Set<RouteMemoryUpgradeId>();
+  for (const upgradeId of memoryPrimer?.purchasedUpgradeIds ?? []) {
+    if (MEMORY_PRIMER_ORDER.includes(upgradeId)) {
+      purchasedUpgradeIds.add(upgradeId);
+    }
+  }
+
+  return {
+    purchasedUpgradeIds: MEMORY_PRIMER_ORDER.filter((upgradeId) =>
+      purchasedUpgradeIds.has(upgradeId)
+    )
+  };
+}
+
+export function cloneWatershedState(
+  watershed:
+    | (Partial<WatershedState> & {
+        availableMarks?: number;
+        spentMarks?: number;
+        totalMarksEarned?: number;
+        resets?: number;
+      })
+    | undefined
+): WatershedState {
+  const fresh = createInitialWatershedState();
+  const legacySpentMarks = nonNegativeInteger(watershed?.spentMarks, 0);
+  const sealLevels = createInitialWatershedSealLevels();
+  for (const sealId of WATERSHED_ORDER) {
+    sealLevels[sealId] = nonNegativeInteger(
+      watershed?.sealLevels?.[sealId],
+      legacySpentMarks
+    );
+  }
+
+  return {
+    generation: nonNegativeInteger(watershed?.generation, fresh.generation),
+    marks: nonNegativeInteger(
+      watershed?.marks ?? watershed?.availableMarks,
+      fresh.marks
+    ),
+    lifetimeMarks: nonNegativeInteger(
+      watershed?.lifetimeMarks ?? watershed?.totalMarksEarned,
+      fresh.lifetimeMarks
+    ),
+    majorExpeditionsThisGeneration: nonNegativeInteger(
+      watershed?.majorExpeditionsThisGeneration,
+      fresh.majorExpeditionsThisGeneration
+    ),
+    sealLevels,
+    lastCompletedAtMs:
+      typeof watershed?.lastCompletedAtMs === "number" &&
+      Number.isFinite(watershed.lastCompletedAtMs)
+        ? Math.max(0, Math.floor(watershed.lastCompletedAtMs))
+        : null
+  };
+}
+
+export function cloneSignalArchiveState(
+  signalArchive: Partial<SignalArchiveState> | undefined
+): SignalArchiveState {
+  const purchasedRecordIds = new Set<SignalArchiveRecordId>();
+  for (const recordId of signalArchive?.purchasedRecordIds ?? []) {
+    if (SIGNAL_ARCHIVE_ORDER.includes(recordId)) {
+      purchasedRecordIds.add(recordId);
+    }
+  }
+
+  const completedConditionIds = new Set<RainlineConditionId>();
+  for (const conditionId of signalArchive?.completedConditionIds ?? []) {
+    if (RAINLINE_CONDITION_ORDER.includes(conditionId)) {
+      completedConditionIds.add(conditionId);
+    }
+  }
+
+  const activeConditionId =
+    signalArchive?.activeConditionId &&
+    RAINLINE_CONDITION_ORDER.includes(signalArchive.activeConditionId)
+      ? signalArchive.activeConditionId
+      : null;
+
+  return {
+    purchasedRecordIds: SIGNAL_ARCHIVE_ORDER.filter((recordId) =>
+      purchasedRecordIds.has(recordId)
+    ),
+    activeConditionId,
+    completedConditionIds: RAINLINE_CONDITION_ORDER.filter((conditionId) =>
+      completedConditionIds.has(conditionId)
+    )
+  };
+}
+
+function nonNegativeInteger(value: number | undefined, fallback: number): number {
+  return typeof value === "number" && Number.isFinite(value)
+    ? Math.max(0, Math.floor(value))
+    : fallback;
+}
+
+export function cloneRouteCompletions(
+  completions: Partial<Record<RouteId, number>>
+): RouteCompletionState {
+  const empty = createEmptyRouteCompletions();
+  return Object.fromEntries(
+    ROUTE_ORDER.map((routeId) => [
+      routeId,
+      completions[routeId] ?? empty[routeId]
+    ])
+  ) as RouteCompletionState;
+}
+
+export function roundState<TState extends GameState>(state: TState): TState {
+  const next = cloneState(state);
+  for (const key of Object.keys(next.resources) as ResourceId[]) {
+    next.resources[key] = Math.round(next.resources[key] * 1000) / 1000;
+  }
+  return next;
+}
+
+export function canAfford(
+  resources: ResourceBag,
+  cost: Partial<Record<ResourceId, number>>
+): boolean {
+  return Object.entries(cost).every(
+    ([resource, amount]) => resources[resource as ResourceId] >= (amount ?? 0)
+  );
+}
+
+export function spendResources(
+  resources: ResourceBag,
+  cost: Partial<Record<ResourceId, number>>
+): void {
+  for (const [resource, amount] of Object.entries(cost)) {
+    resources[resource as ResourceId] -= amount ?? 0;
+  }
+}
+
+export function canAffordCosts(
+  resources: ResourceBag,
+  costs: Array<{ resource: ResourceId; amount: number }>
+): boolean {
+  return costs.every((cost) => resources[cost.resource] >= cost.amount);
+}
+
+export function spendCosts(
+  resources: ResourceBag,
+  costs: Array<{ resource: ResourceId; amount: number }>
+): void {
+  for (const cost of costs) {
+    resources[cost.resource] -= cost.amount;
+  }
+}
+
+export function getCurrentRunRouteCompletionCount(state: GameState): number {
+  return ROUTE_ORDER.reduce(
+    (sum, routeId) =>
+      sum + state.prestige.currentRunRouteCompletions[routeId],
+    0
+  );
+}
+
+export function summarizeResourceGains(
+  before: ResourceBag,
+  after: ResourceBag
+): string[] {
+  return (Object.keys(after) as ResourceId[])
+    .map((resource) => ({
+      resource,
+      gained: after[resource] - before[resource]
+    }))
+    .filter((entry) => entry.gained > 0)
+    .map((entry) => `${formatShort(entry.gained)} ${RESOURCE_LABELS[entry.resource]}`);
+}
+
+export function formatGainSummary(gains: string[]): string {
+  return gains.map((gain) => `+${gain}`).join(", ");
+}
+
+export function formatElapsed(ms: number): string {
+  const totalSeconds = Math.floor(ms / 1000);
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+
+  if (hours > 0) {
+    return minutes > 0 ? `${hours}h ${minutes}m` : `${hours}h`;
+  }
+  if (minutes > 0) {
+    return seconds > 0 ? `${minutes}m ${seconds}s` : `${minutes}m`;
+  }
+  return `${seconds}s`;
+}
+
+export function formatShort(value: number): string {
+  if (Number.isInteger(value) || value >= 100) return value.toFixed(0);
+  return value.toFixed(1);
+}

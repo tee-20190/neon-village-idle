@@ -12,15 +12,20 @@ export const PROJECTS: Record<VillageProjectId, ProjectDefinition> = {
     id: "patch-glowhouse-skylights",
     name: "Patch Glowhouse Skylights",
     shortName: "Skylights",
+    role: "Home upgrade",
+    boardPurpose:
+      "Home upgrade: raises Glowhouse biomass output so the commons can fund route supplies and later board work faster.",
     description:
       "Seal the warm glass seams and fit recovered skylight panels so the Glowhouse can work through heavier rain.",
+    completionFeedLine:
+      "Glowhouse skylights patched: warmer panes are throwing dry amber light across the growing rows.",
     unlock: {
       routeId: "market_alley_ruins",
       routeCompletions: 1,
       description: "Clear Market Alley Ruins once."
     },
     cost: [
-      { resource: "scrap", amount: 65 },
+      { resource: "scrap", amount: 50 },
       { resource: "biomass", amount: 600 }
     ],
     effects: [
@@ -32,8 +37,13 @@ export const PROJECTS: Record<VillageProjectId, ProjectDefinition> = {
     id: "rig-lantern-gate-beacon",
     name: "Rig Lantern Gate Beacon",
     shortName: "Beacon",
+    role: "Expedition upgrade",
+    boardPurpose:
+      "Expedition upgrade: shortens every route timer, making repeated Switchyard and Old Door clears less punishing.",
     description:
       "Mount a waterproof relay above the Lantern Gate and point crews toward rooftop canal signals.",
+    completionFeedLine:
+      "Lantern Gate beacon rigged: route timers now run on cleaner signal instead of guesswork.",
     unlock: {
       project: "patch-glowhouse-skylights",
       description: "Complete Patch Glowhouse Skylights."
@@ -51,8 +61,13 @@ export const PROJECTS: Record<VillageProjectId, ProjectDefinition> = {
     id: "map-the-switchyard",
     name: "Map the Switchyard",
     shortName: "Switchyard",
+    role: "Route unlock",
+    boardPurpose:
+      "Route unlock: turns canal relay intel into the Neon Drain Switchyard route, which points directly at the Old Arcology Door.",
     description:
       "Turn canal relay pings into a dry-foot route map through the old switchyard breakers.",
+    completionFeedLine:
+      "Switchyard map pinned: the commons board now marks the Neon Drain route in bright waterproof ink.",
     unlock: {
       project: "rig-lantern-gate-beacon",
       description: "Complete Rig Lantern Gate Beacon."
@@ -71,8 +86,13 @@ export const PROJECTS: Record<VillageProjectId, ProjectDefinition> = {
     id: "archive-departure-plans",
     name: "Archive Departure Plans",
     shortName: "Archive",
+    role: "Major Expedition prep",
+    boardPurpose:
+      "Major Expedition prep: converts stored maps and blueprint notes into bonus route memory on the next Major Expedition return.",
     description:
       "File dry maps, labeled batteries, blueprint notes, and one emotionally suspicious snack for the major expedition push.",
+    completionFeedLine:
+      "Departure plans archived: waterproof magnets hold the route plan where the whole commons can see the reward.",
     unlock: {
       project: "map-the-switchyard",
       description: "Complete Map the Switchyard."

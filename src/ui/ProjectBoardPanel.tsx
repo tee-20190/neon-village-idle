@@ -11,16 +11,7 @@ import type {
   GameState,
   VillageProjectId
 } from "../sim/types";
-import { formatCostList, formatMissingCosts } from "./format";
-
-function getMissingCosts(game: GameState, costs: Cost[]): Cost[] {
-  return costs
-    .map((cost) => ({
-      ...cost,
-      amount: Math.max(0, cost.amount - game.resources[cost.resource])
-    }))
-    .filter((cost) => cost.amount > 0);
-}
+import { formatCostList, formatMissingCosts, getMissingCosts } from "./format";
 
 function getCompletionState(
   completed: boolean,
@@ -50,19 +41,6 @@ function getAffordabilityCopy({
   if (locked) return `Hint: ${lockReason ?? "Complete earlier projects."}`;
   if (affordable) return "Affordable now.";
   return `Missing ${formatMissingCosts(missingCosts)}.`;
-}
-
-function getProjectRole(projectId: VillageProjectId): string {
-  switch (projectId) {
-    case "patch-glowhouse-skylights":
-      return "Home upgrade";
-    case "rig-lantern-gate-beacon":
-      return "Expedition upgrade";
-    case "map-the-switchyard":
-      return "Route unlock";
-    case "archive-departure-plans":
-      return "Major expedition prep";
-  }
 }
 
 export function ProjectBoardPanel({
@@ -96,9 +74,9 @@ export function ProjectBoardPanel({
   return (
     <div className="panel-grid">
       <p className="panel-copy">
-        Expedition finds become home here. Some projects visibly improve the
-        commons, some strengthen routes, and the final prep makes the major
-        expedition return with more route memory.
+        Route notes, scrap, relay marks, and blueprint scraps get pinned here
+        before they become commons work: repaired Glowhouse glass, a steadier
+        Lantern Gate beacon, switchyard mapping, and departure prep.
       </p>
       <div className="state-card">
         <div>
@@ -118,7 +96,7 @@ export function ProjectBoardPanel({
           const locked = !availableProjectIds.has(projectId);
           const lockReason = getVillageProjectLockReason(game, projectId);
           const affordable = canCompleteVillageProject(game, projectId);
-          const missingCosts = getMissingCosts(game, project.cost);
+          const missingCosts = getMissingCosts(game.resources, project.cost);
           const isFirstAffordable = projectId === firstAffordableProjectId;
           const isObjectiveTarget = projectId === highlightedProjectId;
 
@@ -142,6 +120,7 @@ export function ProjectBoardPanel({
               <div className="project-card-header">
                 <div>
                   <h3>{project.name}</h3>
+                  <span className="project-role">{project.role}</span>
                   <p>{project.description}</p>
                 </div>
                 <span className="project-status">
@@ -149,8 +128,8 @@ export function ProjectBoardPanel({
                 </span>
               </div>
               <div className="project-meta">
-                <span>
-                  <b>Role</b> {getProjectRole(projectId)}
+                <span className="project-purpose">
+                  <b>Purpose</b> {project.boardPurpose}
                 </span>
                 <span>
                   <b>Cost</b> {formatCostList(project.cost)}

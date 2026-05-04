@@ -15,16 +15,30 @@ export {
   MEMORY_PRIMER_ORDER,
   MEMORY_PRIMER_UPGRADES,
   PRESTIGE_CONFIG,
-  PRESTIGE_REQUIREMENTS
+  PRESTIGE_REQUIREMENTS,
+  WATERSHED_CONFIG,
+  WATERSHED_COPY,
+  WATERSHED_ORDER,
+  WATERSHED_SEAL_ORDER,
+  WATERSHED_SEALS,
+  WATERSHED_UPGRADES
 } from "../content/prestige";
 export {
   PROJECT_ORDER,
   PROJECTS
 } from "../content/villageProjects";
+export {
+  RAINLINE_CONDITION_ORDER,
+  RAINLINE_CONDITIONS,
+  RAINLINE_CONDITIONS_COPY,
+  SIGNAL_ARCHIVE_COPY,
+  SIGNAL_ARCHIVE_EFFECTS,
+  SIGNAL_ARCHIVE_ORDER,
+  SIGNAL_ARCHIVE_RECORDS
+} from "../content/signalArchive";
 export { RESOURCE_DEFS } from "../content/resources";
 export { UPGRADE_DEFS } from "../content/upgrades";
 
-export const SAVE_VERSION = 10;
 export const OFFLINE_CAP_MS = 8 * 60 * 60 * 1000;
 export const BASE_BIOMASS_PER_SECOND = 5;
 export const PATCH_GLOWHOUSE_BIOMASS_MULTIPLIER = 1.1;
@@ -37,6 +51,8 @@ export const BASE_BIOMASS_PER_PART = 120;
 export const MIN_BIOMASS_PER_PART = 60;
 export const BIOMASS_PER_PART_DISCOUNT_PER_LEVEL = 6;
 export const BASE_PARTS_PER_SUPPLY = 3;
+
+export { SAVE_VERSION } from "./saveVersion";
 
 export const INITIAL_NOTIFICATIONS = [
   "Rainline Commons is awake. Start by visiting the glowing buildings.",

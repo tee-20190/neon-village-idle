@@ -1,386 +1,163 @@
 import {
   BUILDING_ORDER,
-  BUILDINGS,
-  BASE_BIOMASS_PER_SECOND,
-  BASE_BIOMASS_PER_PART,
-  BASE_PARTS_PER_SUPPLY,
-  BIOMASS_PER_PART_DISCOUNT_PER_LEVEL,
-  BLUEPRINT_BONUS_PER_BLUEPRINT,
-  ARCHIVE_DEPARTURE_ROUTE_MEMORY_BONUS,
-  GREENHOUSE_GROWTH_BONUS_PER_LEVEL,
-  INITIAL_NOTIFICATIONS,
-  LANTERN_GATE_BEACON_SPEED_BONUS,
   MIRI_PANEL_DIALOGUE,
   MIRI_PRIMARY_DIALOGUE,
-  MIN_BIOMASS_PER_PART,
-  MEMORY_PRIMER_EFFECTS,
-  MEMORY_PRIMER_ORDER,
-  MEMORY_PRIMER_UPGRADES,
-  PRESTIGE_CONFIG,
   OFFLINE_CAP_MS,
-  PATCH_GLOWHOUSE_BIOMASS_MULTIPLIER,
   PRESTIGE_REQUIREMENTS,
   PROJECT_ORDER,
   PROJECTS,
-  ROUTE_MEMORY_BONUS_PER_MEMORY,
-  ROUTE_ORDER,
-  ROUTES,
-  SAVE_VERSION,
-  UPGRADE_DEFS
+  ROUTES
 } from "./balance";
+import {
+  finishExpedition,
+  startExpedition
+} from "./expeditions";
+import {
+  applyAutomation,
+  getAutomationStatus,
+  getAutomationSummary,
+  setAutomationConfig
+} from "./automation";
+import {
+  canCompleteMajorExpedition,
+  completeWatershed,
+  completeMajorExpedition,
+  getWatershedReadiness,
+  purchaseMemoryPrimerUpgrade,
+  purchaseWatershedUpgrade,
+  resetWatershedGeneration
+} from "./majorExpedition";
+import {
+  purchaseSignalArchiveRecord,
+  startRainlineCondition
+} from "./signalArchive";
 import { getRunObjective } from "./objectives";
-import { randomFromSeed } from "./rng";
+import {
+  completeVillageProject,
+  canCompleteVillageProject,
+  isVillageProjectCompleted,
+  isVillageProjectUnlocked
+} from "./projects";
+import {
+  convertBiomassToParts,
+  convertPartsToSupplies,
+  getUpgradeEffectPreview,
+  getMaxBiomassToPartsBatches,
+  getMaxPartsToSuppliesBatches,
+  getRates
+} from "./production";
+import {
+  cloneState,
+  formatShort,
+  formatElapsed,
+  getCurrentRunRouteCompletionCount,
+  roundState,
+  summarizeResourceGains
+} from "./state";
+import type { MiriDialogueCondition } from "./balance";
 import type {
   BuildingId,
-  BuildingState,
   GameState,
-  MajorExpeditionReadiness,
-  MemoryPrimerState,
   RunObjective,
-  RouteCompletionState,
-  RouteIntelStatus,
-  RouteMemoryUpgradeId,
-  ResourceBag,
-  ResourceId,
-  RouteId,
-  VillageProjectState,
-  VillageProjectId,
-  UpgradeId
+  RouteId
 } from "./types";
-import type { MiriDialogueCondition } from "./balance";
 
 export { getRunObjective } from "./objectives";
+export {
+  canStartExpedition,
+  getAvailableRoutes,
+  getRouteChanceRewardPreview,
+  getRouteDurationMs,
+  getRouteGuaranteedRewardPreview,
+  getRouteIntelStatus,
+  getRouteIntelStatuses,
+  getRouteLockReason,
+  isRouteUnlocked,
+  startExpedition
+} from "./expeditions";
+export {
+  getAutomationMaxSupplyTarget,
+  getAutomationStatus,
+  getAutomationSummary,
+  setAutomationConfig
+} from "./automation";
+export {
+  calculateRouteMemoryReward,
+  canCompleteMajorExpedition,
+  canPurchaseMemoryPrimerUpgrade,
+  canPurchaseWatershedSeal,
+  canPurchaseWatershedUpgrade,
+  canResetWatershedGeneration,
+  calculateWatershedMarkReward,
+  completeWatershed,
+  completeMajorExpedition,
+  getLanternRecallSpeedBonus,
+  getMajorExpeditionReadiness,
+  getMemoryPrimerUpgradeStatus,
+  getPrimerWatershedScale,
+  getPrestigePreview,
+  getRememberedRowsBiomassMultiplier,
+  getSalvageHabitsScrapFloor,
+  getWatershedGenerationMultiplier,
+  getWatershedReadiness,
+  getWatershedSealCost,
+  getWatershedSealLevel,
+  getWatershedSealStatuses,
+  getWatershedPrimerEffectMultiplier,
+  getWatershedRouteMemoryRewardMultiplier,
+  getWatershedStatus,
+  getWatershedUpgradeStatus,
+  hasMemoryPrimerUpgrade,
+  purchaseWatershedSeal,
+  purchaseMemoryPrimerUpgrade,
+  purchaseWatershedUpgrade,
+  resetWatershedGeneration
+} from "./majorExpedition";
+export {
+  canPurchaseSignalArchiveRecord,
+  canStartRainlineCondition,
+  getActiveRainlineConditionReward,
+  getNextPurchasableSignalArchiveRecordId,
+  getRainlineConditionStatus,
+  getSignalArchiveRecordStatus,
+  getSignalArchiveRouteMemoryBonus,
+  hasActiveRainlineCondition,
+  hasSignalArchiveRecord,
+  purchaseSignalArchiveRecord,
+  startRainlineCondition
+} from "./signalArchive";
+export {
+  canCompleteVillageProject,
+  completeVillageProject,
+  getAvailableVillageProjectIds,
+  getVillageProjectLockReason,
+  isVillageProjectCompleted,
+  isVillageProjectUnlocked
+} from "./projects";
+export {
+  buyUpgrade,
+  canBuyUpgrade,
+  convertBiomassToParts,
+  convertPartsToSupplies,
+  getMaxBiomassToPartsBatches,
+  getMaxPartsToSuppliesBatches,
+  getRates,
+  getUpgradeEffectPreview,
+  getUpgradeCost
+} from "./production";
+export {
+  createEmptyRouteCompletions,
+  createInitialAutomationState,
+  createInitialBuildingStates,
+  createInitialGameState,
+  createInitialMemoryPrimerState,
+  createInitialSignalArchiveState,
+  createInitialWatershedState,
+  createInitialVillageProjects
+} from "./state";
 
-const RESOURCE_LABELS: Record<ResourceId, string> = {
-  biomass: "biomass",
-  parts: "parts",
-  supplies: "supplies",
-  scrap: "scrap",
-  routeData: "route data",
-  blueprints: "blueprints",
-  routeMemory: "route memory"
-};
-
-const emptyResources: ResourceBag = {
-  biomass: 0,
-  parts: 0,
-  supplies: 0,
-  scrap: 0,
-  routeData: 0,
-  blueprints: 0,
-  routeMemory: 0
-};
-
-function createInitialResources(): ResourceBag {
-  return { ...emptyResources };
-}
-
-function createInitialUpgrades(): GameState["upgrades"] {
-  return {
-    better_grow_lights: 0,
-    recycled_tooling: 0,
-    drone_packing: 0,
-    village_routing_terminal: 0
-  };
-}
-
-function createInitialExpeditionState(): GameState["expedition"] {
-  return {
-    active: false,
-    routeId: null,
-    startedAtMs: 0,
-    remainingMs: 0,
-    durationMs: 0,
-    expectedCompletionAtMs: 0,
-    cost: {},
-    seed: 0
-  };
-}
-
-export function createInitialGameState(now = Date.now()): GameState {
-  return {
-    version: SAVE_VERSION,
-    createdAt: now,
-    totalElapsedMs: 0,
-    rngSeed: 424242,
-    expeditionCount: 0,
-    resources: createInitialResources(),
-    upgrades: createInitialUpgrades(),
-    buildings: createInitialBuildingStates(),
-    discoveries: ["market_alley_ruins"],
-    villageProjects: createInitialVillageProjects(),
-    expedition: createInitialExpeditionState(),
-    prestige: {
-      runs: 0,
-      currentRunBlueprints: 0,
-      currentRunRouteCompletions: createEmptyRouteCompletions(),
-      lifetimeRouteCompletions: createEmptyRouteCompletions(),
-      memoryPrimer: createInitialMemoryPrimerState()
-    },
-    notifications: INITIAL_NOTIFICATIONS
-  };
-}
-
-export function getRates(state: GameState) {
-  const memoryPrimerSpeedBonus = hasMemoryPrimerUpgrade(state, "lantern_recall")
-    ? MEMORY_PRIMER_EFFECTS.lanternRecallSpeedBonus
-    : 0;
-  const rememberedRowsBiomassMultiplier = hasMemoryPrimerUpgrade(
-    state,
-    "remembered_rows"
-  )
-    ? MEMORY_PRIMER_EFFECTS.rememberedRowsBiomassMultiplier
-    : 1;
-  const memoryMultiplier =
-    1 +
-    state.resources.routeMemory * ROUTE_MEMORY_BONUS_PER_MEMORY +
-    state.resources.blueprints * BLUEPRINT_BONUS_PER_BLUEPRINT;
-  const glowhouseProjectMultiplier = isVillageProjectCompleted(
-    state,
-    "patch-glowhouse-skylights"
-  )
-    ? PATCH_GLOWHOUSE_BIOMASS_MULTIPLIER
-    : 1;
-  const beaconSpeedBonus = isVillageProjectCompleted(
-    state,
-    "rig-lantern-gate-beacon"
-  )
-    ? LANTERN_GATE_BEACON_SPEED_BONUS
-    : 0;
-  const greenhouseBiomassPerSecond =
-    BASE_BIOMASS_PER_SECOND +
-    state.upgrades.better_grow_lights * GREENHOUSE_GROWTH_BONUS_PER_LEVEL;
-  const biomassPerPart = Math.max(
-    MIN_BIOMASS_PER_PART,
-    BASE_BIOMASS_PER_PART -
-      state.upgrades.recycled_tooling * BIOMASS_PER_PART_DISCOUNT_PER_LEVEL
-  );
-  const droneMultiplier = 1 + state.upgrades.drone_packing * 0.18;
-  return {
-    biomassPerSecond:
-      greenhouseBiomassPerSecond *
-      memoryMultiplier *
-      glowhouseProjectMultiplier *
-      rememberedRowsBiomassMultiplier,
-    biomassPerPart,
-    partsPerSupply: BASE_PARTS_PER_SUPPLY,
-    expeditionMultiplier: droneMultiplier * memoryMultiplier,
-    expeditionSpeedMultiplier:
-      1 +
-      state.upgrades.village_routing_terminal * 0.12 +
-      beaconSpeedBonus +
-      memoryPrimerSpeedBonus
-  };
-}
-
-export function getUpgradeCost(state: GameState, upgradeId: UpgradeId) {
-  const definition = UPGRADE_DEFS[upgradeId];
-  const level = state.upgrades[upgradeId];
-  return definition.baseCosts.map((cost) => ({
-    resource: cost.resource,
-    amount: Math.ceil(cost.amount * definition.costGrowth ** level)
-  }));
-}
-
-export function canBuyUpgrade(state: GameState, upgradeId: UpgradeId): boolean {
-  return canAffordCosts(state.resources, getUpgradeCost(state, upgradeId));
-}
-
-export function getAvailableVillageProjectIds(
-  state: GameState
-): VillageProjectId[] {
-  return PROJECT_ORDER.filter((projectId) =>
-    isVillageProjectUnlocked(state, projectId)
-  );
-}
-
-export function isVillageProjectUnlocked(
-  state: GameState,
-  projectId: VillageProjectId
-): boolean {
-  const unlock = PROJECTS[projectId].unlock;
-  if (!unlock) return true;
-
-  const hasProject =
-    unlock.project && isVillageProjectCompleted(state, unlock.project);
-  const hasRouteCompletions =
-    unlock.routeId &&
-    (state.prestige.currentRunRouteCompletions[unlock.routeId] ?? 0) >=
-      (unlock.routeCompletions ?? 1);
-
-  return Boolean(hasProject || hasRouteCompletions);
-}
-
-export function getVillageProjectLockReason(
-  state: GameState,
-  projectId: VillageProjectId
-): string | null {
-  if (isVillageProjectUnlocked(state, projectId)) return null;
-  return PROJECTS[projectId].unlock?.description ?? "Project locked.";
-}
-
-export function canCompleteVillageProject(
-  state: GameState,
-  projectId: VillageProjectId
-): boolean {
-  return (
-    isVillageProjectUnlocked(state, projectId) &&
-    !isVillageProjectCompleted(state, projectId) &&
-    canAffordCosts(state.resources, PROJECTS[projectId].cost)
-  );
-}
-
-export function completeVillageProject(
-  state: GameState,
-  projectId: VillageProjectId
-): GameState {
-  if (!canCompleteVillageProject(state, projectId)) return state;
-
-  const next = cloneState(state);
-  const project = PROJECTS[projectId];
-  spendCosts(next.resources, project.cost);
-  next.villageProjects = completeVillageProjectState(
-    next.villageProjects,
-    projectId
-  );
-  next.notifications = [
-    `${project.name} completed on the Rainline Commons Project Board.`,
-    ...(project.unlocksRoute ? [`New route plotted: ${ROUTES[project.unlocksRoute].name}.`] : []),
-    ...next.notifications
-  ].slice(0, 8);
-  return roundState(next);
-}
-
-export function getMemoryPrimerUpgradeStatus(state: GameState) {
-  return MEMORY_PRIMER_ORDER.map((upgradeId) => {
-    const upgrade = MEMORY_PRIMER_UPGRADES[upgradeId];
-    const purchased = hasMemoryPrimerUpgrade(state, upgradeId);
-    const canPurchase = canPurchaseMemoryPrimerUpgrade(state, upgradeId);
-    return {
-      ...upgrade,
-      purchased,
-      canPurchase,
-      lockReason: purchased ? null : getMemoryPrimerLockReason(state, upgradeId)
-    };
-  });
-}
-
-export function canPurchaseMemoryPrimerUpgrade(
-  state: GameState,
-  upgradeId: RouteMemoryUpgradeId
-): boolean {
-  const upgrade = MEMORY_PRIMER_UPGRADES[upgradeId];
-  return (
-    state.prestige.runs > 0 &&
-    !hasMemoryPrimerUpgrade(state, upgradeId) &&
-    state.resources.routeMemory >= upgrade.cost.amount
-  );
-}
-
-export function purchaseMemoryPrimerUpgrade(
-  state: GameState,
-  upgradeId: RouteMemoryUpgradeId
-): GameState {
-  if (!canPurchaseMemoryPrimerUpgrade(state, upgradeId)) return state;
-
-  const upgrade = MEMORY_PRIMER_UPGRADES[upgradeId];
-  const next = cloneState(state);
-  spendCosts(next.resources, [upgrade.cost]);
-  next.prestige.memoryPrimer = completeMemoryPrimerUpgrade(
-    next.prestige.memoryPrimer,
-    upgradeId
-  );
-  applyMemoryPrimerRunStart(next);
-  next.notifications = [
-    `Route memory learned: ${upgrade.name}. ${upgrade.effect}`,
-    "Route memory is permanent, spendable, and now changes the next run.",
-    ...next.notifications
-  ].slice(0, 8);
-  return roundState(next);
-}
-
-export function hasMemoryPrimerUpgrade(
-  state: GameState,
-  upgradeId: RouteMemoryUpgradeId
-): boolean {
-  return (
-    state.prestige.memoryPrimer?.purchasedUpgradeIds.includes(upgradeId) ??
-    false
-  );
-}
-
-export function getMaxBiomassToPartsBatches(state: GameState): number {
-  return Math.max(
-    0,
-    Math.floor(state.resources.biomass / getRates(state).biomassPerPart)
-  );
-}
-
-export function getMaxPartsToSuppliesBatches(state: GameState): number {
-  return Math.max(
-    0,
-    Math.floor(state.resources.parts / getRates(state).partsPerSupply)
-  );
-}
-
-export function canStartExpedition(
-  state: GameState,
-  routeId: RouteId
-): boolean {
-  const route = ROUTES[routeId];
-  return (
-    !state.expedition.active &&
-    isRouteUnlocked(state, routeId) &&
-    canAfford(state.resources, route.cost)
-  );
-}
-
-export function getRouteDurationMs(state: GameState, routeId: RouteId): number {
-  return Math.ceil(
-    ROUTES[routeId].durationMs / getRates(state).expeditionSpeedMultiplier
-  );
-}
-
-export function getRouteGuaranteedRewardPreview(
-  state: GameState,
-  routeId: RouteId
-): Partial<Record<ResourceId, number>> {
-  const multiplier = getRates(state).expeditionMultiplier;
-  return Object.fromEntries(
-    Object.entries(ROUTES[routeId].guaranteedRewards).map(
-      ([resource, amount]) => [resource, (amount ?? 0) * multiplier]
-    )
-  ) as Partial<Record<ResourceId, number>>;
-}
-
-export function getRouteChanceRewardPreview(
-  state: GameState,
-  routeId: RouteId
-) {
-  const multiplier = getRates(state).expeditionMultiplier;
-  return ROUTES[routeId].chanceRewards.map((reward) => ({
-    ...reward,
-    amount: reward.amount * multiplier
-  }));
-}
-
-export function getRouteIntelStatus(
-  state: GameState,
-  routeId: RouteId
-): RouteIntelStatus {
-  const route = ROUTES[routeId];
-  const unlocked = state.prestige.lifetimeRouteCompletions[routeId] > 0;
-  return {
-    routeId,
-    routeName: route.name,
-    unlocked,
-    intel: route.firstClearIntel,
-    lockReason: `Recover first-clear intel from ${route.name}.`
-  };
-}
-
-export function getRouteIntelStatuses(state: GameState): RouteIntelStatus[] {
-  return ROUTE_ORDER.map((routeId) => getRouteIntelStatus(state, routeId));
+export interface RunObjectiveActionOptions {
+  allowMajorExpedition?: boolean;
 }
 
 export function advanceGame(
@@ -411,217 +188,18 @@ export function advanceGame(
       0,
       next.expedition.expectedCompletionAtMs - next.totalElapsedMs
     );
-    if (
-      next.expedition.remainingMs <= 0 &&
-      next.expedition.routeId
-    ) {
-      next = finishExpedition(next, next.expedition.routeId, next.expedition.seed);
+    if (next.expedition.remainingMs <= 0 && next.expedition.routeId) {
+      next = finishExpedition(
+        next,
+        next.expedition.routeId,
+        next.expedition.seed
+      );
     }
   }
 
+  next = applyAutomation(next, getRunObjective(next));
+
   return roundState(next);
-}
-
-export function buyUpgrade(state: GameState, upgradeId: UpgradeId): GameState {
-  if (!canBuyUpgrade(state, upgradeId)) return state;
-
-  const next = cloneState(state);
-  const cost = getUpgradeCost(next, upgradeId);
-  spendCosts(next.resources, cost);
-  next.upgrades[upgradeId] += 1;
-  next.notifications = [
-    `${upgradeLabel(upgradeId)} upgraded to level ${next.upgrades[upgradeId]}.`,
-    ...next.notifications
-  ].slice(0, 8);
-  return roundState(next);
-}
-
-export function convertBiomassToParts(
-  state: GameState,
-  batches = 1
-): GameState {
-  const biomassPerPart = getRates(state).biomassPerPart;
-  const batchCount = Math.max(
-    0,
-    Math.min(Math.floor(batches), getMaxBiomassToPartsBatches(state))
-  );
-  if (batchCount <= 0) return state;
-
-  const next = cloneState(state);
-  const spend = biomassPerPart * batchCount;
-  next.resources.biomass -= spend;
-  next.resources.parts += batchCount;
-  next.notifications = [
-    `Workshop pressed ${formatShort(spend)} biomass into ${formatShort(
-      batchCount
-    )} part${batchCount === 1 ? "" : "s"}.`,
-    ...next.notifications
-  ].slice(0, 8);
-  return roundState(next);
-}
-
-export function convertPartsToSupplies(
-  state: GameState,
-  batches = 1
-): GameState {
-  const partsPerSupply = getRates(state).partsPerSupply;
-  const batchCount = Math.max(
-    0,
-    Math.min(Math.floor(batches), getMaxPartsToSuppliesBatches(state))
-  );
-  if (batchCount <= 0) return state;
-
-  const next = cloneState(state);
-  const spend = partsPerSupply * batchCount;
-  next.resources.parts -= spend;
-  next.resources.supplies += batchCount;
-  next.notifications = [
-    `Workshop packed ${formatShort(spend)} parts into ${formatShort(
-      batchCount
-    )} suppl${batchCount === 1 ? "y" : "ies"}.`,
-    ...next.notifications
-  ].slice(0, 8);
-  return roundState(next);
-}
-
-export function getAvailableRoutes(state: GameState): RouteId[] {
-  return ROUTE_ORDER.filter((routeId) => isRouteUnlocked(state, routeId));
-}
-
-export function isRouteUnlocked(state: GameState, routeId: RouteId): boolean {
-  if (state.discoveries.includes(routeId)) return true;
-  const unlock = ROUTES[routeId].unlock;
-  if (!unlock) return true;
-
-  const hasResource =
-    unlock.resource &&
-    (state.resources[unlock.resource] ?? 0) >= (unlock.amount ?? 0);
-  const hasDiscovery =
-    unlock.discovery && state.discoveries.includes(unlock.discovery);
-  const hasProject =
-    unlock.project && isVillageProjectCompleted(state, unlock.project);
-  return Boolean(hasResource || hasDiscovery || hasProject);
-}
-
-export function getRouteLockReason(
-  state: GameState,
-  routeId: RouteId
-): string | null {
-  if (isRouteUnlocked(state, routeId)) return null;
-  return ROUTES[routeId].unlock?.description ?? "Route locked.";
-}
-
-export function startExpedition(state: GameState, routeId: RouteId): GameState {
-  const route = ROUTES[routeId];
-  if (!canStartExpedition(state, routeId)) return state;
-
-  const next = cloneState(state);
-  spendResources(next.resources, route.cost);
-  const seed = nextSeedForExpedition(next);
-  const durationMs = getRouteDurationMs(next, routeId);
-
-  next.expedition = {
-    active: true,
-    routeId,
-    startedAtMs: next.totalElapsedMs,
-    remainingMs: durationMs,
-    durationMs,
-    expectedCompletionAtMs: next.totalElapsedMs + durationMs,
-    cost: { ...route.cost },
-    seed
-  };
-  next.rngSeed = seed;
-  next.expeditionCount += 1;
-  next.notifications = [
-    `${route.name} crew rolled out through the blue gate.`,
-    ...next.notifications
-  ].slice(0, 8);
-  return roundState(next);
-}
-
-export function getMajorExpeditionReadiness(
-  state: GameState
-): MajorExpeditionReadiness {
-  const firstMajorExpedition = state.prestige.runs === 0;
-  const routeDataThresholdMet =
-    state.resources.routeData >= PRESTIGE_REQUIREMENTS.routeData;
-  const blueprintsThresholdMet =
-    state.prestige.currentRunBlueprints >= PRESTIGE_REQUIREMENTS.blueprints;
-  const oldArcologyDoorComplete =
-    state.prestige.currentRunRouteCompletions.old_arcology_door >=
-    PRESTIGE_REQUIREMENTS.oldArcologyDoorCompletions;
-  const routeDataComplete = !firstMajorExpedition && routeDataThresholdMet;
-  const blueprintsComplete = !firstMajorExpedition && blueprintsThresholdMet;
-  const archiveDeparturePlansComplete = isVillageProjectCompleted(
-    state,
-    "archive-departure-plans"
-  );
-  const isReady =
-    routeDataComplete || blueprintsComplete || oldArcologyDoorComplete;
-
-  return {
-    isReady,
-    rewardPreview: [
-      {
-        resource: "routeMemory",
-        amount: isReady ? calculateRouteMemoryReward(state) : 0
-      }
-    ],
-    checklist: [
-      {
-      id: "routeData",
-      label: firstMajorExpedition
-        ? "Later-run path: Route Data collected"
-        : "Route Data collected",
-      current: state.resources.routeData,
-      required: PRESTIGE_REQUIREMENTS.routeData,
-      complete: routeDataComplete
-      },
-      {
-      id: "blueprints",
-      label: firstMajorExpedition
-        ? "Later-run path: blueprints recovered"
-        : "Blueprints recovered this run",
-      current: state.prestige.currentRunBlueprints,
-      required: PRESTIGE_REQUIREMENTS.blueprints,
-      complete: blueprintsComplete
-      },
-      {
-      id: "oldArcologyDoorCompletions",
-      label: firstMajorExpedition
-        ? "First launch path: Old Arcology Door completions"
-        : "Old Arcology Door completions",
-      current: state.prestige.currentRunRouteCompletions.old_arcology_door,
-      required: PRESTIGE_REQUIREMENTS.oldArcologyDoorCompletions,
-      complete: oldArcologyDoorComplete
-      },
-      {
-        id: "archiveDeparturePlans",
-        label: "Optional prep: Archive Departure Plans completed",
-        current: archiveDeparturePlansComplete,
-        required: true,
-        complete: archiveDeparturePlansComplete
-      }
-    ]
-  };
-}
-
-export function getPrestigePreview(state: GameState) {
-  const readiness = getMajorExpeditionReadiness(state);
-  const routeMemoryReward =
-    readiness.rewardPreview.find((reward) => reward.resource === "routeMemory")
-      ?.amount ?? 0;
-  return {
-    canPrestige: readiness.isReady,
-    routeMemoryGained: routeMemoryReward,
-    rewardPreview: readiness.rewardPreview,
-    requirements: PRESTIGE_REQUIREMENTS,
-    checklist: readiness.checklist
-  };
-}
-
-export interface RunObjectiveActionOptions {
-  allowMajorExpedition?: boolean;
 }
 
 export function applyRunObjectiveAction(
@@ -639,6 +217,17 @@ export function applyRunObjectiveAction(
     return options.allowMajorExpedition ? completeMajorExpedition(state) : state;
   }
 
+  if (objective.id === "complete_watershed" || objective.id === "reset_watershed") {
+    return completeWatershed(state);
+  }
+
+  if (
+    objective.id === "spend_watershed_mark" &&
+    objective.targetWatershedUpgradeId
+  ) {
+    return purchaseWatershedUpgrade(state, objective.targetWatershedUpgradeId);
+  }
+
   if (
     objective.id === "spend_route_memory" &&
     objective.targetMemoryPrimerUpgradeId
@@ -647,6 +236,23 @@ export function applyRunObjectiveAction(
       state,
       objective.targetMemoryPrimerUpgradeId
     );
+  }
+
+  if (
+    objective.id === "study_signal_archive" &&
+    objective.targetSignalArchiveRecordId
+  ) {
+    return purchaseSignalArchiveRecord(
+      state,
+      objective.targetSignalArchiveRecordId
+    );
+  }
+
+  if (
+    objective.id === "start_rainline_condition" &&
+    objective.targetRainlineConditionId
+  ) {
+    return startRainlineCondition(state, objective.targetRainlineConditionId);
   }
 
   if (objective.id === "complete_project" && objective.targetProjectId) {
@@ -673,173 +279,100 @@ export function applyRunObjectiveAction(
   return state;
 }
 
-export function canCompleteMajorExpedition(state: GameState): boolean {
-  if (state.prestige.runs === 0) {
-    return (
-      state.prestige.currentRunRouteCompletions.old_arcology_door >=
-      PRESTIGE_REQUIREMENTS.oldArcologyDoorCompletions
-    );
+export function getWorkshopSmartPressPlan(state: GameState): {
+  label: string;
+  batches: number;
+  enabled: boolean;
+  reason: string;
+} {
+  const rates = getRates(state);
+  const availableProjectId =
+    PROJECT_ORDER.find(
+      (projectId) =>
+        isVillageProjectUnlocked(state, projectId) &&
+        !isVillageProjectCompleted(state, projectId)
+    ) ?? null;
+
+  if (availableProjectId) {
+    const project = PROJECTS[availableProjectId];
+    const partsCost =
+      project.cost.find((cost) => cost.resource === "parts")?.amount ?? 0;
+    if (partsCost > 0) {
+      const missingParts = Math.ceil(
+        Math.max(0, partsCost - state.resources.parts)
+      );
+      const directBiomassCost =
+        project.cost.find((cost) => cost.resource === "biomass")?.amount ?? 0;
+      const biomassReserved = Math.max(
+        0,
+        directBiomassCost - state.resources.biomass
+      );
+      const spendableBiomass = Math.max(
+        0,
+        state.resources.biomass - biomassReserved
+      );
+      const affordableBatches = Math.floor(
+        spendableBiomass / rates.biomassPerPart
+      );
+      const batches = Math.min(missingParts, affordableBatches);
+
+      return {
+        label: "Press all needed for next project",
+        batches,
+        enabled: batches > 0,
+        reason:
+          missingParts <= 0
+            ? `${project.shortName} already has the parts it needs.`
+            : batches > 0
+              ? `Press ${batches} part${batches === 1 ? "" : "s"} for ${project.shortName}.`
+              : `Need ${formatShort(
+                  Math.max(0, rates.biomassPerPart - spendableBiomass)
+                )} more spare biomass for ${project.shortName}.`
+      };
+    }
   }
 
-  return (
-    state.resources.routeData >= PRESTIGE_REQUIREMENTS.routeData ||
-    state.prestige.currentRunBlueprints >= PRESTIGE_REQUIREMENTS.blueprints ||
-    state.prestige.currentRunRouteCompletions.old_arcology_door >=
-      PRESTIGE_REQUIREMENTS.oldArcologyDoorCompletions
-  );
-}
-
-function getUsefulPartsBatchCount(
-  state: GameState,
-  objective: RunObjective
-): number {
-  const maxBatches = getMaxBiomassToPartsBatches(state);
-  if (maxBatches <= 0) return 0;
-
-  if (objective.targetRouteId) {
-    const routeSuppliesNeeded = getRouteSuppliesNeeded(
-      state,
-      objective.targetRouteId
+  const objective = getRunObjective(state);
+  const routeId = objective.targetRouteId;
+  if (routeId) {
+    const suppliesNeeded = Math.ceil(
+      Math.max(0, (ROUTES[routeId].cost.supplies ?? 0) - state.resources.supplies)
     );
     const partsNeeded = Math.ceil(
-      Math.max(
-        0,
-        routeSuppliesNeeded * getRates(state).partsPerSupply -
-          state.resources.parts
-      )
+      Math.max(0, suppliesNeeded * rates.partsPerSupply - state.resources.parts)
     );
-    return Math.min(partsNeeded, maxBatches);
+    const batches = Math.min(partsNeeded, getMaxBiomassToPartsBatches(state));
+
+    return {
+      label: "Press all needed for next route",
+      batches,
+      enabled: batches > 0,
+      reason:
+        partsNeeded <= 0
+          ? `${ROUTES[routeId].name} already has enough parts for supplies.`
+          : batches > 0
+            ? `Press ${batches} part${batches === 1 ? "" : "s"} toward ${ROUTES[routeId].name}.`
+            : `Need ${formatShort(rates.biomassPerPart)} biomass per part for ${ROUTES[routeId].name}.`
+    };
   }
 
-  const progressNeeded = getObjectiveProgressNeeded(objective);
-  return Math.min(progressNeeded ?? maxBatches, maxBatches);
+  return {
+    label: "No pressing needed",
+    batches: 0,
+    enabled: false,
+    reason: "No project or route needs more parts right now."
+  };
 }
 
-function getUsefulSupplyBatchCount(
+export function pressWorkshopSmartPlan(state: GameState): GameState {
+  const plan = getWorkshopSmartPressPlan(state);
+  return plan.enabled ? convertBiomassToParts(state, plan.batches) : state;
+}
+
+export function applyOfflineProgress(
   state: GameState,
-  objective: RunObjective
-): number {
-  const maxBatches = getMaxPartsToSuppliesBatches(state);
-  if (maxBatches <= 0) return 0;
-
-  if (objective.targetRouteId) {
-    return Math.min(
-      getRouteSuppliesNeeded(state, objective.targetRouteId),
-      maxBatches
-    );
-  }
-
-  const progressNeeded = getObjectiveProgressNeeded(objective);
-  return Math.min(progressNeeded ?? maxBatches, maxBatches);
-}
-
-function getRouteSuppliesNeeded(state: GameState, routeId: RouteId): number {
-  return Math.ceil(
-    Math.max(0, (ROUTES[routeId].cost.supplies ?? 0) - state.resources.supplies)
-  );
-}
-
-function getObjectiveProgressNeeded(objective: RunObjective): number | null {
-  if (!objective.progress) return null;
-  return Math.ceil(
-    Math.max(0, objective.progress.required - objective.progress.current)
-  );
-}
-
-export function calculateRouteMemoryReward(state: GameState): number {
-  const reward = PRESTIGE_CONFIG.reward;
-  const currentRunCompletions = getCurrentRunRouteCompletionCount(state);
-  const arcologyDoorCompletions =
-    state.prestige.currentRunRouteCompletions.old_arcology_door;
-  const archiveBonus = isVillageProjectCompleted(
-    state,
-    "archive-departure-plans"
-  )
-    ? ARCHIVE_DEPARTURE_ROUTE_MEMORY_BONUS
-    : 0;
-
-  return (
-    reward.baseRouteMemory +
-    Math.floor(state.resources.routeData / reward.routeDataPerMemory) +
-    Math.floor(state.prestige.currentRunBlueprints * reward.blueprintValue) +
-    Math.floor(currentRunCompletions / reward.routeCompletionsPerMemory) +
-    Math.floor(
-      arcologyDoorCompletions / reward.oldArcologyDoorCompletionsPerMemory
-    ) +
-    archiveBonus
-  );
-}
-
-export function completeMajorExpedition(state: GameState): GameState {
-  if (!canCompleteMajorExpedition(state)) {
-    return state;
-  }
-
-  const gainedMemory = calculateRouteMemoryReward(state);
-  const isFirstMajorExpedition = state.prestige.runs === 0;
-  const next = cloneState(state);
-  next.resources = {
-    ...createInitialResources(),
-    routeMemory: state.resources.routeMemory + gainedMemory,
-    blueprints: state.resources.blueprints
-  };
-  next.upgrades = createInitialUpgrades();
-  next.discoveries = ["market_alley_ruins"];
-  next.villageProjects = createInitialVillageProjects();
-  next.expedition = createInitialExpeditionState();
-  next.prestige = {
-    ...state.prestige,
-    runs: state.prestige.runs + 1,
-    currentRunBlueprints: 0,
-    currentRunRouteCompletions: createEmptyRouteCompletions(),
-    lifetimeRouteCompletions: cloneRouteCompletions(
-      state.prestige.lifetimeRouteCompletions
-    ),
-    memoryPrimer: cloneMemoryPrimerState(state.prestige.memoryPrimer)
-  };
-  applyMemoryPrimerRunStart(next);
-  next.notifications = [
-    ...(isFirstMajorExpedition
-      ? [
-          `First Major Expedition returned with ${gainedMemory} route memory.`,
-          firstMajorExpeditionSummary(state),
-          firstMajorExpeditionReturnMarkerText(gainedMemory)
-        ]
-      : [
-          `Major expedition returned with ${gainedMemory} route memory.`,
-          "Rainline Commons folds the new route memory into the gate map."
-        ]),
-    "Blueprints stayed pinned under waterproof magnets while local projects, route data, and normal upgrades reset.",
-    ...state.notifications
-  ].slice(0, 8);
-  return roundState(next);
-}
-
-function firstMajorExpeditionSummary(state: GameState): string {
-  const completedRouteNames = ROUTE_ORDER.filter(
-    (routeId) => state.prestige.currentRunRouteCompletions[routeId] > 0
-  ).map((routeId) => ROUTES[routeId].name);
-  const routeList =
-    completedRouteNames.length > 0
-      ? completedRouteNames.join(", ")
-      : "the routes that got you here";
-
-  return `First return summary: ${formatShort(
-    getCurrentRunRouteCompletionCount(state)
-  )} route clears, ${formatShort(
-    state.prestige.currentRunBlueprints
-  )} blueprints, and ${formatShort(
-    state.resources.routeData
-  )} route data turned into a remembered path through ${routeList}.`;
-}
-
-function firstMajorExpeditionReturnMarkerText(gainedMemory: number): string {
-  return `A rainline marker now burns beside the Lantern Gate with ${formatShort(
-    gainedMemory
-  )} route memory etched into it. The next run starts familiar, not empty.`;
-}
-
-export function applyOfflineProgress(state: GameState, elapsedMs: number): GameState {
+  elapsedMs: number
+): GameState {
   const next = advanceGame(state, elapsedMs, { capOffline: true });
   if (elapsedMs <= 0) return next;
   const appliedMs = Math.min(elapsedMs, OFFLINE_CAP_MS);
@@ -911,269 +444,60 @@ export function talkToMiri(state: GameState): GameState {
   };
 }
 
-function finishExpedition(
+function getUsefulPartsBatchCount(
   state: GameState,
-  routeId: RouteId,
-  expeditionSeed: number
-): GameState {
-  const route = ROUTES[routeId];
-  const multiplier = getRates(state).expeditionMultiplier;
+  objective: RunObjective
+): number {
+  const maxBatches = getMaxBiomassToPartsBatches(state);
+  if (maxBatches <= 0) return 0;
 
-  const next = cloneState(state);
-  const routeNotes: string[] = [];
-  const firstClearNotes: string[] = [];
-  let chanceSeed = expeditionSeed;
-  const previousCompletionCount =
-    state.prestige.lifetimeRouteCompletions[routeId] ?? 0;
-  const firstClear = previousCompletionCount <= 0;
-
-  const addReward = (resource: ResourceId, amount: number) => {
-    next.resources[resource] += amount;
-    if (resource === "blueprints") {
-      next.prestige.currentRunBlueprints += amount;
-    }
-  };
-
-  for (const [resource, amount] of Object.entries(route.guaranteedRewards)) {
-    addReward(resource as ResourceId, (amount ?? 0) * multiplier);
+  if (objective.targetRouteId) {
+    const routeSuppliesNeeded = getRouteSuppliesNeeded(
+      state,
+      objective.targetRouteId
+    );
+    const partsNeeded = Math.ceil(
+      Math.max(
+        0,
+        routeSuppliesNeeded * getRates(state).partsPerSupply -
+          state.resources.parts
+      )
+    );
+    return Math.min(partsNeeded, maxBatches);
   }
 
-  for (const reward of route.chanceRewards) {
-    const roll = randomFromSeed(chanceSeed);
-    chanceSeed = roll.seed;
-    if (roll.value <= reward.chance) {
-      addReward(reward.resource, reward.amount * multiplier);
-      if (reward.notification) {
-        routeNotes.push(reward.notification);
-      }
-    }
+  const progressNeeded = getObjectiveProgressNeeded(objective);
+  return Math.min(progressNeeded ?? maxBatches, maxBatches);
+}
+
+function getUsefulSupplyBatchCount(
+  state: GameState,
+  objective: RunObjective
+): number {
+  const maxBatches = getMaxPartsToSuppliesBatches(state);
+  if (maxBatches <= 0) return 0;
+
+  if (objective.targetRouteId) {
+    return Math.min(
+      getRouteSuppliesNeeded(state, objective.targetRouteId),
+      maxBatches
+    );
   }
 
-  const normalRewardSummary = summarizeResourceGains(
-    state.resources,
-    next.resources
+  const progressNeeded = getObjectiveProgressNeeded(objective);
+  return Math.min(progressNeeded ?? maxBatches, maxBatches);
+}
+
+function getRouteSuppliesNeeded(state: GameState, routeId: RouteId): number {
+  return Math.ceil(
+    Math.max(0, (ROUTES[routeId].cost.supplies ?? 0) - state.resources.supplies)
   );
-
-  if (firstClear && route.firstClearRewards) {
-    const beforeFirstClearRewards = { ...next.resources };
-    for (const reward of route.firstClearRewards) {
-      addReward(reward.resource, reward.amount);
-      if (reward.notification) {
-        firstClearNotes.push(reward.notification);
-      }
-    }
-    const firstClearSummary = summarizeResourceGains(
-      beforeFirstClearRewards,
-      next.resources
-    );
-    if (firstClearSummary.length > 0) {
-      firstClearNotes.unshift(
-        `First clear of ${route.name}: ${formatGainSummary(firstClearSummary)}.`
-      );
-    }
-  }
-  if (firstClear && route.firstClearIntel) {
-    firstClearNotes.push(`Recovered intel: ${route.firstClearIntel}`);
-  }
-
-  if (!next.discoveries.includes(routeId)) {
-    next.discoveries.push(routeId);
-    routeNotes.push(`${route.name} added to the village route board.`);
-  }
-
-  next.prestige.currentRunRouteCompletions[routeId] += 1;
-  next.prestige.lifetimeRouteCompletions[routeId] += 1;
-
-  next.expedition = {
-    active: false,
-    routeId: null,
-    startedAtMs: 0,
-    remainingMs: 0,
-    durationMs: 0,
-    expectedCompletionAtMs: 0,
-    cost: {},
-    seed: 0
-  };
-  const returnSummary =
-    normalRewardSummary.length > 0
-      ? formatGainSummary(normalRewardSummary)
-      : "no recoverable supplies";
-  next.notifications = [
-    `Crew returned from ${route.name}: ${returnSummary}. Miri stamps the map before anyone can call it luck.`,
-    ...(firstClear ? [route.returnFlavor] : []),
-    ...firstClearNotes,
-    ...routeNotes,
-    ...next.notifications
-  ].slice(0, 8);
-  return roundState(next);
 }
 
-function cloneState(state: GameState): GameState {
-  return {
-    ...state,
-    resources: { ...state.resources },
-    upgrades: { ...state.upgrades },
-    buildings: cloneBuildings(state.buildings),
-    discoveries: [...state.discoveries],
-    villageProjects: cloneVillageProjects(state.villageProjects),
-    expedition: {
-      ...state.expedition,
-      cost: { ...state.expedition.cost }
-    },
-    prestige: {
-      ...state.prestige,
-      currentRunBlueprints: state.prestige.currentRunBlueprints,
-      currentRunRouteCompletions: cloneRouteCompletions(
-        state.prestige.currentRunRouteCompletions
-      ),
-      lifetimeRouteCompletions: cloneRouteCompletions(
-        state.prestige.lifetimeRouteCompletions
-      ),
-      memoryPrimer: cloneMemoryPrimerState(state.prestige.memoryPrimer)
-    },
-    notifications: [...state.notifications]
-  };
-}
-
-export function createInitialBuildingStates(): Record<BuildingId, BuildingState> {
-  return Object.fromEntries(
-    BUILDING_ORDER.map((buildingId) => {
-      const definition = BUILDINGS[buildingId];
-      return [
-        buildingId,
-        {
-          id: definition.id,
-          displayName: definition.displayName,
-          unlocked: true,
-          visited: false,
-          panelId: definition.panelId,
-          quickbarAvailable: false
-        }
-      ];
-    })
-  ) as Record<BuildingId, BuildingState>;
-}
-
-export function createInitialVillageProjects(): VillageProjectState {
-  return {
-    completedProjectIds: []
-  };
-}
-
-export function createInitialMemoryPrimerState(): MemoryPrimerState {
-  return {
-    purchasedUpgradeIds: []
-  };
-}
-
-function cloneBuildings(
-  buildings: Record<BuildingId, BuildingState>
-): Record<BuildingId, BuildingState> {
-  return Object.fromEntries(
-    BUILDING_ORDER.map((buildingId) => [
-      buildingId,
-      { ...buildings[buildingId] }
-    ])
-  ) as Record<BuildingId, BuildingState>;
-}
-
-function cloneVillageProjects(
-  projects: Partial<VillageProjectState>
-): VillageProjectState {
-  return {
-    completedProjectIds: [...(projects.completedProjectIds ?? [])]
-  };
-}
-
-function cloneMemoryPrimerState(
-  memoryPrimer: Partial<MemoryPrimerState> | undefined
-): MemoryPrimerState {
-  const purchasedUpgradeIds = new Set<RouteMemoryUpgradeId>();
-  for (const upgradeId of memoryPrimer?.purchasedUpgradeIds ?? []) {
-    if (MEMORY_PRIMER_ORDER.includes(upgradeId)) {
-      purchasedUpgradeIds.add(upgradeId);
-    }
-  }
-
-  return {
-    purchasedUpgradeIds: MEMORY_PRIMER_ORDER.filter((upgradeId) =>
-      purchasedUpgradeIds.has(upgradeId)
-    )
-  };
-}
-
-function completeMemoryPrimerUpgrade(
-  memoryPrimer: MemoryPrimerState,
-  upgradeId: RouteMemoryUpgradeId
-): MemoryPrimerState {
-  return cloneMemoryPrimerState({
-    purchasedUpgradeIds: [...memoryPrimer.purchasedUpgradeIds, upgradeId]
-  });
-}
-
-function completeVillageProjectState(
-  projects: VillageProjectState,
-  projectId: VillageProjectId
-): VillageProjectState {
-  const completedProjectIds = new Set(projects.completedProjectIds);
-  completedProjectIds.add(projectId);
-  return {
-    completedProjectIds: PROJECT_ORDER.filter((id) => completedProjectIds.has(id))
-  };
-}
-
-export function isVillageProjectCompleted(
-  state: GameState,
-  projectId: VillageProjectId
-): boolean {
-  return state.villageProjects.completedProjectIds.includes(projectId);
-}
-
-export function createEmptyRouteCompletions(): RouteCompletionState {
-  return Object.fromEntries(ROUTE_ORDER.map((routeId) => [routeId, 0])) as
-    RouteCompletionState;
-}
-
-function getMemoryPrimerLockReason(
-  state: GameState,
-  upgradeId: RouteMemoryUpgradeId
-): string | null {
-  if (state.prestige.runs <= 0) {
-    return "Return from the first Major Expedition before spending route memory.";
-  }
-  const cost = MEMORY_PRIMER_UPGRADES[upgradeId].cost.amount;
-  if (state.resources.routeMemory < cost) {
-    return `Need ${formatShort(cost)} route memory.`;
-  }
-  return null;
-}
-
-function applyMemoryPrimerRunStart(state: GameState): void {
-  if (hasMemoryPrimerUpgrade(state, "salvage_habits")) {
-    state.resources.scrap = Math.max(
-      state.resources.scrap,
-      MEMORY_PRIMER_EFFECTS.salvageHabitsScrap
-    );
-  }
-}
-
-function cloneRouteCompletions(
-  completions: Partial<Record<RouteId, number>>
-): RouteCompletionState {
-  const empty = createEmptyRouteCompletions();
-  return Object.fromEntries(
-    ROUTE_ORDER.map((routeId) => [
-      routeId,
-      completions[routeId] ?? empty[routeId]
-    ])
-  ) as RouteCompletionState;
-}
-
-function getCurrentRunRouteCompletionCount(state: GameState): number {
-  return ROUTE_ORDER.reduce(
-    (sum, routeId) =>
-      sum + state.prestige.currentRunRouteCompletions[routeId],
-    0
+function getObjectiveProgressNeeded(objective: RunObjective): number | null {
+  if (!objective.progress) return null;
+  return Math.ceil(
+    Math.max(0, objective.progress.required - objective.progress.current)
   );
 }
 
@@ -1235,6 +559,13 @@ function isMiriDialogueConditionMet(
       );
     case "route_completions":
       return getCurrentRunRouteCompletionCount(state) >= condition.min;
+    case "watershed_ready":
+      return getWatershedReadiness(state).isReady;
+    case "watershed_completed":
+      return (
+        state.prestige.watershed.generation >=
+        (condition.min ?? Number.NEGATIVE_INFINITY)
+      );
   }
 }
 
@@ -1250,98 +581,9 @@ function isMajorExpeditionNearlyReady(state: GameState): boolean {
   return (
     !canCompleteMajorExpedition(state) &&
     (state.resources.routeData >= PRESTIGE_REQUIREMENTS.routeData * 0.8 ||
-      state.prestige.currentRunBlueprints >= PRESTIGE_REQUIREMENTS.blueprints - 1 ||
+      state.prestige.currentRunBlueprints >=
+        PRESTIGE_REQUIREMENTS.blueprints - 1 ||
       state.prestige.currentRunRouteCompletions.old_arcology_door >=
         PRESTIGE_REQUIREMENTS.oldArcologyDoorCompletions - 1)
   );
-}
-
-function roundState(state: GameState): GameState {
-  const next = cloneState(state);
-  for (const key of Object.keys(next.resources) as ResourceId[]) {
-    next.resources[key] = Math.round(next.resources[key] * 1000) / 1000;
-  }
-  return next;
-}
-
-function canAfford(
-  resources: ResourceBag,
-  cost: Partial<Record<ResourceId, number>>
-): boolean {
-  return Object.entries(cost).every(
-    ([resource, amount]) => resources[resource as ResourceId] >= (amount ?? 0)
-  );
-}
-
-function spendResources(
-  resources: ResourceBag,
-  cost: Partial<Record<ResourceId, number>>
-): void {
-  for (const [resource, amount] of Object.entries(cost)) {
-    resources[resource as ResourceId] -= amount ?? 0;
-  }
-}
-
-function canAffordCosts(
-  resources: ResourceBag,
-  costs: Array<{ resource: ResourceId; amount: number }>
-): boolean {
-  return costs.every((cost) => resources[cost.resource] >= cost.amount);
-}
-
-function spendCosts(
-  resources: ResourceBag,
-  costs: Array<{ resource: ResourceId; amount: number }>
-): void {
-  for (const cost of costs) {
-    resources[cost.resource] -= cost.amount;
-  }
-}
-
-function nextSeedForExpedition(state: GameState): number {
-  return (
-    (state.rngSeed + state.expeditionCount * 2654435761 + state.totalElapsedMs) >>>
-    0
-  );
-}
-
-function upgradeLabel(upgradeId: UpgradeId): string {
-  return UPGRADE_DEFS[upgradeId].displayName;
-}
-
-function summarizeResourceGains(
-  before: ResourceBag,
-  after: ResourceBag
-): string[] {
-  return (Object.keys(after) as ResourceId[])
-    .map((resource) => ({
-      resource,
-      gained: after[resource] - before[resource]
-    }))
-    .filter((entry) => entry.gained > 0)
-    .map((entry) => `${formatShort(entry.gained)} ${RESOURCE_LABELS[entry.resource]}`);
-}
-
-function formatGainSummary(gains: string[]): string {
-  return gains.map((gain) => `+${gain}`).join(", ");
-}
-
-function formatElapsed(ms: number): string {
-  const totalSeconds = Math.floor(ms / 1000);
-  const hours = Math.floor(totalSeconds / 3600);
-  const minutes = Math.floor((totalSeconds % 3600) / 60);
-  const seconds = totalSeconds % 60;
-
-  if (hours > 0) {
-    return minutes > 0 ? `${hours}h ${minutes}m` : `${hours}h`;
-  }
-  if (minutes > 0) {
-    return seconds > 0 ? `${minutes}m ${seconds}s` : `${minutes}m`;
-  }
-  return `${seconds}s`;
-}
-
-function formatShort(value: number): string {
-  if (Number.isInteger(value) || value >= 100) return value.toFixed(0);
-  return value.toFixed(1);
 }

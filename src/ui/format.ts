@@ -1,4 +1,4 @@
-import type { Cost, ResourceId } from "../sim/types";
+import type { Cost, ResourceBag, ResourceId } from "../sim/types";
 
 export const RESOURCE_LABELS: Record<ResourceId, string> = {
   biomass: "biomass",
@@ -91,6 +91,20 @@ export function formatTimer(ms: number): string {
   return `${minutes}:${seconds.toString().padStart(2, "0")}`;
 }
 
+export function formatClock(ms: number): string {
+  const totalSeconds = Math.max(0, Math.ceil(ms / 1000));
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return `${minutes}:${seconds.toString().padStart(2, "0")}`;
+}
+
+export function formatTimerPair(
+  remainingMs: number,
+  durationMs: number
+): string {
+  return `${formatClock(remainingMs)} / ${formatClock(durationMs)}`;
+}
+
 export function formatRequirementProgress(
   current: number | boolean,
   required: number | boolean
@@ -108,6 +122,15 @@ export function formatMissingCosts(costs: Cost[]): string {
         `${formatNumber(cost.amount)} more ${RESOURCE_LABELS[cost.resource]}`
     )
     .join(", ");
+}
+
+export function getMissingCosts(resources: ResourceBag, costs: Cost[]): Cost[] {
+  return costs
+    .map((cost) => ({
+      resource: cost.resource,
+      amount: Math.max(0, cost.amount - resources[cost.resource])
+    }))
+    .filter((cost) => cost.amount > 0);
 }
 
 function trimCompact(value: number): string {

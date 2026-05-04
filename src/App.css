@@ -37,12 +37,14 @@
 .village-canvas {
   position: absolute;
   inset: 0 0 var(--bottom-ui-height);
+  display: grid;
+  place-items: center;
 }
 
 .village-canvas canvas {
   display: block;
-  width: 100% !important;
-  height: 100% !important;
+  max-width: 100%;
+  max-height: 100%;
   image-rendering: pixelated;
 }
 
@@ -113,6 +115,7 @@
 .quickbar button,
 .icon-button,
 .upgrade-card button,
+.memory-upgrade button,
 .project-card button,
 .primary-action,
 .secondary-action,
@@ -124,6 +127,11 @@
   color: #ecfff8;
   background: rgba(236, 255, 248, 0.08);
   cursor: pointer;
+  transition:
+    border-color 140ms ease,
+    background 140ms ease,
+    box-shadow 140ms ease,
+    transform 140ms ease;
 }
 
 button:disabled {
@@ -137,6 +145,17 @@ button:not(:disabled):hover,
 .route.active {
   border-color: var(--line-strong);
   background: rgba(132, 247, 213, 0.15);
+}
+
+button:not(:disabled):focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgba(255, 202, 122, 0.14);
+}
+
+.save-cluster button:not(:disabled):hover,
+.quickbar button:not(:disabled):hover {
+  transform: translateY(-1px);
 }
 
 .resource-strip {
@@ -174,6 +193,8 @@ button:not(:disabled):hover,
 .objective-strip span,
 .objective-strip small {
   display: block;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .objective-strip strong {
@@ -232,6 +253,7 @@ button:not(:disabled):hover,
 }
 
 .objective-strip button {
+  box-sizing: border-box;
   min-height: 38px;
   padding: 0 12px;
   border: 1px solid rgba(132, 247, 213, 0.24);
@@ -248,6 +270,20 @@ button:not(:disabled):hover,
   padding: 6px 8px;
   border-radius: 6px;
   background: rgba(255, 255, 255, 0.055);
+}
+
+.metric-with-icon {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 2px 7px;
+  align-items: center;
+}
+
+.metric img {
+  grid-row: 1 / span 2;
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
 }
 
 .metric span {
@@ -395,6 +431,121 @@ button:not(:disabled):hover,
   flex: none;
 }
 
+.conversion-row {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid rgba(236, 255, 248, 0.1);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.052);
+}
+
+.conversion-row strong,
+.conversion-row span {
+  display: block;
+}
+
+.conversion-row span {
+  margin-top: 4px;
+  color: rgba(236, 255, 248, 0.68);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.conversion-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.automation-panel {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid rgba(132, 247, 213, 0.18);
+  border-radius: 8px;
+  background: rgba(132, 247, 213, 0.06);
+}
+
+.automation-panel strong,
+.automation-panel span {
+  display: block;
+}
+
+.automation-panel span {
+  margin-top: 4px;
+  color: rgba(236, 255, 248, 0.7);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.automation-controls {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.automation-toggle,
+.automation-target {
+  display: grid;
+  gap: 6px;
+  align-content: center;
+  min-height: 46px;
+  padding: 8px 10px;
+  border: 1px solid rgba(236, 255, 248, 0.1);
+  border-radius: 6px;
+  background: rgba(236, 255, 248, 0.06);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.automation-toggle {
+  grid-template-columns: auto 1fr;
+  align-items: center;
+}
+
+.automation-toggle.locked,
+.automation-target:has(input:disabled),
+.automation-target:has(select:disabled) {
+  color: rgba(236, 255, 248, 0.45);
+  background: rgba(236, 255, 248, 0.035);
+}
+
+.automation-toggle input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--mint);
+}
+
+.automation-target input,
+.automation-target select {
+  width: 100%;
+  min-height: 30px;
+  padding: 0 8px;
+  border: 1px solid rgba(236, 255, 248, 0.12);
+  border-radius: 6px;
+  color: #ecfff8;
+  background: rgba(5, 11, 20, 0.44);
+}
+
+.automation-target select {
+  appearance: none;
+}
+
+.route-repeat-controls {
+  grid-template-columns: minmax(220px, 1fr);
+}
+
+.route-repeat-target {
+  max-width: 360px;
+}
+
+.automation-locks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
 .panel-copy {
   margin: 0;
   line-height: 1.5;
@@ -406,6 +557,11 @@ button:not(:disabled):hover,
   padding: 0 14px;
   font-weight: 900;
   background: rgba(121, 217, 255, 0.15);
+}
+
+.danger-action {
+  border-color: rgba(255, 140, 140, 0.42);
+  background: rgba(255, 140, 140, 0.14);
 }
 
 .primary-action.objective-target-action {
@@ -422,8 +578,28 @@ button:not(:disabled):hover,
   font-weight: 800;
 }
 
+.panel-action-footer {
+  position: sticky;
+  z-index: 8;
+  bottom: -14px;
+  margin: 4px -14px -14px;
+  padding: 24px 14px 14px;
+  border-top: 1px solid rgba(132, 247, 213, 0.2);
+  background:
+    linear-gradient(180deg, rgba(7, 11, 18, 0), rgba(7, 11, 18, 0.96) 34%),
+    rgba(7, 11, 18, 0.98);
+  box-shadow: 0 -18px 34px rgba(7, 11, 18, 0.62);
+}
+
+.confirmation-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
 .state-card,
 .ceremony-card,
+.departure-plan-card,
 .dialog-card {
   display: grid;
   gap: 10px;
@@ -436,12 +612,15 @@ button:not(:disabled):hover,
 .state-card strong,
 .state-card small,
 .ceremony-card strong,
-.ceremony-card small {
+.ceremony-card small,
+.departure-plan-card strong,
+.departure-plan-card small {
   display: block;
 }
 
 .state-card small,
-.ceremony-card small {
+.ceremony-card small,
+.departure-plan-card small {
   margin-top: 4px;
   font-size: 12px;
   line-height: 1.35;
@@ -454,6 +633,73 @@ button:not(:disabled):hover,
 
 .ceremony-card strong {
   color: #ffca7a;
+}
+
+.departure-plan-card {
+  border-color: rgba(121, 217, 255, 0.26);
+  background: rgba(121, 217, 255, 0.08);
+}
+
+.departure-plan-card span,
+.departure-reward-card span,
+.departure-ledger span,
+.departure-next-run span {
+  color: rgba(236, 255, 248, 0.68);
+  font-size: 0.78rem;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.departure-plan-card strong,
+.departure-reward-card strong {
+  color: var(--mint);
+}
+
+.confirmation-card,
+.confirmation-modal {
+  display: grid;
+  gap: 10px;
+  border: 1px solid rgba(255, 202, 122, 0.28);
+  border-radius: 8px;
+  background: rgba(20, 18, 26, 0.96);
+  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.44);
+}
+
+.confirmation-card {
+  padding: 12px;
+}
+
+.confirmation-card span {
+  color: var(--amber);
+  font-weight: 900;
+}
+
+.confirmation-card p,
+.confirmation-modal p {
+  margin: 0;
+  color: rgba(236, 255, 248, 0.72);
+  line-height: 1.45;
+}
+
+.modal-scrim {
+  position: absolute;
+  z-index: 20;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: rgba(7, 11, 18, 0.58);
+  backdrop-filter: blur(10px);
+}
+
+.confirmation-modal {
+  width: min(440px, 100%);
+  padding: 18px;
+}
+
+.confirmation-modal h2 {
+  margin: 0;
+  font-size: 22px;
 }
 
 .active-timer {
@@ -535,6 +781,11 @@ button:not(:disabled):hover,
   font-size: 12px;
 }
 
+.upgrade-meta span:not(:first-child) {
+  color: rgba(236, 255, 248, 0.68);
+  font-size: 12px;
+}
+
 .upgrade-footer button {
   flex: 0 0 auto;
   padding: 0 12px;
@@ -565,9 +816,19 @@ button:not(:disabled):hover,
   color: var(--amber);
 }
 
+.route .route-timing-note {
+  color: var(--amber);
+}
+
 .route.locked {
   border-color: rgba(255, 202, 122, 0.18);
   background: rgba(255, 202, 122, 0.06);
+}
+
+.route.switchyard-unlocked {
+  border-color: rgba(121, 217, 255, 0.46);
+  background: rgba(121, 217, 255, 0.08);
+  box-shadow: inset 0 0 0 1px rgba(121, 217, 255, 0.18);
 }
 
 .route.objective-target {
@@ -645,6 +906,20 @@ button:not(:disabled):hover,
   font-size: 16px;
 }
 
+.project-role {
+  display: inline-flex;
+  width: fit-content;
+  margin-top: 6px;
+  padding: 3px 7px;
+  border: 1px solid rgba(132, 247, 213, 0.28);
+  border-radius: 999px;
+  color: var(--mint);
+  background: rgba(132, 247, 213, 0.08);
+  font-size: 10px;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
 .project-card p {
   margin: 6px 0 0;
   line-height: 1.4;
@@ -675,6 +950,10 @@ button:not(:disabled):hover,
 
 .project-meta .project-affordability {
   color: rgba(236, 255, 248, 0.82);
+}
+
+.project-meta .project-purpose {
+  color: rgba(236, 255, 248, 0.92);
 }
 
 .first-affordable,
@@ -719,6 +998,48 @@ button:not(:disabled):hover,
   background: rgba(255, 202, 122, 0.08);
 }
 
+.departure-reward-card,
+.departure-ledger,
+.departure-next-run {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid rgba(255, 202, 122, 0.2);
+  border-radius: 8px;
+  background: rgba(255, 202, 122, 0.08);
+}
+
+.departure-reward-card small {
+  color: rgba(236, 255, 248, 0.74);
+  line-height: 1.4;
+}
+
+.departure-ledger {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.departure-ledger-column {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.departure-ledger ul,
+.departure-next-run ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 18px;
+  color: rgba(236, 255, 248, 0.82);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.departure-ledger li,
+.departure-next-run li {
+  padding-left: 2px;
+}
+
 .prestige-box strong,
 .checklist-row strong,
 .checklist-summary strong {
@@ -729,6 +1050,10 @@ button:not(:disabled):hover,
 .memory-primer {
   display: grid;
   gap: 10px;
+}
+
+.memory-primer.compact-primer {
+  gap: 8px;
 }
 
 .memory-primer-header {
@@ -756,6 +1081,22 @@ button:not(:disabled):hover,
   line-height: 1.45;
 }
 
+.memory-primer-meter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 6px;
+  padding: 8px 10px;
+  border: 1px solid rgba(132, 247, 213, 0.18);
+  border-radius: 6px;
+  background: rgba(7, 15, 18, 0.36);
+}
+
+.memory-primer-meter strong {
+  font-size: 1.1rem;
+}
+
 .memory-upgrade-list {
   display: grid;
   gap: 8px;
@@ -772,9 +1113,18 @@ button:not(:disabled):hover,
   background: rgba(255, 255, 255, 0.05);
 }
 
+.compact-primer .memory-upgrade {
+  padding: 10px;
+}
+
 .memory-upgrade.complete {
   border-color: rgba(132, 247, 213, 0.34);
   background: rgba(132, 247, 213, 0.08);
+}
+
+.memory-upgrade.active-condition {
+  border-color: rgba(255, 202, 122, 0.42);
+  background: rgba(255, 202, 122, 0.08);
 }
 
 .memory-upgrade.objective-target {
@@ -794,9 +1144,109 @@ button:not(:disabled):hover,
   line-height: 1.35;
 }
 
+.memory-upgrade .objective-target-label {
+  display: block;
+  margin-top: 8px;
+}
+
+.memory-upgrade .memory-upgrade-status,
+.memory-upgrade .memory-upgrade-visible-effect {
+  display: block;
+  margin-top: 8px;
+}
+
+.memory-upgrade .memory-upgrade-visible-effect {
+  color: var(--mint);
+}
+
 .memory-upgrade button {
   min-height: 42px;
   white-space: normal;
+}
+
+.watershed-card,
+.watershed-seal-card {
+  display: grid;
+  gap: 10px;
+}
+
+.watershed-progress {
+  display: grid;
+  gap: 6px;
+}
+
+.watershed-seal-grid {
+  display: grid;
+  gap: 10px;
+}
+
+@media (min-width: 760px) {
+  .watershed-seal-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .watershed-seal-card {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (min-width: 1200px) {
+  .game-frame {
+    --bottom-ui-height: 128px;
+  }
+
+  .top-bar {
+    right: 22px;
+    left: 22px;
+  }
+
+  .objective-strip {
+    top: 104px;
+    left: 22px;
+    width: 430px;
+  }
+
+  .status-dock {
+    right: auto;
+    bottom: calc(var(--bottom-ui-height) + 22px);
+    left: 22px;
+    width: 330px;
+  }
+
+  .panel {
+    top: 104px;
+    right: 22px;
+    bottom: calc(var(--bottom-ui-height) + 22px);
+    left: auto;
+    width: min(456px, 35vw);
+    max-height: none;
+    scrollbar-color: rgba(132, 247, 213, 0.42) rgba(236, 255, 248, 0.08);
+    scrollbar-width: thin;
+  }
+
+  .panel::-webkit-scrollbar {
+    width: 10px;
+  }
+
+  .panel::-webkit-scrollbar-track {
+    background: rgba(236, 255, 248, 0.08);
+  }
+
+  .panel::-webkit-scrollbar-thumb {
+    border: 2px solid rgba(7, 11, 18, 0.86);
+    border-radius: 999px;
+    background: rgba(132, 247, 213, 0.42);
+  }
+
+  .resource-strip {
+    right: 22px;
+    bottom: 76px;
+    left: 22px;
+  }
+
+  .quickbar {
+    bottom: 16px;
+  }
 }
 
 @media (max-width: 900px) {
@@ -839,10 +1289,23 @@ button:not(:disabled):hover,
     top: 132px;
     right: 12px;
     left: 12px;
+    grid-template-columns: 1fr;
     width: auto;
   }
 
+  .objective-strip button {
+    width: 100%;
+    min-width: 0;
+    white-space: normal;
+  }
+
   .memory-upgrade {
+    grid-template-columns: 1fr;
+  }
+
+  .conversion-actions,
+  .confirmation-actions,
+  .departure-ledger {
     grid-template-columns: 1fr;
   }
 

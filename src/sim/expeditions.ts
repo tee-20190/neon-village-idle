@@ -1,0 +1,251 @@
+import { ROUTE_ORDER, ROUTES } from "./balance";
+import { getRates } from "./production";
+import { isVillageProjectCompleted } from "./projects";
+import { randomFromSeed } from "./rng";
+import { getRainlineConditionOldDoorLockReason } from "./signalArchive";
+import {
+  canAfford,
+  cloneState,
+  createInitialExpeditionState,
+  formatGainSummary,
+  roundState,
+  spendResources,
+  summarizeResourceGains
+} from "./state";
+import type {
+  GameState,
+  ResourceId,
+  RouteId,
+  RouteIntelStatus
+} from "./types";
+
+export function canStartExpedition(
+  state: GameState,
+  routeId: RouteId
+): boolean {
+  const route = ROUTES[routeId];
+  return (
+    !state.expedition.active &&
+    isRouteUnlocked(state, routeId) &&
+    canAfford(state.resources, route.cost)
+  );
+}
+
+export function getRouteDurationMs(state: GameState, routeId: RouteId): number {
+  return Math.ceil(
+    ROUTES[routeId].durationMs / getRates(state).expeditionSpeedMultiplier
+  );
+}
+
+export function getRouteGuaranteedRewardPreview(
+  state: GameState,
+  routeId: RouteId
+): Partial<Record<ResourceId, number>> {
+  const multiplier = getRates(state).expeditionMultiplier;
+  return Object.fromEntries(
+    Object.entries(ROUTES[routeId].guaranteedRewards).map(
+      ([resource, amount]) => [resource, (amount ?? 0) * multiplier]
+    )
+  ) as Partial<Record<ResourceId, number>>;
+}
+
+export function getRouteChanceRewardPreview(
+  state: GameState,
+  routeId: RouteId
+) {
+  const multiplier = getRates(state).expeditionMultiplier;
+  return ROUTES[routeId].chanceRewards.map((reward) => ({
+    ...reward,
+    amount: reward.amount * multiplier
+  }));
+}
+
+export function getRouteIntelStatus(
+  state: GameState,
+  routeId: RouteId
+): RouteIntelStatus {
+  const route = ROUTES[routeId];
+  const unlocked = state.prestige.lifetimeRouteCompletions[routeId] > 0;
+  return {
+    routeId,
+    routeName: route.name,
+    unlocked,
+    intel: route.firstClearIntel,
+    lockReason: `Recover first-clear intel from ${route.name}.`
+  };
+}
+
+export function getRouteIntelStatuses(state: GameState): RouteIntelStatus[] {
+  return ROUTE_ORDER.map((routeId) => getRouteIntelStatus(state, routeId));
+}
+
+export function getAvailableRoutes(state: GameState): RouteId[] {
+  return ROUTE_ORDER.filter((routeId) => isRouteUnlocked(state, routeId));
+}
+
+export function isRouteUnlocked(state: GameState, routeId: RouteId): boolean {
+  if (routeId === "old_arcology_door" && getRainlineConditionOldDoorLockReason(state)) {
+    return false;
+  }
+
+  if (state.discoveries.includes(routeId)) return true;
+  const unlock = ROUTES[routeId].unlock;
+  if (!unlock) return true;
+
+  const hasResource =
+    unlock.resource &&
+    (state.resources[unlock.resource] ?? 0) >= (unlock.amount ?? 0);
+  const hasDiscovery =
+    unlock.discovery && state.discoveries.includes(unlock.discovery);
+  const hasProject =
+    unlock.project && isVillageProjectCompleted(state, unlock.project);
+  return Boolean(hasResource || hasDiscovery || hasProject);
+}
+
+export function getRouteLockReason(
+  state: GameState,
+  routeId: RouteId
+): string | null {
+  if (routeId === "old_arcology_door") {
+    const conditionLock = getRainlineConditionOldDoorLockReason(state);
+    if (conditionLock) return conditionLock;
+  }
+
+  if (isRouteUnlocked(state, routeId)) return null;
+  return ROUTES[routeId].unlock?.description ?? "Route locked.";
+}
+
+export function startExpedition(state: GameState, routeId: RouteId): GameState {
+  const route = ROUTES[routeId];
+  if (!canStartExpedition(state, routeId)) return state;
+
+  const next = cloneState(state);
+  spendResources(next.resources, route.cost);
+  const seed = nextSeedForExpedition(next);
+  const durationMs = getRouteDurationMs(next, routeId);
+
+  next.expedition = {
+    active: true,
+    routeId,
+    startedAtMs: next.totalElapsedMs,
+    remainingMs: durationMs,
+    durationMs,
+    expectedCompletionAtMs: next.totalElapsedMs + durationMs,
+    cost: { ...route.cost },
+    seed
+  };
+  next.rngSeed = seed;
+  next.expeditionCount += 1;
+  const beaconComplete = isVillageProjectCompleted(
+    next,
+    "rig-lantern-gate-beacon"
+  );
+  next.notifications = [
+    beaconComplete
+      ? `${route.name} crew followed the Lantern Gate beacon into the cleaner routing line.`
+      : `${route.name} crew rolled out through the blue gate.`,
+    ...next.notifications
+  ].slice(0, 8);
+  return roundState(next);
+}
+
+export function finishExpedition(
+  state: GameState,
+  routeId: RouteId,
+  expeditionSeed: number
+): GameState {
+  const route = ROUTES[routeId];
+  const multiplier = getRates(state).expeditionMultiplier;
+
+  const next = cloneState(state);
+  const routeNotes: string[] = [];
+  const firstClearNotes: string[] = [];
+  let chanceSeed = expeditionSeed;
+  const previousCompletionCount =
+    state.prestige.lifetimeRouteCompletions[routeId] ?? 0;
+  const firstClear = previousCompletionCount <= 0;
+
+  const addReward = (resource: ResourceId, amount: number) => {
+    next.resources[resource] += amount;
+    if (resource === "blueprints") {
+      next.prestige.currentRunBlueprints += amount;
+    }
+  };
+
+  for (const [resource, amount] of Object.entries(route.guaranteedRewards)) {
+    addReward(resource as ResourceId, (amount ?? 0) * multiplier);
+  }
+
+  for (const reward of route.chanceRewards) {
+    const roll = randomFromSeed(chanceSeed);
+    chanceSeed = roll.seed;
+    if (roll.value <= reward.chance) {
+      addReward(reward.resource, reward.amount * multiplier);
+      if (reward.notification) {
+        routeNotes.push(reward.notification);
+      }
+    }
+  }
+
+  const normalRewardSummary = summarizeResourceGains(
+    state.resources,
+    next.resources
+  );
+
+  if (firstClear && route.firstClearRewards) {
+    const beforeFirstClearRewards = { ...next.resources };
+    for (const reward of route.firstClearRewards) {
+      addReward(reward.resource, reward.amount);
+      if (reward.notification) {
+        firstClearNotes.push(reward.notification);
+      }
+    }
+    const firstClearSummary = summarizeResourceGains(
+      beforeFirstClearRewards,
+      next.resources
+    );
+    if (firstClearSummary.length > 0) {
+      firstClearNotes.unshift(
+        `First clear of ${route.name}: ${formatGainSummary(firstClearSummary)}.`
+      );
+    }
+  }
+  if (firstClear && route.firstClearIntel) {
+    firstClearNotes.push(`Recovered intel: ${route.firstClearIntel}`);
+  }
+
+  if (!next.discoveries.includes(routeId)) {
+    next.discoveries.push(routeId);
+    routeNotes.push(`${route.name} added to the village route board.`);
+  }
+
+  next.prestige.currentRunRouteCompletions[routeId] += 1;
+  next.prestige.lifetimeRouteCompletions[routeId] += 1;
+  next.expedition = createInitialExpeditionState();
+  const beaconComplete = isVillageProjectCompleted(
+    next,
+    "rig-lantern-gate-beacon"
+  );
+
+  const returnSummary =
+    normalRewardSummary.length > 0
+      ? formatGainSummary(normalRewardSummary)
+      : "no recoverable supplies";
+  next.notifications = [
+    beaconComplete
+      ? `Crew returned from ${route.name}: ${returnSummary}. Beacon routing brought them back on a cleaner line.`
+      : `Crew returned from ${route.name}: ${returnSummary}. Miri stamps the map before anyone can call it luck.`,
+    ...(firstClear ? [route.returnFlavor] : []),
+    ...firstClearNotes,
+    ...routeNotes,
+    ...next.notifications
+  ].slice(0, 8);
+  return roundState(next);
+}
+
+function nextSeedForExpedition(state: GameState): number {
+  return (
+    (state.rngSeed + state.expeditionCount * 2654435761 + state.totalElapsedMs) >>>
+    0
+  );
+}

@@ -35,6 +35,12 @@ describe("simulation deterministic contract", () => {
       blueprints: 0,
       routeMemory: 0
     });
+    expect(state.automation).toEqual({
+      autoPressParts: false,
+      autoPackSupplies: false,
+      supplyTarget: 3,
+      autoRepeatRouteId: null
+    });
     expect(
       BUILDING_ORDER.map((buildingId) => state.buildings[buildingId].unlocked)
     ).toEqual([true, true, true, true]);

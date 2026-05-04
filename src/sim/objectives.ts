@@ -4,26 +4,45 @@ import {
   PRESTIGE_REQUIREMENTS,
   PROJECT_ORDER,
   PROJECTS,
-  ROUTES
+  ROUTES,
+  WATERSHED_COPY,
+  WATERSHED_UPGRADES
 } from "./balance";
 import {
-  canCompleteVillageProject,
   canStartExpedition,
+  isRouteUnlocked
+} from "./expeditions";
+import {
+  canPurchaseWatershedUpgrade,
+  canResetWatershedGeneration,
   getMajorExpeditionReadiness,
-  getMaxBiomassToPartsBatches,
-  getMaxPartsToSuppliesBatches,
-  getRates,
-  isRouteUnlocked,
+  getWatershedReadiness,
+  getWatershedSealCost
+} from "./majorExpedition";
+import {
+  getNextPurchasableSignalArchiveRecordId,
+  getRainlineConditionStatus
+} from "./signalArchive";
+import {
+  canCompleteVillageProject,
   isVillageProjectCompleted,
   isVillageProjectUnlocked
-} from "./core";
+} from "./projects";
+import {
+  getMaxBiomassToPartsBatches,
+  getMaxPartsToSuppliesBatches,
+  getRates
+} from "./production";
 import type {
   GameState,
+  RainlineConditionId,
   ResourceId,
   RouteMemoryUpgradeId,
   RouteId,
   RunObjective,
-  VillageProjectId
+  SignalArchiveRecordId,
+  VillageProjectId,
+  WatershedUpgradeId
 } from "./types";
 
 const RESOURCE_LABELS: Record<ResourceId, string> = {
@@ -36,14 +55,18 @@ const RESOURCE_LABELS: Record<ResourceId, string> = {
   routeMemory: "route memory"
 };
 
-type ObjectiveRule = {
-  matches: (state: GameState) => boolean;
+export interface ObjectiveRule {
+  id: string;
+  priority: number;
+  predicate: (state: GameState) => boolean;
   build: (state: GameState) => RunObjective;
-};
+}
 
 const INTRO_OBJECTIVES: ObjectiveRule[] = [
   {
-    matches: (state) => !state.buildings.greenhouse.visited,
+    id: "visit_greenhouse",
+    priority: 90,
+    predicate: (state) => !state.buildings.greenhouse.visited,
     build: () => ({
       id: "visit_greenhouse",
       title: "Visit the Glowhouse",
@@ -58,7 +81,9 @@ const INTRO_OBJECTIVES: ObjectiveRule[] = [
     })
   },
   {
-    matches: (state) => !state.buildings.workshop.visited,
+    id: "visit_workshop",
+    priority: 89,
+    predicate: (state) => !state.buildings.workshop.visited,
     build: () => ({
       id: "visit_workshop",
       title: "Visit the Solder Nook",
@@ -73,7 +98,9 @@ const INTRO_OBJECTIVES: ObjectiveRule[] = [
     })
   },
   {
-    matches: (state) => !state.buildings.expedition_gate.visited,
+    id: "visit_expedition_gate",
+    priority: 88,
+    predicate: (state) => !state.buildings.expedition_gate.visited,
     build: () => ({
       id: "visit_expedition_gate",
       title: "Visit the Lantern Gate",
@@ -126,83 +153,75 @@ const RESOURCE_ROUTE_PRIORITY: Partial<Record<ResourceId, RouteId[]>> = {
  * this result, not maintain a separate Agenda or next-action planner.
  */
 export function getRunObjective(state: GameState): RunObjective {
-  const readiness = getMajorExpeditionReadiness(state);
-  if (readiness.isReady) {
-    const completedPath = getCompletedPrestigePathLabel(state);
-    return {
-      id: "launch_major_expedition",
-      title: "Launch the Major Expedition",
-      description:
-        `${completedPath} is complete. Open the plan, confirm what resets and persists, then launch for route memory.`,
-      status: "active",
-      priority: 100,
-      actionLabel: "Review departure",
-      availableNow: true,
-      targetPanel: "prestige",
-      progress: getBestPrestigeProgress(state)
-    };
-  }
+  const rule = OBJECTIVE_RULES.filter((candidate) =>
+    candidate.predicate(state)
+  ).sort((left, right) => right.priority - left.priority)[0];
+  return rule.build(state);
+}
 
-  if (state.expedition.active && state.expedition.routeId) {
-    const route = ROUTES[state.expedition.routeId];
-    return {
-      id: "active_expedition",
-      title: `Wait for ${route.name}`,
-      description: "The crew return is the next progress event.",
-      status: "active",
-      priority: 95,
-      actionLabel: "Watch route",
-      availableNow: false,
-      missingRequirement: "crew return",
-      targetPanel: "expedition_gate",
-      targetBuildingId: "expedition_gate",
-      targetRouteId: state.expedition.routeId,
-      progress: {
-        current: state.expedition.durationMs - state.expedition.remainingMs,
-        required: state.expedition.durationMs,
-        label: "Crew return"
-      }
-    };
-  }
-
-  for (const rule of INTRO_OBJECTIVES) {
-    if (rule.matches(state)) return rule.build(state);
-  }
-
-  const nextMemoryPrimerUpgradeId = getNextMemoryPrimerUpgradeId(state);
-  if (nextMemoryPrimerUpgradeId) {
-    const upgrade = MEMORY_PRIMER_UPGRADES[nextMemoryPrimerUpgradeId];
-    return {
-      id: "spend_route_memory",
-      title: `Learn ${upgrade.name}`,
-      description:
-        `${upgrade.effect} Spend route memory before rebuilding the route chain so the return changes the next run.`,
-      status: "active",
-      priority: 87,
-      actionLabel: `Learn ${upgrade.name}`,
-      availableNow: true,
-      targetPanel: "prestige",
-      targetMemoryPrimerUpgradeId: nextMemoryPrimerUpgradeId,
-      progress: {
-        current: Math.min(state.resources.routeMemory, upgrade.cost.amount),
-        required: upgrade.cost.amount,
-        label: "Route memory ready"
-      }
-    };
-  }
-
-  if (state.prestige.currentRunRouteCompletions.market_alley_ruins <= 0) {
-    return getRouteRunObjective(
-      state,
-      "market_alley_ruins",
-      87,
-      "Send a crew to Market Alley",
-      "Dispatch the first crew. Market Alley returns the scrap/data that starts the Project Board loop."
-    );
-  }
-
-  if (!state.buildings.project_board.visited) {
-    return {
+const OBJECTIVE_RULES: ObjectiveRule[] = [
+  {
+    id: "complete_watershed",
+    priority: 101,
+    predicate: canResetWatershedGeneration,
+    build: buildWatershedResetObjective
+  },
+  {
+    id: "launch_major_expedition",
+    priority: 100,
+    predicate: (state) => getMajorExpeditionReadiness(state).isReady,
+    build: buildMajorExpeditionObjective
+  },
+  {
+    id: "spend_watershed_mark",
+    priority: 98,
+    predicate: (state) => getNextWatershedUpgradeId(state) !== null,
+    build: buildWatershedMarkObjective
+  },
+  {
+    id: "active_expedition",
+    priority: 95,
+    predicate: (state) => state.expedition.active && Boolean(state.expedition.routeId),
+    build: buildActiveExpeditionObjective
+  },
+  {
+    id: "spend_route_memory",
+    priority: 94.75,
+    predicate: (state) => getNextMemoryPrimerUpgradeId(state) !== null,
+    build: buildMemoryPrimerObjective
+  },
+  {
+    id: "study_signal_archive",
+    priority: 94.5,
+    predicate: (state) => getNextPurchasableSignalArchiveRecordId(state) !== null,
+    build: buildSignalArchiveObjective
+  },
+  {
+    id: "start_rainline_condition",
+    priority: 93,
+    predicate: (state) => getNextStartableRainlineConditionId(state) !== null,
+    build: buildRainlineConditionObjective
+  },
+  ...INTRO_OBJECTIVES,
+  {
+    id: "first_market_run",
+    priority: 87,
+    predicate: (state) =>
+      state.prestige.currentRunRouteCompletions.market_alley_ruins <= 0,
+    build: (state) =>
+      getRouteRunObjective(
+        state,
+        "market_alley_ruins",
+        87,
+        "Send a crew to Market Alley",
+        "Dispatch the first crew. Market Alley returns the scrap/data that starts the Project Board loop."
+      )
+  },
+  {
+    id: "visit_project_board",
+    priority: 86,
+    predicate: (state) => !state.buildings.project_board.visited,
+    build: () => ({
       id: "visit_project_board",
       title: "Visit the Project Board",
       description:
@@ -213,31 +232,187 @@ export function getRunObjective(state: GameState): RunObjective {
       availableNow: true,
       targetPanel: "project_board",
       targetBuildingId: "project_board"
-    };
+    })
+  },
+  {
+    id: "project_progress",
+    priority: 80,
+    predicate: (state) => getNextProgressionProjectId(state) !== null,
+    build: (state) => {
+      const nextProject = getNextProgressionProjectId(state);
+      if (!nextProject) return getSupplyObjective(state);
+      return getProjectProgressObjective(state, nextProject);
+    }
+  },
+  {
+    id: "prestige_route",
+    priority: 50,
+    predicate: (state) => getBestPrestigeRoute(state) !== null,
+    build: (state) => {
+      const routeId = getBestPrestigeRoute(state);
+      if (!routeId) return getSupplyObjective(state);
+      return getRouteRunObjective(
+        state,
+        routeId,
+        50,
+        getPrestigeRouteTitle(state, routeId),
+        routeId === "old_arcology_door"
+          ? "Old Arcology Door clears are the first-launch path. Finish 6 returns to unlock the Major Expedition."
+          : `${ROUTES[routeId].name} is the next route feeding Major Expedition readiness.`,
+        routeId === "old_arcology_door"
+          ? getOldArcologyReadinessProgress(state)
+          : getBestPrestigeProgress(state)
+      );
+    }
+  },
+  {
+    id: "supply_fallback",
+    priority: 0,
+    predicate: () => true,
+    build: (state) => getSupplyObjective(state)
   }
+];
 
-  const nextProject = getNextProgressionProjectId(state);
-  if (nextProject) {
-    return getProjectProgressObjective(state, nextProject);
-  }
+function buildMajorExpeditionObjective(state: GameState): RunObjective {
+  const readiness = getMajorExpeditionReadiness(state);
+  const completedPath = getCompletedPrestigePathLabel(state);
+  return {
+    id: "launch_major_expedition",
+    title: "Launch the Major Expedition",
+    description:
+      `${completedPath} is complete. Open the plan, confirm what resets and persists, then launch for route memory.`,
+    status: "active",
+    priority: 100,
+    actionLabel: "Review departure",
+    availableNow: true,
+    targetPanel: "prestige",
+    progress: readiness.isReady
+      ? getBestPrestigeProgress(state)
+      : getOldArcologyReadinessProgress(state)
+  };
+}
 
-  const routeId = getBestPrestigeRoute(state);
-  if (routeId) {
-    return getRouteRunObjective(
-      state,
-      routeId,
-      50,
-      getPrestigeRouteTitle(state, routeId),
-      routeId === "old_arcology_door"
-        ? "Old Arcology Door clears are the first-launch path. Finish 6 returns to unlock the Major Expedition."
-        : `${ROUTES[routeId].name} is the next route feeding Major Expedition readiness.`,
-      routeId === "old_arcology_door"
-        ? getOldArcologyReadinessProgress(state)
-        : getBestPrestigeProgress(state)
-    );
-  }
+function buildWatershedResetObjective(state: GameState): RunObjective {
+  const watershedReadiness = getWatershedReadiness(state);
+  return {
+    id: "complete_watershed",
+    title: "Hold the Watershed Ceremony",
+    description:
+      "This generation has enough Major Expeditions to leave a permanent gate mark.",
+    status: "active",
+    priority: 95,
+    actionLabel: "Open ceremony",
+    availableNow: true,
+    targetPanel: "prestige",
+    progress: watershedReadiness.progress
+  };
+}
 
-  return getSupplyObjective(state);
+function buildWatershedMarkObjective(state: GameState): RunObjective {
+  const upgradeId = getNextWatershedUpgradeId(state) ?? "rows_under_glass";
+  const upgrade = WATERSHED_UPGRADES[upgradeId];
+  const cost = getWatershedSealCost(state, upgradeId);
+  return {
+    id: "spend_watershed_mark",
+    title: WATERSHED_COPY.markName,
+    description: WATERSHED_COPY.markTooltip,
+    status: "active",
+    priority: 98,
+    actionLabel: "Spend Watershed Mark",
+    availableNow: true,
+    targetPanel: "prestige",
+    targetWatershedUpgradeId: upgradeId,
+    progress: {
+      current: Math.min(state.prestige.watershed.marks, cost),
+      required: cost,
+      label: upgrade.name
+    }
+  };
+}
+
+function buildActiveExpeditionObjective(state: GameState): RunObjective {
+  const routeId = state.expedition.routeId ?? "market_alley_ruins";
+  const route = ROUTES[routeId];
+  return {
+    id: "active_expedition",
+    title: `Wait for ${route.name}`,
+    description: "The crew return is the next progress event.",
+    status: "active",
+    priority: 95,
+    actionLabel: "Watch route",
+    availableNow: false,
+    missingRequirement: "crew return",
+    targetPanel: "expedition_gate",
+    targetBuildingId: "expedition_gate",
+    targetRouteId: routeId,
+    progress: {
+      current: state.expedition.durationMs - state.expedition.remainingMs,
+      required: state.expedition.durationMs,
+      label: "Crew return"
+    }
+  };
+}
+
+function buildMemoryPrimerObjective(state: GameState): RunObjective {
+  const nextMemoryPrimerUpgradeId = getNextMemoryPrimerUpgradeId(state);
+  const upgradeId = nextMemoryPrimerUpgradeId ?? "remembered_rows";
+  const upgrade = MEMORY_PRIMER_UPGRADES[upgradeId];
+  return {
+    id: "spend_route_memory",
+    title: "Spend route memory",
+    description:
+      "The village remembered useful route habits from the last departure. Open Route Memory before the next run settles into routine.",
+    status: "active",
+    priority: 94.75,
+    actionLabel: "Open Route Memory",
+    availableNow: true,
+    targetPanel: "prestige",
+    targetMemoryPrimerUpgradeId: upgradeId,
+    progress: {
+      current: Math.min(state.resources.routeMemory, upgrade.cost.amount),
+      required: upgrade.cost.amount,
+      label: `${upgrade.name} memory`
+    }
+  };
+}
+
+function buildSignalArchiveObjective(state: GameState): RunObjective {
+  const recordId =
+    getNextPurchasableSignalArchiveRecordId(state) ?? "rainline_markers";
+  const recordName = getSignalArchiveRecordName(recordId);
+  return {
+    id: "study_signal_archive",
+    title: `File ${recordName}`,
+    description:
+      "Signal Archive turns route intel, blueprints, and route memory into permanent planning for later departures.",
+    status: "active",
+    priority: 94.5,
+    actionLabel: "Open Signal Archive",
+    availableNow: true,
+    targetPanel: "prestige",
+    targetSignalArchiveRecordId: recordId
+  };
+}
+
+function buildRainlineConditionObjective(state: GameState): RunObjective {
+  const conditionId =
+    getNextStartableRainlineConditionId(state) ?? "switchyard_blackout";
+  const condition = getRainlineConditionStatus(state).find(
+    (entry) => entry.id === conditionId
+  );
+  return {
+    id: "start_rainline_condition",
+    title: `Set ${condition?.name ?? "Rainline Condition"}`,
+    description:
+      condition?.constraint ??
+      "Start a constrained route plan before the first crew leaves this run.",
+    status: "active",
+    priority: 93,
+    actionLabel: "Open Conditions",
+    availableNow: true,
+    targetPanel: "prestige",
+    targetRainlineConditionId: conditionId
+  };
 }
 
 function getNextMemoryPrimerUpgradeId(
@@ -258,6 +433,43 @@ function getNextMemoryPrimerUpgradeId(
       );
     }) ?? null
   );
+}
+
+function getNextWatershedUpgradeId(
+  state: GameState
+): WatershedUpgradeId | null {
+  const priority: WatershedUpgradeId[] = [
+    "gate_afterimage",
+    "rows_under_glass",
+    "dry_salvage_ledger"
+  ];
+  return (
+    priority.find(
+      (upgradeId) => canPurchaseWatershedUpgrade(state, upgradeId)
+    ) ?? null
+  );
+}
+
+function getNextStartableRainlineConditionId(
+  state: GameState
+): RainlineConditionId | null {
+  return (
+    getRainlineConditionStatus(state).find((condition) => condition.canStart)
+      ?.id ?? null
+  );
+}
+
+function getSignalArchiveRecordName(recordId: SignalArchiveRecordId): string {
+  switch (recordId) {
+    case "rainline_markers":
+      return "Rainline Markers";
+    case "dry_map_index":
+      return "Dry Map Index";
+    case "gate_timing_notes":
+      return "Gate Timing Notes";
+    case "switchyard_records":
+      return "Switchyard Records";
+  }
 }
 
 function getNextProgressionProjectId(
@@ -387,9 +599,10 @@ function getProjectProgressObjective(
 
   const routeId = getBestRouteForResource(state, missingCost.resource);
   if (routeId) {
-    return getRouteRunObjective(
+    return getProjectRouteRunObjective(
       state,
       routeId,
+      projectId,
       70,
       `Run ${ROUTES[routeId].name} for ${project.shortName}`,
       `${project.name} needs more ${RESOURCE_LABELS[missingCost.resource]}. This route is the concrete source.`,
@@ -429,6 +642,115 @@ function getRouteRunObjective(
   }
 
   return getSupplyObjective(state, routeId, priority - 1);
+}
+
+function getProjectRouteRunObjective(
+  state: GameState,
+  routeId: RouteId,
+  projectId: VillageProjectId,
+  priority: number,
+  title: string,
+  description: string,
+  progress: RunObjective["progress"]
+): RunObjective {
+  if (canStartExpedition(state, routeId)) {
+    return {
+      id: "dispatch_route",
+      title,
+      description,
+      status: "active",
+      priority,
+      actionLabel: "Dispatch crew",
+      availableNow: true,
+      targetPanel: "expedition_gate",
+      targetBuildingId: "expedition_gate",
+      targetRouteId: routeId,
+      targetProjectId: projectId,
+      progress
+    };
+  }
+
+  return getProjectRouteSupplyObjective(
+    state,
+    routeId,
+    projectId,
+    priority - 1,
+    progress
+  );
+}
+
+function getProjectRouteSupplyObjective(
+  state: GameState,
+  routeId: RouteId,
+  projectId: VillageProjectId,
+  priority: number,
+  progress: RunObjective["progress"]
+): RunObjective {
+  const project = PROJECTS[projectId];
+  const route = ROUTES[routeId];
+  const rates = getRates(state);
+  const requiredSupplies = route.cost.supplies ?? 0;
+  const suppliesNeeded = Math.ceil(
+    Math.max(0, requiredSupplies - state.resources.supplies)
+  );
+  const partsRequiredForRoute = suppliesNeeded * rates.partsPerSupply;
+  const missingParts = Math.max(0, partsRequiredForRoute - state.resources.parts);
+
+  if (suppliesNeeded > 0 && getMaxPartsToSuppliesBatches(state) > 0) {
+    return {
+      id: "craft_supplies",
+      title: `Pack supplies for ${project.shortName}`,
+      description: `${project.name} is the next board project. Pack supplies so ${route.name} can bring back the missing materials.`,
+      status: "active",
+      priority,
+      actionLabel: "Pack supplies",
+      availableNow: true,
+      targetPanel: "workshop",
+      targetBuildingId: "workshop",
+      targetRouteId: routeId,
+      targetProjectId: projectId,
+      progress
+    };
+  }
+
+  if (missingParts > 0 && getMaxBiomassToPartsBatches(state) > 0) {
+    return {
+      id: "craft_parts",
+      title: `Press parts for ${project.shortName}`,
+      description: `${project.name} is the next board project. Press parts, pack supplies, then run ${route.name} for the missing materials.`,
+      status: "active",
+      priority,
+      actionLabel: "Press parts",
+      availableNow: true,
+      targetPanel: "workshop",
+      targetBuildingId: "workshop",
+      targetRouteId: routeId,
+      targetProjectId: projectId,
+      progress
+    };
+  }
+
+  return {
+    id: "grow_biomass",
+    title: `Grow biomass for ${project.shortName}`,
+    description: `${project.name} is the next board project. Let the Glowhouse build enough biomass to supply ${route.name}.`,
+    status: "active",
+    priority,
+    actionLabel: "View Glowhouse",
+    availableNow: false,
+    missingRequirement: `${formatShort(
+      Math.max(
+        0,
+        Math.max(rates.biomassPerPart, missingParts * rates.biomassPerPart) -
+          state.resources.biomass
+      )
+    )} more biomass`,
+    targetPanel: "greenhouse",
+    targetBuildingId: "greenhouse",
+    targetRouteId: routeId,
+    targetProjectId: projectId,
+    progress
+  };
 }
 
 function getSupplyObjective(

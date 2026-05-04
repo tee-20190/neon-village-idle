@@ -4,16 +4,24 @@ import {
   advanceGame,
   applyRunObjectiveAction,
   buyUpgrade,
+  completeWatershed,
   completeVillageProject,
   completeMajorExpedition,
   convertBiomassToParts,
   convertPartsToSupplies,
   createInitialGameState,
   getAvailableRoutes,
+  setAutomationConfig,
   getRates,
   getRunObjective,
   markBuildingVisited,
+  purchaseSignalArchiveRecord,
   purchaseMemoryPrimerUpgrade,
+  purchaseWatershedSeal,
+  purchaseWatershedUpgrade,
+  pressWorkshopSmartPlan,
+  resetWatershedGeneration,
+  startRainlineCondition,
   talkToMiri,
   startExpedition
 } from "../sim/core";
@@ -24,8 +32,13 @@ import type {
   RouteMemoryUpgradeId,
   RunObjective,
   RouteId,
+  RainlineConditionId,
+  SignalArchiveRecordId,
+  AutomationState,
   VillageProjectId,
-  UpgradeId
+  UpgradeId,
+  WatershedSealId,
+  WatershedUpgradeId
 } from "../sim/types";
 import { getVillageVisualState } from "../village/visualState";
 import {
@@ -55,7 +68,16 @@ export function useGameController() {
     debouncedSave.schedule(game);
   }, [debouncedSave, game]);
 
-  useEffect(() => () => debouncedSave.flush(), [debouncedSave]);
+  useEffect(() => {
+    const flushPendingSave = () => debouncedSave.flush();
+    window.addEventListener("beforeunload", flushPendingSave);
+    window.addEventListener("pagehide", flushPendingSave);
+    return () => {
+      window.removeEventListener("beforeunload", flushPendingSave);
+      window.removeEventListener("pagehide", flushPendingSave);
+      debouncedSave.flush();
+    };
+  }, [debouncedSave]);
 
   const mutate = useCallback((action: (state: GameState) => GameState) => {
     setGame((current) => action(current));
@@ -70,6 +92,17 @@ export function useGameController() {
       setSelectedRoute(objective.targetRouteId);
     }
     setActivePanel(objective.targetPanel ?? null);
+    if (
+      objective.id === "spend_route_memory" ||
+      objective.id === "complete_watershed" ||
+      objective.id === "reset_watershed" ||
+      objective.id === "spend_watershed_mark" ||
+      objective.id === "study_signal_archive" ||
+      objective.id === "start_rainline_condition"
+    ) {
+      return;
+    }
+
     mutate((current) => {
       const next = applyRunObjectiveAction(current, objective, {
         allowMajorExpedition: false
@@ -85,7 +118,7 @@ export function useGameController() {
       return {
         ...next,
         notifications: [
-          `Quick access unlocked: ${BUILDINGS[buildingId].displayName} is now on the bottom bar. Map tracks visited buildings.`,
+          getQuickAccessUnlockNotification(buildingId),
           ...next.notifications
         ].slice(0, 8)
       };
@@ -139,6 +172,9 @@ export function useGameController() {
       mutate((state) => convertBiomassToParts(state, batches)),
     convertPartsToSupplies: (batches: number) =>
       mutate((state) => convertPartsToSupplies(state, batches)),
+    pressWorkshopSmartPlan: () => mutate(pressWorkshopSmartPlan),
+    setAutomationConfig: (patch: Partial<AutomationState>) =>
+      mutate((state) => setAutomationConfig(state, patch)),
     completeProject: (projectId: VillageProjectId) =>
       mutate((state) => completeVillageProject(state, projectId)),
     talkToMiri: () => {
@@ -148,8 +184,18 @@ export function useGameController() {
     startSelectedExpedition: () =>
       mutate((state) => startExpedition(state, selectedRoute)),
     launchMajorExpedition: () => mutate(completeMajorExpedition),
+    completeWatershed: () => mutate(completeWatershed),
+    resetWatershedGeneration: () => mutate(resetWatershedGeneration),
     purchaseMemoryPrimerUpgrade: (upgradeId: RouteMemoryUpgradeId) =>
       mutate((state) => purchaseMemoryPrimerUpgrade(state, upgradeId)),
+    purchaseWatershedUpgrade: (upgradeId: WatershedUpgradeId) =>
+      mutate((state) => purchaseWatershedUpgrade(state, upgradeId)),
+    purchaseWatershedSeal: (sealId: WatershedSealId) =>
+      mutate((state) => purchaseWatershedSeal(state, sealId)),
+    purchaseSignalArchiveRecord: (recordId: SignalArchiveRecordId) =>
+      mutate((state) => purchaseSignalArchiveRecord(state, recordId)),
+    startRainlineCondition: (conditionId: RainlineConditionId) =>
+      mutate((state) => startRainlineCondition(state, conditionId)),
     save,
     load,
     newGame
@@ -174,8 +220,12 @@ function withVisitNotificationIfNeeded(
   return {
     ...state,
     notifications: [
-      `Quick access unlocked: ${BUILDINGS[objective.targetBuildingId].displayName} is now on the bottom bar. Map tracks visited buildings.`,
+      getQuickAccessUnlockNotification(objective.targetBuildingId),
       ...state.notifications
     ].slice(0, 8)
   };
+}
+
+function getQuickAccessUnlockNotification(buildingId: BuildingId): string {
+  return `Quick access unlocked: ${BUILDINGS[buildingId].displayName} is now on the bottom bar. Map tracks visited buildings.`;
 }

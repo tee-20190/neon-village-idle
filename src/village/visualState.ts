@@ -27,6 +27,7 @@ export interface VillageVisualState {
   >;
   projects: Record<VillageProjectId, { completed: boolean }>;
   miriLine: string;
+  walkingMoment: string;
 }
 
 export function getVillageVisualState(state: GameState): VillageVisualState {
@@ -84,8 +85,34 @@ export function getVillageVisualState(state: GameState): VillageVisualState {
         "archive-departure-plans"
       )
     },
-    miriLine: getMiriDialogue(state)
+    miriLine: getMiriDialogue(state),
+    walkingMoment: getWalkingMoment(state)
   };
+}
+
+function getWalkingMoment(state: GameState): string {
+  if (state.prestige.runs > 0) {
+    return "The return marker hums by the Lantern Gate. This run starts familiar.";
+  }
+  if (isVillageProjectCompleted(state, "archive-departure-plans")) {
+    return "The Board archive blinks dry and stubborn beside the route notes.";
+  }
+  if (state.expedition.active) {
+    return "A crew light slides past the Lantern Gate, tiny and determined.";
+  }
+  if (isVillageProjectCompleted(state, "map-the-switchyard")) {
+    return "Switchyard marks glow across the Board like a path that finally admitted it exists.";
+  }
+  if (isVillageProjectCompleted(state, "rig-lantern-gate-beacon")) {
+    return "The Lantern Gate beacon pulses through the rain and makes the commons feel watched over.";
+  }
+  if (isVillageProjectCompleted(state, "patch-glowhouse-skylights")) {
+    return "Patched Glowhouse skylights throw warm squares onto the wet path.";
+  }
+  if (state.prestige.lifetimeRouteCompletions.market_alley_ruins > 0) {
+    return "Fresh scrap is drying by the Board. The village has proof the first route was real.";
+  }
+  return "Rain ticks on the Commons while Miri keeps one eye on the gutters.";
 }
 
 function projectState(state: GameState, projectId: VillageProjectId) {

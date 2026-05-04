@@ -12,21 +12,24 @@ export const BUILDINGS: Record<BuildingId, BuildingDefinition> = {
     id: "greenhouse",
     displayName: "Glowhouse",
     shortName: "Grow",
-    description: "Warm grow racks that turn rainlit runoff into steady biomass.",
+    description:
+      "Repaired glass, warm racks, and rain gutters that turn runoff into biomass.",
     panelId: "greenhouse"
   },
   workshop: {
     id: "workshop",
     displayName: "Solder Nook",
     shortName: "Build",
-    description: "A cramped bench for pressing biomass into parts and supplies.",
+    description:
+      "A dry solder bench that presses biomass into parts and packs route supplies.",
     panelId: "workshop"
   },
   expedition_gate: {
     id: "expedition_gate",
     displayName: "Lantern Gate",
     shortName: "Gate",
-    description: "Dispatch crews past the lantern line and wait for their return.",
+    description:
+      "A beacon gate where supplied crews leave and return with route notes.",
     panelId: "expedition_gate"
   },
   project_board: {
@@ -34,7 +37,7 @@ export const BUILDINGS: Record<BuildingId, BuildingDefinition> = {
     displayName: "Rainline Commons Project Board",
     shortName: "Board",
     description:
-      "A rainproof planning board where expedition finds become visible village projects.",
+      "A rainproof board for turning scrap, relays, and route notes into repairs.",
     panelId: "project_board"
   }
 };

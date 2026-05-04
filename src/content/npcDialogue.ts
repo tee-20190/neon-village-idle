@@ -22,7 +22,9 @@ export type MiriDialogueCondition =
   | { kind: "project_count"; min?: number; max?: number }
   | { kind: "resource"; resource: ResourceId; min: number }
   | { kind: "route_completed"; routeId: RouteId; min: number }
-  | { kind: "route_completions"; min: number };
+  | { kind: "route_completions"; min: number }
+  | { kind: "watershed_ready" }
+  | { kind: "watershed_completed"; min?: number };
 
 export interface MiriDialogueDefinition {
   id: string;
@@ -31,6 +33,16 @@ export interface MiriDialogueDefinition {
 }
 
 export const MIRI_PRIMARY_DIALOGUE: MiriDialogueDefinition[] = [
+  {
+    id: "watershed-completed",
+    text: "Miri: The route memory washed out. The mark stayed. I would call that comforting if it were less accurate.",
+    condition: { kind: "watershed_completed", min: 1 }
+  },
+  {
+    id: "watershed-ready",
+    text: "Miri: The gate has started counting in weather. That is usually when I stop joking.",
+    condition: { kind: "watershed_ready" }
+  },
   {
     id: "first-prestige-return",
     text: "Miri: See that mark by the gate? That is us coming back with proof, not just stories.",
@@ -77,14 +89,24 @@ export const MIRI_PRIMARY_DIALOGUE: MiriDialogueDefinition[] = [
     condition: { kind: "project_completed", projectId: "archive-departure-plans" }
   },
   {
-    id: "switchyard-map-ready",
-    text: "Miri: If you can trace the switchyard, the Lantern Gate can stop guessing.",
-    condition: { kind: "project_available", projectId: "map-the-switchyard" }
+    id: "switchyard-mapped",
+    text: "Miri: The switchyard lines finally hold still on the Board. I almost trust them.",
+    condition: { kind: "project_completed", projectId: "map-the-switchyard" }
   },
   {
     id: "lantern-beacon",
     text: "Miri: The gate beacon works. Crews now get lost ten percent faster, which is progress.",
     condition: { kind: "project_completed", projectId: "rig-lantern-gate-beacon" }
+  },
+  {
+    id: "skylights-patched",
+    text: "Miri: Glowhouse is patched. The plants look smug, which is probably healthy.",
+    condition: { kind: "project_completed", projectId: "patch-glowhouse-skylights" }
+  },
+  {
+    id: "switchyard-map-ready",
+    text: "Miri: If you can trace the switchyard, the Lantern Gate can stop guessing.",
+    condition: { kind: "project_available", projectId: "map-the-switchyard" }
   },
   {
     id: "blueprints",
@@ -162,22 +184,22 @@ export const MIRI_PRIMARY_DIALOGUE: MiriDialogueDefinition[] = [
 export const MIRI_PANEL_DIALOGUE: MiriDialogueDefinition[] = [
   {
     id: "greenhouse-visited",
-    text: "Glowhouse first: let biomass climb, then spend it on warmer lights or press it into parts.",
+    text: "Glowhouse first: repaired glass keeps the rain out just long enough to grow biomass.",
     condition: { kind: "building_visited", buildingId: "greenhouse" }
   },
   {
     id: "workshop-visited",
-    text: "Solder Nook turns biomass into parts. Parts become supplies. Supplies become trips.",
+    text: "Solder Nook keeps the dry work dry: biomass to parts, parts to packed supplies.",
     condition: { kind: "building_visited", buildingId: "workshop" }
   },
   {
     id: "gate-visited",
-    text: "Lantern Gate crews need one supply for the first alley run. That return opens the next route.",
+    text: "Lantern Gate crews need supplies before they cross the drains. Route notes are how we make the next run less stupid.",
     condition: { kind: "building_visited", buildingId: "expedition_gate" }
   },
   {
     id: "board-visited",
-    text: "The Project Board spends scrap and route data on visible commons work. Patch Glowhouse Skylights is the first useful build.",
+    text: "The Project Board turns wet scrap, relay marks, and route notes into repairs people can point at.",
     condition: { kind: "building_visited", buildingId: "project_board" }
   },
   {
@@ -227,7 +249,7 @@ export const MIRI_PANEL_DIALOGUE: MiriDialogueDefinition[] = [
   },
   {
     id: "quickbar-complete",
-    text: "All four stops are on the quickbar now. The Map button is your visited-building directory.",
+    text: "All four stops are marked now. The Map is just the dry version of our soaked route board.",
     condition: { kind: "all_buildings_quickbar" }
   },
   {

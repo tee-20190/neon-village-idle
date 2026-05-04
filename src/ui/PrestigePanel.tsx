@@ -1,0 +1,640 @@
+import { useState } from "react";
+import {
+  MAJOR_EXPEDITION_COPY,
+  MEMORY_PRIMER_COPY,
+  RAINLINE_CONDITIONS_COPY,
+  SIGNAL_ARCHIVE_COPY,
+  WATERSHED_CONFIG,
+  WATERSHED_COPY
+} from "../sim/balance";
+import {
+  getRouteDurationMs,
+  getMajorExpeditionReadiness,
+  getMemoryPrimerUpgradeStatus,
+  getRainlineConditionStatus,
+  getRates,
+  getSalvageHabitsScrapFloor,
+  getSignalArchiveRecordStatus,
+  getWatershedGenerationMultiplier,
+  getWatershedReadiness,
+  getWatershedSealStatuses,
+  isVillageProjectCompleted
+} from "../sim/core";
+import type {
+  GameState,
+  RainlineConditionId,
+  RouteMemoryUpgradeId,
+  RunObjective,
+  SignalArchiveRecordId,
+  WatershedReadiness,
+  WatershedSealId
+} from "../sim/types";
+import {
+  formatCostList,
+  formatNumber as format,
+  formatRequirementProgress,
+  formatTimer
+} from "./format";
+import { ObjectivePanelMarker } from "./ObjectivePanelMarker";
+
+export function getMajorExpeditionPlanCopy(game: GameState): string {
+  return game.prestige.runs === 0
+    ? "First launch path: finish Old Arcology Door returns."
+    : game.prestige.signalArchive.purchasedRecordIds.includes("dry_map_index")
+      ? "Archive-backed paths: route data, blueprints, or Old Arcology clears."
+      : "Later-run paths: route data, blueprints, or Old Arcology clears.";
+}
+
+function buildMajorExpeditionConfirmationText(
+  routeMemoryReward: number,
+  isFirstMajorExpedition: boolean
+): string {
+  const resetCopy = isFirstMajorExpedition
+    ? "Resets: biomass, parts, supplies, scrap, route data, route discoveries, Project Board builds, normal upgrades, and any active expedition."
+    : "Resets: biomass, parts, supplies, scrap, route data, route discoveries, Project Board builds, normal upgrades, and any active expedition. Remembered route habits reapply if learned.";
+
+  return [
+    MAJOR_EXPEDITION_COPY.confirmationTitle,
+    isFirstMajorExpedition
+      ? MAJOR_EXPEDITION_COPY.firstConfirmation
+      : MAJOR_EXPEDITION_COPY.repeatConfirmation,
+    `Return: ${format(routeMemoryReward)} route memory.`,
+    resetCopy,
+    "Persists: route memory, blueprints, lifetime route stats, visited-building quick access, and the village return marker."
+  ].join("\n\n");
+}
+
+function buildWatershedConfirmationText(
+  readiness: WatershedReadiness
+): string {
+  return [
+    WATERSHED_COPY.confirmationTitle,
+    WATERSHED_COPY.confirmationBody,
+    `Return: ${readiness.rewardPreview.marks} ${WATERSHED_COPY.markName}${
+      readiness.rewardPreview.marks === 1 ? "" : "s"
+    }.`,
+    `Resets: ${readiness.resetSummary.join(" ")}`,
+    `After ceremony: lifetime marks ${readiness.rewardPreview.lifetimeMarksAfter}.`
+  ].join("\n\n");
+}
+
+function getMemoryPrimerVisibleEffect(
+  game: GameState,
+  upgradeId: RouteMemoryUpgradeId
+): string {
+  const projectedGame = {
+    ...game,
+    resources: {
+      ...game.resources
+    },
+    prestige: {
+      ...game.prestige,
+      memoryPrimer: {
+        purchasedUpgradeIds: Array.from(
+          new Set([
+            ...game.prestige.memoryPrimer.purchasedUpgradeIds,
+            upgradeId
+          ])
+        )
+      }
+    }
+  };
+
+  switch (upgradeId) {
+    case "remembered_rows":
+      return `Visible value: biomass ${format(
+        getRates(game).biomassPerSecond
+      )}/s -> ${format(getRates(projectedGame).biomassPerSecond)}/s.`;
+    case "lantern_recall":
+      return `Visible value: Market Alley timer ${formatTimer(
+        getRouteDurationMs(game, "market_alley_ruins")
+      )} -> ${formatTimer(
+        getRouteDurationMs(projectedGame, "market_alley_ruins")
+      )}.`;
+    case "salvage_habits":
+      return `Visible value: starting recovery ${format(
+        game.resources.scrap
+      )} scrap -> at least ${format(
+        getSalvageHabitsScrapFloor(projectedGame)
+      )} scrap.`;
+  }
+}
+
+export function PrestigePanel({
+  game,
+  objective,
+  onPrestige,
+  onCompleteWatershed,
+  onPurchaseMemoryUpgrade,
+  onPurchaseWatershedSeal,
+  onPurchaseSignalArchiveRecord,
+  onStartRainlineCondition
+}: {
+  game: GameState;
+  objective: RunObjective;
+  onPrestige: () => void;
+  onCompleteWatershed: () => void;
+  onPurchaseMemoryUpgrade: (upgradeId: RouteMemoryUpgradeId) => void;
+  onPurchaseWatershedSeal: (sealId: WatershedSealId) => void;
+  onPurchaseSignalArchiveRecord: (recordId: SignalArchiveRecordId) => void;
+  onStartRainlineCondition: (conditionId: RainlineConditionId) => void;
+}) {
+  const [showLaunchConfirm, setShowLaunchConfirm] = useState(false);
+  const majorExpeditionReadiness = getMajorExpeditionReadiness(game);
+  const routeMemoryReward =
+    majorExpeditionReadiness.rewardPreview.find(
+      (reward) => reward.resource === "routeMemory"
+    )?.amount ?? 0;
+  const isFirstMajorExpedition = game.prestige.runs === 0;
+  const launchStatusCopy = getMajorExpeditionPlanCopy(game);
+  const checklistItems = majorExpeditionReadiness.checklist;
+  const nextRunImprovementItems = isFirstMajorExpedition
+    ? MAJOR_EXPEDITION_COPY.firstRunImprovementItems
+    : MAJOR_EXPEDITION_COPY.repeatRunImprovementItems;
+  const showMemoryPrimer =
+    game.prestige.runs > 0 || game.resources.routeMemory > 0;
+  const showSignalArchive =
+    game.prestige.runs > 0 ||
+    game.prestige.signalArchive.purchasedRecordIds.length > 0;
+  const focusMemoryPrimer = game.resources.routeMemory > 0;
+  const memoryPrimerUpgrades = getMemoryPrimerUpgradeStatus(game);
+  const archiveRecords = getSignalArchiveRecordStatus(game);
+  const rainlineConditions = getRainlineConditionStatus(game);
+  const watershedReadiness = getWatershedReadiness(game);
+  const watershedSeals = getWatershedSealStatuses(game);
+  const highlightedMemoryUpgradeId =
+    objective.id === "spend_route_memory"
+      ? objective.targetMemoryPrimerUpgradeId
+      : null;
+  const highlightedWatershedUpgradeId =
+    objective.id === "spend_watershed_mark"
+      ? objective.targetWatershedUpgradeId
+      : null;
+  const highlightedArchiveRecordId =
+    objective.id === "study_signal_archive"
+      ? objective.targetSignalArchiveRecordId
+      : null;
+  const highlightedConditionId =
+    objective.id === "start_rainline_condition"
+      ? objective.targetRainlineConditionId
+      : null;
+  const memoryPrimerIsPrimaryObjective =
+    focusMemoryPrimer && objective.id === "spend_route_memory";
+  const showPostReturnPrimerOnly = memoryPrimerIsPrimaryObjective;
+  const confirmationLines = buildMajorExpeditionConfirmationText(
+    routeMemoryReward,
+    isFirstMajorExpedition
+  ).split("\n\n");
+  const memoryPrimerSection = showMemoryPrimer ? (
+    <section
+      className={[
+        "memory-primer",
+        showPostReturnPrimerOnly ? "compact-primer" : ""
+      ]
+        .filter(Boolean)
+        .join(" ")}
+      aria-label={MEMORY_PRIMER_COPY.title}
+    >
+      <div className="memory-primer-header">
+        <span>{MEMORY_PRIMER_COPY.eyebrow}</span>
+        <strong>{MEMORY_PRIMER_COPY.title}</strong>
+        <small>{MEMORY_PRIMER_COPY.intro}</small>
+        <div className="memory-primer-meter">
+          <span>{MEMORY_PRIMER_COPY.currentLabel}</span>
+          <strong>{format(game.resources.routeMemory)}</strong>
+        </div>
+      </div>
+      <div className="memory-upgrade-list">
+        {memoryPrimerUpgrades.map((upgrade) => {
+          const isObjectiveTarget = upgrade.id === highlightedMemoryUpgradeId;
+          return (
+            <article
+              key={upgrade.id}
+              className={[
+                "memory-upgrade",
+                upgrade.purchased ? "complete" : "",
+                isObjectiveTarget ? "objective-target" : ""
+              ]
+                .filter(Boolean)
+                .join(" ")}
+              aria-current={isObjectiveTarget ? "step" : undefined}
+            >
+              <div>
+                <h3>{upgrade.name}</h3>
+                <p>{upgrade.description}</p>
+                <span>{upgrade.effect}</span>
+                <span className="memory-upgrade-status">
+                  Cost: {format(upgrade.cost.amount)} route memory |{" "}
+                  {upgrade.purchased
+                    ? "Remembered"
+                    : upgrade.canPurchase
+                      ? "Ready to learn"
+                      : "Locked"}
+                </span>
+                <span className="memory-upgrade-visible-effect">
+                  {getMemoryPrimerVisibleEffect(game, upgrade.id)}
+                </span>
+                {isObjectiveTarget && (
+                  <span className="objective-target-label">
+                    Next commons step
+                  </span>
+                )}
+              </div>
+              <button
+                disabled={!upgrade.canPurchase}
+                onClick={() => onPurchaseMemoryUpgrade(upgrade.id)}
+              >
+                {upgrade.purchased
+                  ? "Remembered"
+                  : upgrade.lockReason
+                    ? upgrade.lockReason
+                    : `Spend ${format(upgrade.cost.amount)} route memory`}
+              </button>
+            </article>
+          );
+        })}
+      </div>
+    </section>
+  ) : null;
+  const signalArchiveSection = showSignalArchive && !showPostReturnPrimerOnly ? (
+    <section
+      className="memory-primer signal-archive"
+      aria-label={SIGNAL_ARCHIVE_COPY.title}
+    >
+      <div className="memory-primer-header">
+        <span>{SIGNAL_ARCHIVE_COPY.eyebrow}</span>
+        <strong>{SIGNAL_ARCHIVE_COPY.title}</strong>
+        <small>{SIGNAL_ARCHIVE_COPY.intro}</small>
+        <div className="memory-primer-meter">
+          <span>{SIGNAL_ARCHIVE_COPY.currentLabel}</span>
+          <strong>
+            {format(game.prestige.signalArchive.purchasedRecordIds.length)} /{" "}
+            {format(archiveRecords.length)}
+          </strong>
+        </div>
+      </div>
+      <div className="memory-upgrade-list">
+        {archiveRecords.map((record) => {
+          const isObjectiveTarget = record.id === highlightedArchiveRecordId;
+          return (
+            <article
+              key={record.id}
+              className={[
+                "memory-upgrade",
+                record.purchased ? "complete" : "",
+                isObjectiveTarget ? "objective-target" : ""
+              ]
+                .filter(Boolean)
+                .join(" ")}
+              aria-current={isObjectiveTarget ? "step" : undefined}
+            >
+              <div>
+                <h3>{record.name}</h3>
+                <p>{record.description}</p>
+                <span>{record.effect}</span>
+                {isObjectiveTarget && (
+                  <span className="objective-target-label">
+                    Next commons step
+                  </span>
+                )}
+              </div>
+              <button
+                disabled={!record.canPurchase}
+                onClick={() => onPurchaseSignalArchiveRecord(record.id)}
+              >
+                {record.purchased
+                  ? "Filed"
+                  : record.lockReason
+                    ? record.lockReason
+                    : `File for ${formatCostList(record.cost)}`}
+              </button>
+            </article>
+          );
+        })}
+      </div>
+      <section
+        className="rainline-conditions"
+        aria-label={RAINLINE_CONDITIONS_COPY.title}
+      >
+        <div className="memory-primer-header">
+          <span>{RAINLINE_CONDITIONS_COPY.eyebrow}</span>
+          <strong>{RAINLINE_CONDITIONS_COPY.title}</strong>
+          <small>{RAINLINE_CONDITIONS_COPY.intro}</small>
+        </div>
+        <div className="memory-upgrade-list">
+          {rainlineConditions.map((condition) => {
+            const isObjectiveTarget = condition.id === highlightedConditionId;
+            return (
+              <article
+                key={condition.id}
+                className={[
+                  "memory-upgrade",
+                  condition.completed ? "complete" : "",
+                  condition.active ? "active-condition" : "",
+                  isObjectiveTarget ? "objective-target" : ""
+                ]
+                  .filter(Boolean)
+                  .join(" ")}
+                aria-current={isObjectiveTarget ? "step" : undefined}
+              >
+                <div>
+                  <h3>{condition.name}</h3>
+                  <p>{condition.description}</p>
+                  <span>{condition.constraint}</span>
+                  <span>Reward: {condition.reward}</span>
+                  {isObjectiveTarget && (
+                    <span className="objective-target-label">
+                      Next commons step
+                    </span>
+                  )}
+                </div>
+                <button
+                  disabled={!condition.canStart}
+                  onClick={() => onStartRainlineCondition(condition.id)}
+                >
+                  {condition.active
+                    ? "Active"
+                    : condition.completed
+                      ? "Mastered"
+                      : condition.lockReason
+                        ? condition.lockReason
+                        : "Start condition"}
+                </button>
+              </article>
+            );
+          })}
+        </div>
+      </section>
+    </section>
+  ) : null;
+  const showWatershed =
+    !showPostReturnPrimerOnly &&
+    watershedReadiness.isRevealed;
+  const watershedSection = showWatershed ? (
+    <section
+      className="memory-primer signal-archive watershed-card"
+      aria-label={WATERSHED_COPY.title}
+    >
+      <div className="memory-primer-header">
+        <span>{WATERSHED_COPY.eyebrow}</span>
+        <strong>{WATERSHED_COPY.title}</strong>
+        <p className="panel-copy">{WATERSHED_COPY.intro}</p>
+        <div className="memory-primer-meter">
+          <span>{WATERSHED_COPY.markName}</span>
+          <strong>
+            {WATERSHED_CONFIG.markIcon} {format(game.prestige.watershed.marks)}
+          </strong>
+        </div>
+      </div>
+      <section className="prestige-checklist watershed-progress" aria-label="Watershed progress">
+        <div className="checklist-summary">
+          <span>{watershedReadiness.progress.label}</span>
+          <strong>
+            {format(watershedReadiness.progress.current)} /{" "}
+            {format(watershedReadiness.progress.required)}
+          </strong>
+        </div>
+        <div
+          className={
+            watershedReadiness.isReady ? "checklist-row complete" : "checklist-row"
+          }
+        >
+          <span>Rainline Generation {format(game.prestige.watershed.generation + 1)}</span>
+          <strong>
+            {watershedReadiness.isReady
+              ? WATERSHED_COPY.ready
+              : WATERSHED_COPY.locked}
+          </strong>
+        </div>
+        <div className="checklist-row">
+          <span>Generation multiplier</span>
+          <strong>x{format(getWatershedGenerationMultiplier(game))}</strong>
+        </div>
+      </section>
+      <button
+        className={
+          objective.id === "complete_watershed" || objective.id === "reset_watershed"
+            ? "primary-action objective-target-action"
+            : "primary-action"
+        }
+        disabled={!watershedReadiness.isReady}
+        onClick={() => {
+          if (window.confirm(buildWatershedConfirmationText(watershedReadiness))) {
+            onCompleteWatershed();
+          }
+        }}
+      >
+        {watershedReadiness.isReady
+          ? WATERSHED_COPY.launchReady
+          : WATERSHED_COPY.launchLocked}
+      </button>
+      {game.prestige.watershed.lifetimeMarks > 0 && (
+      <div className="memory-upgrade-list watershed-seal-grid">
+        {watershedSeals.map((upgrade) => {
+          const isObjectiveTarget =
+            upgrade.id === highlightedWatershedUpgradeId;
+          return (
+            <article
+              key={upgrade.id}
+              className={[
+                "memory-upgrade watershed-seal-card",
+                upgrade.level > 0 ? "complete" : "",
+                isObjectiveTarget ? "objective-target" : ""
+              ]
+                .filter(Boolean)
+                .join(" ")}
+              aria-current={isObjectiveTarget ? "step" : undefined}
+            >
+              <div>
+                <h3>{upgrade.name}</h3>
+                <p>{upgrade.description}</p>
+                <span>{upgrade.effect}</span>
+                <span className="memory-upgrade-status">
+                  Level {format(upgrade.level)} | Cost:{" "}
+                  {format(upgrade.cost)} Watershed Mark
+                </span>
+                {isObjectiveTarget && (
+                  <span className="objective-target-label">
+                    Next commons step
+                  </span>
+                )}
+              </div>
+              <button
+                disabled={!upgrade.canPurchase}
+                onClick={() => onPurchaseWatershedSeal(upgrade.id)}
+              >
+                {upgrade.lockReason ?? "Spend Watershed Mark"}
+              </button>
+            </article>
+          );
+        })}
+      </div>
+      )}
+    </section>
+  ) : null;
+
+  return (
+    <div className="panel-grid">
+      {!memoryPrimerIsPrimaryObjective && (
+        <p className="panel-copy">{MAJOR_EXPEDITION_COPY.panelIntro}</p>
+      )}
+      {objective.targetPanel === "prestige" && !memoryPrimerIsPrimaryObjective && (
+        <ObjectivePanelMarker objective={objective} />
+      )}
+      {focusMemoryPrimer && memoryPrimerSection}
+      {!showPostReturnPrimerOnly && (
+        <>
+          {signalArchiveSection}
+          {watershedSection}
+          <section className="departure-plan-card" aria-label="Departure plan">
+            <span>Departure plan</span>
+            <strong>
+              {majorExpeditionReadiness.isReady
+                ? "One launch path is ready"
+                : launchStatusCopy}
+            </strong>
+            <small>{MAJOR_EXPEDITION_COPY.panelIntro}</small>
+          </section>
+          <section className="ceremony-card" aria-label="Departure ceremony">
+            <span>Departure ceremony</span>
+            <strong>
+              {isFirstMajorExpedition
+                ? "First launch from Rainline Commons"
+                : `Run ${format(game.prestige.runs + 1)} launch from Rainline Commons`}
+            </strong>
+            <small>{MAJOR_EXPEDITION_COPY.ceremony}</small>
+          </section>
+          <section
+            className="prestige-checklist"
+            aria-label={MAJOR_EXPEDITION_COPY.readinessTitle}
+          >
+            <div className="checklist-summary">
+              <span>{MAJOR_EXPEDITION_COPY.readinessTitle}</span>
+              <strong>
+                {isFirstMajorExpedition
+                  ? launchStatusCopy
+                  : majorExpeditionReadiness.isReady
+                    ? "Ready to launch"
+                    : launchStatusCopy}
+              </strong>
+            </div>
+            {checklistItems.map((item) => (
+              <div
+                key={item.id}
+                className={
+                  item.complete ? "checklist-row complete" : "checklist-row"
+                }
+              >
+                <span>{item.label}</span>
+                <strong>
+                  {formatRequirementProgress(item.current, item.required)}
+                </strong>
+              </div>
+            ))}
+            {isFirstMajorExpedition && (
+              <div className="checklist-row">
+                <span>First-run rule</span>
+                <strong>
+                  Only Old Arcology Door completions can launch the first
+                  departure
+                </strong>
+              </div>
+            )}
+          </section>
+          <section
+            className="departure-reward-card"
+            aria-label={MAJOR_EXPEDITION_COPY.rewardTitle}
+          >
+            <div>
+              <span>{MAJOR_EXPEDITION_COPY.rewardTitle}</span>
+              <strong>{format(routeMemoryReward)} route memory</strong>
+            </div>
+            <small>
+              {isVillageProjectCompleted(game, "archive-departure-plans")
+                ? MAJOR_EXPEDITION_COPY.archiveReady
+                : MAJOR_EXPEDITION_COPY.archiveMissing}
+            </small>
+          </section>
+          <section
+            className="departure-ledger"
+            aria-label={MAJOR_EXPEDITION_COPY.ledgerTitle}
+          >
+            <div className="departure-ledger-column">
+              <span>Resets on departure</span>
+              <ul>
+                {MAJOR_EXPEDITION_COPY.resetItems.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </div>
+            <div className="departure-ledger-column">
+              <span>Persists after return</span>
+              <ul>
+                {MAJOR_EXPEDITION_COPY.persistItems.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </div>
+          </section>
+          <section
+            className="departure-next-run"
+            aria-label={MAJOR_EXPEDITION_COPY.nextRunTitle}
+          >
+            <span>{MAJOR_EXPEDITION_COPY.nextRunTitle}</span>
+            <ul>
+              {nextRunImprovementItems.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          </section>
+          {!focusMemoryPrimer && memoryPrimerSection}
+          {showLaunchConfirm && (
+            <section
+              className="confirmation-card"
+              aria-label="Confirm Major Expedition"
+            >
+              <span>{confirmationLines[0]}</span>
+              {confirmationLines.slice(1).map((line) => (
+                <p key={line}>{line}</p>
+              ))}
+            </section>
+          )}
+        </>
+      )}
+      {!memoryPrimerIsPrimaryObjective && (
+        <div className="panel-action-footer">
+          {showLaunchConfirm ? (
+            <div className="confirmation-actions">
+              <button
+                className="secondary-action"
+                onClick={() => setShowLaunchConfirm(false)}
+              >
+                Keep preparing
+              </button>
+              <button
+                className="primary-action"
+                disabled={!majorExpeditionReadiness.isReady}
+                onClick={() => {
+                  onPrestige();
+                  setShowLaunchConfirm(false);
+                }}
+              >
+                Depart through the Lantern Gate
+              </button>
+            </div>
+          ) : (
+            <button
+              className="primary-action"
+              disabled={!majorExpeditionReadiness.isReady}
+              onClick={() => setShowLaunchConfirm(true)}
+            >
+              {majorExpeditionReadiness.isReady
+                ? MAJOR_EXPEDITION_COPY.launchReady
+                : MAJOR_EXPEDITION_COPY.launchLocked}
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

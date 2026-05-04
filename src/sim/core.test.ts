@@ -88,6 +88,23 @@ describe("simulation core", () => {
       },
       memoryPrimer: {
         purchasedUpgradeIds: []
+      },
+      watershed: {
+        generation: 0,
+        marks: 0,
+        lifetimeMarks: 0,
+        majorExpeditionsThisGeneration: 0,
+        sealLevels: {
+          rows_under_glass: 0,
+          gate_afterimage: 0,
+          dry_salvage_ledger: 0
+        },
+        lastCompletedAtMs: null
+      },
+      signalArchive: {
+        purchasedRecordIds: [],
+        activeConditionId: null,
+        completedConditionIds: []
       }
     });
     expect(start.villageProjects).toEqual({
@@ -125,6 +142,29 @@ describe("simulation core", () => {
     expect(visited.buildings.workshop.quickbarAvailable).toBe(true);
     expect(getQuickbarBuildingIds(visited)).toEqual(["workshop"]);
     expect(markBuildingVisited(visited, "workshop")).toBe(visited);
+  });
+
+  it("keeps first-clear route intel concrete and prefix-free", () => {
+    const expectedIntel: Record<RouteId, string> = {
+      market_alley_ruins:
+        "Stall-sign service arrows prove Flooded Server Farm has a dry approach; next, run it for scrap and Board-ready route data.",
+      flooded_server_farm:
+        "Server tank labels connect the farm to Canal Relay Rooftops; next, use that rooftop route to trace the switchyard grid.",
+      canal_relay_rooftops:
+        "Canal relay pings prove the breaker marks match Map the Switchyard; next, build that Board project to open Neon Drain Switchyard.",
+      neon_drain_switchyard:
+        "Switchyard breaker map connects a clean line to the Old Arcology Door; next, clear the door repeatedly for first Major Expedition readiness.",
+      old_arcology_door:
+        "Arcology patrol rhythm proves the door can anchor a Major Expedition; next, finish six Old Arcology Door returns to launch."
+    };
+
+    for (const routeId of ROUTE_ORDER) {
+      const intel = ROUTES[routeId].firstClearIntel;
+      expect(intel).toBe(expectedIntel[routeId]);
+      expect(intel).toMatch(/^(?!Recovered intel:)(?!First-clear intel:).+/);
+      expect(intel).toMatch(/\b(prove|proves|connect|connects)\b/);
+      expect(intel).toMatch(/; next, .+\.$/);
+    }
   });
 
   it("keeps Miri as a simple reactive NPC dialogue source", () => {
@@ -209,8 +249,11 @@ describe("simulation core", () => {
     expect(getMiriDialogue(firstProjectReady)).toBe(
       "Miri: You've got enough to patch the Glowhouse. Rain gets into everything eventually."
     );
+    expect(getMiriDialogue(withGlowhousePatched)).toBe(
+      "Miri: Glowhouse is patched. The plants look smug, which is probably healthy."
+    );
     expect(getMiriDialogue(withBeacon)).toBe(
-      "Miri: If you can trace the switchyard, the Lantern Gate can stop guessing."
+      "Miri: The gate beacon works. Crews now get lost ten percent faster, which is progress."
     );
     expect(getMiriDialogue(withSwitchyardClear)).toBe(
       "Miri: That route's ugly, but it points straight at the old door."
@@ -357,9 +400,32 @@ describe("simulation core", () => {
 
     const boardVisited = markBuildingVisited(afterMarket, "project_board");
     expect(getRunObjective(boardVisited)).toMatchObject({
-      title: "Press parts for Flooded Server Farm",
+      id: "craft_parts",
+      title: "Press parts for Skylights",
       targetPanel: "workshop",
-      targetRouteId: "flooded_server_farm"
+      targetRouteId: "flooded_server_farm",
+      targetProjectId: "patch-glowhouse-skylights",
+      progress: {
+        label: "scrap for Skylights"
+      }
+    });
+
+    const routeReadyForPatch = {
+      ...boardVisited,
+      resources: {
+        ...boardVisited.resources,
+        supplies: ROUTES.flooded_server_farm.cost.supplies ?? 0
+      }
+    };
+    expect(getRunObjective(routeReadyForPatch)).toMatchObject({
+      id: "dispatch_route",
+      title: "Run Flooded Server Farm for Skylights",
+      targetPanel: "expedition_gate",
+      targetRouteId: "flooded_server_farm",
+      targetProjectId: "patch-glowhouse-skylights",
+      progress: {
+        label: "scrap for Skylights"
+      }
     });
 
     const patchReady = {
@@ -493,6 +559,156 @@ describe("simulation core", () => {
       actionLabel: "Review departure",
       targetPanel: "prestige"
     });
+    expect(
+      [
+        start,
+        glowhouseVisited,
+        workshopVisited,
+        gateVisited,
+        biomassReady,
+        partsReady,
+        marketReady,
+        running,
+        afterMarket,
+        boardVisited,
+        routeReadyForPatch,
+        patchReady,
+        beaconReady,
+        switchyardMapReady,
+        switchyardReady,
+        oldDoorReady,
+        prestigeReady
+      ].map((state) => {
+        const objective = getRunObjective(state);
+        return {
+          id: objective.id,
+          title: objective.title,
+          targetPanel: objective.targetPanel ?? null,
+          targetRouteId: objective.targetRouteId ?? null,
+          targetProjectId: objective.targetProjectId ?? null
+        };
+      })
+    ).toEqual([
+      {
+        id: "visit_greenhouse",
+        title: "Visit the Glowhouse",
+        targetPanel: "greenhouse",
+        targetRouteId: null,
+        targetProjectId: null
+      },
+      {
+        id: "visit_workshop",
+        title: "Visit the Solder Nook",
+        targetPanel: "workshop",
+        targetRouteId: null,
+        targetProjectId: null
+      },
+      {
+        id: "visit_expedition_gate",
+        title: "Visit the Lantern Gate",
+        targetPanel: "expedition_gate",
+        targetRouteId: null,
+        targetProjectId: null
+      },
+      {
+        id: "grow_biomass",
+        title: "Grow biomass for Market Alley",
+        targetPanel: "greenhouse",
+        targetRouteId: "market_alley_ruins",
+        targetProjectId: null
+      },
+      {
+        id: "craft_parts",
+        title: "Press parts for Market Alley",
+        targetPanel: "workshop",
+        targetRouteId: "market_alley_ruins",
+        targetProjectId: null
+      },
+      {
+        id: "craft_supplies",
+        title: "Pack supplies for Market Alley",
+        targetPanel: "workshop",
+        targetRouteId: "market_alley_ruins",
+        targetProjectId: null
+      },
+      {
+        id: "first_market_run",
+        title: "Send a crew to Market Alley",
+        targetPanel: "expedition_gate",
+        targetRouteId: "market_alley_ruins",
+        targetProjectId: null
+      },
+      {
+        id: "active_expedition",
+        title: "Wait for Market Alley Ruins",
+        targetPanel: "expedition_gate",
+        targetRouteId: "market_alley_ruins",
+        targetProjectId: null
+      },
+      {
+        id: "visit_project_board",
+        title: "Visit the Project Board",
+        targetPanel: "project_board",
+        targetRouteId: null,
+        targetProjectId: null
+      },
+      {
+        id: "craft_parts",
+        title: "Press parts for Skylights",
+        targetPanel: "workshop",
+        targetRouteId: "flooded_server_farm",
+        targetProjectId: "patch-glowhouse-skylights"
+      },
+      {
+        id: "dispatch_route",
+        title: "Run Flooded Server Farm for Skylights",
+        targetPanel: "expedition_gate",
+        targetRouteId: "flooded_server_farm",
+        targetProjectId: "patch-glowhouse-skylights"
+      },
+      {
+        id: "complete_project",
+        title: "Build Patch Glowhouse Skylights",
+        targetPanel: "project_board",
+        targetRouteId: null,
+        targetProjectId: "patch-glowhouse-skylights"
+      },
+      {
+        id: "complete_project",
+        title: "Build Rig Lantern Gate Beacon",
+        targetPanel: "project_board",
+        targetRouteId: null,
+        targetProjectId: "rig-lantern-gate-beacon"
+      },
+      {
+        id: "complete_project",
+        title: "Build Map the Switchyard",
+        targetPanel: "project_board",
+        targetRouteId: null,
+        targetProjectId: "map-the-switchyard"
+      },
+      {
+        id: "dispatch_route",
+        title: "Run Neon Drain Switchyard",
+        targetPanel: "expedition_gate",
+        targetRouteId: "neon_drain_switchyard",
+        targetProjectId: null
+      },
+      {
+        id: "dispatch_route",
+        title: "Complete Old Arcology Door",
+        targetPanel: "expedition_gate",
+        targetRouteId: "old_arcology_door",
+        targetProjectId: null
+      },
+      {
+        id: "launch_major_expedition",
+        title: "Launch the Major Expedition",
+        targetPanel: "prestige",
+        targetRouteId: null,
+        targetProjectId: null
+      }
+    ]);
   });
 
   it("marks the Glowhouse visited from the fresh objective action", () => {
@@ -690,6 +906,10 @@ describe("simulation core", () => {
     });
     expect(launched).not.toBe(prestigeReady);
     expect(launched.prestige.runs).toBe(1);
+    expect(launched.notifications[0]).toBe(
+      "Departure ceremony: Rainline Commons gathers at the Lantern Gate while Miri reads the route marks aloud and the crew carries the village plan past the rainline."
+    );
+    expect(launched.notifications.join(" ")).not.toMatch(/prestige reset/i);
     expect(launched.resources.routeMemory).toBeGreaterThan(
       prestigeReady.resources.routeMemory
     );
@@ -720,9 +940,13 @@ describe("simulation core", () => {
     expect(
       getRouteGuaranteedRewardPreview(withMemory, "market_alley_ruins").scrap
     ).toBeCloseTo(9.2, 3);
-    expect(getRouteChanceRewardPreview(withMemory, "market_alley_ruins")).toEqual(
-      []
-    );
+    expect(getRouteChanceRewardPreview(withMemory, "market_alley_ruins")).toEqual([
+      expect.objectContaining({
+        resource: "scrap",
+        amount: 4.6,
+        chance: 0.05
+      })
+    ]);
   });
 
   it("buys upgrades only when resources are available", () => {
@@ -858,6 +1082,22 @@ describe("simulation core", () => {
     expect(
       completed.prestige.lifetimeRouteCompletions.market_alley_ruins
     ).toBe(1);
+
+    const chanceReady = {
+      ...start,
+      rngSeed: 1972
+    };
+    const chanceRun = startExpedition(chanceReady, "market_alley_ruins");
+    const chanceCompleted = advanceGame(
+      chanceRun,
+      chanceRun.expedition.durationMs
+    );
+
+    expect(chanceCompleted.resources.scrap).toBe(12);
+    expect(chanceCompleted.notifications[0]).toContain("+12 scrap");
+    expect(chanceCompleted.notifications).toContain(
+      "Market Alley side cache: a vending alcove coughs up usable scrap."
+    );
   });
 
   it("reveals route progression through first expedition rewards", () => {
@@ -924,7 +1164,14 @@ describe("simulation core", () => {
         blueprints: 1
       }
     });
-    expect(ROUTES.neon_drain_switchyard.chanceRewards).toEqual([]);
+    expect(ROUTES.neon_drain_switchyard.chanceRewards).toEqual([
+      {
+        resource: "routeData",
+        amount: 2,
+        chance: 0.05,
+        notification: "Switchyard side cache: breaker tags add extra route data."
+      }
+    ]);
     expect(ROUTES.neon_drain_switchyard.firstClearRewards).toEqual(
       expect.arrayContaining([
         { resource: "blueprints", amount: 1 },
@@ -963,7 +1210,7 @@ describe("simulation core", () => {
       "Neon Drain Switchyard reveals a cleaner path toward the Major Expedition."
     );
     expect(afterSwitchyard.notifications).toContain(
-      "Recovered intel: First-clear intel: the switchyard map marks a clean approach to the Old Arcology Door."
+      "Recovered intel: Switchyard breaker map connects a clean line to the Old Arcology Door; next, clear the door repeatedly for first Major Expedition readiness."
     );
 
     const repeatReady = {
@@ -1177,6 +1424,11 @@ describe("simulation core", () => {
       createEmptyRouteCompletions()
     );
     expect(loaded.prestige.memoryPrimer).toEqual({ purchasedUpgradeIds: [] });
+    expect(loaded.prestige.signalArchive).toEqual({
+      purchasedRecordIds: [],
+      activeConditionId: null,
+      completedConditionIds: []
+    });
   });
 
   it("migrates legacy project completion records into completed project ids", () => {
@@ -1251,6 +1503,65 @@ describe("simulation core", () => {
         )
       )
     ).toBe(true);
+  });
+
+  it("keeps offline first Market Alley completion consistent with active ticking", () => {
+    const visited = markBuildingVisited(
+      markBuildingVisited(
+        markBuildingVisited(createInitialGameState(1000), "greenhouse"),
+        "workshop"
+      ),
+      "expedition_gate"
+    );
+    const routeReady = {
+      ...visited,
+      resources: { ...visited.resources, supplies: 1 }
+    };
+    const running = startExpedition(routeReady, "market_alley_ruins");
+    const activeCompleted = advanceGame(running, running.expedition.durationMs);
+    const offlineCompleted = deserializeGame(
+      serializeGame(running, running.totalElapsedMs),
+      running.expedition.expectedCompletionAtMs
+    );
+    const activeObjective = getRunObjective(activeCompleted);
+    const offlineObjective = getRunObjective(offlineCompleted);
+    const activeRouteNotifications = getRouteReturnNotifications(activeCompleted);
+    const offlineRouteNotifications = getRouteReturnNotifications(offlineCompleted);
+
+    expect(activeCompleted.resources.scrap).toBe(offlineCompleted.resources.scrap);
+    expect(activeCompleted.resources.routeData).toBe(
+      offlineCompleted.resources.routeData
+    );
+    expect(activeCompleted.resources.blueprints).toBe(
+      offlineCompleted.resources.blueprints
+    );
+    expect(activeCompleted.prestige.currentRunRouteCompletions).toEqual(
+      offlineCompleted.prestige.currentRunRouteCompletions
+    );
+    expect(activeCompleted.discoveries).toEqual(offlineCompleted.discoveries);
+    expect(activeCompleted.expedition.active).toBe(false);
+    expect(offlineCompleted.expedition.active).toBe(false);
+    expect(activeObjective).toMatchObject({
+      id: "visit_project_board",
+      title: "Visit the Project Board",
+      actionLabel: "Open Project Board",
+      targetPanel: "project_board",
+      targetBuildingId: "project_board"
+    });
+    expect(offlineObjective).toMatchObject({
+      id: activeObjective.id,
+      title: activeObjective.title,
+      actionLabel: activeObjective.actionLabel,
+      targetPanel: activeObjective.targetPanel,
+      targetBuildingId: activeObjective.targetBuildingId
+    });
+    expect(activeRouteNotifications).toEqual(offlineRouteNotifications);
+    expect(offlineRouteNotifications).toEqual([
+      "Crew returned from Market Alley Ruins: +8 scrap. Miri stamps the map before anyone can call it luck.",
+      "First clear of Market Alley Ruins: +1 route data.",
+      "Recovered intel: Stall-sign service arrows prove Flooded Server Farm has a dry approach; next, run it for scrap and Board-ready route data."
+    ]);
+    expect(offlineCompleted.notifications[0]).toContain("While you were away");
   });
 
   it("migrates legacy upgrade ids when loading old saves", () => {
@@ -1478,13 +1789,22 @@ describe("simulation core", () => {
     const prestiged = completeMajorExpedition(ready);
 
     expect(prestiged.notifications[0]).toBe(
-      `First Major Expedition returned with ${preview.routeMemoryGained} route memory.`
+      "Departure ceremony: Rainline Commons gathers at the Lantern Gate while Miri reads the route marks aloud and the crew carries the village plan past the rainline."
     );
-    expect(prestiged.notifications[1]).toContain("First return summary:");
-    expect(prestiged.notifications[1]).toContain("Market Alley Ruins");
-    expect(prestiged.notifications[1]).toContain("Neon Drain Switchyard");
+    expect(prestiged.notifications[1]).toBe(
+      `First Major Expedition returned with ${preview.routeMemoryGained} route memory remembered by Rainline Commons.`
+    );
+    expect(prestiged.notifications.join(" ")).not.toMatch(/prestige reset/i);
     expect(prestiged.notifications).toContain(
-      `A rainline marker now burns beside the Lantern Gate with ${preview.routeMemoryGained} route memory etched into it. The next run starts familiar, not empty.`
+      "Route memory is ready at the Lantern Gate. Spend it before the next run settles into routine."
+    );
+    const summary = prestiged.notifications.find((notification) =>
+      notification.startsWith("First return summary:")
+    );
+    expect(summary).toContain("Market Alley Ruins");
+    expect(summary).toContain("Neon Drain Switchyard");
+    expect(prestiged.notifications).toContain(
+      `A rainline marker now burns beside the Lantern Gate with ${preview.routeMemoryGained} route memory etched into permanent village remembrance. The next run starts familiar, not empty.`
     );
     expect(getMiriDialogue(prestiged)).toBe(
       "Miri: See that mark by the gate? That is us coming back with proof, not just stories."
@@ -1508,4 +1828,14 @@ function projectCostResources(
   return Object.fromEntries(
     PROJECTS[projectId].cost.map((cost) => [cost.resource, cost.amount])
   ) as Partial<Record<ResourceId, number>>;
+}
+
+function getRouteReturnNotifications(state: GameState): string[] {
+  return state.notifications.filter(
+    (notification) =>
+      notification.startsWith("Crew returned from") ||
+      notification.startsWith("First clear of") ||
+      notification.startsWith("Recovered intel:") ||
+      notification.endsWith("added to the village route board.")
+  );
 }

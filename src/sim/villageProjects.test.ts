@@ -21,6 +21,52 @@ describe("village project contracts", () => {
     }
   });
 
+  it("labels every project with a visible board role and purpose", () => {
+    expect(
+      PROJECT_ORDER.map((projectId) => {
+        const project = PROJECTS[projectId];
+        return {
+          id: projectId,
+          role: project.role,
+          purpose: project.boardPurpose
+        };
+      })
+    ).toEqual([
+      {
+        id: "patch-glowhouse-skylights",
+        role: "Home upgrade",
+        purpose:
+          "Home upgrade: raises Glowhouse biomass output so the commons can fund route supplies and later board work faster."
+      },
+      {
+        id: "rig-lantern-gate-beacon",
+        role: "Expedition upgrade",
+        purpose:
+          "Expedition upgrade: shortens every route timer, making repeated Switchyard and Old Door clears less punishing."
+      },
+      {
+        id: "map-the-switchyard",
+        role: "Route unlock",
+        purpose:
+          "Route unlock: turns canal relay intel into the Neon Drain Switchyard route, which points directly at the Old Arcology Door."
+      },
+      {
+        id: "archive-departure-plans",
+        role: "Major Expedition prep",
+        purpose:
+          "Major Expedition prep: converts stored maps and blueprint notes into bonus route memory on the next Major Expedition return."
+      }
+    ]);
+
+    for (const projectId of PROJECT_ORDER) {
+      const project = PROJECTS[projectId];
+      expect(project.boardPurpose).toContain(project.role);
+      expect(project.boardPurpose).toMatch(
+        /\b(home|route|Expedition|expedition|Major Expedition|Old Door|route memory)\b/
+      );
+    }
+  });
+
   it("completing a project spends the correct resources", () => {
     const ready = makePatchGlowhouseReady();
     const project = PROJECTS["patch-glowhouse-skylights"];
@@ -33,6 +79,7 @@ describe("village project contracts", () => {
       );
     }
     expect(completed.villageProjects.completedProjectIds).toEqual([project.id]);
+    expect(completed.notifications[0]).toBe(project.completionFeedLine);
   });
 
   it("cannot complete a project without enough resources", () => {

@@ -1,14 +1,20 @@
 import {
   MEMORY_PRIMER_ORDER,
+  RAINLINE_CONDITION_ORDER,
   PROJECT_ORDER,
   ROUTES,
-  SAVE_VERSION
+  SIGNAL_ARCHIVE_ORDER,
+  WATERSHED_CONFIG
 } from "./balance";
+import { SAVE_VERSION } from "./saveVersion";
 import {
   applyOfflineProgress,
   createEmptyRouteCompletions,
+  createInitialAutomationState,
   createInitialBuildingStates,
   createInitialMemoryPrimerState,
+  createInitialSignalArchiveState,
+  createInitialWatershedState,
   createInitialGameState
 } from "./core";
 import type {
@@ -17,11 +23,17 @@ import type {
   ExpeditionState,
   GameState,
   MemoryPrimerState,
+  AutomationState,
+  RainlineConditionId,
   RouteMemoryUpgradeId,
   RouteId,
+  SignalArchiveRecordId,
+  SignalArchiveState,
   UpgradeId,
   VillageProjectId,
-  VillageProjectState
+  VillageProjectState,
+  WatershedSealId,
+  WatershedState
 } from "./types";
 
 interface SavePayload {
@@ -35,10 +47,62 @@ type LegacyProjectRecord = Partial<
   Record<string, { completed?: boolean; completedAtMs?: number | null }>
 >;
 
-type RawGameState = Partial<GameState> & {
+type RawGameState = Omit<
+  Partial<GameState>,
+  "prestige" | "villageProjects"
+> & {
   projects?: LegacyProjectRecord;
+  prestige?: Omit<Partial<GameState["prestige"]>, "watershed"> & {
+    watershed?: RawWatershedState;
+  };
   villageProjects?: Partial<VillageProjectState>;
 };
+
+type RawWatershedState = Partial<WatershedState> & {
+  availableMarks?: number;
+  spentMarks?: number;
+  totalMarksEarned?: number;
+  resets?: number;
+};
+
+type SaveMigration = {
+  version: number;
+  migrate: (state: RawGameState) => RawGameState;
+};
+
+const MEMORY_PRIMER_SAVE_VERSION = 10;
+const SIGNAL_ARCHIVE_SAVE_VERSION = 11;
+const AUTOMATION_SAVE_VERSION = 12;
+const WATERSHED_SAVE_VERSION = 13;
+const WATERSHED_SEALS_SAVE_VERSION = 14;
+const WATERSHED_CEREMONY_SAVE_VERSION = 15;
+
+const SAVE_MIGRATIONS: SaveMigration[] = [
+  {
+    version: MEMORY_PRIMER_SAVE_VERSION,
+    migrate: migrateMemoryPrimerState
+  },
+  {
+    version: SIGNAL_ARCHIVE_SAVE_VERSION,
+    migrate: migrateSignalArchiveState
+  },
+  {
+    version: AUTOMATION_SAVE_VERSION,
+    migrate: migrateAutomationState
+  },
+  {
+    version: WATERSHED_SAVE_VERSION,
+    migrate: migrateWatershedState
+  },
+  {
+    version: WATERSHED_SEALS_SAVE_VERSION,
+    migrate: migrateWatershedState
+  },
+  {
+    version: WATERSHED_CEREMONY_SAVE_VERSION,
+    migrate: migrateWatershedState
+  }
+];
 
 export function serializeGame(state: GameState, now = Date.now()): string {
   const payload: SavePayload = {
@@ -59,7 +123,7 @@ export function deserializeGame(raw: string, now = Date.now()): GameState {
   const lastSavedAt = payload.lastSavedAt ?? payload.savedAt ?? now;
   const elapsedMs = Math.max(0, now - lastSavedAt);
   const loaded = applyOfflineProgress(
-    normalizeGameState(payload.state, now),
+    normalizeGameStateForVersion(payload.state, saveVersion, now),
     elapsedMs
   );
   return appendSaveVersionWarning(loaded, saveVersion);
@@ -97,6 +161,56 @@ function getSaveVersionWarning(saveVersion: number | null): string | null {
     return `Save v${saveVersion} is newer than this build; loaded best-effort as v${SAVE_VERSION}.`;
   }
   return null;
+}
+
+function normalizeGameStateForVersion(
+  rawState: RawGameState,
+  saveVersion: number | null,
+  now: number
+): GameState {
+  if (saveVersion !== null && saveVersion < 0) {
+    return createInitialGameState(now);
+  }
+
+  const migratedState = SAVE_MIGRATIONS.reduce((state, migration) => {
+    const currentVersion = saveVersion ?? 0;
+    return currentVersion < migration.version ? migration.migrate(state) : state;
+  }, rawState);
+
+  return normalizeGameState(migratedState, now);
+}
+
+function migrateMemoryPrimerState(rawState: RawGameState): RawGameState {
+  return {
+    ...rawState,
+    prestige: {
+      ...rawState.prestige,
+      memoryPrimer:
+        rawState.prestige?.memoryPrimer ?? createInitialMemoryPrimerState()
+    }
+  };
+}
+
+function migrateSignalArchiveState(rawState: RawGameState): RawGameState {
+  return {
+    ...rawState,
+    prestige: {
+      ...rawState.prestige,
+      signalArchive:
+        rawState.prestige?.signalArchive ?? createInitialSignalArchiveState()
+    }
+  };
+}
+
+function migrateAutomationState(rawState: RawGameState): RawGameState {
+  return {
+    ...rawState,
+    automation: rawState.automation ?? createInitialAutomationState()
+  };
+}
+
+function migrateWatershedState(rawState: RawGameState): RawGameState {
+  return rawState;
 }
 
 function normalizeGameState(rawState: RawGameState, now: number): GameState {
@@ -141,6 +255,7 @@ function normalizeGameState(rawState: RawGameState, now: number): GameState {
       rawState.projects
     ),
     expedition: normalizeExpedition(rawState.expedition, totalElapsedMs, fresh),
+    automation: normalizeAutomation(rawState.automation),
     prestige: normalizePrestige(
       rawState.prestige,
       legacyResources?.blueprints,
@@ -149,6 +264,23 @@ function normalizeGameState(rawState: RawGameState, now: number): GameState {
     notifications: (rawState.notifications ?? fresh.notifications).map(
       normalizeNotification
     )
+  };
+}
+
+function normalizeAutomation(
+  rawAutomation: Partial<AutomationState> | undefined
+): AutomationState {
+  const fresh = createInitialAutomationState();
+  const supplyTarget = rawAutomation?.supplyTarget;
+
+  return {
+    autoPressParts: Boolean(rawAutomation?.autoPressParts),
+    autoPackSupplies: Boolean(rawAutomation?.autoPackSupplies),
+    supplyTarget:
+      typeof supplyTarget === "number" && Number.isFinite(supplyTarget)
+        ? Math.max(0, Math.min(30, Math.floor(supplyTarget)))
+        : fresh.supplyTarget,
+    autoRepeatRouteId: normalizeRouteId(rawAutomation?.autoRepeatRouteId) ?? null
   };
 }
 
@@ -186,12 +318,14 @@ function normalizeDiscoveries(
 }
 
 function normalizePrestige(
-  rawPrestige: Partial<GameState["prestige"]> | undefined,
+  rawPrestige: RawGameState["prestige"] | undefined,
   legacyBlueprints = 0,
   fresh: GameState["prestige"]
 ): GameState["prestige"] {
+  const runs = rawPrestige?.runs ?? fresh.runs;
+
   return {
-    runs: rawPrestige?.runs ?? fresh.runs,
+    runs,
     currentRunBlueprints:
       rawPrestige?.currentRunBlueprints ?? legacyBlueprints ?? fresh.currentRunBlueprints,
     currentRunRouteCompletions: normalizeRouteCompletions(
@@ -200,7 +334,9 @@ function normalizePrestige(
     lifetimeRouteCompletions: normalizeRouteCompletions(
       rawPrestige?.lifetimeRouteCompletions
     ),
-    memoryPrimer: normalizeMemoryPrimer(rawPrestige?.memoryPrimer)
+    memoryPrimer: normalizeMemoryPrimer(rawPrestige?.memoryPrimer),
+    watershed: normalizeWatershed(rawPrestige?.watershed, runs, fresh.watershed),
+    signalArchive: normalizeSignalArchive(rawPrestige?.signalArchive)
   };
 }
 
@@ -259,6 +395,114 @@ function normalizeMemoryPrimer(
       purchasedUpgradeIds.has(upgradeId)
     )
   };
+}
+
+function normalizeWatershed(
+  rawWatershed: RawWatershedState | undefined,
+  rawRuns: number,
+  fresh: WatershedState
+): WatershedState {
+  if (!rawWatershed) {
+    return {
+      ...fresh,
+      majorExpeditionsThisGeneration: Math.min(
+        rawRuns,
+        WATERSHED_CONFIG.requiredMajorExpeditions - 1
+      )
+    };
+  }
+
+  return {
+    generation: nonNegativeInteger(rawWatershed?.generation, fresh.generation),
+    marks: nonNegativeInteger(
+      rawWatershed?.marks ?? rawWatershed?.availableMarks,
+      fresh.marks
+    ),
+    lifetimeMarks: nonNegativeInteger(
+      rawWatershed?.lifetimeMarks ?? rawWatershed?.totalMarksEarned,
+      fresh.lifetimeMarks
+    ),
+    majorExpeditionsThisGeneration: nonNegativeInteger(
+      rawWatershed?.majorExpeditionsThisGeneration,
+      Math.min(rawRuns, WATERSHED_CONFIG.requiredMajorExpeditions - 1)
+    ),
+    sealLevels: normalizeWatershedSealLevels(rawWatershed.sealLevels),
+    lastCompletedAtMs:
+      typeof rawWatershed?.lastCompletedAtMs === "number" &&
+      Number.isFinite(rawWatershed.lastCompletedAtMs)
+        ? Math.max(0, Math.floor(rawWatershed.lastCompletedAtMs))
+        : fresh.lastCompletedAtMs
+  };
+}
+
+function normalizeWatershedSealLevels(
+  raw: Partial<Record<WatershedSealId, number>> | undefined
+): Record<WatershedSealId, number> {
+  return {
+    rows_under_glass: Math.max(0, raw?.rows_under_glass ?? 0),
+    gate_afterimage: Math.max(0, raw?.gate_afterimage ?? 0),
+    dry_salvage_ledger: Math.max(0, raw?.dry_salvage_ledger ?? 0)
+  };
+}
+
+function normalizeSignalArchive(
+  rawSignalArchive: Partial<SignalArchiveState> | undefined
+): SignalArchiveState {
+  const fresh = createInitialSignalArchiveState();
+  const purchasedRecordIds = new Set<SignalArchiveRecordId>();
+  for (const recordId of rawSignalArchive?.purchasedRecordIds ?? []) {
+    const normalized = normalizeSignalArchiveRecordId(recordId);
+    if (normalized) purchasedRecordIds.add(normalized);
+  }
+
+  const completedConditionIds = new Set<RainlineConditionId>();
+  for (const conditionId of rawSignalArchive?.completedConditionIds ?? []) {
+    const normalized = normalizeRainlineConditionId(conditionId);
+    if (normalized) completedConditionIds.add(normalized);
+  }
+
+  return {
+    ...fresh,
+    purchasedRecordIds: SIGNAL_ARCHIVE_ORDER.filter((recordId) =>
+      purchasedRecordIds.has(recordId)
+    ),
+    activeConditionId:
+      normalizeRainlineConditionId(rawSignalArchive?.activeConditionId) ?? null,
+    completedConditionIds: RAINLINE_CONDITION_ORDER.filter((conditionId) =>
+      completedConditionIds.has(conditionId)
+    )
+  };
+}
+
+function nonNegativeInteger(value: number | undefined, fallback: number): number {
+  return typeof value === "number" && Number.isFinite(value)
+    ? Math.max(0, Math.floor(value))
+    : fallback;
+}
+
+function normalizeSignalArchiveRecordId(
+  recordId: string | null | undefined
+): SignalArchiveRecordId | null {
+  switch (recordId) {
+    case "rainline_markers":
+    case "dry_map_index":
+    case "gate_timing_notes":
+    case "switchyard_records":
+      return recordId;
+    default:
+      return null;
+  }
+}
+
+function normalizeRainlineConditionId(
+  conditionId: string | null | undefined
+): RainlineConditionId | null {
+  switch (conditionId) {
+    case "switchyard_blackout":
+      return conditionId;
+    default:
+      return null;
+  }
 }
 
 function normalizeRouteMemoryUpgradeId(

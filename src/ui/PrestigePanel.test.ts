@@ -1,0 +1,140 @@
+import React from "react";
+import { render } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { PRESTIGE_REQUIREMENTS } from "../sim/balance";
+import { createInitialGameState } from "../sim/core";
+import type { GameState, RunObjective } from "../sim/types";
+import { PrestigePanel } from "./PrestigePanel";
+
+describe("PrestigePanel", () => {
+  it("renders the Major Expedition as a departure plan before launch", () => {
+    const game = makeReadyFirstDepartureState();
+
+    const { container } = render(
+      React.createElement(PrestigePanel, {
+        game,
+        objective: readyObjective,
+        onPrestige: vi.fn(),
+        onCompleteWatershed: vi.fn(),
+        onPurchaseMemoryUpgrade: vi.fn(),
+        onPurchaseWatershedSeal: vi.fn(),
+        onPurchaseSignalArchiveRecord: vi.fn(),
+        onStartRainlineCondition: vi.fn()
+      })
+    );
+
+    const text = container.textContent ?? "";
+
+    expect(text).toContain("Departure plan");
+    expect(text).toContain("Readiness paths");
+    expect(text).toContain("First launch path: Old Arcology Door completions");
+    expect(text).toContain(
+      "Later-run path: Route Data collected"
+    );
+    expect(text).toContain("Return reward");
+    expect(text).toContain("route memory");
+    expect(text).toContain("Resets on departure");
+    expect(text).toContain("Biomass, parts, supplies, scrap, and route data");
+    expect(text).toContain("Persists after return");
+    expect(text).toContain("Route memory and blueprints");
+    expect(text).toContain("Next run improves");
+    expect(text).toContain(
+      "Signal Archive opens after the first return for permanent departure planning."
+    );
+    expect(text).toContain("Launch the Major Expedition");
+  });
+
+  it("keeps the first post-return route memory spend as a compact primer", () => {
+    const game = makePostReturnPrimerState();
+
+    const { container } = render(
+      React.createElement(PrestigePanel, {
+        game,
+        objective: routeMemoryObjective,
+        onPrestige: vi.fn(),
+        onCompleteWatershed: vi.fn(),
+        onPurchaseMemoryUpgrade: vi.fn(),
+        onPurchaseWatershedSeal: vi.fn(),
+        onPurchaseSignalArchiveRecord: vi.fn(),
+        onStartRainlineCondition: vi.fn()
+      })
+    );
+
+    const text = container.textContent ?? "";
+
+    expect(text).toContain("Route Memory Primer");
+    expect(text).toContain("Current route memory");
+    expect(text).toContain("Remembered Rows");
+    expect(text).toContain("Lantern Recall");
+    expect(text).toContain("Salvage Habits");
+    expect(text).toContain("Cost: 1 route memory");
+    expect(text).toContain("Remembered");
+    expect(text).toContain("Ready to learn");
+    expect(text).toContain("Expedition crews are 75% faster on future runs.");
+    expect(text).toContain("Visible value: biomass");
+    expect(text).toContain("Visible value: Market Alley timer");
+    expect(text).toContain("Visible value: starting recovery 0 scrap -> at least 70 scrap.");
+    expect(text).not.toContain("Signal Archive");
+    expect(text).not.toContain("Departure plan");
+    expect(text).not.toContain("Readiness paths");
+    expect(container.querySelectorAll(".memory-upgrade")).toHaveLength(3);
+  });
+});
+
+const readyObjective: RunObjective = {
+  id: "launch_major_expedition",
+  title: "Launch the Major Expedition",
+  description: "The departure checklist has a green path.",
+  status: "active",
+  priority: 100,
+  actionLabel: "Review departure",
+  targetPanel: "prestige"
+};
+
+const routeMemoryObjective: RunObjective = {
+  id: "spend_route_memory",
+  title: "Spend route memory",
+  description: "Route memory is ready at the Lantern Gate.",
+  status: "active",
+  priority: 94.75,
+  actionLabel: "Open Route Memory",
+  targetPanel: "prestige",
+  targetMemoryPrimerUpgradeId: "lantern_recall",
+  progress: {
+    current: 1,
+    required: 1,
+    label: "Lantern Recall memory"
+  }
+};
+
+function makeReadyFirstDepartureState(): GameState {
+  const start = createInitialGameState();
+  return {
+    ...start,
+    prestige: {
+      ...start.prestige,
+      currentRunRouteCompletions: {
+        ...start.prestige.currentRunRouteCompletions,
+        old_arcology_door: PRESTIGE_REQUIREMENTS.oldArcologyDoorCompletions
+      }
+    }
+  };
+}
+
+function makePostReturnPrimerState(): GameState {
+  const start = createInitialGameState();
+  return {
+    ...start,
+    resources: {
+      ...start.resources,
+      routeMemory: 2
+    },
+    prestige: {
+      ...start.prestige,
+      runs: 1,
+      memoryPrimer: {
+        purchasedUpgradeIds: ["remembered_rows"]
+      }
+    }
+  };
+}
