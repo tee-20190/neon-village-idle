@@ -22,11 +22,16 @@ of systems has been added.
 Do not build "Milestone 0.3" as one additive feature bundle. Split it by the
 outcome each slice must prove:
 
-- Slice 0.3A: objective clarity plus balance sim.
-- Slice 0.3B: route intel plus major expedition ceremony.
-- Slice 0.3C: route memory primer.
-- Slice 0.4: earned automation.
-- Slice 0.5: walking layer audit.
+- Slice 0.3A: objective clarity plus balance sim. Complete.
+- Slice 0.3B: route intel plus major expedition ceremony. Queued.
+- Slice 0.3C: route memory primer UX. Queued.
+- Slice 0.4: earned automation UI. Queued.
+- Slice 0.5: walking layer audit. Complete.
+- Slice 0.6: Watershed Ceremony system. Complete.
+
+`docs/STEAM_VISION.md` is the canonical strategic doc for phase ordering.
+The user is gameplanning Phase 1 content density externally. Do not open new
+feature slices until that planning lands and the user assigns the next slice.
 
 Immediate success criterion:
 
@@ -73,6 +78,9 @@ prove the player reaches the first Major Expedition on time.
 
 ## Slice 0.3A: Objective Clarity And Balance Sim
 
+Status: complete. The objective strip is driven by `getRunObjective`, and the
+balance sim proves first Major Expedition pacing in the 60-120 minute target.
+
 Goal: prove the first run is legible and paced before adding more content or
 systems.
 
@@ -112,6 +120,8 @@ Deferred visual/UI polish:
 
 ## Slice 0.3B: Route Intel And Major Expedition Ceremony
 
+Status: queued.
+
 Goal: make route clears and the first major expedition feel authored, legible,
 and worth returning from.
 
@@ -137,6 +147,8 @@ Success criteria:
 - First-clear intel gives routes a reason beyond raw resource farming.
 
 ## Slice 0.3C: Route Memory Primer
+
+Status: queued.
 
 Goal: the first return should teach that route memory is permanent practical
 knowledge, not a generic percentage currency.
@@ -175,6 +187,8 @@ Success criteria:
 
 ## Slice 0.4: Earned Automation
 
+Status: queued.
+
 Goal: the second run should require less manual babysitting than the first.
 
 This follows Slice 0.3C. It should build directly on the first Major Expedition
@@ -208,6 +222,10 @@ Success criteria:
 
 ## Slice 0.5: Walking Layer Audit
 
+Status: complete. The audit landed in `docs/WALKING_LAYER_AUDIT.md`; the
+recommendation is that walking stays optional flavor, not the next core
+progression surface.
+
 Goal: decide whether the walkable village is core identity, optional flavor, or
 an expensive distraction before adding a larger Rainline Map or deeper civic
 chains.
@@ -240,10 +258,21 @@ Success criteria:
   and whether the current village state changes are noticed without explanation.
 - The next roadmap step explicitly follows the recommendation.
 
+## Slice 0.6: Watershed Ceremony System
+
+Status: complete. Watershed Ceremony landed as the second-layer prestige loop:
+marks, generation multiplier, three seals, old-save grandfathering, PrestigePanel
+surface, balance-sim proof, and the five quick wins.
+
 ## Milestone 6: Civic Project Chains
 
 Goal: expand the Project Board into staged village arcs only after the walking
 layer audit confirms what kind of village surface is worth deepening.
+
+Slice 0.5 audit result: make walking mostly optional flavor. The next step is
+not larger traversal. Before adding civic chains, make the existing project
+reactions more obvious in the current village/dashboard surface so the village
+works as a living dashboard even when players use the quickbar.
 
 Each civic chain should feel like rebuilding a specific part of Rainline
 Commons, not buying invisible stat nodes.
@@ -404,31 +433,9 @@ Success criteria:
 - Intel, blueprints, and route memory each have a future-facing purpose.
 - Repeated prestige has a reason beyond earning more passive percentage.
 
-## First Implementation Slice
+## Next Planning Session
 
-Start with Slice 0.3A only.
-
-Recommended narrow task:
-
-> Make the first run legible, make the objective strip actually actionable, and
-> make the balance sim prove the player reaches the first Major Expedition on
-> time.
-
-Expected files:
-
-- `src/sim/core.ts`
-- `src/sim/types.ts`
-- `src/App.tsx`
-- `scripts/balance-sim.ts`
-- `src/sim/balanceSimulation.ts`
-- `src/content/expeditionRoutes.ts`
-- `src/content/villageProjects.ts`
-- `src/content/prestige.ts`
-- focused sim/UI tests if the helper has branching logic
-
-Verification:
-
-- `npm.cmd run balance:sim`
-- `npm.cmd test`
-- `npm.cmd run build`
-- Browser smoke on a fresh Vite port if UI layout changes materially
+Pause feature work here. The next session should start from
+`docs/STEAM_VISION.md` and the user's external Phase 1 content-density plan.
+Do not open 0.3B, 0.3C, 0.4, or any new feature slice until the user assigns the
+next slice.
