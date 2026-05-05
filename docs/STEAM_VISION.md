@@ -39,10 +39,8 @@ Architectural risk: plain JS numbers. No BigNumber. Late-game cannot scale expon
 
 These four decisions cascade into everything else. Resolve them in a single sit-down.
 
-**1. BigNumber: yes or no?**
-- Yes (`break_eternity.js`): chase the hardcore idle audience. Endgame can hit e1000+. Rebalance every formula. Add a suffix system. Costly now, cheaper now than later.
-- No: stake out "idle with an end" identity. Stacklands took this lane. Smaller audience, sharper identity.
-- Default recommendation: **yes**. The cost of adding it later (after content density scales) is much higher.
+**1. BigNumber: yes or no? — RESOLVED 2026-05-04: NO (finite-cap commitment)**
+- See `docs/FORK_RESOLUTION_BIGNUMBER.md`. Rainline Commons commits to finite-cap for Steam EA. The cozy-idle lane (Cell to Singularity / FAPI / Idle Iktah) sells comprehension over numerical escalation. Slice 0.9 is the finite-cap commitment slice (centralized formatting, safe caps, overflow tests). BigNumber remains a post-EA contingency.
 
 **2. Mobile: yes or no?**
 - Cozy idles disproportionately succeed on mobile. Web → Capacitor wrapper is cheap if you stay React-only. Phaser walking layer complicates it.

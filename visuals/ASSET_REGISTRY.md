@@ -46,12 +46,24 @@ Status legend:
 | `icon_blueprints` | icon | Rolled blueprint with rubber band | 64×64 SVG | hand-built | **approved** |
 | `icon_route_memory` | icon | Mint-glowing knot of cable | 64×64 SVG | hand-built | **approved** |
 | **Video loops** ||||||
-| `vid_gate_dispatch` | video | Lantern Gate sends crew out, lanterns flicker, drone exits | 1024×640 4-6s loop | Veo 3 | pending |
-| `vid_gate_return` | video | Lantern Gate, drone arrives, beacon pulses | 1024×640 4-6s loop | Veo 3 | pending |
+| `vid_gate_dispatch` | video | Lantern Gate sends crew out, single drone exits left, returns to rest | 1024×576 8s loop, WebM VP9 353KB (3.1MB MP4 master kept) | Veo 3.1 (Google AI Studio) + cap_landscape_master ref + 6-frame crossfade post | **approved 2026-05-05** (3rd attempt; painted-master reference solved subject + frame-0 problem; seam 2.77 post-fix) |
+| `vid_gate_return` | video | Lantern Gate, drone arrives, beacon pulses | 1024×640 4-6s loop | Veo 3 | parked (same blocker as vid_gate_dispatch) |
 | `vid_rain_ambience` | video | Wet cobblestone, rain at angle, gentle puddle ripples (corner lantern) | 768×432 8s VP9 WebM 387KB (1280×720 MP4 master kept) | Veo 3 | **approved** |
 | **Departure ceremony** ||||||
 | `ceremony_first_launch` | hero | Wide diorama: village from outside, lanterns lit, crew at rainline edge | 1280×720 PNG | GPT Image 2 (thinking) | **approved** |
 | `ceremony_return` | hero | Wide diorama: returned crew arriving home with route memory | 1280×720 PNG | Gemini Nano Banana | **approved** |
+| **Steam capsule package** ||||||
+| `cap_landscape_master_v1` | capsule master | 16:5 painterly hero — Lantern Gate center, all 4 buildings visible, drone FG, distant pylons | 3168×1344 PNG | NB2 Pro | **approved** |
+| `cap_vertical_master_v1` | capsule master | 2:3 painterly hero — Lantern Gate dominant silhouette + dispatch base + cobblestone | 1696×2528 PNG | NB2 Pro (with lantern_gate_t3 ref) | **approved** |
+| `cap_library_hero` | Steam library hero (top of game's library page) | 3840×1240 PNG | crop from landscape master | **done** |
+| `cap_header` | Steam header capsule (top of store page — primary ad) | 920×430 PNG | crop from landscape master | **done** |
+| `cap_main` | Steam main capsule (homepage featured) | 1232×706 PNG | crop from landscape master | **done** |
+| `cap_small` | Steam small capsule (search results, lists) | 462×174 PNG | crop from landscape master | **done** (logo overlay needed before Steam upload) |
+| `cap_page_background` | Steam store page BG (mostly hidden behind UI) | 1438×810 PNG | crop from landscape master | **done** |
+| `cap_library_capsule` | Steam library tile (user's library) | 600×900 PNG | crop from vertical master | **done** |
+| `cap_vertical` | Steam vertical capsule (some featured slots) | 374×448 PNG | crop from vertical master | **done** |
+| `cap_logo` | Steam library logo (transparent PNG, overlays library hero) — wordmark "NEON VILLAGE" stacked, hand-painted slab-serif amber on transparent BG, mint lantern sub-mark | 1280×720 transparent PNG (5504×3072 4K master kept) | NB2 Pro (Google AI Studio) + alpha-mask post-process | **done** |
+| `hub_mark_rainline_commons` | Hub-specific wordmark for Rainline Commons (first hub of Neon Village) — for in-game use, not Steam | 5504×3072 4K master, alpha-recovered | NB2 Pro | **approved (parked for in-game use)** |
 | **UI illustrations** ||||||
 | `ui_no_expedition` | illustration | Empty Lantern Gate state for status dock | 1024×512 PNG (master, downscale at runtime) | GPT Image 2 (thinking) | **approved** |
 | `ui_route_lock_seal` | illustration | Padlock over route — soft amber wax-seal style | 64×64 SVG | hand-built | **approved** |

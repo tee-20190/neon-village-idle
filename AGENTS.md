@@ -61,6 +61,26 @@ Prioritize tests for:
 
 Avoid brittle visual tests for Phaser unless explicitly requested.
 
+## Browser verification
+
+For UI work, prefer the Codex in-app browser when practical.
+
+- Use the Browser Use skill before browser work.
+- If no browser tool is directly visible, discover `node_repl js` with tool search.
+- Bootstrap Browser Use through `browser-client.mjs` with the `iab` backend.
+- Reuse the same in-app `tab` binding after bootstrap instead of opening unrelated browser surfaces.
+- This Vite app normally serves at `http://127.0.0.1:5173/` with `npm.cmd run dev`.
+- When the app is already running, navigate the in-app browser to `http://127.0.0.1:5173/` and verify with a DOM snapshot, screenshot, or console logs as appropriate.
+- Fall back to terminal Playwright only after the in-app browser path or Node REPL tool is unavailable.
+
+## Visual asset authorship
+
+When the user asks you to author prompts for visual asset generation (buildings, routes, icons, portraits, maps, signage, video loops, ceremony heroes, etc.), read **`visuals/CODEX_PROMPT_AUTHOR_BRIEF.md`** before authoring. That brief is the operating manual: locked palette, light recipe, tone anchors, text policy, 15-point self-grading checklist, tier-1 watchlist, per-asset-class playbook, tool selection matrix (GPT-Image-2 / Nano Banana 2 / Veo 3.1 — Imagen is deprecated), prompt anatomy, common failure modes.
+
+You do not generate images. You author prompts. The user runs them through the tools by hand. Claude evaluates output against the 15-point checklist.
+
+Every prompt you author ends with a handoff block (`TOOL: …`, `SELF-GRADE: …`, `PREDICTED FAILURE MODE: …`, `NEGATIVE INSURANCE: …`) — this is non-negotiable.
+
 ## Scope control
 
 Do not implement unless explicitly requested:
