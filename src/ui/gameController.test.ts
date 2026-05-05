@@ -313,6 +313,50 @@ describe("objective target routing", () => {
     expect(targetButton?.textContent).toContain("Dispatch Flooded Server Farm");
   });
 
+  it("dismisses the remembered-routines hint when selecting repeat route from the gate", () => {
+    const postFirstPrestige = makePostFirstPrestigeState();
+    const state = {
+      ...postFirstPrestige,
+      automation: {
+        ...postFirstPrestige.automation,
+        routinesOnboardingDismissed: false
+      },
+      prestige: {
+        ...postFirstPrestige.prestige,
+        memoryPrimer: {
+          purchasedUpgradeIds: ["lantern_recall" as const]
+        }
+      }
+    };
+    const onSetAutomation = vi.fn();
+
+    const { container } = render(
+      React.createElement(ExpeditionPanel, {
+        game: state,
+        objective: getRunObjective(state),
+        selectedRoute: "market_alley_ruins",
+        availableRoutes: getAvailableRoutes(state),
+        onSelectRoute: vi.fn(),
+        onSetAutomation,
+        onStart: vi.fn(),
+        onOpenPrestige: vi.fn()
+      })
+    );
+
+    const repeatRouteSelect = container.querySelector(
+      ".route-repeat-target select"
+    );
+    expect(repeatRouteSelect).toBeInstanceOf(HTMLSelectElement);
+    fireEvent.change(repeatRouteSelect as HTMLSelectElement, {
+      target: { value: "market_alley_ruins" }
+    });
+
+    expect(onSetAutomation).toHaveBeenCalledWith({
+      autoRepeatRouteId: "market_alley_ruins",
+      routinesOnboardingDismissed: true
+    });
+  });
+
   it("opens the Project Board when the objective targets a completable project", () => {
     vi.useFakeTimers();
     saveGameToLocalStorage(makePatchGlowhouseReady());

@@ -1112,7 +1112,10 @@ export function ExpeditionPanel({
               disabled={autoRepeatDescriptor.status === "locked"}
               availableRoutes={availableRoutes}
               onRouteSelect={(routeId) =>
-                onSetAutomation?.({ autoRepeatRouteId: routeId })
+                onSetAutomation?.({
+                  autoRepeatRouteId: routeId,
+                  routinesOnboardingDismissed: true
+                })
               }
             />
           </div>
