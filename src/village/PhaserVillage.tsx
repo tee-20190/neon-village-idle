@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import Phaser from "phaser";
 import { VillageScene } from "./VillageScene";
+import { VILLAGE_SCENE_HEIGHT, VILLAGE_SCENE_WIDTH } from "./sceneDimensions";
 import type { BuildingId } from "../sim/types";
 import type { VillageVisualState } from "./visualState";
 
@@ -36,10 +37,17 @@ export default function PhaserVillage({
     gameRef.current = new Phaser.Game({
       type: Phaser.AUTO,
       parent: mountRef.current,
-      width: 480,
-      height: 270,
+      width: VILLAGE_SCENE_WIDTH,
+      height: VILLAGE_SCENE_HEIGHT,
       backgroundColor: "#070b12",
       pixelArt: true,
+      roundPixels: true,
+      render: {
+        antialias: false,
+        antialiasGL: false,
+        pixelArt: true,
+        roundPixels: true
+      },
       physics: {
         default: "arcade",
         arcade: {
@@ -48,7 +56,8 @@ export default function PhaserVillage({
       },
       scale: {
         mode: Phaser.Scale.FIT,
-        autoCenter: Phaser.Scale.CENTER_BOTH
+        autoCenter: Phaser.Scale.CENTER_BOTH,
+        zoom: 1
       },
       scene
     });

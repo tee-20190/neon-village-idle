@@ -15,20 +15,20 @@ export type VillageVisualAnchorId =
   | "streetReflection";
 
 const ANCHORS: Record<VillageVisualAnchorId, { x: number; y: number }> = {
-  glowhouseRoof: { x: 123, y: 77 },
-  glowhouseWindows: { x: 123, y: 92 },
-  solderNookBench: { x: 159, y: 186 },
-  lanternGateLens: { x: 240, y: 163 },
-  lanternGatePosts: { x: 240, y: 198 },
-  projectBoardFace: { x: 240, y: 103 },
-  archiveShelf: { x: 357, y: 108 },
-  routeMapLeft: { x: 202, y: 228 },
-  routeMapMidLeft: { x: 221, y: 228 },
-  routeMapCenter: { x: 240, y: 228 },
-  routeMapMidRight: { x: 259, y: 228 },
-  routeMapRight: { x: 278, y: 228 },
-  skyWash: { x: 240, y: 60 },
-  streetReflection: { x: 240, y: 195 }
+  glowhouseRoof: { x: 246, y: 154 },
+  glowhouseWindows: { x: 246, y: 184 },
+  solderNookBench: { x: 318, y: 372 },
+  lanternGateLens: { x: 480, y: 326 },
+  lanternGatePosts: { x: 480, y: 396 },
+  projectBoardFace: { x: 480, y: 206 },
+  archiveShelf: { x: 714, y: 216 },
+  routeMapLeft: { x: 404, y: 456 },
+  routeMapMidLeft: { x: 442, y: 456 },
+  routeMapCenter: { x: 480, y: 456 },
+  routeMapMidRight: { x: 518, y: 456 },
+  routeMapRight: { x: 556, y: 456 },
+  skyWash: { x: 480, y: 120 },
+  streetReflection: { x: 480, y: 390 }
 };
 
 export function getVillageVisualAnchor(

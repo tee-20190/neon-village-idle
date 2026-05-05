@@ -22,9 +22,9 @@ vi.mock("phaser", () => ({
 }));
 
 describe("VillageScene strip layout contract", () => {
-  it("keeps player spawn and NPC anchor inside the 480 by 270 scene buffer", () => {
-    expect(VILLAGE_SCENE_WIDTH).toBe(480);
-    expect(VILLAGE_SCENE_HEIGHT).toBe(270);
+  it("keeps player spawn and NPC anchor inside the restored scene buffer", () => {
+    expect(VILLAGE_SCENE_WIDTH).toBe(960);
+    expect(VILLAGE_SCENE_HEIGHT).toBe(540);
     expect(PLAYER_SPAWN.x).toBeGreaterThanOrEqual(0);
     expect(PLAYER_SPAWN.x).toBeLessThanOrEqual(VILLAGE_SCENE_WIDTH);
     expect(PLAYER_SPAWN.y).toBeGreaterThanOrEqual(0);
@@ -42,6 +42,33 @@ describe("VillageScene strip layout contract", () => {
       expect(definition.width).toBeLessThanOrEqual(VILLAGE_SCENE_WIDTH / 2);
       expect(definition.height).toBeLessThanOrEqual(VILLAGE_SCENE_HEIGHT / 2);
     }
+  });
+
+  it("keeps the known building anchors on the 960 by 540 village grid", () => {
+    expect(BUILDING_RENDER_DEFS.greenhouse).toMatchObject({
+      x: 246,
+      y: 214,
+      width: 172,
+      height: 116
+    });
+    expect(BUILDING_RENDER_DEFS.workshop).toMatchObject({
+      x: 714,
+      y: 214,
+      width: 172,
+      height: 116
+    });
+    expect(BUILDING_RENDER_DEFS.project_board).toMatchObject({
+      x: 480,
+      y: 224,
+      width: 150,
+      height: 78
+    });
+    expect(BUILDING_RENDER_DEFS.expedition_gate).toMatchObject({
+      x: 480,
+      y: 408,
+      width: 204,
+      height: 94
+    });
   });
 
   it("defaults to strip mode with no player object before expanded creation", () => {

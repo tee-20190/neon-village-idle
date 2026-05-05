@@ -45,7 +45,7 @@ describe("Slice 0.11.2 project visual expansion", () => {
     expect(entry.assetKind).toBe("building_overlay");
     expect(entry.path).toBe("new");
     expect(entry.fallback).toBe("tint_only");
-    expect(entry.anchor).toEqual({ x: 263, y: 191 });
+    expect(entry.anchor).toEqual({ x: 526, y: 382 });
     expect(entry.scale).toBe(1);
     expect(entry.alpha).toBe(0.72);
   });
