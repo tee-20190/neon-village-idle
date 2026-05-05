@@ -1,6 +1,7 @@
 node_modules
 dist
 .vite
+desktop/out
 coverage
 *.local
 *.log

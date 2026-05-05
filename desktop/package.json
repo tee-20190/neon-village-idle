@@ -1,0 +1,28 @@
+{
+  "name": "neon-village-idle-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Desktop shell scaffold for Neon Village.",
+  "main": ".vite/build/main.js",
+  "scripts": {
+    "build:web": "npm --prefix .. run build",
+    "build": "npm run build:web && electron-forge package",
+    "start": "npm run build:web && electron-forge start",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "electron-squirrel-startup": "^1.0.1",
+    "steamworks.js": "0.4.0"
+  },
+  "devDependencies": {
+    "@electron-forge/cli": "7.11.1",
+    "@electron-forge/maker-squirrel": "7.11.1",
+    "@electron-forge/maker-zip": "7.11.1",
+    "@electron-forge/plugin-vite": "7.11.1",
+    "@electron-forge/shared-types": "7.11.1",
+    "@types/node": "^22.10.2",
+    "electron": "41.5.0",
+    "typescript": "^5.7.2",
+    "vite": "^5.4.11"
+  }
+}
