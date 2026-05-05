@@ -62,6 +62,12 @@ const MANIFEST_TEXTURE_URLS = {
 } as const satisfies Readonly<Record<string, string>>;
 const MANIFEST_TEXTURE_URL_MAP: Readonly<Record<string, string>> =
   MANIFEST_TEXTURE_URLS;
+const NON_ALPHA_CLEAN_BUILDING_TEXTURE_PATHS = new Set<string>([
+  "visuals/generated/buildings/glowhouse_t3.png",
+  "visuals/generated/buildings/lantern_gate_t3.png",
+  "visuals/generated/buildings/project_board_t3.png",
+  "visuals/generated/buildings/solder_nook_t3.png"
+]);
 
 export function getVillageReducedMotionPreference(): boolean {
   if (typeof window === "undefined" || !window.matchMedia) return false;
@@ -98,6 +104,16 @@ export function registerManifestTextures(
 
 function resolveVillageManifestTexturePath(path: string): string {
   return MANIFEST_TEXTURE_URL_MAP[path] ?? path;
+}
+
+function shouldRenderManifestImage(
+  entry: VillageVisualAssetManifestEntry
+): boolean {
+  return (
+    entry.path !== "new" &&
+    entry.assetKind !== "building_variant" &&
+    !NON_ALPHA_CLEAN_BUILDING_TEXTURE_PATHS.has(entry.path)
+  );
 }
 
 export function createVillageVisualReactionController(
@@ -219,7 +235,7 @@ class PhaserVillageVisualReactionController
     const alpha = isNew && !this.options.reducedMotion
       ? Math.min(1, entry.alpha + 0.12)
       : entry.alpha;
-    if (entry.path !== "new" && entry.assetKind !== "building_variant") {
+    if (shouldRenderManifestImage(entry)) {
       const key = getVillageManifestTextureKey(assetId);
       if (this.scene.textures.exists(key)) {
         let img = this.images.get(assetId);

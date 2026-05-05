@@ -197,6 +197,23 @@ describe("VillageVisualReactionController contract", () => {
       }))
     ).toEqual([{ key: imageKey, visibleCalls: [[true]] }]);
   });
+
+  it("keeps current full-building overlay paths on vector fallback rendering", () => {
+    const imageKey = getVillageManifestTextureKey(
+      "building_overlay_skylights_roof_glow"
+    );
+    const scene = createMockScene({ existingTextureKeys: [imageKey] });
+    const controller = createVillageVisualReactionController(scene as never, {
+      layerRootName: "village-visual-reactions",
+      reducedMotion: true
+    });
+
+    controller.applyVisualState(
+      createVisualStateForAssets(["building_overlay_skylights_roof_glow"])
+    );
+
+    expect(scene.add.createdImages).toEqual([]);
+  });
 });
 
 function completeProjectForTest(
