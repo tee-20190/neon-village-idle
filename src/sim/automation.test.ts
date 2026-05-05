@@ -378,12 +378,12 @@ function getRoutine(
 function makePostPrestigeState(
   purchasedUpgradeIds: RouteMemoryUpgradeId[]
 ): GameState {
-  const visited = (
+  const visited = withOnboardingActions((
     ["greenhouse", "workshop", "expedition_gate", "project_board"] as const
   ).reduce(
     (state, buildingId) => markBuildingVisited(state, buildingId),
     createInitialGameState()
-  );
+  ));
   const funded = {
     ...visited,
     resources: {
@@ -400,4 +400,19 @@ function makePostPrestigeState(
     (state, upgradeId) => purchaseMemoryPrimerUpgrade(state, upgradeId),
     funded
   );
+}
+
+function withOnboardingActions(state: GameState): GameState {
+  return {
+    ...state,
+    onboarding: {
+      ...state.onboarding,
+      firstActionAt: {
+        greenhouse: state.totalElapsedMs,
+        workshop: state.totalElapsedMs,
+        expedition_gate: state.totalElapsedMs,
+        project_board: state.totalElapsedMs
+      }
+    }
+  };
 }

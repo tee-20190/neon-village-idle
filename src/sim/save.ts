@@ -14,6 +14,7 @@ import {
   createInitialAutomationState,
   createInitialBuildingStates,
   createInitialMemoryPrimerState,
+  createInitialOnboardingState,
   createInitialSignalArchiveState,
   createInitialWatershedState,
   createInitialGameState
@@ -53,6 +54,7 @@ type RawGameState = Omit<
   "prestige" | "villageProjects"
 > & {
   projects?: LegacyProjectRecord;
+  visitedBuildings?: string[];
   prestige?: Omit<Partial<GameState["prestige"]>, "watershed"> & {
     watershed?: RawWatershedState;
   };
@@ -77,6 +79,7 @@ const AUTOMATION_SAVE_VERSION = 12;
 const WATERSHED_SAVE_VERSION = 13;
 const WATERSHED_SEALS_SAVE_VERSION = 14;
 const WATERSHED_CEREMONY_SAVE_VERSION = 15;
+const ONBOARDING_ACTION_SAVE_VERSION = 17;
 
 const SAVE_MIGRATIONS: SaveMigration[] = [
   {
@@ -102,6 +105,10 @@ const SAVE_MIGRATIONS: SaveMigration[] = [
   {
     version: WATERSHED_CEREMONY_SAVE_VERSION,
     migrate: migrateWatershedState
+  },
+  {
+    version: ONBOARDING_ACTION_SAVE_VERSION,
+    migrate: migrateOnboardingActionState
   }
 ];
 
@@ -223,6 +230,42 @@ function migrateWatershedState(rawState: RawGameState): RawGameState {
   return rawState;
 }
 
+function migrateOnboardingActionState(rawState: RawGameState): RawGameState {
+  const firstActionAt = createInitialOnboardingState().firstActionAt;
+  const totalElapsedMs =
+    typeof rawState.totalElapsedMs === "number" ? rawState.totalElapsedMs : 0;
+  const buildings = (rawState.buildings ?? {}) as Partial<
+    Record<BuildingId, Partial<BuildingState>>
+  >;
+
+  for (const buildingId of [
+    "greenhouse",
+    "workshop",
+    "expedition_gate",
+    "project_board"
+  ] as const) {
+    const visited =
+      buildings[buildingId]?.visited ??
+      rawState.visitedBuildings?.includes(buildingId);
+    if (visited) firstActionAt[buildingId] = totalElapsedMs;
+  }
+
+  return {
+    ...rawState,
+    onboarding: {
+      ...rawState.onboarding,
+      firstActionAt: {
+        ...firstActionAt,
+        ...rawState.onboarding?.firstActionAt
+      },
+      viewedPanelIds: rawState.onboarding?.viewedPanelIds ?? [],
+      dismissedPanelBadgeCounts:
+        rawState.onboarding?.dismissedPanelBadgeCounts ??
+        createInitialOnboardingState().dismissedPanelBadgeCounts
+    }
+  };
+}
+
 function normalizeGameState(rawState: RawGameState, now: number): GameState {
   const fresh = createInitialGameState(now);
   const legacyResources = rawState.resources as
@@ -250,6 +293,7 @@ function normalizeGameState(rawState: RawGameState, now: number): GameState {
     resources: normalizeResources(legacyResources, fresh.resources),
     upgrades: normalizeUpgrades(rawState.upgrades, fresh.upgrades),
     buildings: normalizeBuildingStates(legacyState),
+    onboarding: normalizeOnboardingState(rawState.onboarding),
     discoveries: normalizeDiscoveries(rawState.discoveries, fresh.discoveries),
     villageProjects: normalizeVillageProjects(
       rawState.villageProjects,
@@ -264,8 +308,61 @@ function normalizeGameState(rawState: RawGameState, now: number): GameState {
     ),
     notifications: (rawState.notifications ?? fresh.notifications).map(
       normalizeNotification
-    )
+    ),
+    offlineReport: null
   };
+}
+
+function normalizeOnboardingState(
+  rawOnboarding: Partial<GameState["onboarding"]> | undefined
+): GameState["onboarding"] {
+  const fresh = createInitialOnboardingState();
+  const viewedPanelIds = new Set<BuildingId>();
+  for (const panelId of rawOnboarding?.viewedPanelIds ?? []) {
+    if (panelId in fresh.firstActionAt) viewedPanelIds.add(panelId);
+  }
+
+  return {
+    firstActionAt: {
+      greenhouse: normalizeActionAt(rawOnboarding?.firstActionAt?.greenhouse),
+      workshop: normalizeActionAt(rawOnboarding?.firstActionAt?.workshop),
+      expedition_gate: normalizeActionAt(
+        rawOnboarding?.firstActionAt?.expedition_gate
+      ),
+      project_board: normalizeActionAt(
+        rawOnboarding?.firstActionAt?.project_board
+      )
+    },
+    viewedPanelIds: Object.keys(fresh.firstActionAt).filter((panelId) =>
+      viewedPanelIds.has(panelId as BuildingId)
+    ) as BuildingId[],
+    dismissedPanelBadgeCounts: {
+      greenhouse: normalizeBadgeCount(
+        rawOnboarding?.dismissedPanelBadgeCounts?.greenhouse
+      ),
+      workshop: normalizeBadgeCount(
+        rawOnboarding?.dismissedPanelBadgeCounts?.workshop
+      ),
+      expedition_gate: normalizeBadgeCount(
+        rawOnboarding?.dismissedPanelBadgeCounts?.expedition_gate
+      ),
+      project_board: normalizeBadgeCount(
+        rawOnboarding?.dismissedPanelBadgeCounts?.project_board
+      )
+    }
+  };
+}
+
+function normalizeActionAt(value: number | null | undefined): number | null {
+  return typeof value === "number" && Number.isFinite(value)
+    ? Math.max(0, Math.floor(value))
+    : null;
+}
+
+function normalizeBadgeCount(value: number | undefined): number {
+  return typeof value === "number" && Number.isFinite(value)
+    ? Math.max(0, Math.floor(value))
+    : 0;
 }
 
 function normalizeResources(

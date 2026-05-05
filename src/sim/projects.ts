@@ -2,6 +2,7 @@ import { PROJECT_ORDER, PROJECTS, ROUTES } from "./balance";
 import {
   canAffordCosts,
   cloneState,
+  markFirstOnboardingAction,
   roundState,
   spendCosts
 } from "./state";
@@ -65,6 +66,8 @@ export function completeVillageProject(
   if (!canCompleteVillageProject(state, projectId)) return state;
 
   const next = cloneState(state);
+  markFirstOnboardingAction(next, "project_board");
+  next.buildings.project_board.visited = true;
   const project = PROJECTS[projectId];
   spendCosts(next.resources, project.cost);
   next.villageProjects = completeVillageProjectState(

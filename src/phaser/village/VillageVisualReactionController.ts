@@ -9,6 +9,10 @@ import type {
   VillageTransitionKey,
   VillageVisualState
 } from "../../village/visualTypes";
+import {
+  VILLAGE_SCENE_HEIGHT,
+  VILLAGE_SCENE_WIDTH
+} from "../../village/sceneDimensions";
 
 export interface VillageVisualReactionController {
   readonly currentHash: string | null;
@@ -149,7 +153,7 @@ class PhaserVillageVisualReactionController
       .setDepth(7);
     this.graphics = scene.add.graphics().setDepth(8);
     this.debugLabel = scene.add
-      .text(12, 516, "", {
+      .text(6, 258, "", {
         fontFamily: "monospace",
         fontSize: "10px",
         color: "#79d9ff",
@@ -227,7 +231,7 @@ class PhaserVillageVisualReactionController
         : visual.ambience.lightingMode === "beaconGold"
           ? 0xffca7a
           : 0x84f7d5;
-    this.graphics.fillStyle(color, alpha).fillRect(0, 0, 960, 540);
+    this.graphics.fillStyle(color, alpha).fillRect(0, 0, VILLAGE_SCENE_WIDTH, VILLAGE_SCENE_HEIGHT);
   }
 
   private drawAsset(assetId: VillageAssetId, isNew: boolean): void {
@@ -274,33 +278,33 @@ class PhaserVillageVisualReactionController
   }
 
   private drawGlow(x: number, y: number, alpha: number): void {
-    this.graphics.fillStyle(0xffca7a, alpha * 0.16).fillCircle(x, y, 42);
-    this.graphics.lineStyle(2, 0xffca7a, alpha * 0.72).strokeCircle(x, y, 18);
-    this.graphics.fillStyle(0x84f7d5, alpha * 0.68).fillCircle(x, y, 4);
+    this.graphics.fillStyle(0xffca7a, alpha * 0.16).fillCircle(x, y, 21);
+    this.graphics.lineStyle(2, 0xffca7a, alpha * 0.72).strokeCircle(x, y, 9);
+    this.graphics.fillStyle(0x84f7d5, alpha * 0.68).fillCircle(x, y, 2);
   }
 
   private drawMarker(x: number, y: number, alpha: number): void {
-    this.graphics.lineStyle(2, 0x84f7d5, alpha).lineBetween(x, y + 5, x, y + 22);
-    this.graphics.fillStyle(0x79d9ff, alpha * 0.2).fillCircle(x, y, 13);
-    this.graphics.fillStyle(0xffca7a, alpha).fillTriangle(x, y - 12, x + 12, y - 3, x, y + 5);
+    this.graphics.lineStyle(2, 0x84f7d5, alpha).lineBetween(x, y + 3, x, y + 11);
+    this.graphics.fillStyle(0x79d9ff, alpha * 0.2).fillCircle(x, y, 7);
+    this.graphics.fillStyle(0xffca7a, alpha).fillTriangle(x, y - 6, x + 6, y - 2, x, y + 3);
   }
 
   private drawCarving(x: number, y: number, alpha: number): void {
-    this.graphics.lineStyle(2, 0x9aa2ff, alpha).strokeRoundedRect(x - 13, y - 13, 26, 26, 5);
-    this.graphics.lineStyle(2, 0xffca7a, alpha).lineBetween(x - 7, y + 5, x, y - 7);
-    this.graphics.lineBetween(x, y - 7, x + 8, y + 6);
+    this.graphics.lineStyle(2, 0x9aa2ff, alpha).strokeRoundedRect(x - 7, y - 7, 13, 13, 3);
+    this.graphics.lineStyle(2, 0xffca7a, alpha).lineBetween(x - 4, y + 3, x, y - 4);
+    this.graphics.lineBetween(x, y - 4, x + 4, y + 3);
   }
 
   private drawParticle(x: number, y: number, alpha: number): void {
     for (let i = 0; i < 5; i += 1) {
-      const offset = i * 9 - 18;
+      const offset = i * 5 - 10;
       this.graphics.fillStyle(i % 2 === 0 ? 0xffca7a : 0x84f7d5, alpha * 0.8);
-      this.graphics.fillCircle(x + offset, y + ((i % 3) - 1) * 8, 3);
+      this.graphics.fillCircle(x + offset, y + ((i % 3) - 1) * 4, 2);
     }
   }
 
   private drawTint(x: number, y: number, alpha: number): void {
-    this.graphics.fillStyle(0x79d9ff, alpha * 0.55).fillEllipse(x, y, 210, 46);
+    this.graphics.fillStyle(0x79d9ff, alpha * 0.55).fillEllipse(x, y, 105, 23);
   }
 }
 

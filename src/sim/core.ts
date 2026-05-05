@@ -9,6 +9,7 @@ import {
   ROUTES
 } from "./balance";
 import {
+  canStartExpedition,
   finishExpedition,
   startExpedition
 } from "./expeditions";
@@ -46,18 +47,22 @@ import {
   getMaxPartsToSuppliesBatches,
   getRates
 } from "./production";
+import { RESOURCE_HARD_CAPS, isResourceAtCap } from "./finiteCap";
 import {
   cloneState,
   formatShort,
   formatElapsed,
   getCurrentRunRouteCompletionCount,
+  markFirstOnboardingAction,
   roundState,
   summarizeResourceGains
 } from "./state";
+import { RESOURCE_LABELS, formatResourceAmount } from "../ui/format";
 import type { MiriDialogueCondition } from "./balance";
 import type {
   BuildingId,
   GameState,
+  ResourceId,
   RunObjective,
   RouteId
 } from "./types";
@@ -151,6 +156,7 @@ export {
   createInitialBuildingStates,
   createInitialGameState,
   createInitialMemoryPrimerState,
+  createInitialOnboardingState,
   createInitialSignalArchiveState,
   createInitialWatershedState,
   createInitialVillageProjects
@@ -210,7 +216,27 @@ export function applyRunObjectiveAction(
   if (objective.availableNow === false) return state;
 
   if (objective.id.startsWith("visit_") && objective.targetBuildingId) {
-    return markBuildingVisited(state, objective.targetBuildingId);
+    const visited = markBuildingVisited(state, objective.targetBuildingId);
+    switch (objective.id) {
+      case "visit_greenhouse":
+        return pressGlowhouseBiomass(visited);
+      case "visit_workshop":
+        return getMaxBiomassToPartsBatches(visited) > 0
+          ? convertBiomassToParts(visited, 1)
+          : visited;
+      case "visit_expedition_gate":
+        return canStartExpedition(visited, "market_alley_ruins")
+          ? startExpedition(visited, "market_alley_ruins")
+          : visited;
+      case "visit_project_board": {
+        const projectId = PROJECT_ORDER.find((candidate) =>
+          canCompleteVillageProject(visited, candidate)
+        );
+        return projectId ? completeVillageProject(visited, projectId) : visited;
+      }
+      default:
+        return visited;
+    }
   }
 
   if (objective.id === "launch_major_expedition") {
@@ -277,6 +303,57 @@ export function applyRunObjectiveAction(
   }
 
   return state;
+}
+
+export function pressGlowhouseBiomass(state: GameState): GameState {
+  if (state.onboarding.firstActionAt.greenhouse !== null) return state;
+
+  const advanced = advanceGame(state, 1000);
+  const next = cloneState(advanced);
+  markFirstOnboardingAction(next, "greenhouse");
+  next.notifications = [
+    "Glowhouse growth checked: biomass production is awake.",
+    ...next.notifications
+  ].slice(0, 8);
+  return roundState(next);
+}
+
+export function markPanelViewed(
+  state: GameState,
+  panelId: BuildingId
+): GameState {
+  const affordableCount =
+    panelId === "project_board" ? getAffordableProjectCount(state) : 0;
+  if (
+    state.onboarding.viewedPanelIds.includes(panelId) &&
+    state.onboarding.dismissedPanelBadgeCounts[panelId] === affordableCount
+  ) {
+    return state;
+  }
+
+  const viewedPanelIds = state.onboarding.viewedPanelIds.includes(panelId)
+    ? state.onboarding.viewedPanelIds
+    : [...state.onboarding.viewedPanelIds, panelId];
+
+  return {
+    ...state,
+    onboarding: {
+      ...state.onboarding,
+      viewedPanelIds,
+      dismissedPanelBadgeCounts: {
+        ...state.onboarding.dismissedPanelBadgeCounts,
+        [panelId]: affordableCount
+      }
+    }
+  };
+}
+
+export function dismissOfflineReport(state: GameState): GameState {
+  if (!state.offlineReport) return state;
+  return {
+    ...state,
+    offlineReport: null
+  };
 }
 
 export function getWorkshopSmartPressPlan(state: GameState): {
@@ -373,6 +450,7 @@ export function applyOfflineProgress(
   state: GameState,
   elapsedMs: number
 ): GameState {
+  const affordableBefore = getAffordableProjectCount(state);
   const next = advanceGame(state, elapsedMs, { capOffline: true });
   if (elapsedMs <= 0) return next;
   const appliedMs = Math.min(elapsedMs, OFFLINE_CAP_MS);
@@ -381,9 +459,32 @@ export function applyOfflineProgress(
   const gains = summarizeResourceGains(state.resources, next.resources);
   const gainSummary =
     gains.length > 0 ? `gained ${gains.join(", ")}` : "gained no resources";
+  const expeditionsCompleted =
+    state.expedition.active && !next.expedition.active ? 1 : 0;
+  const projectsBecameAffordable = Math.max(
+    0,
+    getAffordableProjectCount(next) - affordableBefore
+  );
+  const resourcesCappedTo = getOfflineCappedResources(state, next);
+  const summary = getOfflineReportSummary({
+    elapsedMs: appliedMs,
+    capped,
+    biomassGained: Math.max(0, next.resources.biomass - state.resources.biomass),
+    expeditionsCompleted,
+    resourcesCappedTo
+  });
 
   return {
     ...next,
+    offlineReport: {
+      id: `offline-${next.totalElapsedMs}`,
+      elapsedMs: appliedMs,
+      biomassGained: Math.max(0, next.resources.biomass - state.resources.biomass),
+      expeditionsCompleted,
+      projectsBecameAffordable,
+      resourcesCappedTo,
+      summary
+    },
     notifications: [
       `While you were away for ${formatElapsed(appliedMs)}${
         capped ? " (capped)" : ""
@@ -391,6 +492,57 @@ export function applyOfflineProgress(
       ...next.notifications
     ].slice(0, 8)
   };
+}
+
+function getOfflineCappedResources(
+  before: GameState,
+  after: GameState
+): Partial<Record<ResourceId, number>> {
+  const cappedResources: Partial<Record<ResourceId, number>> = {};
+  for (const resource of Object.keys(after.resources) as ResourceId[]) {
+    if (
+      isResourceAtCap(resource, after.resources[resource]) &&
+      before.resources[resource] < RESOURCE_HARD_CAPS[resource]
+    ) {
+      cappedResources[resource] = after.resources[resource];
+    }
+  }
+  return cappedResources;
+}
+
+function getOfflineReportSummary({
+  elapsedMs,
+  capped,
+  biomassGained,
+  expeditionsCompleted,
+  resourcesCappedTo
+}: {
+  elapsedMs: number;
+  capped: boolean;
+  biomassGained: number;
+  expeditionsCompleted: number;
+  resourcesCappedTo: Partial<Record<ResourceId, number>>;
+}): string {
+  const parts: string[] = [];
+  if (expeditionsCompleted > 0) {
+    parts.push(`+${expeditionsCompleted} expedition returned`);
+  }
+  if (biomassGained > 0) {
+    parts.push(`+${formatResourceAmount("biomass", biomassGained)} biomass`);
+  }
+  for (const [resource, amount] of Object.entries(resourcesCappedTo)) {
+    parts.push(
+      `${RESOURCE_LABELS[resource as ResourceId]} capped at ${formatResourceAmount(
+        resource as ResourceId,
+        amount ?? 0
+      )}`
+    );
+  }
+
+  const changeSummary = parts.length > 0 ? parts.join(", ") : "no resource gain";
+  return `While you were away (${formatElapsed(elapsedMs)}${
+    capped ? ", capped" : ""
+  }): ${changeSummary}.`;
 }
 
 export function markBuildingVisited(
@@ -586,4 +738,10 @@ function isMajorExpeditionNearlyReady(state: GameState): boolean {
       state.prestige.currentRunRouteCompletions.old_arcology_door >=
         PRESTIGE_REQUIREMENTS.oldArcologyDoorCompletions - 1)
   );
+}
+
+function getAffordableProjectCount(state: GameState): number {
+  return PROJECT_ORDER.filter((projectId) =>
+    canCompleteVillageProject(state, projectId)
+  ).length;
 }

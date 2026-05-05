@@ -10,11 +10,14 @@ import {
   convertBiomassToParts,
   convertPartsToSupplies,
   createInitialGameState,
+  dismissOfflineReport,
   getAvailableRoutes,
   setAutomationConfig,
   getRates,
   getRunObjective,
+  markPanelViewed,
   markBuildingVisited,
+  pressGlowhouseBiomass,
   purchaseSignalArchiveRecord,
   purchaseMemoryPrimerUpgrade,
   purchaseWatershedSeal,
@@ -85,13 +88,32 @@ export function useGameController() {
 
   const openPanel = useCallback((panel: ActivePanel) => {
     setActivePanel(panel);
-  }, []);
+    if (
+      panel === "greenhouse" ||
+      panel === "workshop" ||
+      panel === "expedition_gate" ||
+      panel === "project_board"
+    ) {
+      mutate((state) => markPanelViewed(state, panel));
+    }
+  }, [mutate]);
 
   const activateObjective = useCallback((objective: RunObjective) => {
     if (objective.targetRouteId) {
       setSelectedRoute(objective.targetRouteId);
     }
     setActivePanel(objective.targetPanel ?? null);
+    const targetPanel = objective.targetPanel;
+    if (isBuildingPanel(targetPanel)) {
+      mutate((state) => markPanelViewed(state, targetPanel));
+    }
+    if (objective.id.startsWith("visit_") && objective.targetBuildingId) {
+      mutate((current) => {
+        const next = markBuildingVisited(current, objective.targetBuildingId!);
+        return withVisitNotificationIfNeeded(current, next, objective);
+      });
+      return;
+    }
     if (
       objective.id === "spend_route_memory" ||
       objective.id === "complete_watershed" ||
@@ -113,8 +135,9 @@ export function useGameController() {
 
   const visitBuilding = useCallback((buildingId: BuildingId) => {
     setGame((current) => {
-      const next = markBuildingVisited(current, buildingId);
-      if (next === current) return current;
+      const visited = markBuildingVisited(current, buildingId);
+      const next = markPanelViewed(visited, buildingId);
+      if (visited === current) return next;
       return {
         ...next,
         notifications: [
@@ -168,6 +191,7 @@ export function useGameController() {
     visitBuilding,
     buyUpgrade: (upgradeId: UpgradeId) =>
       mutate((state) => buyUpgrade(state, upgradeId)),
+    pressGlowhouseBiomass: () => mutate(pressGlowhouseBiomass),
     convertBiomassToParts: (batches: number) =>
       mutate((state) => convertBiomassToParts(state, batches)),
     convertPartsToSupplies: (batches: number) =>
@@ -196,6 +220,7 @@ export function useGameController() {
       mutate((state) => purchaseSignalArchiveRecord(state, recordId)),
     startRainlineCondition: (conditionId: RainlineConditionId) =>
       mutate((state) => startRainlineCondition(state, conditionId)),
+    dismissOfflineReport: () => mutate(dismissOfflineReport),
     save,
     load,
     newGame
@@ -228,4 +253,13 @@ function withVisitNotificationIfNeeded(
 
 function getQuickAccessUnlockNotification(buildingId: BuildingId): string {
   return `Quick access unlocked: ${BUILDINGS[buildingId].displayName} is now on the bottom bar. Map tracks visited buildings.`;
+}
+
+function isBuildingPanel(panel: ActivePanel | undefined): panel is BuildingId {
+  return (
+    panel === "greenhouse" ||
+    panel === "workshop" ||
+    panel === "expedition_gate" ||
+    panel === "project_board"
+  );
 }

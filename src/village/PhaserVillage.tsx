@@ -7,11 +7,13 @@ import type { VillageVisualState } from "./visualState";
 export default function PhaserVillage({
   visualState,
   onVisitBuilding,
-  onTalkToNpc
+  onTalkToNpc,
+  mode = "strip"
 }: {
   visualState: VillageVisualState;
   onVisitBuilding: (buildingId: BuildingId) => void;
   onTalkToNpc: () => void;
+  mode?: "strip" | "expanded";
 }) {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const gameRef = useRef<Phaser.Game | null>(null);
@@ -26,15 +28,16 @@ export default function PhaserVillage({
 
     const scene = new VillageScene(
       (buildingId) => visitRef.current(buildingId),
-      () => talkRef.current()
+      () => talkRef.current(),
+      { mode }
     );
     sceneRef.current = scene;
 
     gameRef.current = new Phaser.Game({
       type: Phaser.AUTO,
       parent: mountRef.current,
-      width: 960,
-      height: 540,
+      width: 480,
+      height: 270,
       backgroundColor: "#070b12",
       pixelArt: true,
       physics: {

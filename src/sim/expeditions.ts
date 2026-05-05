@@ -11,6 +11,7 @@ import {
   cloneState,
   createInitialExpeditionState,
   formatGainSummary,
+  markFirstOnboardingAction,
   roundState,
   spendResources,
   summarizeResourceGains
@@ -123,6 +124,7 @@ export function startExpedition(state: GameState, routeId: RouteId): GameState {
   if (!canStartExpedition(state, routeId)) return state;
 
   const next = cloneState(state);
+  markFirstOnboardingAction(next, "expedition_gate");
   spendResources(next.resources, route.cost);
   const seed = nextSeedForExpedition(next);
   const durationMs = getRouteDurationMs(next, routeId);

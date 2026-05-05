@@ -13,7 +13,7 @@ import {
   startExpedition
 } from "../sim/core";
 import type { GameState } from "../sim/types";
-import { ExpeditionPanel, WorkshopPanel } from "../App";
+import { ExpeditionPanel, ResourceStrip, WorkshopPanel } from "../App";
 import { ProjectBoardPanel } from "./ProjectBoardPanel";
 import {
   saveGameToLocalStorage,
@@ -58,6 +58,29 @@ describe("objective target routing", () => {
     expect(result.current.game.notifications[0]).toBe(
       greenhouseQuickAccessNotification
     );
+  });
+
+  it("keeps Glowhouse onboarding action-gated after panel open", () => {
+    vi.useFakeTimers();
+    saveGameToLocalStorage(createInitialGameState());
+
+    const { result } = renderHook(() => useGameController());
+
+    act(() => {
+      result.current.activateObjective(result.current.runObjective);
+    });
+
+    expect(result.current.runObjective).toMatchObject({
+      id: "visit_greenhouse"
+    });
+    expect(result.current.game.onboarding.firstActionAt.greenhouse).toBeNull();
+
+    act(() => {
+      result.current.pressGlowhouseBiomass();
+    });
+
+    expect(result.current.game.onboarding.firstActionAt.greenhouse).not.toBeNull();
+    expect(result.current.runObjective.id).not.toBe("visit_greenhouse");
   });
 
   it("uses the same quick access notification when visiting directly", () => {
@@ -152,13 +175,13 @@ describe("objective target routing", () => {
 
   it("opens the relevant panel without mutating progress for grow objectives", () => {
     vi.useFakeTimers();
-    const state = markBuildingVisited(
+    const state = withOnboardingActions(markBuildingVisited(
       markBuildingVisited(
         markBuildingVisited(createInitialGameState(), "greenhouse"),
         "workshop"
       ),
       "expedition_gate"
-    );
+    ), ["greenhouse", "workshop", "expedition_gate"]);
     saveGameToLocalStorage(state);
 
     const { result } = renderHook(() => useGameController());
@@ -168,14 +191,15 @@ describe("objective target routing", () => {
       targetPanel: "greenhouse",
       availableNow: false
     });
-    const before = result.current.game;
+    const beforeResources = result.current.game.resources;
 
     act(() => {
       result.current.activateObjective(result.current.runObjective);
     });
 
     expect(result.current.activePanel).toBe("greenhouse");
-    expect(result.current.game).toBe(before);
+    expect(result.current.game.resources).toEqual(beforeResources);
+    expect(result.current.runObjective.id).toBe("grow_biomass");
   });
 
   it("marks the current objective project on the Project Board", () => {
@@ -221,7 +245,6 @@ describe("objective target routing", () => {
       ".primary-action.objective-target-action"
     );
 
-    expect(container.textContent).toContain("Next Commons Step");
     expect(targetButton?.getAttribute("aria-current")).toBe("step");
     expect(targetButton?.textContent).toContain("Press");
   });
@@ -285,6 +308,34 @@ describe("objective target routing", () => {
     expect(container.textContent).toContain("Need 3 parts");
   });
 
+  it("renders every resource label in the strip for narrow scroll layouts", () => {
+    const state = createInitialGameState();
+    const { container } = render(
+      React.createElement(ResourceStrip, {
+        game: state,
+        rates: getRates(state)
+      })
+    );
+
+    expect(
+      Array.from(container.querySelectorAll(".metric span")).map(
+        (node) => node.textContent
+      )
+    ).toEqual(
+      expect.arrayContaining([
+        "Biomass",
+        "Parts",
+        "Supplies",
+        "Scrap",
+        "Route Data",
+        "Blueprints",
+        "Route Memory"
+      ])
+    );
+    expect(container.querySelector(".resource-strip")?.getAttribute("tabindex"))
+      .toBe("0");
+  });
+
   it("marks the exact route row and dispatch button for the current objective", () => {
     const state = makeFloodedServerFarmReady();
     const objective = getRunObjective(state);
@@ -306,7 +357,6 @@ describe("objective target routing", () => {
       ".primary-action.objective-target-action"
     );
 
-    expect(container.textContent).toContain("Next Commons Step");
     expect(targetRoute?.getAttribute("aria-current")).toBe("step");
     expect(targetRoute?.textContent).toContain("Flooded Server Farm");
     expect(targetButton?.getAttribute("aria-current")).toBe("step");
@@ -489,13 +539,13 @@ function makePatchGlowhouseReady(): GameState {
 }
 
 function makeBoardVisitedAfterMarket(): GameState {
-  const gateVisited = markBuildingVisited(
+  const gateVisited = withOnboardingActions(markBuildingVisited(
     markBuildingVisited(
       markBuildingVisited(createInitialGameState(), "greenhouse"),
       "workshop"
     ),
     "expedition_gate"
-  );
+  ), ["greenhouse", "workshop", "expedition_gate"]);
   const marketReady = {
     ...gateVisited,
     resources: {
@@ -506,17 +556,17 @@ function makeBoardVisitedAfterMarket(): GameState {
   const running = startExpedition(marketReady, "market_alley_ruins");
   const afterMarket = advanceGame(running, running.expedition.durationMs);
 
-  return markBuildingVisited(afterMarket, "project_board");
+  return withOnboardingActions(markBuildingVisited(afterMarket, "project_board"));
 }
 
 function makeMarketPartsReady(): GameState {
-  const visited = markBuildingVisited(
+  const visited = withOnboardingActions(markBuildingVisited(
     markBuildingVisited(
       markBuildingVisited(createInitialGameState(), "greenhouse"),
       "workshop"
     ),
     "expedition_gate"
-  );
+  ), ["greenhouse", "workshop", "expedition_gate"]);
 
   return {
     ...visited,
@@ -559,7 +609,7 @@ function makeMajorExpeditionReady(): GameState {
 }
 
 function makePostFirstPrestigeState(): GameState {
-  const visited = ([
+  const visited = withOnboardingActions(([
     "greenhouse",
     "workshop",
     "expedition_gate",
@@ -567,7 +617,7 @@ function makePostFirstPrestigeState(): GameState {
   ] as const).reduce(
     (state, buildingId) => markBuildingVisited(state, buildingId),
     createInitialGameState()
-  );
+  ));
 
   return completeMajorExpedition({
     ...visited,
@@ -579,6 +629,29 @@ function makePostFirstPrestigeState(): GameState {
       }
     }
   });
+}
+
+function withOnboardingActions(
+  state: GameState,
+  buildingIds: Array<keyof GameState["onboarding"]["firstActionAt"]> = [
+    "greenhouse",
+    "workshop",
+    "expedition_gate",
+    "project_board"
+  ]
+): GameState {
+  return {
+    ...state,
+    onboarding: {
+      ...state.onboarding,
+      firstActionAt: {
+        ...state.onboarding.firstActionAt,
+        ...Object.fromEntries(
+          buildingIds.map((buildingId) => [buildingId, state.totalElapsedMs])
+        )
+      }
+    }
+  };
 }
 
 function getButtonByText(container: HTMLElement, text: string): HTMLButtonElement {

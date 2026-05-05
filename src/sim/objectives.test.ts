@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   advanceGame,
+  convertBiomassToParts,
   createEmptyRouteCompletions,
   getRates,
   markBuildingVisited,
+  pressGlowhouseBiomass,
   startExpedition
 } from "./core";
 import { PRESTIGE_REQUIREMENTS } from "./balance";
@@ -13,9 +15,23 @@ import { createInitialGameState } from "./core";
 describe("run objective selector", () => {
   it("preserves the canonical early first-run objective sequence", () => {
     const start = createInitialGameState();
-    const greenhouseVisited = markBuildingVisited(start, "greenhouse");
-    const workshopVisited = markBuildingVisited(greenhouseVisited, "workshop");
-    const gateVisited = markBuildingVisited(workshopVisited, "expedition_gate");
+    const greenhouseVisited = pressGlowhouseBiomass(
+      markBuildingVisited(start, "greenhouse")
+    );
+    const workshopVisited = convertBiomassToParts(
+      {
+        ...markBuildingVisited(greenhouseVisited, "workshop"),
+        resources: {
+          ...greenhouseVisited.resources,
+          biomass: getRates(greenhouseVisited).biomassPerPart
+        }
+      },
+      1
+    );
+    const gateVisited = withOnboardingActions(
+      markBuildingVisited(workshopVisited, "expedition_gate"),
+      ["greenhouse", "workshop", "expedition_gate"]
+    );
     const biomassReady = {
       ...gateVisited,
       resources: {
@@ -54,14 +70,14 @@ describe("run objective selector", () => {
       ].map((state) => getRunObjective(state).id)
     ).toEqual([
       "visit_greenhouse",
-      "visit_workshop",
-      "visit_expedition_gate",
+      "grow_biomass",
+      "grow_biomass",
       "grow_biomass",
       "craft_parts",
       "craft_supplies",
       "first_market_run",
       "active_expedition",
-      "visit_project_board"
+      "craft_parts"
     ]);
   });
 
@@ -139,3 +155,21 @@ describe("run objective selector", () => {
     });
   });
 });
+
+function withOnboardingActions(
+  state: ReturnType<typeof createInitialGameState>,
+  buildingIds: Array<keyof ReturnType<typeof createInitialGameState>["onboarding"]["firstActionAt"]>
+) {
+  return {
+    ...state,
+    onboarding: {
+      ...state.onboarding,
+      firstActionAt: {
+        ...state.onboarding.firstActionAt,
+        ...Object.fromEntries(
+          buildingIds.map((buildingId) => [buildingId, state.totalElapsedMs])
+        )
+      }
+    }
+  };
+}

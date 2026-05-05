@@ -111,6 +111,30 @@
   pointer-events: auto;
 }
 
+.settings-menu {
+  position: relative;
+}
+
+.settings-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  display: grid;
+  min-width: 210px;
+  padding: 8px;
+  border: 1px solid rgba(255, 140, 140, 0.32);
+  border-radius: 8px;
+  background: rgba(7, 11, 18, 0.96);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.36);
+}
+
+.settings-popover button {
+  width: 100%;
+  padding: 0 10px;
+  text-align: left;
+  white-space: normal;
+}
+
 .save-cluster button,
 .quickbar button,
 .icon-button,
@@ -168,8 +192,10 @@ button:not(:disabled):focus-visible {
   max-width: none;
   gap: 6px;
   overflow-x: auto;
+  scroll-snap-type: x proximity;
   padding: 6px;
   border-radius: 8px;
+  mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
   scrollbar-width: none;
 }
 
@@ -270,6 +296,7 @@ button:not(:disabled):focus-visible {
   padding: 6px 8px;
   border-radius: 6px;
   background: rgba(255, 255, 255, 0.055);
+  scroll-snap-align: start;
 }
 
 .metric-with-icon {
@@ -340,9 +367,18 @@ button:not(:disabled):focus-visible {
 
 .quickbar button {
   position: relative;
+  display: grid;
+  gap: 2px;
+  place-items: center;
   min-width: 72px;
-  padding: 0 12px;
+  padding: 5px 12px;
   font-weight: 800;
+}
+
+.quickbar-icon {
+  color: var(--mint);
+  font-size: 13px;
+  line-height: 1;
 }
 
 .quickbar button.has-badge {
@@ -371,6 +407,7 @@ button:not(:disabled):focus-visible {
   bottom: calc(var(--bottom-ui-height) + 18px);
   display: grid;
   width: min(330px, calc(100% - 36px));
+  max-width: 330px;
   gap: 10px;
 }
 
@@ -719,6 +756,14 @@ button:not(:disabled):focus-visible {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
+}
+
+.confirmation-actions.single-action {
+  grid-template-columns: 1fr;
+}
+
+.offline-report-modal {
+  border-color: rgba(132, 247, 213, 0.28);
 }
 
 .state-card,

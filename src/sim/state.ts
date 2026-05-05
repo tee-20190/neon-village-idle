@@ -17,6 +17,7 @@ import type {
   AutomationState,
   GameState,
   MemoryPrimerState,
+  OnboardingState,
   RainlineConditionId,
   ResourceBag,
   ResourceId,
@@ -96,6 +97,7 @@ export function createInitialGameState(now = Date.now()): GameState {
     resources: createInitialResources(),
     upgrades: createInitialUpgrades(),
     buildings: createInitialBuildingStates(),
+    onboarding: createInitialOnboardingState(),
     discoveries: ["market_alley_ruins"],
     villageProjects: createInitialVillageProjects(),
     expedition: createInitialExpeditionState(),
@@ -109,7 +111,8 @@ export function createInitialGameState(now = Date.now()): GameState {
       watershed: createInitialWatershedState(),
       signalArchive: createInitialSignalArchiveState()
     },
-    notifications: INITIAL_NOTIFICATIONS
+    notifications: INITIAL_NOTIFICATIONS,
+    offlineReport: null
   };
 }
 
@@ -130,6 +133,24 @@ export function createInitialBuildingStates(): Record<BuildingId, BuildingState>
       ];
     })
   ) as Record<BuildingId, BuildingState>;
+}
+
+export function createInitialOnboardingState(): OnboardingState {
+  return {
+    firstActionAt: {
+      greenhouse: null,
+      workshop: null,
+      expedition_gate: null,
+      project_board: null
+    },
+    viewedPanelIds: [],
+    dismissedPanelBadgeCounts: {
+      greenhouse: 0,
+      workshop: 0,
+      expedition_gate: 0,
+      project_board: 0
+    }
+  };
 }
 
 export function createInitialVillageProjects(): VillageProjectState {
@@ -179,6 +200,7 @@ export function cloneState<TState extends GameState>(state: TState): TState {
     resources: { ...state.resources },
     upgrades: { ...state.upgrades },
     buildings: cloneBuildings(state.buildings),
+    onboarding: cloneOnboardingState(state.onboarding),
     discoveries: [...state.discoveries],
     villageProjects: cloneVillageProjects(state.villageProjects),
     expedition: {
@@ -199,7 +221,13 @@ export function cloneState<TState extends GameState>(state: TState): TState {
       watershed: cloneWatershedState(state.prestige.watershed),
       signalArchive: cloneSignalArchiveState(state.prestige.signalArchive)
     },
-    notifications: [...state.notifications]
+    notifications: [...state.notifications],
+    offlineReport: state.offlineReport
+      ? {
+          ...state.offlineReport,
+          resourcesCappedTo: { ...state.offlineReport.resourcesCappedTo }
+        }
+      : null
   };
 }
 
@@ -235,6 +263,64 @@ export function cloneBuildings(
       { ...buildings[buildingId] }
     ])
   ) as Record<BuildingId, BuildingState>;
+}
+
+export function cloneOnboardingState(
+  onboarding: Partial<OnboardingState> | undefined
+): OnboardingState {
+  const fresh = createInitialOnboardingState();
+  const viewedPanelIds = new Set<BuildingId>();
+  for (const panelId of onboarding?.viewedPanelIds ?? []) {
+    if (BUILDING_ORDER.includes(panelId)) viewedPanelIds.add(panelId);
+  }
+
+  return {
+    firstActionAt: {
+      greenhouse: normalizeActionAt(onboarding?.firstActionAt?.greenhouse),
+      workshop: normalizeActionAt(onboarding?.firstActionAt?.workshop),
+      expedition_gate: normalizeActionAt(
+        onboarding?.firstActionAt?.expedition_gate
+      ),
+      project_board: normalizeActionAt(onboarding?.firstActionAt?.project_board)
+    },
+    viewedPanelIds: BUILDING_ORDER.filter((buildingId) =>
+      viewedPanelIds.has(buildingId)
+    ),
+    dismissedPanelBadgeCounts: {
+      greenhouse: normalizeBadgeCount(
+        onboarding?.dismissedPanelBadgeCounts?.greenhouse
+      ),
+      workshop: normalizeBadgeCount(
+        onboarding?.dismissedPanelBadgeCounts?.workshop
+      ),
+      expedition_gate: normalizeBadgeCount(
+        onboarding?.dismissedPanelBadgeCounts?.expedition_gate
+      ),
+      project_board: normalizeBadgeCount(
+        onboarding?.dismissedPanelBadgeCounts?.project_board
+      )
+    }
+  };
+}
+
+export function markFirstOnboardingAction(
+  state: GameState,
+  buildingId: BuildingId
+): void {
+  if (state.onboarding.firstActionAt[buildingId] !== null) return;
+  state.onboarding.firstActionAt[buildingId] = state.totalElapsedMs;
+}
+
+function normalizeActionAt(value: number | null | undefined): number | null {
+  return typeof value === "number" && Number.isFinite(value)
+    ? Math.max(0, Math.floor(value))
+    : null;
+}
+
+function normalizeBadgeCount(value: number | undefined): number {
+  return typeof value === "number" && Number.isFinite(value)
+    ? Math.max(0, Math.floor(value))
+    : 0;
 }
 
 export function cloneVillageProjects(

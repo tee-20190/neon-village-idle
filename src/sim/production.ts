@@ -20,6 +20,7 @@ import { isVillageProjectCompleted } from "./projects";
 import {
   canAffordCosts,
   cloneState,
+  markFirstOnboardingAction,
   roundState,
   spendCosts
 } from "./state";
@@ -165,6 +166,7 @@ export function convertBiomassToParts(
   if (batchCount <= 0) return state;
 
   const next = cloneState(state);
+  markFirstOnboardingAction(next, "workshop");
   const spend = biomassPerPart * batchCount;
   next.resources.biomass -= spend;
   next.resources.parts += batchCount;

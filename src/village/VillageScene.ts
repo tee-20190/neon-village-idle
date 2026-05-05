@@ -11,6 +11,13 @@ import {
   getVillageReducedMotionPreference,
   type VillageVisualReactionController
 } from "../phaser/village/VillageVisualReactionController";
+import {
+  MIRI_NPC_ANCHOR,
+  PLAYER_SPAWN,
+  VILLAGE_SCENE_HEIGHT,
+  VILLAGE_SCENE_WIDTH,
+  type VillageSceneMode
+} from "./sceneDimensions";
 
 export const BUILDING_SPRITES = {
   greenhouse: [
@@ -135,37 +142,37 @@ interface BuildingRenderDefinition {
 export const BUILDING_RENDER_DEFS: Record<BuildingId, BuildingRenderDefinition> = {
   greenhouse: {
     id: "greenhouse",
-    x: 246,
-    y: 214,
-    width: 172,
-    height: 116,
+    x: 123,
+    y: 107,
+    width: 86,
+    height: 58,
     color: 0x2fd68f,
     glow: 0x84f7d5
   },
   workshop: {
     id: "workshop",
-    x: 714,
-    y: 214,
-    width: 172,
-    height: 116,
+    x: 357,
+    y: 107,
+    width: 86,
+    height: 58,
     color: 0xff8c8c,
     glow: 0xffca7a
   },
   project_board: {
     id: "project_board",
-    x: 480,
-    y: 224,
-    width: 150,
-    height: 78,
+    x: 240,
+    y: 112,
+    width: 75,
+    height: 39,
     color: 0xffca7a,
     glow: 0x84f7d5
   },
   expedition_gate: {
     id: "expedition_gate",
-    x: 480,
-    y: 408,
-    width: 204,
-    height: 94,
+    x: 240,
+    y: 204,
+    width: 102,
+    height: 47,
     color: 0x79d9ff,
     glow: 0x9aa2ff
   }
@@ -187,9 +194,9 @@ const DEFAULT_VISUAL_STATE: VillageVisualState = getVillageVisualState(
 );
 
 export class VillageScene extends Phaser.Scene {
-  private player!: Phaser.Physics.Arcade.Sprite;
-  private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
-  private keys!: Record<string, Phaser.Input.Keyboard.Key>;
+  private player?: Phaser.Physics.Arcade.Sprite;
+  private cursors?: Phaser.Types.Input.Keyboard.CursorKeys;
+  private keys?: Record<string, Phaser.Input.Keyboard.Key>;
   private buildings: BuildingSprite[] = [];
   private prompt!: Phaser.GameObjects.Text;
   private npcBubble!: Phaser.GameObjects.Text;
@@ -204,12 +211,15 @@ export class VillageScene extends Phaser.Scene {
   private nearestBuilding: BuildingSprite | null = null;
   private nearNpc = false;
   private glowhouseSmokeTier = 0;
+  private readonly mode: VillageSceneMode;
 
   constructor(
     private readonly onVisitBuilding: (buildingId: BuildingId) => void,
-    private readonly onTalkToNpc: () => void
+    private readonly onTalkToNpc: () => void,
+    options: { mode?: VillageSceneMode } = {}
   ) {
     super("VillageScene");
+    this.mode = options.mode ?? "strip";
   }
 
   preload() {
@@ -222,7 +232,7 @@ export class VillageScene extends Phaser.Scene {
 
   create() {
     this.cameras.main.setBackgroundColor("#070b12");
-    this.physics.world.setBounds(0, 0, 960, 540);
+    this.physics.world.setBounds(0, 0, VILLAGE_SCENE_WIDTH, VILLAGE_SCENE_HEIGHT);
     this.blockers = this.physics.add.staticGroup();
 
     this.drawVillage();
@@ -234,42 +244,51 @@ export class VillageScene extends Phaser.Scene {
       reducedMotion: getVillageReducedMotionPreference()
     });
     this.createNpc();
-    this.createPlayer();
+    if (this.mode === "expanded") {
+      this.createPlayer();
+    }
     this.createRain();
-    this.physics.add.collider(this.player, this.blockers);
+    if (this.player) {
+      this.physics.add.collider(this.player, this.blockers);
+    }
 
-    this.cursors = this.input.keyboard!.createCursorKeys();
-    this.keys = this.input.keyboard!.addKeys("W,A,S,D,E,T") as Record<
-      string,
-      Phaser.Input.Keyboard.Key
-    >;
+    if (this.mode === "expanded") {
+      this.cursors = this.input.keyboard!.createCursorKeys();
+      this.keys = this.input.keyboard!.addKeys("W,A,S,D,E,T") as Record<
+        string,
+        Phaser.Input.Keyboard.Key
+      >;
 
-    this.prompt = this.add
-      .text(780, 502, "WASD/arrows - visit buildings for quick access.", {
-        fontFamily: "monospace",
-        fontSize: "14px",
-        color: "#ecfff8",
-        backgroundColor: "rgba(7, 11, 18, 0.72)",
-        padding: { x: 10, y: 6 },
-        align: "center",
-        wordWrap: { width: 320 }
-      })
-      .setOrigin(0.5)
-      .setDepth(20);
+      this.prompt = this.add
+        .text(390, 251, "WASD/arrows - visit buildings for quick access.", {
+          fontFamily: "monospace",
+          fontSize: "14px",
+          color: "#ecfff8",
+          backgroundColor: "rgba(7, 11, 18, 0.72)",
+          padding: { x: 10, y: 6 },
+          align: "center",
+          wordWrap: { width: 320 }
+        })
+        .setOrigin(0.5)
+        .setDepth(20);
+    }
   }
 
   update(time: number, delta: number) {
-    this.updatePlayer();
-    this.updateInteractionPrompt();
+    if (this.mode === "expanded") {
+      this.updatePlayer();
+      this.updateInteractionPrompt();
+    }
     this.updateReactiveVisuals(time);
     this.updateRain(delta);
 
-    if (Phaser.Input.Keyboard.JustDown(this.keys.T)) {
+    if (this.keys && Phaser.Input.Keyboard.JustDown(this.keys.T)) {
       this.cycleGlowhouseSmokeTier();
     }
 
     if (
       this.nearNpc &&
+      this.keys &&
       Phaser.Input.Keyboard.JustDown(this.keys.E)
     ) {
       this.talkToNpc();
@@ -278,6 +297,7 @@ export class VillageScene extends Phaser.Scene {
 
     if (
       this.nearestBuilding &&
+      this.keys &&
       Phaser.Input.Keyboard.JustDown(this.keys.E)
     ) {
       this.visitBuilding(this.nearestBuilding);
@@ -307,67 +327,67 @@ export class VillageScene extends Phaser.Scene {
   private drawVillage() {
     const graphics = this.add.graphics();
 
-    graphics.fillStyle(0x070b12, 1).fillRect(0, 0, 960, 540);
-    graphics.fillStyle(0x0f1724, 1).fillRect(0, 318, 960, 222);
-    graphics.fillStyle(0x132033, 1).fillRect(0, 252, 960, 82);
-    graphics.fillStyle(0x101827, 1).fillRect(390, 0, 180, 540);
+    graphics.fillStyle(0x070b12, 1).fillRect(0, 0, VILLAGE_SCENE_WIDTH, VILLAGE_SCENE_HEIGHT);
+    graphics.fillStyle(0x0f1724, 1).fillRect(0, 159, VILLAGE_SCENE_WIDTH, 111);
+    graphics.fillStyle(0x132033, 1).fillRect(0, 126, VILLAGE_SCENE_WIDTH, 41);
+    graphics.fillStyle(0x101827, 1).fillRect(195, 0, 90, VILLAGE_SCENE_HEIGHT);
 
-    for (let x = 0; x < 960; x += 48) {
+    for (let x = 0; x < VILLAGE_SCENE_WIDTH; x += 24) {
       graphics.lineStyle(1, 0x1f3247, 0.45);
-      graphics.lineBetween(x, 0, x, 540);
+      graphics.lineBetween(x, 0, x, VILLAGE_SCENE_HEIGHT);
     }
-    for (let y = 0; y < 540; y += 48) {
+    for (let y = 0; y < VILLAGE_SCENE_HEIGHT; y += 24) {
       graphics.lineStyle(1, 0x1f3247, 0.45);
-      graphics.lineBetween(0, y, 960, y);
+      graphics.lineBetween(0, y, VILLAGE_SCENE_WIDTH, y);
     }
 
-    graphics.fillStyle(0x182b35, 1).fillRoundedRect(186, 360, 588, 42, 14);
-    graphics.fillStyle(0x1b3a45, 1).fillRoundedRect(424, 148, 112, 294, 18);
-    graphics.fillStyle(0x1f3247, 1).fillRoundedRect(250, 206, 460, 72, 18);
-    graphics.fillStyle(0x070b12, 0.38).fillEllipse(480, 312, 260, 82);
-    graphics.fillStyle(0x79d9ff, 0.1).fillEllipse(314, 398, 120, 18);
-    graphics.fillStyle(0xffca7a, 0.12).fillEllipse(664, 396, 94, 14);
-    graphics.fillStyle(0x84f7d5, 0.08).fillEllipse(492, 250, 188, 24);
+    graphics.fillStyle(0x182b35, 1).fillRoundedRect(93, 180, 294, 21, 7);
+    graphics.fillStyle(0x1b3a45, 1).fillRoundedRect(212, 74, 56, 147, 9);
+    graphics.fillStyle(0x1f3247, 1).fillRoundedRect(125, 103, 230, 36, 9);
+    graphics.fillStyle(0x070b12, 0.38).fillEllipse(240, 156, 130, 41);
+    graphics.fillStyle(0x79d9ff, 0.1).fillEllipse(157, 199, 60, 9);
+    graphics.fillStyle(0xffca7a, 0.12).fillEllipse(332, 198, 47, 7);
+    graphics.fillStyle(0x84f7d5, 0.08).fillEllipse(246, 125, 94, 12);
 
-    for (let x = 214; x < 750; x += 54) {
-      graphics.fillStyle(0x84f7d5, 0.22).fillRect(x, 378, 18, 4);
+    for (let x = 107; x < 375; x += 27) {
+      graphics.fillStyle(0x84f7d5, 0.22).fillRect(x, 189, 9, 2);
     }
-    for (let y = 172; y < 420; y += 42) {
-      graphics.fillStyle(0xffca7a, 0.18).fillRect(478, y, 4, 16);
+    for (let y = 86; y < 210; y += 21) {
+      graphics.fillStyle(0xffca7a, 0.18).fillRect(239, y, 2, 8);
     }
-    for (let x = 282; x <= 678; x += 44) {
+    for (let x = 141; x <= 339; x += 22) {
       const color = x % 88 === 0 ? 0xffca7a : 0x84f7d5;
-      graphics.fillStyle(color, 0.55).fillCircle(x, 286, 4);
+      graphics.fillStyle(color, 0.55).fillCircle(x, 143, 2);
       graphics.lineStyle(1, 0x84f7d5, 0.16);
-      graphics.lineBetween(x - 22, 281, x, 286);
-      graphics.lineBetween(x, 286, x + 22, 281);
+      graphics.lineBetween(x - 11, 141, x, 143);
+      graphics.lineBetween(x, 143, x + 11, 141);
     }
 
-    graphics.fillStyle(0x0c111d, 0.86).fillRoundedRect(56, 106, 160, 98, 10);
-    graphics.fillStyle(0x0c111d, 0.86).fillRoundedRect(752, 100, 158, 110, 10);
-    graphics.fillStyle(0x0c111d, 0.86).fillRoundedRect(64, 418, 174, 72, 10);
-    graphics.fillStyle(0x0c111d, 0.86).fillRoundedRect(724, 414, 172, 74, 10);
+    graphics.fillStyle(0x0c111d, 0.86).fillRoundedRect(28, 53, 80, 49, 5);
+    graphics.fillStyle(0x0c111d, 0.86).fillRoundedRect(376, 50, 79, 55, 5);
+    graphics.fillStyle(0x0c111d, 0.86).fillRoundedRect(32, 209, 87, 36, 5);
+    graphics.fillStyle(0x0c111d, 0.86).fillRoundedRect(362, 207, 86, 37, 5);
     for (const window of [
-      { x: 82, y: 128, color: 0xffca7a },
-      { x: 128, y: 128, color: 0x84f7d5 },
-      { x: 774, y: 124, color: 0x79d9ff },
-      { x: 826, y: 124, color: 0xff8c8c },
-      { x: 96, y: 440, color: 0xffca7a },
-      { x: 752, y: 436, color: 0x84f7d5 },
-      { x: 808, y: 436, color: 0x79d9ff }
+      { x: 41, y: 64, color: 0xffca7a },
+      { x: 64, y: 64, color: 0x84f7d5 },
+      { x: 387, y: 62, color: 0x79d9ff },
+      { x: 413, y: 62, color: 0xff8c8c },
+      { x: 48, y: 220, color: 0xffca7a },
+      { x: 376, y: 218, color: 0x84f7d5 },
+      { x: 404, y: 218, color: 0x79d9ff }
     ]) {
-      graphics.fillStyle(window.color, 0.52).fillRoundedRect(window.x, window.y, 24, 10, 3);
-      graphics.fillStyle(window.color, 0.12).fillRoundedRect(window.x - 5, window.y - 4, 34, 18, 5);
+      graphics.fillStyle(window.color, 0.52).fillRoundedRect(window.x, window.y, 12, 5, 2);
+      graphics.fillStyle(window.color, 0.12).fillRoundedRect(window.x - 3, window.y - 2, 17, 9, 3);
     }
 
-    this.add.text(454, 314, "rainline", {
+    this.add.text(227, 157, "rainline", {
       fontFamily: "monospace",
       fontSize: "12px",
       color: "#79d9ff"
     }).setAlpha(0.58);
 
     this.runMarker = this.add
-      .text(782, 292, "V1", {
+      .text(391, 146, "V1", {
         fontFamily: "monospace",
         fontSize: "12px",
         color: "#79d9ff"
@@ -375,7 +395,7 @@ export class VillageScene extends Phaser.Scene {
       .setAlpha(0.7);
 
     this.firstPrestigeMarkerLabel = this.add
-      .text(392, 352, "RETURN MARKER", {
+      .text(196, 176, "RETURN MARKER", {
         fontFamily: "monospace",
         fontSize: "10px",
         color: "#ffca7a"
@@ -385,14 +405,14 @@ export class VillageScene extends Phaser.Scene {
       .setAlpha(0);
 
     this.walkingMomentLabel = this.add
-      .text(690, 132, getWalkingMomentFromVisual(this.visualState), {
+      .text(345, 66, getWalkingMomentFromVisual(this.visualState), {
         fontFamily: "monospace",
         fontSize: "12px",
         color: "#ecfff8",
         align: "right",
         backgroundColor: "rgba(7, 11, 18, 0.62)",
         padding: { x: 9, y: 5 },
-        wordWrap: { width: 360 }
+        wordWrap: { width: 180 }
       })
       .setOrigin(1, 0.5)
       .setDepth(8)
@@ -461,9 +481,9 @@ export class VillageScene extends Phaser.Scene {
       );
       building.graphics.fillEllipse(
         building.x,
-        building.y + building.width / 2 - 22,
+        building.y + building.width / 2 - 11,
         building.width * 0.84,
-        28
+        14
       );
 
       building.label.setAlpha(1);
@@ -491,13 +511,13 @@ export class VillageScene extends Phaser.Scene {
     if (hasBeacon) {
       const beaconAlpha = 0.3;
       graphics.lineStyle(2, 0xffca7a, 0.78);
-      graphics.lineBetween(480, 356, 480, 326);
+      graphics.lineBetween(240, 178, 240, 163);
       graphics.fillStyle(0xffca7a, 0.9);
-      graphics.fillCircle(480, 326, 5);
+      graphics.fillCircle(240, 163, 3);
       graphics.lineStyle(1, 0xffca7a, beaconAlpha + pulse * 0.18);
-      graphics.strokeCircle(480, 326, 18);
+      graphics.strokeCircle(240, 163, 9);
       graphics.fillStyle(0xffca7a, 0.08 + pulse * 0.06);
-      graphics.fillCircle(480, 326, 24);
+      graphics.fillCircle(240, 163, 12);
     }
   }
 
@@ -509,9 +529,9 @@ export class VillageScene extends Phaser.Scene {
 
     const pulse = 0.5 + Math.sin(time / 220) * 0.5;
     graphics.fillStyle(0xffca7a, 0.08 + pulse * 0.08);
-    graphics.fillCircle(536, 196, 18);
+    graphics.fillCircle(268, 98, 9);
     graphics.fillStyle(0xffca7a, 0.7 + pulse * 0.18);
-    graphics.fillCircle(536, 196, 4);
+    graphics.fillCircle(268, 98, 2);
   }
 
   private drawRouteMarkers(graphics: Phaser.GameObjects.Graphics) {
@@ -519,15 +539,15 @@ export class VillageScene extends Phaser.Scene {
     const colors = [0x84f7d5, 0x79d9ff, 0xffca7a, 0xff8c8c, 0x9aa2ff];
 
     for (const [index] of completedRoutes.entries()) {
-      const x = 404 + index * 38;
-      const y = 456;
+      const x = 202 + index * 19;
+      const y = 228;
       const color = colors[index % colors.length];
       graphics.lineStyle(1, color, 0.48);
-      graphics.lineBetween(x, y + 4, x, y + 18);
+      graphics.lineBetween(x, y + 2, x, y + 9);
       graphics.fillStyle(color, 0.16);
-      graphics.fillCircle(x, y, 11);
+      graphics.fillCircle(x, y, 6);
       graphics.fillStyle(color, 0.84);
-      graphics.fillCircle(x, y, 4);
+      graphics.fillCircle(x, y, 2);
     }
   }
 
@@ -542,15 +562,15 @@ export class VillageScene extends Phaser.Scene {
 
     const pulse = 0.5 + Math.sin(time / 260) * 0.5;
     graphics.fillStyle(0xffca7a, 0.08 + pulse * 0.05);
-    graphics.fillRoundedRect(356, 332, 72, 46, 8);
+    graphics.fillRoundedRect(178, 166, 36, 23, 4);
     graphics.lineStyle(2, 0xffca7a, 0.55 + pulse * 0.18);
-    graphics.strokeRoundedRect(356, 332, 72, 46, 8);
+    graphics.strokeRoundedRect(178, 166, 36, 23, 4);
     graphics.lineStyle(2, 0x84f7d5, 0.56);
-    graphics.lineBetween(372, 366, 412, 366);
+    graphics.lineBetween(186, 183, 206, 183);
     graphics.fillStyle(0x84f7d5, 0.82);
-    graphics.fillCircle(392, 366, 5);
+    graphics.fillCircle(196, 183, 3);
     graphics.fillStyle(0xffca7a, 0.7);
-    graphics.fillRect(388, 340, 8, 18);
+    graphics.fillRect(194, 170, 4, 9);
   }
 
   private drawRouteMemoryDetail(graphics: Phaser.GameObjects.Graphics) {
@@ -562,19 +582,19 @@ export class VillageScene extends Phaser.Scene {
     }
 
     graphics.lineStyle(2, 0x79d9ff, 0.42);
-    graphics.lineBetween(392, 304, 570, 304);
+    graphics.lineBetween(196, 152, 285, 152);
     graphics.lineStyle(1, 0x9aa2ff, 0.36);
     for (let i = 0; i < 6; i += 1) {
-      const x = 414 + i * 24;
-      graphics.lineBetween(x, 298, x + 8, 311);
+      const x = 207 + i * 12;
+      graphics.lineBetween(x, 149, x + 4, 156);
     }
     graphics.fillStyle(0x07111e, 0.82);
-    graphics.fillRoundedRect(574, 294, 22, 20, 3);
+    graphics.fillRoundedRect(287, 147, 11, 10, 2);
     graphics.lineStyle(1, 0x79d9ff, 0.72);
-    graphics.strokeRoundedRect(574, 294, 22, 20, 3);
+    graphics.strokeRoundedRect(287, 147, 11, 10, 2);
     graphics.fillStyle(0x84f7d5, 0.68);
-    graphics.fillRect(579, 299, 12, 3);
-    graphics.fillRect(579, 306, 8, 3);
+    graphics.fillRect(290, 150, 6, 2);
+    graphics.fillRect(290, 153, 4, 2);
   }
 
   private getCompletedRouteIds(): RouteId[] {
@@ -610,77 +630,77 @@ export class VillageScene extends Phaser.Scene {
     const props: DecorProp[] = [
       {
         name: "vending",
-        x: 344,
-        y: 318,
-        width: 34,
-        height: 58,
+        x: 172,
+        y: 159,
+        width: 17,
+        height: 29,
         color: 0x16314a,
         accent: 0xff8c8c,
         blocker: true
       },
       {
         name: "sign",
-        x: 480,
-        y: 164,
-        width: 84,
-        height: 24,
+        x: 240,
+        y: 82,
+        width: 42,
+        height: 12,
         color: 0x101827,
         accent: 0x84f7d5
       },
       {
         name: "barrel",
-        x: 612,
-        y: 326,
-        width: 30,
-        height: 34,
+        x: 306,
+        y: 163,
+        width: 15,
+        height: 17,
         color: 0x1f3247,
         accent: 0x79d9ff,
         blocker: true
       },
       {
         name: "dock",
-        x: 620,
-        y: 416,
-        width: 80,
-        height: 28,
+        x: 310,
+        y: 208,
+        width: 40,
+        height: 14,
         color: 0x1b2233,
         accent: 0xffca7a,
         blocker: true
       },
       {
         name: "planter",
-        x: 374,
-        y: 238,
-        width: 48,
-        height: 20,
+        x: 187,
+        y: 119,
+        width: 24,
+        height: 10,
         color: 0x132033,
         accent: 0x2fd68f,
         blocker: true
       },
       {
         name: "bench",
-        x: 302,
-        y: 372,
-        width: 58,
-        height: 18,
+        x: 151,
+        y: 186,
+        width: 29,
+        height: 9,
         color: 0x251a24,
         accent: 0xffca7a
       },
       {
         name: "lantern",
-        x: 706,
-        y: 354,
-        width: 20,
-        height: 50,
+        x: 353,
+        y: 177,
+        width: 10,
+        height: 25,
         color: 0x102235,
         accent: 0x84f7d5
       },
       {
         name: "steam",
-        x: 250,
-        y: 306,
-        width: 28,
-        height: 16,
+        x: 125,
+        y: 153,
+        width: 14,
+        height: 8,
         color: 0x101827,
         accent: 0x79d9ff
       }
@@ -727,7 +747,7 @@ export class VillageScene extends Phaser.Scene {
         graphics.fillStyle(0xffca7a, 0.82).fillRect(prop.x - 10, prop.y + 4, 7, 7);
         graphics.fillRect(prop.x + 3, prop.y + 4, 7, 7);
         this.add
-          .text(prop.x, prop.y + 22, "SODA?", {
+          .text(prop.x, prop.y + 11, "SODA?", {
             fontFamily: "monospace",
             fontSize: "9px",
             color: "#ffca7a"
@@ -747,14 +767,14 @@ export class VillageScene extends Phaser.Scene {
         break;
       case "barrel":
         graphics.lineStyle(2, 0x79d9ff, 0.5);
-        graphics.lineBetween(prop.x - 12, prop.y - 5, prop.x + 12, prop.y - 5);
-        graphics.lineBetween(prop.x - 12, prop.y + 7, prop.x + 12, prop.y + 7);
+        graphics.lineBetween(prop.x - 6, prop.y - 3, prop.x + 6, prop.y - 3);
+        graphics.lineBetween(prop.x - 6, prop.y + 4, prop.x + 6, prop.y + 4);
         break;
       case "dock":
-        graphics.fillStyle(0x79d9ff, 0.64).fillRect(prop.x - 26, prop.y - 5, 18, 10);
-        graphics.fillStyle(0xffca7a, 0.72).fillRect(prop.x + 10, prop.y - 6, 28, 12);
+        graphics.fillStyle(0x79d9ff, 0.64).fillRect(prop.x - 13, prop.y - 3, 9, 5);
+        graphics.fillStyle(0xffca7a, 0.72).fillRect(prop.x + 5, prop.y - 3, 14, 6);
         this.add
-          .text(prop.x, prop.y + 23, "DRONE DOCK", {
+          .text(prop.x, prop.y + 12, "DRONE DOCK", {
             fontFamily: "monospace",
             fontSize: "9px",
             color: "#ecfff8"
@@ -765,43 +785,45 @@ export class VillageScene extends Phaser.Scene {
         break;
       case "planter":
         graphics.fillStyle(0x2fd68f, 0.6);
-        graphics.fillTriangle(prop.x - 14, prop.y - 6, prop.x - 4, prop.y - 20, prop.x + 1, prop.y - 6);
-        graphics.fillTriangle(prop.x + 8, prop.y - 6, prop.x + 17, prop.y - 18, prop.x + 20, prop.y - 6);
+        graphics.fillTriangle(prop.x - 7, prop.y - 3, prop.x - 2, prop.y - 10, prop.x + 1, prop.y - 3);
+        graphics.fillTriangle(prop.x + 4, prop.y - 3, prop.x + 9, prop.y - 9, prop.x + 10, prop.y - 3);
         break;
       case "bench":
-        graphics.fillStyle(0xffca7a, 0.58).fillRect(prop.x - 22, prop.y - 4, 44, 3);
-        graphics.fillStyle(0x9aa2ff, 0.42).fillRect(prop.x - 18, prop.y + 5, 36, 3);
-        graphics.fillStyle(0x84f7d5, 0.18).fillEllipse(prop.x, prop.y + 13, 64, 8);
+        graphics.fillStyle(0xffca7a, 0.58).fillRect(prop.x - 11, prop.y - 2, 22, 2);
+        graphics.fillStyle(0x9aa2ff, 0.42).fillRect(prop.x - 9, prop.y + 3, 18, 2);
+        graphics.fillStyle(0x84f7d5, 0.18).fillEllipse(prop.x, prop.y + 7, 32, 4);
         break;
       case "lantern":
         graphics.lineStyle(2, 0x84f7d5, 0.46);
-        graphics.lineBetween(prop.x, prop.y - 24, prop.x, prop.y + 20);
-        graphics.fillStyle(0xffca7a, 0.82).fillCircle(prop.x, prop.y - 4, 7);
-        graphics.fillStyle(0xffca7a, 0.12).fillCircle(prop.x, prop.y - 4, 22);
+        graphics.lineBetween(prop.x, prop.y - 12, prop.x, prop.y + 10);
+        graphics.fillStyle(0xffca7a, 0.82).fillCircle(prop.x, prop.y - 2, 4);
+        graphics.fillStyle(0xffca7a, 0.12).fillCircle(prop.x, prop.y - 2, 11);
         break;
       case "steam":
         graphics.lineStyle(2, 0x79d9ff, 0.28);
-        graphics.lineBetween(prop.x - 8, prop.y - 5, prop.x - 14, prop.y - 24);
-        graphics.lineBetween(prop.x, prop.y - 5, prop.x + 4, prop.y - 28);
-        graphics.lineBetween(prop.x + 9, prop.y - 5, prop.x + 16, prop.y - 22);
+        graphics.lineBetween(prop.x - 4, prop.y - 3, prop.x - 7, prop.y - 12);
+        graphics.lineBetween(prop.x, prop.y - 3, prop.x + 2, prop.y - 14);
+        graphics.lineBetween(prop.x + 5, prop.y - 3, prop.x + 8, prop.y - 11);
         break;
     }
   }
 
   private createNpc() {
     const npc = this.add.graphics().setDepth(5);
-    npc.fillStyle(0x9aa2ff, 0.22).fillCircle(566, 354, 18);
-    npc.fillStyle(0xffca7a, 1).fillRect(558, 346, 16, 22);
-    npc.fillStyle(0x10131f, 1).fillRect(562, 352, 3, 3);
-    npc.fillRect(569, 352, 3, 3);
-    npc.fillStyle(0x84f7d5, 0.8).fillRect(557, 342, 18, 4);
-    this.add
-      .zone(566, 358, 64, 72)
-      .setInteractive({ useHandCursor: true })
-      .on("pointerdown", () => this.talkToNpc());
+    npc.fillStyle(0x9aa2ff, 0.22).fillCircle(283, 177, 9);
+    npc.fillStyle(0xffca7a, 1).fillRect(279, 173, 8, 11);
+    npc.fillStyle(0x10131f, 1).fillRect(281, 176, 2, 2);
+    npc.fillRect(285, 176, 2, 2);
+    npc.fillStyle(0x84f7d5, 0.8).fillRect(279, 171, 9, 2);
+    if (this.mode === "expanded") {
+      this.add
+        .zone(MIRI_NPC_ANCHOR.x, MIRI_NPC_ANCHOR.y, 32, 36)
+        .setInteractive({ useHandCursor: true })
+        .on("pointerdown", () => this.talkToNpc());
+    }
 
     this.add
-      .text(566, 381, "Miri", {
+      .text(283, 190, "Miri", {
         fontFamily: "monospace",
         fontSize: "11px",
         color: "#ffca7a"
@@ -810,13 +832,13 @@ export class VillageScene extends Phaser.Scene {
       .setDepth(7);
 
     this.npcBubble = this.add
-      .text(590, 334, getVisualMiriLine(this.visualState), {
+      .text(295, 167, getVisualMiriLine(this.visualState), {
         fontFamily: "monospace",
         fontSize: "12px",
         color: "#ecfff8",
         backgroundColor: "rgba(7, 11, 18, 0.72)",
         padding: { x: 8, y: 5 },
-        wordWrap: { width: 280 }
+        wordWrap: { width: 140 }
       })
       .setDepth(7);
   }
@@ -863,7 +885,7 @@ export class VillageScene extends Phaser.Scene {
     ctx.fill();
     texture!.refresh();
 
-    this.player = this.physics.add.sprite(480, 318, "player-avatar");
+    this.player = this.physics.add.sprite(PLAYER_SPAWN.x, PLAYER_SPAWN.y, "player-avatar");
     this.player.setSize(18, 24).setOffset(7, 10);
     this.player.setDepth(10);
     this.player.setCollideWorldBounds(true);
@@ -874,8 +896,8 @@ export class VillageScene extends Phaser.Scene {
     for (let i = 0; i < 60; i += 1) {
       const line = this.add
         .rectangle(
-          Phaser.Math.Between(0, 960),
-          Phaser.Math.Between(0, 540),
+          Phaser.Math.Between(0, VILLAGE_SCENE_WIDTH),
+          Phaser.Math.Between(0, VILLAGE_SCENE_HEIGHT),
           1,
           Phaser.Math.Between(8, 18),
           0x79d9ff,
@@ -887,6 +909,7 @@ export class VillageScene extends Phaser.Scene {
   }
 
   private updatePlayer() {
+    if (!this.player || !this.cursors || !this.keys) return;
     const speed = 156;
     let vx = 0;
     let vy = 0;
@@ -905,6 +928,7 @@ export class VillageScene extends Phaser.Scene {
   }
 
   private updateInteractionPrompt() {
+    if (!this.player || !this.prompt) return;
     let nearest: BuildingSprite | null = null;
     let nearestDistance = Number.POSITIVE_INFINITY;
 
@@ -924,11 +948,11 @@ export class VillageScene extends Phaser.Scene {
     const npcDistance = Phaser.Math.Distance.Between(
       this.player.x,
       this.player.y,
-      566,
-      358
+      MIRI_NPC_ANCHOR.x,
+      MIRI_NPC_ANCHOR.y
     );
-    this.nearNpc = npcDistance < 76 && npcDistance <= nearestDistance;
-    this.nearestBuilding = nearestDistance < 128 ? nearest : null;
+    this.nearNpc = npcDistance < 38 && npcDistance <= nearestDistance;
+    this.nearestBuilding = nearestDistance < 64 ? nearest : null;
     if (this.nearNpc) {
       this.nearestBuilding = null;
       this.prompt.setText("E: Talk to Miri");
@@ -945,9 +969,9 @@ export class VillageScene extends Phaser.Scene {
       const drop = child as Phaser.GameObjects.Rectangle;
       drop.y += distance;
       drop.x -= distance * 0.18;
-      if (drop.y > 560) {
+      if (drop.y > VILLAGE_SCENE_HEIGHT + 20) {
         drop.y = -20;
-        drop.x = Phaser.Math.Between(0, 960);
+        drop.x = Phaser.Math.Between(0, VILLAGE_SCENE_WIDTH);
       }
       return true;
     });

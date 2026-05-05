@@ -158,6 +158,7 @@ export interface GameState {
   resources: ResourceBag;
   upgrades: Record<UpgradeId, number>;
   buildings: Record<BuildingId, BuildingState>;
+  onboarding: OnboardingState;
   discoveries: RouteId[];
   villageProjects: VillageProjectState;
   expedition: ExpeditionState;
@@ -172,6 +173,7 @@ export interface GameState {
     signalArchive: SignalArchiveState;
   };
   notifications: string[];
+  offlineReport: OfflineCatchupReport | null;
 }
 
 export interface VillageProjectState {
@@ -220,6 +222,22 @@ export interface AutomationState {
   supplyTarget: number;
   autoRepeatRouteId: RouteId | null;
   routinesOnboardingDismissed: boolean;
+}
+
+export interface OnboardingState {
+  firstActionAt: Record<BuildingId, number | null>;
+  viewedPanelIds: PanelId[];
+  dismissedPanelBadgeCounts: Record<PanelId, number>;
+}
+
+export interface OfflineCatchupReport {
+  id: string;
+  elapsedMs: number;
+  biomassGained: number;
+  expeditionsCompleted: number;
+  projectsBecameAffordable: number;
+  resourcesCappedTo: Partial<Record<ResourceId, number>>;
+  summary: string;
 }
 
 export interface Cost {

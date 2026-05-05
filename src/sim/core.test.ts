@@ -43,6 +43,7 @@ import {
   getVillageProjectLockReason,
   isVillageProjectCompleted,
   markBuildingVisited,
+  pressGlowhouseBiomass,
   talkToMiri,
   startExpedition
 } from "./core";
@@ -291,8 +292,29 @@ describe("simulation core", () => {
     expect(initialObjective).not.toHaveProperty("secondaryObjectives");
     expect(initialObjective).not.toHaveProperty("agenda");
 
-    const glowhouseVisited = markBuildingVisited(start, "greenhouse");
+    const glowhouseOpened = markBuildingVisited(start, "greenhouse");
+    expect(getRunObjective(glowhouseOpened)).toMatchObject({
+      id: "visit_greenhouse"
+    });
+
+    const glowhouseVisited = pressGlowhouseBiomass(glowhouseOpened);
     expect(getRunObjective(glowhouseVisited)).toMatchObject({
+      id: "grow_biomass",
+      title: "Grow biomass for Market Alley",
+      description: "Let Glowhouse reach enough biomass to press parts.",
+      actionLabel: "View Glowhouse",
+      targetPanel: "greenhouse",
+      targetBuildingId: "greenhouse"
+    });
+
+    const workshopReady = {
+      ...glowhouseVisited,
+      resources: {
+        ...glowhouseVisited.resources,
+        biomass: getRates(glowhouseVisited).biomassPerPart
+      }
+    };
+    expect(getRunObjective(workshopReady)).toMatchObject({
       id: "visit_workshop",
       title: "Visit the Solder Nook",
       description:
@@ -302,8 +324,24 @@ describe("simulation core", () => {
       targetBuildingId: "workshop"
     });
 
-    const workshopVisited = markBuildingVisited(glowhouseVisited, "workshop");
+    const workshopOpened = markBuildingVisited(workshopReady, "workshop");
+    expect(getRunObjective(workshopOpened)).toMatchObject({
+      id: "visit_workshop"
+    });
+
+    const workshopVisited = convertBiomassToParts(workshopOpened, 1);
     expect(getRunObjective(workshopVisited)).toMatchObject({
+      id: "grow_biomass",
+      title: "Grow biomass for Market Alley",
+      targetPanel: "greenhouse",
+      targetBuildingId: "greenhouse"
+    });
+
+    const gateReady = {
+      ...workshopVisited,
+      resources: { ...workshopVisited.resources, supplies: 1 }
+    };
+    expect(getRunObjective(gateReady)).toMatchObject({
       id: "visit_expedition_gate",
       title: "Visit the Lantern Gate",
       description:
@@ -313,7 +351,10 @@ describe("simulation core", () => {
       targetBuildingId: "expedition_gate"
     });
 
-    const gateVisited = markBuildingVisited(workshopVisited, "expedition_gate");
+    const gateVisited = withOnboardingActions(
+      markBuildingVisited(workshopVisited, "expedition_gate"),
+      ["greenhouse", "workshop", "expedition_gate"]
+    );
     expect(getRunObjective(gateVisited)).toMatchObject({
       id: "grow_biomass",
       title: "Grow biomass for Market Alley",
@@ -397,16 +438,18 @@ describe("simulation core", () => {
 
     const afterMarket = advanceGame(running, running.expedition.durationMs);
     expect(getRunObjective(afterMarket)).toMatchObject({
-      id: "visit_project_board",
-      title: "Visit the Project Board",
-      description:
-        "Build with route finds. Projects improve home, unlock routes, and prepare the first departure.",
-      actionLabel: "Open Project Board",
-      targetPanel: "project_board",
-      targetBuildingId: "project_board"
+      id: "craft_parts",
+      title: "Press parts for Skylights",
+      actionLabel: "Press parts",
+      targetPanel: "workshop",
+      targetBuildingId: "workshop",
+      targetRouteId: "flooded_server_farm",
+      targetProjectId: "patch-glowhouse-skylights"
     });
 
-    const boardVisited = markBuildingVisited(afterMarket, "project_board");
+    const boardVisited = withOnboardingActions(
+      markBuildingVisited(afterMarket, "project_board")
+    );
     expect(getRunObjective(boardVisited)).toMatchObject({
       id: "craft_parts",
       title: "Press parts for Skylights",
@@ -605,17 +648,17 @@ describe("simulation core", () => {
         targetProjectId: null
       },
       {
-        id: "visit_workshop",
-        title: "Visit the Solder Nook",
-        targetPanel: "workshop",
-        targetRouteId: null,
+        id: "grow_biomass",
+        title: "Grow biomass for Market Alley",
+        targetPanel: "greenhouse",
+        targetRouteId: "market_alley_ruins",
         targetProjectId: null
       },
       {
-        id: "visit_expedition_gate",
-        title: "Visit the Lantern Gate",
-        targetPanel: "expedition_gate",
-        targetRouteId: null,
+        id: "grow_biomass",
+        title: "Grow biomass for Market Alley",
+        targetPanel: "greenhouse",
+        targetRouteId: "market_alley_ruins",
         targetProjectId: null
       },
       {
@@ -654,11 +697,11 @@ describe("simulation core", () => {
         targetProjectId: null
       },
       {
-        id: "visit_project_board",
-        title: "Visit the Project Board",
-        targetPanel: "project_board",
-        targetRouteId: null,
-        targetProjectId: null
+        id: "craft_parts",
+        title: "Press parts for Skylights",
+        targetPanel: "workshop",
+        targetRouteId: "flooded_server_farm",
+        targetProjectId: "patch-glowhouse-skylights"
       },
       {
         id: "craft_parts",
@@ -731,13 +774,13 @@ describe("simulation core", () => {
   });
 
   it("presses parts from the current objective when enough biomass is available", () => {
-    const visited = markBuildingVisited(
+    const visited = withOnboardingActions(markBuildingVisited(
       markBuildingVisited(
         markBuildingVisited(createInitialGameState(), "greenhouse"),
         "workshop"
       ),
       "expedition_gate"
-    );
+    ), ["greenhouse", "workshop", "expedition_gate"]);
     const biomassReady = {
       ...visited,
       resources: {
@@ -764,13 +807,13 @@ describe("simulation core", () => {
   });
 
   it("packs supplies from the current objective when enough parts are available", () => {
-    const visited = markBuildingVisited(
+    const visited = withOnboardingActions(markBuildingVisited(
       markBuildingVisited(
         markBuildingVisited(createInitialGameState(), "greenhouse"),
         "workshop"
       ),
       "expedition_gate"
-    );
+    ), ["greenhouse", "workshop", "expedition_gate"]);
 
     const supplyReady = {
       ...visited,
@@ -798,13 +841,13 @@ describe("simulation core", () => {
   });
 
   it("starts Market Alley from the current objective when supplies are ready", () => {
-    const visited = markBuildingVisited(
+    const visited = withOnboardingActions(markBuildingVisited(
       markBuildingVisited(
         markBuildingVisited(createInitialGameState(), "greenhouse"),
         "workshop"
       ),
       "expedition_gate"
-    );
+    ), ["greenhouse", "workshop", "expedition_gate"]);
 
     const routeReady = {
       ...visited,
@@ -826,13 +869,13 @@ describe("simulation core", () => {
   });
 
   it("completes an affordable targeted project from the current objective", () => {
-    const visited = markBuildingVisited(
+    const visited = withOnboardingActions(markBuildingVisited(
       markBuildingVisited(
         markBuildingVisited(createInitialGameState(), "greenhouse"),
         "workshop"
       ),
       "expedition_gate"
-    );
+    ), ["greenhouse", "workshop", "expedition_gate"]);
     const routeReady = {
       ...visited,
       resources: { ...visited.resources, supplies: 1 }
@@ -1514,13 +1557,13 @@ describe("simulation core", () => {
   });
 
   it("keeps offline first Market Alley completion consistent with active ticking", () => {
-    const visited = markBuildingVisited(
+    const visited = withOnboardingActions(markBuildingVisited(
       markBuildingVisited(
         markBuildingVisited(createInitialGameState(1000), "greenhouse"),
         "workshop"
       ),
       "expedition_gate"
-    );
+    ), ["greenhouse", "workshop", "expedition_gate"]);
     const routeReady = {
       ...visited,
       resources: { ...visited.resources, supplies: 1 }
@@ -1550,11 +1593,11 @@ describe("simulation core", () => {
     expect(activeCompleted.expedition.active).toBe(false);
     expect(offlineCompleted.expedition.active).toBe(false);
     expect(activeObjective).toMatchObject({
-      id: "visit_project_board",
-      title: "Visit the Project Board",
-      actionLabel: "Open Project Board",
-      targetPanel: "project_board",
-      targetBuildingId: "project_board"
+      id: "craft_parts",
+      title: "Press parts for Skylights",
+      actionLabel: "Press parts",
+      targetPanel: "workshop",
+      targetBuildingId: "workshop"
     });
     expect(offlineObjective).toMatchObject({
       id: activeObjective.id,
@@ -1846,4 +1889,27 @@ function getRouteReturnNotifications(state: GameState): string[] {
       notification.startsWith("Recovered intel:") ||
       notification.endsWith("added to the village route board.")
   );
+}
+
+function withOnboardingActions(
+  state: GameState,
+  buildingIds: Array<keyof GameState["onboarding"]["firstActionAt"]> = [
+    "greenhouse",
+    "workshop",
+    "expedition_gate",
+    "project_board"
+  ]
+): GameState {
+  return {
+    ...state,
+    onboarding: {
+      ...state.onboarding,
+      firstActionAt: {
+        ...state.onboarding.firstActionAt,
+        ...Object.fromEntries(
+          buildingIds.map((buildingId) => [buildingId, state.totalElapsedMs])
+        )
+      }
+    }
+  };
 }

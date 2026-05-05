@@ -67,7 +67,7 @@ const INTRO_OBJECTIVES: ObjectiveRule[] = [
   {
     id: "visit_greenhouse",
     priority: 90,
-    predicate: (state) => !state.buildings.greenhouse.visited,
+    predicate: (state) => state.onboarding.firstActionAt.greenhouse === null,
     build: () => ({
       id: "visit_greenhouse",
       title: "Visit the Glowhouse",
@@ -84,7 +84,9 @@ const INTRO_OBJECTIVES: ObjectiveRule[] = [
   {
     id: "visit_workshop",
     priority: 89,
-    predicate: (state) => !state.buildings.workshop.visited,
+    predicate: (state) =>
+      state.onboarding.firstActionAt.workshop === null &&
+      getMaxBiomassToPartsBatches(state) > 0,
     build: () => ({
       id: "visit_workshop",
       title: "Visit the Solder Nook",
@@ -101,7 +103,9 @@ const INTRO_OBJECTIVES: ObjectiveRule[] = [
   {
     id: "visit_expedition_gate",
     priority: 88,
-    predicate: (state) => !state.buildings.expedition_gate.visited,
+    predicate: (state) =>
+      state.onboarding.firstActionAt.expedition_gate === null &&
+      canStartExpedition(state, "market_alley_ruins"),
     build: () => ({
       id: "visit_expedition_gate",
       title: "Visit the Lantern Gate",
@@ -221,7 +225,12 @@ const OBJECTIVE_RULES: ObjectiveRule[] = [
   {
     id: "visit_project_board",
     priority: 86,
-    predicate: (state) => !state.buildings.project_board.visited,
+    predicate: (state) =>
+      state.onboarding.firstActionAt.project_board === null &&
+      getNextProgressionProjectId(state) === null &&
+      !PROJECT_ORDER.some((projectId) =>
+        canCompleteVillageProject(state, projectId)
+      ),
     build: () => ({
       id: "visit_project_board",
       title: "Visit the Project Board",

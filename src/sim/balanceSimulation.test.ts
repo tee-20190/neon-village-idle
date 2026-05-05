@@ -189,23 +189,17 @@ describe("balance simulation script", () => {
         targetProjectId: null
       },
       {
-        id: "visit_workshop",
-        title: "Visit the Solder Nook",
-        targetRouteId: null,
-        targetProjectId: null
-      },
-      {
-        id: "visit_expedition_gate",
-        title: "Visit the Lantern Gate",
-        targetRouteId: null,
-        targetProjectId: null
-      },
-      {
         id: "grow_biomass",
         title: "Grow biomass for Market Alley",
         targetRouteId: "market_alley_ruins",
         targetProjectId: null,
         progressLabel: "Biomass for Market Alley"
+      },
+      {
+        id: "visit_workshop",
+        title: "Visit the Solder Nook",
+        targetRouteId: null,
+        targetProjectId: null
       },
       {
         id: "craft_parts",
@@ -222,17 +216,17 @@ describe("balance simulation script", () => {
         progressLabel: "Supplies for Market Alley"
       },
       {
-        id: "first_market_run",
-        title: "Send a crew to Market Alley",
-        targetRouteId: "market_alley_ruins",
+        id: "visit_expedition_gate",
+        title: "Visit the Lantern Gate",
+        targetRouteId: null,
         targetProjectId: null,
-        progressLabel: "Supplies for Market Alley"
       },
       {
-        id: "visit_project_board",
-        title: "Visit the Project Board",
-        targetRouteId: null,
-        targetProjectId: null
+        id: "active_expedition",
+        title: "Wait for Market Alley Ruins",
+        targetRouteId: "market_alley_ruins",
+        targetProjectId: null,
+        progressLabel: "Crew return"
       },
       {
         id: "craft_parts",
@@ -378,8 +372,8 @@ describe("balance simulation script", () => {
     expect(baseline?.timeToFirstExpeditionStartedMs).not.toBeNull();
     expect(comparison.baselineFirstExpeditionCompletedMs).not.toBeNull();
     expect(comparison.primerFirstExpeditionCompletedMs).not.toBeNull();
-    expect(rememberedRows?.timeToFirstPartsMs ?? Infinity).toBeLessThan(
-      baseline?.timeToFirstPartsMs ?? 0
+    expect(rememberedRows?.timeToFirstSuppliesMs ?? Infinity).toBeLessThan(
+      baseline?.timeToFirstSuppliesMs ?? 0
     );
     expect(salvageHabits?.manualConversionActionsBeforeFirstUsefulExpedition)
       .toBe(baseline?.manualConversionActionsBeforeFirstUsefulExpedition);

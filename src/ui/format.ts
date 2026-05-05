@@ -132,6 +132,41 @@ export function formatTimerPair(
   return `${formatClock(remainingMs)} / ${formatClock(durationMs)}`;
 }
 
+export function formatExpeditionProgress({
+  remainingMs,
+  durationMs,
+  now = Date.now()
+}: {
+  remainingMs: number;
+  durationMs: number;
+  now?: number;
+}): {
+  progressFraction: number;
+  remainingLabel: string;
+  etaLabel: string | null;
+} {
+  const safeDuration = Math.max(0, durationMs);
+  const safeRemaining = Math.max(0, remainingMs);
+  const progressFraction =
+    safeDuration > 0
+      ? Math.min(1, Math.max(0, (safeDuration - safeRemaining) / safeDuration))
+      : 0;
+  const etaDate = new Date(now + safeRemaining);
+  const etaLabel =
+    safeRemaining > 0
+      ? `returns at ${etaDate.toLocaleTimeString([], {
+          hour: "2-digit",
+          minute: "2-digit"
+        })}`
+      : null;
+
+  return {
+    progressFraction,
+    remainingLabel: formatClock(safeRemaining),
+    etaLabel
+  };
+}
+
 export function formatRequirementProgress(
   current: number | boolean,
   required: number | boolean

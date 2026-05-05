@@ -153,12 +153,11 @@ export function ProjectBoardPanel({
                   })}
                 </span>
               </div>
-              {isFirstAffordable && (
-                <div className="first-affordable">First ready project</div>
-              )}
-              {isObjectiveTarget && (
+              {isObjectiveTarget ? (
                 <div className="objective-target-label">Next commons step</div>
-              )}
+              ) : isFirstAffordable ? (
+                <div className="first-affordable">First ready project</div>
+              ) : null}
               <button
                 aria-current={isObjectiveTarget ? "step" : undefined}
                 disabled={!affordable}

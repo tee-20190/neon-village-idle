@@ -46,17 +46,16 @@ import {
   formatChanceRewards,
   formatCostList,
   formatCostObject,
+  formatExpeditionProgress,
   formatNumber as format,
   formatRate,
   formatResourceAmount,
   formatResourceObject,
   formatRewardDefinitions,
   formatTimer,
-  formatTimerPair,
   getMissingCosts
 } from "./ui/format";
 import { useGameController } from "./ui/gameController";
-import { ObjectivePanelMarker } from "./ui/ObjectivePanelMarker";
 import {
   getMajorExpeditionPlanCopy,
   PrestigePanel
@@ -131,9 +130,18 @@ function getAffordableProjectCount(game: GameState): number {
   ).length;
 }
 
+function getProjectBoardBadgeCount(game: GameState): number {
+  return Math.max(
+    0,
+    getAffordableProjectCount(game) -
+      game.onboarding.dismissedPanelBadgeCounts.project_board
+  );
+}
+
 function App() {
   const controller = useGameController();
   const [newGameConfirmOpen, setNewGameConfirmOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const {
     game,
     activePanel,
@@ -151,6 +159,7 @@ function App() {
       <section className="game-frame" aria-label="Neon village">
         <Suspense fallback={<div className="village-canvas" />}>
           <PhaserVillage
+            mode="strip"
             visualState={villageVisualState}
             onVisitBuilding={controller.visitBuilding}
             onTalkToNpc={controller.talkToMiri}
@@ -165,7 +174,30 @@ function App() {
           <div className="save-cluster">
             <button onClick={controller.save}>Save</button>
             <button onClick={controller.load}>Load</button>
-            <button onClick={() => setNewGameConfirmOpen(true)}>New</button>
+            <div className="settings-menu">
+              <button
+                aria-expanded={settingsOpen}
+                aria-label="Menu"
+                title="Menu"
+                onClick={() => setSettingsOpen((open) => !open)}
+              >
+                ⚙
+              </button>
+              {settingsOpen && (
+                <div className="settings-popover" role="menu">
+                  <button
+                    className="danger-action"
+                    role="menuitem"
+                    onClick={() => {
+                      setSettingsOpen(false);
+                      setNewGameConfirmOpen(true);
+                    }}
+                  >
+                    New game (resets local save)
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
@@ -213,6 +245,7 @@ function App() {
               <GreenhousePanel
                 game={game}
                 objective={runObjective}
+                onPressGrow={controller.pressGlowhouseBiomass}
                 onBuy={controller.buyUpgrade}
               />
             )}
@@ -286,8 +319,43 @@ function App() {
             }}
           />
         )}
+
+        {game.offlineReport && (
+          <OfflineReportModal
+            summary={game.offlineReport.summary}
+            onDismiss={controller.dismissOfflineReport}
+          />
+        )}
       </section>
     </main>
+  );
+}
+
+function OfflineReportModal({
+  summary,
+  onDismiss
+}: {
+  summary: string;
+  onDismiss: () => void;
+}) {
+  return (
+    <div className="modal-scrim" role="presentation">
+      <section
+        className="confirmation-modal offline-report-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="offline-report-title"
+      >
+        <div className="eyebrow">While you were away</div>
+        <h2 id="offline-report-title">Commons catchup</h2>
+        <p>{summary}</p>
+        <div className="confirmation-actions single-action">
+          <button className="primary-action" onClick={onDismiss}>
+            Back to the commons
+          </button>
+        </div>
+      </section>
+    </div>
   );
 }
 
@@ -329,7 +397,7 @@ function NewGameConfirmationModal({
   );
 }
 
-function ResourceStrip({
+export function ResourceStrip({
   game,
   rates
 }: {
@@ -337,7 +405,11 @@ function ResourceStrip({
   rates: ReturnType<typeof getRates>;
 }) {
   return (
-    <div className="resource-strip">
+    <div
+      className="resource-strip"
+      aria-label="Resources"
+      tabIndex={0}
+    >
       <Metric
         label="Biomass"
         value={formatResourceAmount("biomass", game.resources.biomass)}
@@ -517,10 +589,10 @@ function getObjectiveActionLabel(objective: RunObjective): string {
 function formatObjectiveProgress(objective: RunObjective): string {
   if (!objective.progress) return "";
   if (objective.id === "active_expedition") {
-    return formatTimerPair(
-      objective.progress.required - objective.progress.current,
-      objective.progress.required
-    );
+    return formatExpeditionProgress({
+      remainingMs: objective.progress.required - objective.progress.current,
+      durationMs: objective.progress.required
+    }).remainingLabel;
   }
 
   const resource = getObjectiveProgressResource(objective);
@@ -548,7 +620,7 @@ function getObjectiveProgressResource(objective: RunObjective): ResourceId | nul
   return null;
 }
 
-function Metric({
+export function Metric({
   label,
   value,
   iconUrl,
@@ -589,25 +661,18 @@ function Quickbar({
   onOpen: (panel: PanelId | "map") => void;
 }) {
   const quickbarIds = getQuickbarBuildingIds(game);
-  const affordableProjectCount = getAffordableProjectCount(game);
+  const projectBoardBadgeCount = getProjectBoardBadgeCount(game);
   if (quickbarIds.length === 0) return null;
 
   return (
     <nav className="quickbar" aria-label="Quick access">
       <span className="quickbar-label">Quick Access</span>
-      <button
-        className={activePanel === "map" ? "active" : ""}
-        onClick={() => onOpen("map")}
-        title="Map of visited buildings"
-      >
-        Map
-      </button>
       {quickbarIds.map((id) => (
         <button
           key={id}
           className={[
             activePanel === id ? "active" : "",
-            id === "project_board" && affordableProjectCount > 0
+            id === "project_board" && projectBoardBadgeCount > 0
               ? "has-badge"
               : ""
           ]
@@ -616,14 +681,30 @@ function Quickbar({
           onClick={() => onOpen(id)}
           title={BUILDINGS[id].displayName}
         >
-          {BUILDINGS[id].shortName}
-          {id === "project_board" && affordableProjectCount > 0 && (
-            <span className="quickbar-badge">{affordableProjectCount}</span>
+          <span className="quickbar-icon" aria-hidden="true">
+            {getQuickbarIcon(id)}
+          </span>
+          <span>{BUILDINGS[id].shortName}</span>
+          {id === "project_board" && projectBoardBadgeCount > 0 && (
+            <span className="quickbar-badge">{projectBoardBadgeCount}</span>
           )}
         </button>
       ))}
     </nav>
   );
+}
+
+function getQuickbarIcon(buildingId: PanelId): string {
+  switch (buildingId) {
+    case "greenhouse":
+      return "◆";
+    case "workshop":
+      return "◇";
+    case "expedition_gate":
+      return "△";
+    case "project_board":
+      return "□";
+  }
 }
 
 function StatusDock({
@@ -639,6 +720,10 @@ function StatusDock({
   expeditionDuration: number;
   notifications: string[];
 }) {
+  const expeditionProgress = formatExpeditionProgress({
+    remainingMs: expeditionRemaining,
+    durationMs: expeditionDuration
+  });
   return (
     <aside className="status-dock">
       <div className="dock-card">
@@ -646,7 +731,7 @@ function StatusDock({
         {expeditionRoute ? (
           <>
             <strong>{expeditionRoute.name}</strong>
-            <span>{formatTimerPair(expeditionRemaining, expeditionDuration)}</span>
+            <span>{expeditionProgress.remainingLabel}</span>
           </>
         ) : (
           <>
@@ -707,14 +792,17 @@ export function VillageReactionBadges({
 export function GreenhousePanel({
   game,
   objective,
+  onPressGrow,
   onBuy
 }: {
   game: GameState;
   objective: RunObjective;
+  onPressGrow: () => void;
   onBuy: (id: UpgradeId) => void;
 }) {
   const rates = getRates(game);
   const isObjectiveTarget = objective.targetPanel === "greenhouse";
+  const needsFirstGrow = game.onboarding.firstActionAt.greenhouse === null;
   return (
     <div className="panel-grid">
       <p className="panel-copy">
@@ -722,9 +810,6 @@ export function GreenhousePanel({
         The Glowhouse grows biomass for the Solder Nook, where it becomes the
         parts and packed supplies that let crews cross the Lantern Gate.
       </p>
-      {isObjectiveTarget && (
-        <ObjectivePanelMarker objective={objective} />
-      )}
       <div className="panel-stats">
         <Metric
           label="Biomass"
@@ -741,6 +826,25 @@ export function GreenhousePanel({
           value={formatRate(rates.biomassPerSecond, 1)}
         />
       </div>
+      {needsFirstGrow && (
+        <button
+          type="button"
+          className={[
+            "primary-action",
+            isObjectiveTarget ? "objective-target-action" : ""
+          ]
+            .filter(Boolean)
+            .join(" ")}
+          aria-current={isObjectiveTarget ? "step" : undefined}
+          onClick={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            onPressGrow();
+          }}
+        >
+          Grow once
+        </button>
+      )}
       <UpgradeCard
         upgradeId="better_grow_lights"
         game={game}
@@ -791,9 +895,6 @@ export function WorkshopPanel({
         parts into dry supplies. Every route starts with something waterproof
         enough to survive the drains beyond the gate.
       </p>
-      {objective.targetPanel === "workshop" && (
-        <ObjectivePanelMarker objective={objective} />
-      )}
       <div className="panel-stats">
         <Metric
           label="Biomass"
@@ -979,9 +1080,6 @@ export function ExpeditionPanel({
         drains, alleys, relays, and sealed doors. When they return, Miri stamps
         the route notes before the Board turns salvage into repairs.
       </p>
-      {objective.targetPanel === "expedition_gate" && (
-        <ObjectivePanelMarker objective={objective} />
-      )}
       <ExpeditionStateCard game={game} />
       <div className="route-list">
         {visibleRouteIds.map((routeId) => {
@@ -1139,11 +1237,16 @@ function ExpeditionStateCard({ game }: { game: GameState }) {
   const activeProgressPercent =
     game.expedition.active && game.expedition.durationMs > 0
       ? Math.floor(
-          ((game.expedition.durationMs - game.expedition.remainingMs) /
-            game.expedition.durationMs) *
-            100
+          formatExpeditionProgress({
+            remainingMs: game.expedition.remainingMs,
+            durationMs: game.expedition.durationMs
+          }).progressFraction * 100
         )
       : 0;
+  const activeExpeditionProgress = formatExpeditionProgress({
+    remainingMs: game.expedition.remainingMs,
+    durationMs: game.expedition.durationMs
+  });
 
   return (
     <div className="state-card">
@@ -1151,17 +1254,14 @@ function ExpeditionStateCard({ game }: { game: GameState }) {
         <span>Active expedition timer</span>
         <strong>
           {game.expedition.active && activeRoute
-            ? formatTimerPair(
-                game.expedition.remainingMs,
-                game.expedition.durationMs
-              )
+            ? activeExpeditionProgress.remainingLabel
             : "No crew outside"}
         </strong>
         <small>
           {game.expedition.active && activeRoute
             ? `${activeRoute.name} is ${format(
                 activeProgressPercent
-              )}% complete.`
+              )}% complete. Total: ${formatTimer(game.expedition.durationMs)}.`
             : "Gate is idle and mildly humming."}
         </small>
       </div>
@@ -1191,7 +1291,7 @@ function MapPanel({
   const visitedIds = BUILDING_ORDER.filter(
     (buildingId) => game.buildings[buildingId].visited
   );
-  const affordableProjectCount = getAffordableProjectCount(game);
+  const projectBoardBadgeCount = getProjectBoardBadgeCount(game);
 
   return (
     <div className="panel-grid">
@@ -1205,7 +1305,7 @@ function MapPanel({
           <button
             key={id}
             className={
-              id === "project_board" && affordableProjectCount > 0
+              id === "project_board" && projectBoardBadgeCount > 0
                 ? "has-badge"
                 : ""
             }
@@ -1213,9 +1313,9 @@ function MapPanel({
           >
             <strong>{BUILDINGS[id].displayName}</strong>
             <span>{BUILDINGS[id].description}</span>
-            {id === "project_board" && affordableProjectCount > 0 && (
+            {id === "project_board" && projectBoardBadgeCount > 0 && (
               <span className="map-badge">
-                {affordableProjectCount} ready
+                {projectBoardBadgeCount} ready
               </span>
             )}
           </button>

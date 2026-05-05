@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { RESOURCE_HARD_CAPS } from "../sim/finiteCap";
 import {
+  formatExpeditionProgress,
   formatRate,
   formatResourceAmount
 } from "./format";
@@ -91,6 +92,37 @@ describe("resource formatting", () => {
 
     expect(formatted.join(" ")).not.toMatch(/\d+(aa|bb|cc|dd|qq)$/i);
     expect(formatted.join(" ")).not.toMatch(/meme|illion/i);
+  });
+});
+
+describe("expedition progress formatting", () => {
+  it("starts at zero progress with full remaining time", () => {
+    expect(
+      formatExpeditionProgress({ remainingMs: 110_000, durationMs: 110_000 })
+    ).toMatchObject({
+      progressFraction: 0,
+      remainingLabel: "1:50"
+    });
+  });
+
+  it("ends at full progress with no remaining time", () => {
+    expect(
+      formatExpeditionProgress({ remainingMs: 0, durationMs: 110_000 })
+    ).toMatchObject({
+      progressFraction: 1,
+      remainingLabel: "0:00"
+    });
+  });
+
+  it("reports elapsed fraction while keeping the label remaining-only", () => {
+    const progress = formatExpeditionProgress({
+      remainingMs: 55_000,
+      durationMs: 110_000
+    });
+
+    expect(progress.progressFraction).toBeCloseTo(0.5);
+    expect(progress.remainingLabel).toBe("0:55");
+    expect(progress.remainingLabel).not.toContain("/");
   });
 });
 
