@@ -1,5 +1,5 @@
 import "./App.css";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import type { JSX } from "react";
 import {
   BUILDING_ORDER,
@@ -66,7 +66,8 @@ import {
   RememberedRoutinesPanel,
   RoutineRow
 } from "./ui/RememberedRoutinesPanel";
-import PhaserVillage from "./village/PhaserVillage";
+
+const PhaserVillage = lazy(() => import("./village/PhaserVillage"));
 
 const RESOURCE_ICON_URLS = {
   biomass: new URL("../visuals/generated/icons/biomass.svg", import.meta.url).href,
@@ -148,11 +149,13 @@ function App() {
   return (
     <main className="shell">
       <section className="game-frame" aria-label="Neon village">
-        <PhaserVillage
-          visualState={villageVisualState}
-          onVisitBuilding={controller.visitBuilding}
-          onTalkToNpc={controller.talkToMiri}
-        />
+        <Suspense fallback={<div className="village-canvas" />}>
+          <PhaserVillage
+            visualState={villageVisualState}
+            onVisitBuilding={controller.visitBuilding}
+            onTalkToNpc={controller.talkToMiri}
+          />
+        </Suspense>
 
         <div className="top-bar">
           <div>
