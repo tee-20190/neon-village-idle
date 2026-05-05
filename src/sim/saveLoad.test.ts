@@ -368,6 +368,12 @@ describe("save and migration contracts", () => {
     );
   });
 
+  it("recovers from a corrupted non-object save payload", () => {
+    const loaded = deserializeGame("null", 1_000);
+
+    expect(loaded).toEqual(createInitialGameState(1_000));
+  });
+
   it("warns but still loads best-effort when a save version is newer", () => {
     const raw = JSON.stringify({
       version: SAVE_VERSION + 1,

@@ -115,8 +115,13 @@ export function serializeGame(state: GameState, now = Date.now()): string {
 }
 
 export function deserializeGame(raw: string, now = Date.now()): GameState {
-  const payload = JSON.parse(raw) as Partial<SavePayload>;
-  if (!payload.state) {
+  const parsed = JSON.parse(raw) as unknown;
+  if (!isRecord(parsed)) {
+    return createInitialGameState(now);
+  }
+
+  const payload = parsed as Partial<SavePayload>;
+  if (!isRecord(payload.state)) {
     return createInitialGameState(now);
   }
 
@@ -128,6 +133,10 @@ export function deserializeGame(raw: string, now = Date.now()): GameState {
     elapsedMs
   );
   return appendSaveVersionWarning(loaded, saveVersion);
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function getSaveVersion(payload: Partial<SavePayload>): number | null {
