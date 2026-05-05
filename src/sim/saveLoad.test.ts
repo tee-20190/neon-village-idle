@@ -1,15 +1,22 @@
 import { describe, expect, it } from "vitest";
 import {
+  completeMajorExpedition,
+  completeWatershed,
   createEmptyRouteCompletions,
   createInitialGameState,
   getRouteIntelStatus,
   getWatershedReadiness
 } from "./core";
-import { SAVE_VERSION } from "./balance";
+import { PRESTIGE_REQUIREMENTS, SAVE_VERSION, WATERSHED_CONFIG } from "./balance";
+import { RESOURCE_HARD_CAPS } from "./finiteCap";
+import { getRoutineRowDescriptors } from "./automation";
 import { deserializeGame, serializeGame } from "./save";
 import type {
+  AutomationState,
+  GameState,
   RainlineConditionId,
   RouteId,
+  RouteMemoryUpgradeId,
   SignalArchiveRecordId,
   VillageProjectId
 } from "./types";
@@ -65,7 +72,8 @@ describe("save and migration contracts", () => {
       autoPressParts: false,
       autoPackSupplies: false,
       supplyTarget: 3,
-      autoRepeatRouteId: null
+      autoRepeatRouteId: null,
+      routinesOnboardingDismissed: false
     });
   });
 
@@ -185,7 +193,8 @@ describe("save and migration contracts", () => {
       autoPressParts: false,
       autoPackSupplies: false,
       supplyTarget: 3,
-      autoRepeatRouteId: null
+      autoRepeatRouteId: null,
+      routinesOnboardingDismissed: false
     });
     expect(loaded.prestige.lifetimeRouteCompletions).toMatchObject({
       market_alley_ruins: 8,
@@ -220,7 +229,8 @@ describe("save and migration contracts", () => {
         autoPressParts: true,
         autoPackSupplies: true,
         supplyTarget: 4,
-        autoRepeatRouteId: "market_alley_ruins" as RouteId
+        autoRepeatRouteId: "market_alley_ruins" as RouteId,
+        routinesOnboardingDismissed: true
       },
       villageProjects: { completedProjectIds },
       prestige: {
@@ -297,7 +307,8 @@ describe("save and migration contracts", () => {
       autoPressParts: true,
       autoPackSupplies: true,
       supplyTarget: 4,
-      autoRepeatRouteId: "market_alley_ruins"
+      autoRepeatRouteId: "market_alley_ruins",
+      routinesOnboardingDismissed: true
     });
     expect(getRouteIntelStatus(loaded, "market_alley_ruins").unlocked).toBe(
       true
@@ -378,4 +389,212 @@ describe("save and migration contracts", () => {
       `Save v${SAVE_VERSION + 1} is newer than this build; loaded best-effort as v${SAVE_VERSION}.`
     );
   });
+
+  it("round-trips high-but-valid resource values through save/load", () => {
+    const initial = createInitialGameState(1_000);
+    const highButValid = RESOURCE_HARD_CAPS.scrap - 1;
+    const state = {
+      ...initial,
+      resources: {
+        ...initial.resources,
+        scrap: highButValid
+      }
+    };
+
+    const raw = serializeGame(state, 2_000);
+    const loaded = deserializeGame(raw, 2_000);
+
+    expect(loaded.resources.scrap).toBe(highButValid);
+  });
+
+  it("loads pre-cap saves and clamps values above the new caps without throwing", () => {
+    const initial = createInitialGameState(1_000);
+    const legacyState = {
+      ...initial,
+      version: 10,
+      resources: {
+        ...initial.resources,
+        biomass: RESOURCE_HARD_CAPS.biomass + 123,
+        scrap: RESOURCE_HARD_CAPS.scrap + 456,
+        routeMemory: RESOURCE_HARD_CAPS.routeMemory + 1
+      }
+    };
+    const raw = JSON.stringify({
+      version: 10,
+      savedAt: 1_000,
+      state: legacyState
+    });
+
+    expect(() => deserializeGame(raw, 1_000)).not.toThrow();
+
+    const loaded = deserializeGame(raw, 1_000);
+
+    expect(loaded.resources.biomass).toBe(RESOURCE_HARD_CAPS.biomass);
+    expect(loaded.resources.scrap).toBe(RESOURCE_HARD_CAPS.scrap);
+    expect(loaded.resources.routeMemory).toBe(RESOURCE_HARD_CAPS.routeMemory);
+  });
+
+  it("loads malformed resource values without a data-loss panic", () => {
+    const initial = createInitialGameState(1_000);
+    const raw = JSON.stringify({
+      version: 10,
+      savedAt: 1_000,
+      state: {
+        ...initial,
+        resources: {
+          ...initial.resources,
+          biomass: "not-a-number",
+          parts: -10,
+          supplies: null
+        }
+      }
+    });
+
+    expect(() => deserializeGame(raw, 1_000)).not.toThrow();
+
+    const loaded = deserializeGame(raw, 1_000);
+
+    expect(loaded.resources.biomass).toBe(0);
+    expect(loaded.resources.parts).toBe(0);
+    expect(loaded.resources.supplies).toBe(0);
+  });
+
+  it("round-trips routinesOnboardingDismissed through save/load", () => {
+    const state = withAutomation(createInitialGameState(1_000), {
+      routinesOnboardingDismissed: true
+    });
+    const loaded = deserializeGame(serializeGame(state, 1_000), 1_000);
+
+    expect(loaded.automation.routinesOnboardingDismissed).toBe(true);
+  });
+
+  it("defaults routinesOnboardingDismissed to false for legacy saves missing the field", () => {
+    const initial = createInitialGameState(1_000);
+    const raw = JSON.stringify({
+      version: SAVE_VERSION,
+      lastSavedAt: 1_000,
+      state: {
+        ...initial,
+        automation: {
+          autoPressParts: false,
+          autoPackSupplies: false,
+          supplyTarget: 3,
+          autoRepeatRouteId: null
+        }
+      }
+    });
+    const loaded = deserializeGame(raw, 1_000);
+
+    expect(loaded.automation.routinesOnboardingDismissed).toBe(false);
+  });
+
+  it("Watershed reset wipes Memory Primers and active routine toggles, preserves dismissal flag and supply target", () => {
+    const ready = buildWatershedReadyStateForTest();
+    const automated = withAutomation(
+      withMemoryPrimer(
+        withMemoryPrimer(withMemoryPrimer(ready, "remembered_rows"), "salvage_habits"),
+        "lantern_recall"
+      ),
+      {
+        autoPressParts: true,
+        autoPackSupplies: true,
+        autoRepeatRouteId: "market_alley_ruins",
+        supplyTarget: 7,
+        routinesOnboardingDismissed: true
+      }
+    );
+
+    expect(getWatershedReadiness(automated).isReady).toBe(true);
+    const reset = completeWatershed(automated);
+
+    expect(reset.prestige.memoryPrimer.purchasedUpgradeIds).toEqual([]);
+    expect(reset.automation.autoPressParts).toBe(false);
+    expect(reset.automation.autoPackSupplies).toBe(false);
+    expect(reset.automation.autoRepeatRouteId).toBeNull();
+    expect(reset.automation.supplyTarget).toBe(7);
+    expect(reset.automation.routinesOnboardingDismissed).toBe(true);
+    expect(reset.prestige.watershed.generation).toBe(
+      automated.prestige.watershed.generation + 1
+    );
+    expect(reset.prestige.watershed.marks).toBeGreaterThanOrEqual(
+      automated.prestige.watershed.marks
+    );
+    for (const row of getRoutineRowDescriptors(reset)) {
+      expect(row.status).toBe("locked");
+    }
+  });
+
+  it("Major Expedition (non-Watershed) preserves earned routines and active toggles", () => {
+    const ready = buildMajorExpeditionReadyStateForTest();
+    const automated = withAutomation(
+      withMemoryPrimer(ready, "remembered_rows"),
+      { autoPressParts: true }
+    );
+    const reset = completeMajorExpedition(automated);
+
+    expect(reset.prestige.memoryPrimer.purchasedUpgradeIds).toContain(
+      "remembered_rows"
+    );
+    expect(reset.automation.autoPressParts).toBe(true);
+  });
 });
+
+function withMemoryPrimer(
+  state: GameState,
+  upgradeId: RouteMemoryUpgradeId
+): GameState {
+  return {
+    ...state,
+    prestige: {
+      ...state.prestige,
+      memoryPrimer: {
+        purchasedUpgradeIds: Array.from(
+          new Set([
+            ...state.prestige.memoryPrimer.purchasedUpgradeIds,
+            upgradeId
+          ])
+        )
+      }
+    }
+  };
+}
+
+function withAutomation(
+  state: GameState,
+  automation: Partial<AutomationState>
+): GameState {
+  return { ...state, automation: { ...state.automation, ...automation } };
+}
+
+function buildMajorExpeditionReadyStateForTest(): GameState {
+  const state = createInitialGameState(1_000);
+  return {
+    ...state,
+    prestige: {
+      ...state.prestige,
+      currentRunRouteCompletions: {
+        ...state.prestige.currentRunRouteCompletions,
+        old_arcology_door: PRESTIGE_REQUIREMENTS.oldArcologyDoorCompletions
+      }
+    }
+  };
+}
+
+function buildWatershedReadyStateForTest(): GameState {
+  let state = createInitialGameState(1_000);
+
+  for (let index = 0; index < WATERSHED_CONFIG.requiredMajorExpeditions; index += 1) {
+    state = completeMajorExpedition({
+      ...state,
+      prestige: {
+        ...state.prestige,
+        currentRunRouteCompletions: {
+          ...state.prestige.currentRunRouteCompletions,
+          old_arcology_door: PRESTIGE_REQUIREMENTS.oldArcologyDoorCompletions
+        }
+      }
+    });
+  }
+
+  return state;
+}

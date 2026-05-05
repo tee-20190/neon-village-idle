@@ -29,25 +29,30 @@ export const SIGNAL_ARCHIVE_AUTOMATION_SUPPLY_TARGET = 30;
 export interface AutomationStatus {
   autoPressPartsUnlocked: boolean;
   autoPackSuppliesUnlocked: boolean;
+  autoRepeatRouteUnlocked: boolean;
   autoPressPartsActive: boolean;
   autoPackSuppliesActive: boolean;
   autoPressUnlock: RouteMemoryUpgradeDefinition;
   autoPackUnlock: RouteMemoryUpgradeDefinition;
+  autoRepeatUnlock: RouteMemoryUpgradeDefinition;
 }
 
 export function getAutomationStatus(state: GameState): AutomationStatus {
   const autoPressPartsUnlocked = hasMemoryPrimerUpgrade(state, "remembered_rows");
   const autoPackSuppliesUnlocked = hasMemoryPrimerUpgrade(state, "salvage_habits");
+  const autoRepeatRouteUnlocked = hasMemoryPrimerUpgrade(state, "lantern_recall");
 
   return {
     autoPressPartsUnlocked,
     autoPackSuppliesUnlocked,
+    autoRepeatRouteUnlocked,
     autoPressPartsActive:
       autoPressPartsUnlocked && state.automation.autoPressParts,
     autoPackSuppliesActive:
       autoPackSuppliesUnlocked && state.automation.autoPackSupplies,
     autoPressUnlock: MEMORY_PRIMER_UPGRADES.remembered_rows,
-    autoPackUnlock: MEMORY_PRIMER_UPGRADES.salvage_habits
+    autoPackUnlock: MEMORY_PRIMER_UPGRADES.salvage_habits,
+    autoRepeatUnlock: MEMORY_PRIMER_UPGRADES.lantern_recall
   };
 }
 
@@ -73,7 +78,13 @@ export function setAutomationConfig(
     autoRepeatRouteId:
       patch.autoRepeatRouteId === undefined
         ? next.automation.autoRepeatRouteId
-        : normalizeAutoRepeatRouteId(patch.autoRepeatRouteId)
+        : status.autoRepeatRouteUnlocked
+          ? normalizeAutoRepeatRouteId(patch.autoRepeatRouteId)
+          : null,
+    routinesOnboardingDismissed:
+      patch.routinesOnboardingDismissed === undefined
+        ? next.automation.routinesOnboardingDismissed
+        : patch.routinesOnboardingDismissed
   };
 
   return roundState(next);
@@ -221,3 +232,5 @@ function packSuppliesSilently(state: GameState, batches: number): GameState {
   next.resources.supplies += batchCount;
   return roundState(next);
 }
+
+export * from "./automationView";

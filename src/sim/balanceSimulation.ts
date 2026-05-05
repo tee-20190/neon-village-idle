@@ -7,6 +7,7 @@ import {
   createEmptyRouteCompletions,
   createInitialWatershedState,
   createInitialGameState,
+  getAutomationStatus,
   getPrestigePreview,
   getRates,
   getRunObjective,
@@ -29,11 +30,22 @@ import {
   WATERSHED_ORDER,
   WATERSHED_UPGRADES
 } from "./balance";
+import {
+  createFiniteCapSimTracker,
+  type FiniteCapSimReport
+} from "./finiteCap";
 import { cloneState } from "./state";
+import { formatDurationCompact } from "./timeFormat";
+import { RESOURCE_LABELS, formatResourceAmount } from "../ui/format";
+import {
+  describeVillageVisualState,
+  getVillageVisualState
+} from "../village/visualState";
 import type {
   AutomationState,
   GameState,
   ResourceBag,
+  ResourceId,
   RainlineConditionId,
   RouteMemoryUpgradeId,
   RouteId,
@@ -43,6 +55,7 @@ import type {
   WatershedSealId,
   WatershedUpgradeId
 } from "./types";
+import type { RoutineId } from "./automation";
 
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
@@ -158,6 +171,8 @@ export interface BalanceSimulationResult {
   milestones: BalanceMilestones;
   watershed: WatershedSimulationReport;
   postPrestigeRecovery: PostPrestigeRecoveryComparison;
+  finiteCapReport: FiniteCapSimReport;
+  villageVisualState: VillageVisualSimReport;
   postWatershedCycle: PostWatershedCycleComparison;
   repeatedClearStrategicReason: string;
 }
@@ -305,11 +320,27 @@ export interface ReadinessPathReport {
   deterministic: boolean;
 }
 
+export interface VillageVisualSimReport {
+  readonly initialHash: string;
+  readonly finalHash: string;
+  readonly hashChangeCount: number;
+  readonly uniqueHashCount: number;
+  readonly maxActiveAssetCount: number;
+  readonly firstChangeAtSeconds: number | null;
+  readonly finalDescription: string;
+}
+
+interface LockedRoutineViolation {
+  readonly elapsedMs: number;
+  readonly routineId: RoutineId;
+}
+
 interface RunOptions {
   startState?: GameState;
   targets?: Array<{ label: string; elapsedMs: number }>;
   prestigeSearchLimitMs?: number;
   forceUpgrades?: boolean;
+  initialAutomationOverride?: Partial<AutomationState>;
 }
 
 interface SimOptions {
@@ -335,6 +366,8 @@ interface SimRun {
   milestones: BalanceMilestones;
   manualConversionActionsBeforeFirstUsefulExpedition: number;
   firstWatershedMarkSpentState: GameState | null;
+  finiteCapReport: FiniteCapSimReport;
+  villageVisualState: VillageVisualSimReport;
 }
 
 interface SimCounters {
@@ -348,7 +381,16 @@ export function runBalanceSimulation(
     (a, b) => a.elapsedMs - b.elapsedMs
   );
   const horizonMs = targets.at(-1)?.elapsedMs ?? 24 * HOUR;
-  const startState = options.startState ?? createInitialGameState(0);
+  const baseStartState = options.startState ?? createInitialGameState(0);
+  const startState = options.initialAutomationOverride
+    ? {
+        ...baseStartState,
+        automation: {
+          ...baseStartState.automation,
+          ...options.initialAutomationOverride
+        }
+      }
+    : baseStartState;
   const simulateOptions = { forceUpgrades: options.forceUpgrades ?? false };
   const main = simulate(startState, horizonMs, targets, simulateOptions);
   const prestigeSearchLimitMs = options.prestigeSearchLimitMs ?? 30 * DAY;
@@ -404,6 +446,8 @@ export function runBalanceSimulation(
     milestones: main.milestones,
     watershed,
     postPrestigeRecovery: comparePostPrestigeRecovery(),
+    finiteCapReport: main.finiteCapReport,
+    villageVisualState: main.villageVisualState,
     postWatershedCycle,
     repeatedClearStrategicReason: describeRepeatedClearStrategy(main)
   };
@@ -454,6 +498,11 @@ export function formatBalanceSimulationReport(
     "Watershed:",
     watershedSummary(result),
     "",
+    "Finite-cap headroom:",
+    finiteCapSummary(result.finiteCapReport),
+    "",
+    villageVisualSummary(result.villageVisualState),
+    "",
     "Signal Archive and Conditions:",
     signalArchiveSummary(result),
     "",
@@ -464,6 +513,47 @@ export function formatBalanceSimulationReport(
     "- Diagnostic script only; it reads the current content and formulas without tuning them at runtime.",
     "- This is a simple scripted strategy, so bad results indicate balance risk, not perfect-player performance."
   ].join("\n");
+}
+
+export function createVillageVisualSimTracker(): {
+  readonly report: () => VillageVisualSimReport;
+  readonly observe: (state: GameState, elapsedSeconds: number) => void;
+} {
+  let initialHash: string | null = null;
+  let previousHash: string | null = null;
+  let finalHash = "";
+  let hashChangeCount = 0;
+  let firstChangeAtSeconds: number | null = null;
+  let maxActiveAssetCount = 0;
+  let finalDescription = "";
+  const uniqueHashes = new Set<string>();
+
+  return {
+    observe(state, elapsedSeconds) {
+      const visual = getVillageVisualState(state);
+      initialHash ??= visual.hash;
+      if (previousHash !== null && previousHash !== visual.hash) {
+        hashChangeCount += 1;
+        firstChangeAtSeconds ??= elapsedSeconds;
+      }
+      previousHash = visual.hash;
+      finalHash = visual.hash;
+      uniqueHashes.add(visual.hash);
+      maxActiveAssetCount = Math.max(maxActiveAssetCount, visual.activeAssetIds.length);
+      finalDescription = describeVillageVisualState(state);
+    },
+    report() {
+      return {
+        initialHash: initialHash ?? finalHash,
+        finalHash,
+        hashChangeCount,
+        uniqueHashCount: uniqueHashes.size,
+        maxActiveAssetCount,
+        firstChangeAtSeconds,
+        finalDescription
+      };
+    }
+  };
 }
 
 export function comparePostPrestigeRecovery(
@@ -736,6 +826,17 @@ function simulate(
   const counters: SimCounters = {
     manualConversionActionsBeforeFirstUsefulExpedition: 0
   };
+  const finiteCapTracker = createFiniteCapSimTracker();
+  const visualTracker = createVillageVisualSimTracker();
+  const observeFrame = (observedState: GameState) => {
+    assertNoLockedRoutineViolations(observedState);
+    finiteCapTracker.observe(
+      observedState,
+      observedState.totalElapsedMs / 1000
+    );
+  };
+  observeFrame(state);
+  visualTracker.observe(state, state.totalElapsedMs / 1000);
   updateMilestones(milestones, state, null);
 
   while (state.totalElapsedMs < untilMs) {
@@ -751,8 +852,11 @@ function simulate(
         firstWatershedMarkSpentState ??= captureState;
       },
       options,
-      counters
+      counters,
+      observeFrame
     );
+    observeFrame(state);
+    visualTracker.observe(state, state.totalElapsedMs / 1000);
     updateMilestones(milestones, state, null);
     if (
       options.stopAfterMajorExpeditionLaunch &&
@@ -794,6 +898,8 @@ function simulate(
 
     const before = { ...state.prestige.currentRunRouteCompletions };
     state = advanceGame(state, elapsedMs);
+    observeFrame(state);
+    visualTracker.observe(state, state.totalElapsedMs / 1000);
     for (const routeId of ROUTE_PRIORITY) {
       if (state.prestige.currentRunRouteCompletions[routeId] > before[routeId]) {
         expeditions.push({ elapsedMs: state.totalElapsedMs, routeId });
@@ -823,8 +929,11 @@ function simulate(
         firstWatershedMarkSpentState ??= captureState;
       },
       options,
-      counters
+      counters,
+      observeFrame
     );
+    observeFrame(state);
+    visualTracker.observe(state, state.totalElapsedMs / 1000);
     updateMilestones(milestones, state, null);
   }
   while (
@@ -833,6 +942,17 @@ function simulate(
   ) {
     snapshots.push(snapshot(state, targets[targetIndex]));
     targetIndex += 1;
+  }
+
+  const finiteCapReport = finiteCapTracker.report();
+  const villageVisualState = visualTracker.report();
+  if (
+    milestones.firstProjectCompletedMs !== null &&
+    villageVisualState.hashChangeCount === 0
+  ) {
+    throw new Error(
+      "Village visual state did not change during a run that completed at least one project."
+    );
   }
 
   return {
@@ -851,7 +971,9 @@ function simulate(
     milestones,
     manualConversionActionsBeforeFirstUsefulExpedition:
       counters.manualConversionActionsBeforeFirstUsefulExpedition,
-    firstWatershedMarkSpentState
+    firstWatershedMarkSpentState,
+    finiteCapReport,
+    villageVisualState
   };
 }
 
@@ -865,7 +987,8 @@ function runStrategy(
   watershedEvents: WatershedEvent[],
   captureFirstWatershedMarkSpentState: (state: GameState) => void,
   options: SimOptions = {},
-  counters?: SimCounters
+  counters?: SimCounters,
+  observeState?: (state: GameState) => void
 ): GameState {
   let next = state;
 
@@ -874,6 +997,7 @@ function runStrategy(
       const upgraded = forceNextAffordableUpgrade(next);
       if (upgraded) {
         next = upgraded.state;
+        observeState?.(next);
         upgrades.push(upgraded.purchase);
         updateMilestones(milestones, next, null);
         continue;
@@ -895,6 +1019,7 @@ function runStrategy(
       milestones.firstWatershedMarkSpentMs ??= next.totalElapsedMs;
       captureFirstWatershedMarkSpentState(sealed);
       next = sealed;
+      observeState?.(next);
       updateMilestones(milestones, next, null);
       continue;
     }
@@ -969,7 +1094,12 @@ function runStrategy(
         elapsedMs: next.totalElapsedMs,
         recordId: objective.targetSignalArchiveRecordId,
         cost: record.cost
-          .map((item) => `${fmt(item.amount)} ${item.resource}`)
+          .map(
+            (item) =>
+              `${formatResourceAmount(item.resource, item.amount)} ${
+                RESOURCE_LABELS[item.resource]
+              }`
+          )
           .join(", ")
       };
       archivePurchases.push(purchase);
@@ -996,11 +1126,54 @@ function runStrategy(
     }
 
     next = acted;
+    observeState?.(next);
     updateMilestones(milestones, next, null);
     continue;
   }
 
   return next;
+}
+
+function collectLockedRoutineViolations(
+  state: GameState
+): LockedRoutineViolation[] {
+  const status = getAutomationStatus(state);
+  const violations: LockedRoutineViolation[] = [];
+
+  if (!status.autoPressPartsUnlocked && state.automation.autoPressParts) {
+    violations.push({
+      elapsedMs: state.totalElapsedMs,
+      routineId: "auto_press_parts"
+    });
+  }
+  if (!status.autoPackSuppliesUnlocked && state.automation.autoPackSupplies) {
+    violations.push({
+      elapsedMs: state.totalElapsedMs,
+      routineId: "auto_pack_supplies"
+    });
+  }
+  if (
+    !status.autoRepeatRouteUnlocked &&
+    state.automation.autoRepeatRouteId !== null
+  ) {
+    violations.push({
+      elapsedMs: state.totalElapsedMs,
+      routineId: "auto_repeat_route"
+    });
+  }
+
+  return violations;
+}
+
+function assertNoLockedRoutineViolations(state: GameState): void {
+  const violations = collectLockedRoutineViolations(state);
+  if (violations.length === 0) return;
+
+  throw new Error(
+    `Locked routine active at ${violations
+      .map((violation) => `${violation.routineId}@${violation.elapsedMs}`)
+      .join(", ")}`
+  );
 }
 
 function getStrategyObjective(
@@ -1066,7 +1239,12 @@ function forceNextAffordableUpgrade(
   if (!upgradeId) return null;
 
   const cost = getUpgradeCost(state, upgradeId)
-    .map((item) => `${fmt(item.amount)} ${item.resource}`)
+    .map(
+      (item) =>
+        `${formatResourceAmount(item.resource, item.amount)} ${
+          RESOURCE_LABELS[item.resource]
+        }`
+    )
     .join(", ");
   const next = buyUpgrade(state, upgradeId);
   if (next === state) return null;
@@ -1292,13 +1470,13 @@ function snapshotTable(snapshots: BalanceSnapshot[]): string {
     ],
     snapshots.map((entry) => [
       entry.label,
-      fmt(entry.resources.biomass),
-      fmt(entry.resources.parts),
-      fmt(entry.resources.supplies),
-      fmt(entry.resources.scrap),
-      fmt(entry.resources.routeData),
-      fmt(entry.resources.blueprints),
-      fmt(entry.resources.routeMemory),
+      formatResourceAmount("biomass", entry.resources.biomass),
+      formatResourceAmount("parts", entry.resources.parts),
+      formatResourceAmount("supplies", entry.resources.supplies),
+      formatResourceAmount("scrap", entry.resources.scrap),
+      formatResourceAmount("routeData", entry.resources.routeData),
+      formatResourceAmount("blueprints", entry.resources.blueprints),
+      formatResourceAmount("routeMemory", entry.resources.routeMemory),
       entry.activeRoute
         ? `${ROUTES[entry.activeRoute].name} (${duration(
             entry.activeRemainingMs
@@ -1646,6 +1824,38 @@ function watershedSummary(result: BalanceSimulationResult): string {
     "Post-Watershed Major Expedition cycle:",
     cycleRows
   ].join("\n");
+}
+
+function villageVisualSummary(report: VillageVisualSimReport): string {
+  const firstChange =
+    report.firstChangeAtSeconds === null
+      ? "--"
+      : formatDurationCompact(report.firstChangeAtSeconds);
+  return `Village visual state: hashChanges=${report.hashChangeCount} unique=${report.uniqueHashCount} maxAssets=${report.maxActiveAssetCount} firstChange=${firstChange} final="${report.finalDescription}"`;
+}
+
+function finiteCapSummary(report: FiniteCapSimReport): string {
+  const entries = Object.entries(report.perResource) as Array<
+    [ResourceId, FiniteCapSimReport["perResource"][ResourceId]]
+  >;
+  const highest = entries.sort(
+    (left, right) => right[1].peakFractionOfCap - left[1].peakFractionOfCap
+  )[0];
+  const capHits = entries
+    .filter(([, entry]) => entry.framesAtCap > 0)
+    .map(([resource]) => resource)
+    .join(", ");
+  const highestResource = highest?.[0] ?? "biomass";
+  const highestEntry = highest?.[1] ?? report.perResource.biomass;
+
+  return `Finite caps: worst headroom ${formatPercent(
+    report.worstHeadroomFraction
+  )}; highest peak ${highestResource} at ${formatPercent(
+    highestEntry.peakFractionOfCap
+  )} of cap (${formatResourceAmount(
+    highestResource,
+    highestEntry.peak
+  )}); cap hits ${capHits || "none"}.`;
 }
 
 function recoveryImprovementLabel(

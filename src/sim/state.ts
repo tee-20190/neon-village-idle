@@ -8,7 +8,9 @@ import {
   SIGNAL_ARCHIVE_ORDER,
   WATERSHED_ORDER
 } from "./balance";
+import { clampResourceBag } from "./finiteCap";
 import { SAVE_VERSION } from "./saveVersion";
+import { formatResourceAmount } from "../ui/format";
 import type {
   BuildingId,
   BuildingState,
@@ -79,7 +81,8 @@ export function createInitialAutomationState(): AutomationState {
     autoPressParts: false,
     autoPackSupplies: false,
     supplyTarget: 3,
-    autoRepeatRouteId: null
+    autoRepeatRouteId: null,
+    routinesOnboardingDismissed: false
   };
 }
 
@@ -216,7 +219,10 @@ export function cloneAutomationState(
     autoRepeatRouteId:
       autoRepeatRouteId && ROUTE_ORDER.includes(autoRepeatRouteId)
         ? autoRepeatRouteId
-        : null
+        : null,
+    routinesOnboardingDismissed: Boolean(
+      automation?.routinesOnboardingDismissed
+    )
   };
 }
 
@@ -356,7 +362,10 @@ export function roundState<TState extends GameState>(state: TState): TState {
   for (const key of Object.keys(next.resources) as ResourceId[]) {
     next.resources[key] = Math.round(next.resources[key] * 1000) / 1000;
   }
-  return next;
+  return {
+    ...next,
+    resources: clampResourceBag(next.resources)
+  };
 }
 
 export function canAfford(
@@ -411,7 +420,12 @@ export function summarizeResourceGains(
       gained: after[resource] - before[resource]
     }))
     .filter((entry) => entry.gained > 0)
-    .map((entry) => `${formatShort(entry.gained)} ${RESOURCE_LABELS[entry.resource]}`);
+    .map(
+      (entry) =>
+        `${formatResourceAmount(entry.resource, entry.gained)} ${
+          RESOURCE_LABELS[entry.resource]
+        }`
+    );
 }
 
 export function formatGainSummary(gains: string[]): string {

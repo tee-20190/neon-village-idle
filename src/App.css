@@ -304,6 +304,18 @@ button:not(:disabled):focus-visible {
   white-space: nowrap;
 }
 
+.metric.at-cap strong {
+  color: var(--amber);
+}
+
+.metric-hint {
+  display: block;
+  margin-top: 2px;
+  color: var(--amber);
+  font-size: 11px;
+  font-weight: 800;
+}
+
 .quickbar {
   left: 50%;
   bottom: 14px;
@@ -367,6 +379,50 @@ button:not(:disabled):focus-visible {
   gap: 6px;
   padding: 12px;
   border-radius: 8px;
+}
+
+.village-reaction-badges {
+  gap: 8px;
+}
+
+.reaction-badge-row {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.reaction-badge {
+  display: grid;
+  min-width: 0;
+  padding: 6px 4px;
+  border: 1px solid rgba(132, 247, 213, 0.32);
+  border-radius: 6px;
+  color: #ecfff8;
+  background: rgba(132, 247, 213, 0.16);
+  text-align: center;
+}
+
+.reaction-badge.inactive {
+  border-color: rgba(236, 255, 248, 0.18);
+  color: rgba(236, 255, 248, 0.72);
+  background: rgba(236, 255, 248, 0.08);
+}
+
+.reaction-badge b,
+.reaction-badge small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reaction-badge b {
+  font-size: 13px;
+  line-height: 1;
+}
+
+.reaction-badge small {
+  font-size: 9px;
+  line-height: 1.1;
 }
 
 .dock-card span,
@@ -483,6 +539,74 @@ button:not(:disabled):focus-visible {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
+}
+
+.routine-row {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid rgba(236, 255, 248, 0.1);
+  border-radius: 6px;
+  background: rgba(236, 255, 248, 0.05);
+}
+
+.routine-row.locked {
+  border-color: rgba(255, 202, 122, 0.18);
+  background: rgba(255, 202, 122, 0.05);
+}
+
+.routine-row.earned {
+  border-color: rgba(132, 247, 213, 0.24);
+}
+
+.routine-row.active {
+  border-color: rgba(132, 247, 213, 0.46);
+  background: rgba(132, 247, 213, 0.08);
+}
+
+.routine-row.paused {
+  border-color: rgba(121, 217, 255, 0.2);
+}
+
+.routine-row__status {
+  width: fit-content;
+  padding: 3px 7px;
+  border: 1px solid rgba(236, 255, 248, 0.12);
+  border-radius: 999px;
+  color: var(--mint);
+  font-size: 10px;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.routine-row__copy,
+.routine-row__preview {
+  display: block;
+}
+
+.routine-row__preview {
+  color: rgba(236, 255, 248, 0.86);
+}
+
+.routine-row__control {
+  display: grid;
+  gap: 8px;
+}
+
+.routine-row__hint {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 10px;
+  border: 1px solid rgba(132, 247, 213, 0.24);
+  border-radius: 6px;
+  background: rgba(132, 247, 213, 0.08);
+}
+
+.routine-row__hint button {
+  min-height: 30px;
 }
 
 .automation-toggle,

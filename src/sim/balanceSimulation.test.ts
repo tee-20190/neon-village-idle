@@ -47,6 +47,10 @@ describe("balance simulation script", () => {
     expect(formatBalanceSimulationReport(result)).toContain(
       "Idle/no-expedition waiting"
     );
+    expect(formatBalanceSimulationReport(result)).toContain(
+      "Village visual state:"
+    );
+    expect(result.villageVisualState.uniqueHashCount).toBeGreaterThanOrEqual(1);
   });
 
   it("reaches first Major Expedition eligibility through deterministic Old Arcology completions", () => {
@@ -158,6 +162,17 @@ describe("balance simulation script", () => {
       "mark_spent"
     ]);
     expect(result.postWatershedCycle.passes).toBe(true);
+    expect(result.villageVisualState.hashChangeCount).toBeGreaterThan(0);
+    expect(result.finiteCapReport.anyResourceHitCap).toBe(false);
+    expect(result.finiteCapReport.worstHeadroomFraction).toBeGreaterThan(0);
+    for (const entry of Object.values(result.finiteCapReport.perResource)) {
+      expect(entry.peak).toBeLessThanOrEqual(entry.cap);
+      expect(entry.peakFractionOfCap).toBeLessThanOrEqual(1);
+      expect(entry.framesAtCap).toBe(0);
+    }
+    expect(formatBalanceSimulationReport(result)).toContain(
+      "Finite-cap headroom"
+    );
     expect(result.postWatershedCycle.routeMemoryPerMinuteLift ?? 0)
       .toBeGreaterThanOrEqual(0.1);
     expect(formatBalanceSimulationReport(result)).toContain(
@@ -279,6 +294,8 @@ describe("balance simulation script", () => {
       20 * 60 * 60 * 1000
     );
     expect(result.watershed.marksAfterFirstWatershed).toBeGreaterThanOrEqual(1);
+    expect(result.finiteCapReport.anyResourceHitCap).toBe(false);
+    expect(result.finiteCapReport.worstHeadroomFraction).toBeGreaterThan(0);
   });
 
   it("shows a Watershed Mark improves the next post-Watershed cycle", () => {
@@ -290,6 +307,36 @@ describe("balance simulation script", () => {
     expect(result.watershed.postWatershedRouteMemoryPerMinute).not.toBeNull();
     expect(result.watershed.zeroMarkBaselineRouteMemoryPerMinute).not.toBeNull();
     expect(result.watershed.improvementRatio ?? 0).toBeGreaterThanOrEqual(0.1);
+  });
+
+  it("never leaves locked routines active during the representative simulation", () => {
+    expect(() =>
+      runBalanceSimulation({
+        targets: [],
+        prestigeSearchLimitMs: 2 * 60 * 60 * 1000
+      })
+    ).not.toThrow();
+  });
+
+  it("simulator outcomes are independent of the routinesOnboardingDismissed flag", () => {
+    const dismissedResult = runBalanceSimulation({
+      targets: [],
+      prestigeSearchLimitMs: 2 * 60 * 60 * 1000,
+      initialAutomationOverride: { routinesOnboardingDismissed: true }
+    });
+    const visibleResult = runBalanceSimulation({
+      targets: [],
+      prestigeSearchLimitMs: 2 * 60 * 60 * 1000,
+      initialAutomationOverride: { routinesOnboardingDismissed: false }
+    });
+
+    expect(dismissedResult.milestones).toEqual(visibleResult.milestones);
+    expect(dismissedResult.finalState.resources).toEqual(
+      visibleResult.finalState.resources
+    );
+    expect(dismissedResult.finalState.prestige).toEqual(
+      visibleResult.finalState.prestige
+    );
   });
 
   it("shows Memory Primer makes post-prestige recovery measurably faster", () => {

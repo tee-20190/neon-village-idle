@@ -6,6 +6,7 @@ import {
   SIGNAL_ARCHIVE_ORDER,
   WATERSHED_CONFIG
 } from "./balance";
+import { clampResourceBag } from "./finiteCap";
 import { SAVE_VERSION } from "./saveVersion";
 import {
   applyOfflineProgress,
@@ -237,16 +238,7 @@ function normalizeGameState(rawState: RawGameState, now: number): GameState {
     ...rawStateWithoutLegacyBuildingShape,
     version: SAVE_VERSION,
     totalElapsedMs,
-    resources: {
-      biomass: legacyResources?.biomass ?? fresh.resources.biomass,
-      parts: legacyResources?.parts ?? fresh.resources.parts,
-      supplies: legacyResources?.supplies ?? fresh.resources.supplies,
-      scrap: legacyResources?.scrap ?? 0,
-      routeData:
-        legacyResources?.routeData ?? legacyResources?.data ?? fresh.resources.routeData,
-      blueprints: legacyResources?.blueprints ?? 0,
-      routeMemory: legacyResources?.routeMemory ?? fresh.resources.routeMemory
-    },
+    resources: normalizeResources(legacyResources, fresh.resources),
     upgrades: normalizeUpgrades(rawState.upgrades, fresh.upgrades),
     buildings: normalizeBuildingStates(legacyState),
     discoveries: normalizeDiscoveries(rawState.discoveries, fresh.discoveries),
@@ -267,6 +259,40 @@ function normalizeGameState(rawState: RawGameState, now: number): GameState {
   };
 }
 
+function normalizeResources(
+  legacyResources:
+    | (Partial<GameState["resources"]> & { data?: number })
+    | undefined,
+  fresh: GameState["resources"]
+): GameState["resources"] {
+  return clampResourceBag({
+    biomass: normalizeResourceValue(
+      legacyResources?.biomass,
+      fresh.biomass
+    ),
+    parts: normalizeResourceValue(legacyResources?.parts, fresh.parts),
+    supplies: normalizeResourceValue(
+      legacyResources?.supplies,
+      fresh.supplies
+    ),
+    scrap: normalizeResourceValue(legacyResources?.scrap, 0),
+    routeData: normalizeResourceValue(
+      legacyResources?.routeData ?? legacyResources?.data,
+      fresh.routeData
+    ),
+    blueprints: normalizeResourceValue(legacyResources?.blueprints, 0),
+    routeMemory: normalizeResourceValue(
+      legacyResources?.routeMemory,
+      fresh.routeMemory
+    )
+  });
+}
+
+function normalizeResourceValue(value: unknown, fallback: number): number {
+  if (value === null || value === undefined) return fallback;
+  return typeof value === "number" ? value : 0;
+}
+
 function normalizeAutomation(
   rawAutomation: Partial<AutomationState> | undefined
 ): AutomationState {
@@ -280,7 +306,10 @@ function normalizeAutomation(
       typeof supplyTarget === "number" && Number.isFinite(supplyTarget)
         ? Math.max(0, Math.min(30, Math.floor(supplyTarget)))
         : fresh.supplyTarget,
-    autoRepeatRouteId: normalizeRouteId(rawAutomation?.autoRepeatRouteId) ?? null
+    autoRepeatRouteId: normalizeRouteId(rawAutomation?.autoRepeatRouteId) ?? null,
+    routinesOnboardingDismissed: Boolean(
+      rawAutomation?.routinesOnboardingDismissed
+    )
   };
 }
 

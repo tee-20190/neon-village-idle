@@ -39,6 +39,7 @@ import {
   roundState,
   spendCosts
 } from "./state";
+import { formatResourceAmount } from "../ui/format";
 import type {
   GameState,
   MajorExpeditionReadiness,
@@ -213,6 +214,12 @@ export function completeWatershed(state: GameState): GameState {
     "Route memory washed clean. The generation mark remains.",
     ...state.notifications
   ].slice(0, 8);
+  next.automation = {
+    ...next.automation,
+    autoPressParts: false,
+    autoPackSupplies: false,
+    autoRepeatRouteId: null
+  };
   return roundState(next);
 }
 
@@ -473,13 +480,19 @@ export function completeMajorExpedition(state: GameState): GameState {
       : []),
     ...(isFirstMajorExpedition
       ? [
-          `First Major Expedition returned with ${gainedMemory} route memory remembered by Rainline Commons.`,
+          `First Major Expedition returned with ${formatResourceAmount(
+            "routeMemory",
+            gainedMemory
+          )} route memory remembered by Rainline Commons.`,
           routeMemoryReadyNotification(),
           firstMajorExpeditionSummary(state),
           firstMajorExpeditionReturnMarkerText(gainedMemory)
         ]
       : [
-          `Major Expedition returned with ${gainedMemory} route memory remembered by Rainline Commons.`,
+          `Major Expedition returned with ${formatResourceAmount(
+            "routeMemory",
+            gainedMemory
+          )} route memory remembered by Rainline Commons.`,
           routeMemoryReadyNotification(),
           "Rainline Commons folds the new route memory into the gate map.",
           ...(watershedReady
@@ -538,7 +551,7 @@ function getMemoryPrimerLockReason(
   }
   const cost = MEMORY_PRIMER_UPGRADES[upgradeId].cost.amount;
   if (state.resources.routeMemory < cost) {
-    return `Need ${formatShort(cost)} route memory.`;
+    return `Need ${formatResourceAmount("routeMemory", cost)} route memory.`;
   }
   return null;
 }
@@ -569,7 +582,8 @@ function getMemoryPrimerVisibleEffectNotification(
     case "lantern_recall":
       return "Visible now: Lantern Gate route timers are shorter for every crew.";
     case "salvage_habits":
-      return `Visible now: the run recovers to at least ${formatShort(
+      return `Visible now: the run recovers to at least ${formatResourceAmount(
+        "scrap",
         getSalvageHabitsScrapFloor(state)
       )} scrap, and Solder Nook can auto-pack supplies.`;
   }
@@ -590,15 +604,18 @@ function firstMajorExpeditionSummary(state: GameState): string {
 
   return `First return summary: ${formatShort(
     getCurrentRunRouteCompletionCount(state)
-  )} route clears, ${formatShort(
+  )} route clears, ${formatResourceAmount(
+    "blueprints",
     state.prestige.currentRunBlueprints
-  )} blueprints, and ${formatShort(
+  )} blueprints, and ${formatResourceAmount(
+    "routeData",
     state.resources.routeData
   )} route data turned into a remembered path through ${routeList}.`;
 }
 
 function firstMajorExpeditionReturnMarkerText(gainedMemory: number): string {
-  return `A rainline marker now burns beside the Lantern Gate with ${formatShort(
+  return `A rainline marker now burns beside the Lantern Gate with ${formatResourceAmount(
+    "routeMemory",
     gainedMemory
   )} route memory etched into permanent village remembrance. The next run starts familiar, not empty.`;
 }
@@ -641,7 +658,8 @@ function getCompoundedMemoryPrimerEffectText(
         }) * 100
       )}% faster on future runs.`;
     case "salvage_habits":
-      return `Each run starts with ${formatShort(
+      return `Each run starts with ${formatResourceAmount(
+        "scrap",
         getSalvageHabitsScrapFloor({
           ...state,
           prestige: {

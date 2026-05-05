@@ -217,6 +217,7 @@ export interface AutomationState {
   autoPackSupplies: boolean;
   supplyTarget: number;
   autoRepeatRouteId: RouteId | null;
+  routinesOnboardingDismissed: boolean;
 }
 
 export interface Cost {

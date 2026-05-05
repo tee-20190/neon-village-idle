@@ -1,5 +1,6 @@
 import "./App.css";
 import { useState } from "react";
+import type { JSX } from "react";
 import {
   BUILDING_ORDER,
   BUILDINGS,
@@ -12,9 +13,6 @@ import {
   canBuyUpgrade,
   canCompleteVillageProject,
   canStartExpedition,
-  getAutomationStatus,
-  getAutomationSummary,
-  getAutomationMaxSupplyTarget,
   getMaxBiomassToPartsBatches,
   getMaxPartsToSuppliesBatches,
   getMajorExpeditionReadiness,
@@ -32,19 +30,25 @@ import {
   isVillageProjectCompleted
 } from "./sim/core";
 import type {
-  GameState,
   AutomationState,
+  GameState,
   PanelId,
+  ResourceId,
   RunObjective,
   RouteId,
   UpgradeId
 } from "./sim/types";
+import { isResourceAtCap } from "./sim/finiteCap";
+import { getRoutineRowDescriptors } from "./sim/automation";
 import type { ActivePanel } from "./ui/gameController";
+import type { VillageVisualState } from "./village/visualTypes";
 import {
   formatChanceRewards,
   formatCostList,
   formatCostObject,
   formatNumber as format,
+  formatRate,
+  formatResourceAmount,
   formatResourceObject,
   formatRewardDefinitions,
   formatTimer,
@@ -58,6 +62,10 @@ import {
   PrestigePanel
 } from "./ui/PrestigePanel";
 import { ProjectBoardPanel } from "./ui/ProjectBoardPanel";
+import {
+  RememberedRoutinesPanel,
+  RoutineRow
+} from "./ui/RememberedRoutinesPanel";
 import PhaserVillage from "./village/PhaserVillage";
 
 const RESOURCE_ICON_URLS = {
@@ -172,6 +180,7 @@ function App() {
         />
 
         <StatusDock
+          visualState={villageVisualState}
           expeditionRoute={expeditionRoute}
           expeditionRemaining={activeExpedition?.remainingMs ?? 0}
           expeditionDuration={activeExpedition?.durationMs ?? 0}
@@ -328,40 +337,82 @@ function ResourceStrip({
     <div className="resource-strip">
       <Metric
         label="Biomass"
-        value={format(game.resources.biomass)}
+        value={formatResourceAmount("biomass", game.resources.biomass)}
+        atCap={isResourceAtCap("biomass", game.resources.biomass)}
+        hint={
+          isResourceAtCap("biomass", game.resources.biomass)
+            ? "Village capacity reached"
+            : null
+        }
         iconUrl={RESOURCE_ICON_URLS.biomass}
       />
       <Metric
         label="Parts"
-        value={format(game.resources.parts)}
+        value={formatResourceAmount("parts", game.resources.parts)}
+        atCap={isResourceAtCap("parts", game.resources.parts)}
+        hint={
+          isResourceAtCap("parts", game.resources.parts)
+            ? "Village capacity reached"
+            : null
+        }
         iconUrl={RESOURCE_ICON_URLS.parts}
       />
       <Metric
         label="Supplies"
-        value={format(game.resources.supplies)}
+        value={formatResourceAmount("supplies", game.resources.supplies)}
+        atCap={isResourceAtCap("supplies", game.resources.supplies)}
+        hint={
+          isResourceAtCap("supplies", game.resources.supplies)
+            ? "Village capacity reached"
+            : null
+        }
         iconUrl={RESOURCE_ICON_URLS.supplies}
       />
       <Metric
         label="Scrap"
-        value={format(game.resources.scrap)}
+        value={formatResourceAmount("scrap", game.resources.scrap)}
+        atCap={isResourceAtCap("scrap", game.resources.scrap)}
+        hint={
+          isResourceAtCap("scrap", game.resources.scrap)
+            ? "Village capacity reached"
+            : null
+        }
         iconUrl={RESOURCE_ICON_URLS.scrap}
       />
       <Metric
         label="Route Data"
-        value={format(game.resources.routeData)}
+        value={formatResourceAmount("routeData", game.resources.routeData)}
+        atCap={isResourceAtCap("routeData", game.resources.routeData)}
+        hint={
+          isResourceAtCap("routeData", game.resources.routeData)
+            ? "Village capacity reached"
+            : null
+        }
         iconUrl={RESOURCE_ICON_URLS.routeData}
       />
       <Metric
         label="Blueprints"
-        value={format(game.resources.blueprints)}
+        value={formatResourceAmount("blueprints", game.resources.blueprints)}
+        atCap={isResourceAtCap("blueprints", game.resources.blueprints)}
+        hint={
+          isResourceAtCap("blueprints", game.resources.blueprints)
+            ? "Village capacity reached"
+            : null
+        }
         iconUrl={RESOURCE_ICON_URLS.blueprints}
       />
       <Metric
         label="Route Memory"
-        value={format(game.resources.routeMemory)}
+        value={formatResourceAmount("routeMemory", game.resources.routeMemory)}
+        atCap={isResourceAtCap("routeMemory", game.resources.routeMemory)}
+        hint={
+          isResourceAtCap("routeMemory", game.resources.routeMemory)
+            ? "Village capacity reached"
+            : null
+        }
         iconUrl={RESOURCE_ICON_URLS.routeMemory}
       />
-      <Metric label="Growth" value={`${format(rates.biomassPerSecond)}/s`} />
+      <Metric label="Growth" value={formatRate(rates.biomassPerSecond, 1)} />
     </div>
   );
 }
@@ -401,14 +452,7 @@ function ObjectiveStrip({
             <div>
               <span>{objective.progress.label}</span>
               <strong>
-                {objective.id === "active_expedition"
-                  ? formatTimerPair(
-                      objective.progress.required - objective.progress.current,
-                      objective.progress.required
-                    )
-                  : `${format(objective.progress.current)} / ${format(
-                      objective.progress.required
-                    )}`}
+                {formatObjectiveProgress(objective)}
               </strong>
             </div>
             <div className="objective-progress-track" aria-hidden="true">
@@ -467,20 +511,67 @@ function getObjectiveActionLabel(objective: RunObjective): string {
   return objective.availableNow === false ? "Review" : "Open";
 }
 
+function formatObjectiveProgress(objective: RunObjective): string {
+  if (!objective.progress) return "";
+  if (objective.id === "active_expedition") {
+    return formatTimerPair(
+      objective.progress.required - objective.progress.current,
+      objective.progress.required
+    );
+  }
+
+  const resource = getObjectiveProgressResource(objective);
+  if (resource) {
+    return `${formatResourceAmount(
+      resource,
+      objective.progress.current
+    )} / ${formatResourceAmount(resource, objective.progress.required)}`;
+  }
+
+  return `${format(objective.progress.current)} / ${format(
+    objective.progress.required
+  )}`;
+}
+
+function getObjectiveProgressResource(objective: RunObjective): ResourceId | null {
+  const label = objective.progress?.label.toLowerCase() ?? "";
+  if (label.includes("biomass")) return "biomass";
+  if (label.includes("parts")) return "parts";
+  if (label.includes("supplies")) return "supplies";
+  if (label.includes("scrap")) return "scrap";
+  if (label.includes("route data")) return "routeData";
+  if (label.includes("blueprint")) return "blueprints";
+  if (label.includes("route memory")) return "routeMemory";
+  return null;
+}
+
 function Metric({
   label,
   value,
-  iconUrl
+  iconUrl,
+  atCap = false,
+  hint = null
 }: {
   label: string;
   value: string;
   iconUrl?: string;
+  atCap?: boolean;
+  hint?: string | null;
 }) {
   return (
-    <div className={iconUrl ? "metric metric-with-icon" : "metric"}>
+    <div
+      className={[
+        "metric",
+        iconUrl ? "metric-with-icon" : "",
+        atCap ? "at-cap" : ""
+      ]
+        .filter(Boolean)
+        .join(" ")}
+    >
       {iconUrl && <img src={iconUrl} alt="" aria-hidden="true" />}
       <span>{label}</span>
       <strong>{value}</strong>
+      {hint ? <small className="metric-hint">{hint}</small> : null}
     </div>
   );
 }
@@ -533,11 +624,13 @@ function Quickbar({
 }
 
 function StatusDock({
+  visualState,
   expeditionRoute,
   expeditionRemaining,
   expeditionDuration,
   notifications
 }: {
+  visualState: VillageVisualState;
   expeditionRoute: (typeof ROUTES)[RouteId] | null;
   expeditionRemaining: number;
   expeditionDuration: number;
@@ -559,6 +652,7 @@ function StatusDock({
           </>
         )}
       </div>
+      <VillageReactionBadges visualState={visualState} />
       <div className="dock-card feed" aria-live="polite">
         <div className="eyebrow">Village Feed</div>
         {notifications.slice(0, 4).map((note, index) => (
@@ -566,6 +660,44 @@ function StatusDock({
         ))}
       </div>
     </aside>
+  );
+}
+
+export interface VillageReactionBadgesProps {
+  readonly visualState: VillageVisualState;
+}
+
+export function VillageReactionBadges({
+  visualState
+}: VillageReactionBadgesProps): JSX.Element {
+  const prestigeActive =
+    visualState.prestige.majorExpeditionCompleteThisWatershed ||
+    visualState.prestige.firstWatershedComplete;
+  const badges = [
+    ["Projects", visualState.completedProjectCount],
+    ["Routes", visualState.unlockedRouteCount],
+    ["Seals", visualState.purchasedSealCount],
+    ["Primers", visualState.purchasedPrimerCount],
+    ["Prestige", prestigeActive ? "on" : "off"]
+  ] as const;
+
+  return (
+    <div className="dock-card village-reaction-badges" aria-label="Village reactions">
+      <div className="eyebrow">Home Reacts</div>
+      <div className="reaction-badge-row">
+        {badges.map(([label, value]) => (
+          <span
+            key={label}
+            className={value === 0 || value === "off" ? "reaction-badge inactive" : "reaction-badge"}
+            aria-label={`${label}: ${value}`}
+            title={`${label}: ${value}`}
+          >
+            <b>{String(value)}</b>
+            <small>{label}</small>
+          </span>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -591,10 +723,19 @@ export function GreenhousePanel({
         <ObjectivePanelMarker objective={objective} />
       )}
       <div className="panel-stats">
-        <Metric label="Biomass" value={format(game.resources.biomass)} />
+        <Metric
+          label="Biomass"
+          value={formatResourceAmount("biomass", game.resources.biomass)}
+          atCap={isResourceAtCap("biomass", game.resources.biomass)}
+          hint={
+            isResourceAtCap("biomass", game.resources.biomass)
+              ? "Village capacity reached"
+              : null
+          }
+        />
         <Metric
           label="Production"
-          value={`${format(rates.biomassPerSecond)}/s`}
+          value={formatRate(rates.biomassPerSecond, 1)}
         />
       </div>
       <UpgradeCard
@@ -626,17 +767,20 @@ export function WorkshopPanel({
   const rates = getRates(game);
   const biomassToPartsBatches = getMaxBiomassToPartsBatches(game);
   const partsToSuppliesBatches = getMaxPartsToSuppliesBatches(game);
-  const automation = getAutomationStatus(game);
-  const automationSummary = getAutomationSummary(game);
-  const automationMaxSupplyTarget = getAutomationMaxSupplyTarget(game);
   const showAutomation = game.prestige.runs > 0;
   const smartPressPlan = getWorkshopSmartPressPlan(game);
   const partsAreObjective = objective.id === "craft_parts";
   const suppliesAreObjective = objective.id === "craft_supplies";
   const biomassMissing = Math.max(0, rates.biomassPerPart - game.resources.biomass);
   const partsMissing = Math.max(0, rates.partsPerSupply - game.resources.parts);
-  const biomassMissingLabel = `Need ${format(biomassMissing)} biomass`;
-  const partsMissingLabel = `Need ${format(partsMissing)} parts`;
+  const biomassMissingLabel = `Need ${formatResourceAmount(
+    "biomass",
+    biomassMissing
+  )} biomass`;
+  const partsMissingLabel = `Need ${formatResourceAmount(
+    "parts",
+    partsMissing
+  )} parts`;
   return (
     <div className="panel-grid">
       <p className="panel-copy">
@@ -648,14 +792,44 @@ export function WorkshopPanel({
         <ObjectivePanelMarker objective={objective} />
       )}
       <div className="panel-stats">
-        <Metric label="Biomass" value={format(game.resources.biomass)} />
-        <Metric label="Parts" value={format(game.resources.parts)} />
-        <Metric label="Supplies" value={format(game.resources.supplies)} />
+        <Metric
+          label="Biomass"
+          value={formatResourceAmount("biomass", game.resources.biomass)}
+          atCap={isResourceAtCap("biomass", game.resources.biomass)}
+          hint={
+            isResourceAtCap("biomass", game.resources.biomass)
+              ? "Village capacity reached"
+              : null
+          }
+        />
+        <Metric
+          label="Parts"
+          value={formatResourceAmount("parts", game.resources.parts)}
+          atCap={isResourceAtCap("parts", game.resources.parts)}
+          hint={
+            isResourceAtCap("parts", game.resources.parts)
+              ? "Village capacity reached"
+              : null
+          }
+        />
+        <Metric
+          label="Supplies"
+          value={formatResourceAmount("supplies", game.resources.supplies)}
+          atCap={isResourceAtCap("supplies", game.resources.supplies)}
+          hint={
+            isResourceAtCap("supplies", game.resources.supplies)
+              ? "Village capacity reached"
+              : null
+          }
+        />
       </div>
       <div className="conversion-row">
         <div>
           <strong>Biomass to parts</strong>
-          <span>{format(rates.biomassPerPart)} biomass makes 1 part.</span>
+          <span>
+            {formatResourceAmount("biomass", rates.biomassPerPart)} biomass
+            makes 1 part.
+          </span>
         </div>
         <div className="conversion-actions">
           <button
@@ -698,7 +872,10 @@ export function WorkshopPanel({
       <div className="conversion-row">
         <div>
           <strong>Parts to supplies</strong>
-          <span>{format(rates.partsPerSupply)} parts packs 1 supply.</span>
+          <span>
+            {formatResourceAmount("parts", rates.partsPerSupply)} parts packs 1
+            supply.
+          </span>
         </div>
         <div className="conversion-actions">
           <button
@@ -725,73 +902,11 @@ export function WorkshopPanel({
           </button>
         </div>
       </div>
-      {showAutomation && (
-      <section className="automation-panel" aria-label="Solder Nook automation">
-        <div>
-          <strong>Routine memory</strong>
-          <span>{automationSummary}</span>
-        </div>
-        <div className="automation-controls">
-          <label
-            className={
-              automation.autoPressPartsUnlocked ? "automation-toggle" : "automation-toggle locked"
-            }
-          >
-            <input
-              type="checkbox"
-              checked={automation.autoPressPartsActive}
-              disabled={!automation.autoPressPartsUnlocked}
-              onChange={(event) =>
-                onSetAutomation?.({ autoPressParts: event.target.checked })
-              }
-            />
-            <span>Auto-press parts</span>
-          </label>
-          <label
-            className={
-              automation.autoPackSuppliesUnlocked ? "automation-toggle" : "automation-toggle locked"
-            }
-          >
-            <input
-              type="checkbox"
-              checked={automation.autoPackSuppliesActive}
-              disabled={!automation.autoPackSuppliesUnlocked}
-              onChange={(event) =>
-                onSetAutomation?.({ autoPackSupplies: event.target.checked })
-              }
-            />
-            <span>Auto-pack supplies</span>
-          </label>
-          <label className="automation-target">
-            <span>Supply target</span>
-            <input
-              type="number"
-              min={0}
-              max={automationMaxSupplyTarget}
-              step={1}
-              value={game.automation.supplyTarget}
-              disabled={!automation.autoPackSuppliesUnlocked}
-              onChange={(event) =>
-                onSetAutomation?.({ supplyTarget: Number(event.target.value) })
-              }
-            />
-          </label>
-        </div>
-        <div className="automation-locks">
-          <span>
-            Auto-press:{" "}
-            {automation.autoPressPartsUnlocked
-              ? automation.autoPressUnlock.name
-              : `learn ${automation.autoPressUnlock.name}`}
-          </span>
-          <span>
-            Auto-pack:{" "}
-            {automation.autoPackSuppliesUnlocked
-              ? automation.autoPackUnlock.name
-              : `learn ${automation.autoPackUnlock.name}`}
-          </span>
-        </div>
-      </section>
+      {showAutomation && onSetAutomation && (
+        <RememberedRoutinesPanel
+          game={game}
+          onSetAutomation={onSetAutomation}
+        />
       )}
       <UpgradeCard
         upgradeId="recycled_tooling"
@@ -842,22 +957,10 @@ export function ExpeditionPanel({
   const selectedRouteDurationMs = getRouteDurationMs(game, selectedRoute);
   const canDispatchSelectedRoute = canStartExpedition(game, selectedRoute);
   const selectedRouteLockReason = getRouteLockReason(game, selectedRoute);
-  const automation = getAutomationStatus(game);
   const showAutomation = game.prestige.runs > 0;
-  const repeatRouteActive =
-    automation.autoPressPartsActive || automation.autoPackSuppliesActive;
-  const selectedRepeatRouteId = game.automation.autoRepeatRouteId;
-  const selectedRepeatRouteLockReason = selectedRepeatRouteId
-    ? getRouteLockReason(game, selectedRepeatRouteId)
-    : null;
-  const repeatRouteStatus =
-    selectedRepeatRouteId === null
-      ? "No route selected for repeat dispatch."
-      : repeatRouteActive
-        ? selectedRepeatRouteLockReason
-          ? `Waiting: ${selectedRepeatRouteLockReason}`
-          : `Repeats ${ROUTES[selectedRepeatRouteId].name} when supplies are ready and no crew is out.`
-        : "Turn on a learned Solder Nook routine before route repeat can launch crews.";
+  const autoRepeatDescriptor = getRoutineRowDescriptors(game).find(
+    (row) => row.id === "auto_repeat_route"
+  );
   const launchStatusCopy = getMajorExpeditionPlanCopy(game);
   const objectiveRouteId = objective.targetRouteId;
   const dispatchButtonIsObjective =
@@ -988,53 +1091,32 @@ export function ExpeditionPanel({
       >
         Major expedition plan:{" "}
         {majorExpeditionReadiness.isReady
-          ? `${format(routeMemoryPreview)} route memory ready`
+          ? `${formatResourceAmount(
+              "routeMemory",
+              routeMemoryPreview
+            )} route memory ready`
           : launchStatusCopy}
       </button>
-      {showAutomation && (
-      <section className="automation-panel" aria-label="Route repeat automation">
-        <div>
-          <strong>Repeat dispatch</strong>
-          <span>{repeatRouteStatus}</span>
-        </div>
-        <div className="automation-controls route-repeat-controls">
-          <label className="automation-target route-repeat-target">
-            <span>Repeat route</span>
-            <select
-              value={selectedRepeatRouteId ?? ""}
-              disabled={
-                !automation.autoPressPartsUnlocked &&
-                !automation.autoPackSuppliesUnlocked
+      {showAutomation && autoRepeatDescriptor && (
+        <section className="automation-panel" aria-label="Remembered route routine">
+          <div>
+            <strong>Remembered Routines</strong>
+            <span>
+              Set the route here while checking dispatch readiness. The same
+              routine also appears at the Solder Nook.
+            </span>
+          </div>
+          <div className="automation-controls route-repeat-controls">
+            <RoutineRow
+              descriptor={autoRepeatDescriptor}
+              disabled={autoRepeatDescriptor.status === "locked"}
+              availableRoutes={availableRoutes}
+              onRouteSelect={(routeId) =>
+                onSetAutomation?.({ autoRepeatRouteId: routeId })
               }
-              onChange={(event) =>
-                onSetAutomation?.({
-                  autoRepeatRouteId: event.target.value
-                    ? (event.target.value as RouteId)
-                    : null
-                })
-              }
-            >
-              <option value="">None</option>
-              {visibleRouteIds.map((routeId) => (
-                <option key={routeId} value={routeId}>
-                  {ROUTES[routeId].name}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-        <div className="automation-locks">
-          <span>
-            Requires:{" "}
-            {automation.autoPressPartsUnlocked
-              ? automation.autoPressUnlock.name
-              : `learn ${automation.autoPressUnlock.name}`}
-          </span>
-          <span>
-            Launch check: supplies, unlock, and idle crew
-          </span>
-        </div>
-      </section>
+            />
+          </div>
+        </section>
       )}
     </div>
   );
