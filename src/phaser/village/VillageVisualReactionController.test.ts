@@ -3,9 +3,15 @@ import { VILLAGE_VISUAL_ASSET_MANIFEST } from "../../village/visualAssetManifest
 import { BUILDING_SPRITES } from "../../village/VillageScene";
 import { BUILDING_VARIANT_ASSETS } from "../../village/visualSelectors";
 import { getVillageVisualTransitionKeys } from "../../village/visualState";
+import {
+  createVillageVisualReactionController,
+  getVillageManifestTextureKey,
+  registerManifestTextures
+} from "./VillageVisualReactionController";
 import { createInitialGameState } from "../../sim/core";
 import { getVillageVisualState } from "../../village/visualState";
 import type { GameState, VillageProjectId } from "../../sim/types";
+import type { VillageAssetId, VillageVisualState } from "../../village/visualTypes";
 
 vi.mock("phaser", () => ({
   default: {
@@ -102,6 +108,95 @@ describe("VillageVisualReactionController contract", () => {
       expect(sprite.url).toContain("visuals/generated/buildings/sprites/");
     }
   });
+
+  it("registers every manifest-backed non-building texture with a debuggable key", () => {
+    const scene = createMockScene();
+    const expected = getManifestTextureRegistrations();
+
+    registerManifestTextures(scene as never);
+
+    expect(scene.load.image.mock.calls).toEqual(
+      expected.map(({ key, path }) => [key, path])
+    );
+  });
+
+  it("does not double-load building variant manifest entries", () => {
+    const scene = createMockScene();
+    const buildingVariantKeys = new Set(
+      Object.values(BUILDING_VARIANT_ASSETS)
+        .flat()
+        .map((assetId) => getVillageManifestTextureKey(assetId))
+    );
+
+    registerManifestTextures(scene as never);
+
+    expect(
+      scene.load.image.mock.calls.some(([key]) => buildingVariantKeys.has(key))
+    ).toBe(false);
+  });
+
+  it("points seal 01 at the approved leafline PNG", () => {
+    expect(
+      VILLAGE_VISUAL_ASSET_MANIFEST.gate_carving_seal_01_leafline.path
+    ).toBe("visuals/generated/seals/seal_01_leafline.png");
+  });
+
+  it("points seal 02 at the approved circuit PNG", () => {
+    expect(
+      VILLAGE_VISUAL_ASSET_MANIFEST.gate_carving_seal_02_circuit.path
+    ).toBe("visuals/generated/seals/seal_02_circuit.png");
+  });
+
+  it("points seal 03 at the approved rainstar PNG", () => {
+    expect(
+      VILLAGE_VISUAL_ASSET_MANIFEST.gate_carving_seal_03_rainstar.path
+    ).toBe("visuals/generated/seals/seal_03_rainstar.png");
+  });
+
+  it("points skylights lane lighting at the approved alpha PNG", () => {
+    expect(
+      VILLAGE_VISUAL_ASSET_MANIFEST.lighting_change_skylights_lane_reflections.path
+    ).toBe("visuals/generated/lighting/skylights_lane_reflection.png");
+  });
+
+  it("points beacon warm pool lighting at the approved alpha PNG", () => {
+    expect(
+      VILLAGE_VISUAL_ASSET_MANIFEST.lighting_change_beacon_warm_pool.path
+    ).toBe("visuals/generated/lighting/beacon_warm_pool.png");
+  });
+
+  it("does not register path-new vector fallback assets", () => {
+    const scene = createMockScene();
+    const fallbackKey = getVillageManifestTextureKey("route_marker_r01_rain_puddle_pin");
+
+    registerManifestTextures(scene as never);
+
+    expect(scene.load.image.mock.calls.map(([key]) => key)).not.toContain(
+      fallbackKey
+    );
+  });
+
+  it("shows only active loaded manifest images during visual-state draws", () => {
+    const imageKey = getVillageManifestTextureKey(
+      "gate_carving_seal_01_leafline"
+    );
+    const scene = createMockScene({ existingTextureKeys: [imageKey] });
+    const controller = createVillageVisualReactionController(scene as never, {
+      layerRootName: "village-visual-reactions",
+      reducedMotion: true
+    });
+
+    controller.applyVisualState(
+      createVisualStateForAssets(["gate_carving_seal_01_leafline"])
+    );
+
+    expect(
+      scene.add.createdImages.map((img) => ({
+        key: img.key,
+        visibleCalls: img.setVisible.mock.calls
+      }))
+    ).toEqual([{ key: imageKey, visibleCalls: [[true]] }]);
+  });
 });
 
 function completeProjectForTest(
@@ -115,5 +210,120 @@ function completeProjectForTest(
         ...new Set([...state.villageProjects.completedProjectIds, projectId])
       ]
     }
+  };
+}
+
+function getManifestTextureRegistrations() {
+  return (Object.entries(VILLAGE_VISUAL_ASSET_MANIFEST) as Array<
+    [VillageAssetId, (typeof VILLAGE_VISUAL_ASSET_MANIFEST)[VillageAssetId]]
+  >)
+    .filter(([, entry]) => entry.path !== "new")
+    .filter(([, entry]) => entry.assetKind !== "building_variant")
+    .map(([assetId, entry]) => ({
+      key: getVillageManifestTextureKey(assetId),
+      path: entry.path
+    }));
+}
+
+function createVisualStateForAssets(
+  activeAssetIds: readonly VillageAssetId[]
+): VillageVisualState {
+  return {
+    ...getVillageVisualState(createInitialGameState(0)),
+    hash: `village:test:${activeAssetIds.join("|")}`,
+    activeAssetIds,
+    ambience: {
+      lightingMode: "baselineRain",
+      activeParticles: [],
+      activeAmbientLoops: []
+    }
+  };
+}
+
+function createMockScene(options?: {
+  readonly existingTextureKeys?: readonly string[];
+}) {
+  const existingTextureKeys = new Set(options?.existingTextureKeys ?? []);
+  const createdImages: MockImage[] = [];
+  const load = {
+    image: vi.fn(),
+    isLoading: vi.fn(() => false),
+    once: vi.fn(),
+    start: vi.fn()
+  };
+  const scene = {
+    add: {
+      container: vi.fn(() => createMockContainer()),
+      graphics: vi.fn(() => createMockGraphics()),
+      image: vi.fn((x: number, y: number, key: string) => {
+        const image = createMockImage(x, y, key);
+        createdImages.push(image);
+        return image;
+      }),
+      text: vi.fn(() => createMockText())
+    },
+    load,
+    textures: {
+      exists: vi.fn((key: string) => existingTextureKeys.has(key))
+    },
+    tweens: {
+      add: vi.fn()
+    }
+  };
+  return Object.assign(scene, {
+    add: Object.assign(scene.add, { createdImages })
+  });
+}
+
+function createMockContainer() {
+  return {
+    add: vi.fn().mockReturnThis(),
+    destroy: vi.fn().mockReturnThis(),
+    setDepth: vi.fn().mockReturnThis(),
+    setName: vi.fn().mockReturnThis()
+  };
+}
+
+function createMockGraphics() {
+  return {
+    clear: vi.fn().mockReturnThis(),
+    fillCircle: vi.fn().mockReturnThis(),
+    fillEllipse: vi.fn().mockReturnThis(),
+    fillRect: vi.fn().mockReturnThis(),
+    fillStyle: vi.fn().mockReturnThis(),
+    fillTriangle: vi.fn().mockReturnThis(),
+    lineBetween: vi.fn().mockReturnThis(),
+    lineStyle: vi.fn().mockReturnThis(),
+    setDepth: vi.fn().mockReturnThis(),
+    strokeCircle: vi.fn().mockReturnThis(),
+    strokeRoundedRect: vi.fn().mockReturnThis()
+  };
+}
+
+interface MockImage {
+  readonly key: string;
+  readonly setAlpha: ReturnType<typeof vi.fn>;
+  readonly setDepth: ReturnType<typeof vi.fn>;
+  readonly setPosition: ReturnType<typeof vi.fn>;
+  readonly setScale: ReturnType<typeof vi.fn>;
+  readonly setVisible: ReturnType<typeof vi.fn>;
+}
+
+function createMockImage(_x: number, _y: number, key: string): MockImage {
+  return {
+    key,
+    setAlpha: vi.fn().mockReturnThis(),
+    setDepth: vi.fn().mockReturnThis(),
+    setPosition: vi.fn().mockReturnThis(),
+    setScale: vi.fn().mockReturnThis(),
+    setVisible: vi.fn().mockReturnThis()
+  };
+}
+
+function createMockText() {
+  return {
+    setAlpha: vi.fn().mockReturnThis(),
+    setDepth: vi.fn().mockReturnThis(),
+    setText: vi.fn().mockReturnThis()
   };
 }

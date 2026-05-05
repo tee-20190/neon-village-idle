@@ -1,5 +1,8 @@
 import type { Scene } from "phaser";
-import { VILLAGE_VISUAL_ASSET_MANIFEST } from "../../village/visualAssetManifest";
+import {
+  VILLAGE_VISUAL_ASSET_MANIFEST,
+  type VillageVisualAssetManifestEntry
+} from "../../village/visualAssetManifest";
 import { getVillageVisualTransitionKeys } from "../../village/visualState";
 import type {
   VillageAssetId,
@@ -13,9 +16,88 @@ export interface VillageVisualReactionController {
   destroy(): void;
 }
 
+export interface VillageManifestTextureRegistration {
+  readonly assetId: VillageAssetId;
+  readonly key: string;
+  readonly path: string;
+}
+
+const MANIFEST_TEXTURE_URLS = {
+  "visuals/generated/buildings/glowhouse_t3.png": new URL(
+    "../../../visuals/generated/buildings/glowhouse_t3.png",
+    import.meta.url
+  ).href,
+  "visuals/generated/buildings/lantern_gate_t3.png": new URL(
+    "../../../visuals/generated/buildings/lantern_gate_t3.png",
+    import.meta.url
+  ).href,
+  "visuals/generated/buildings/project_board_t3.png": new URL(
+    "../../../visuals/generated/buildings/project_board_t3.png",
+    import.meta.url
+  ).href,
+  "visuals/generated/buildings/solder_nook_t3.png": new URL(
+    "../../../visuals/generated/buildings/solder_nook_t3.png",
+    import.meta.url
+  ).href,
+  "visuals/generated/lighting/beacon_warm_pool.png": new URL(
+    "../../../visuals/generated/lighting/beacon_warm_pool.png",
+    import.meta.url
+  ).href,
+  "visuals/generated/lighting/skylights_lane_reflection.png": new URL(
+    "../../../visuals/generated/lighting/skylights_lane_reflection.png",
+    import.meta.url
+  ).href,
+  "visuals/generated/seals/seal_01_leafline.png": new URL(
+    "../../../visuals/generated/seals/seal_01_leafline.png",
+    import.meta.url
+  ).href,
+  "visuals/generated/seals/seal_02_circuit.png": new URL(
+    "../../../visuals/generated/seals/seal_02_circuit.png",
+    import.meta.url
+  ).href,
+  "visuals/generated/seals/seal_03_rainstar.png": new URL(
+    "../../../visuals/generated/seals/seal_03_rainstar.png",
+    import.meta.url
+  ).href
+} as const satisfies Readonly<Record<string, string>>;
+const MANIFEST_TEXTURE_URL_MAP: Readonly<Record<string, string>> =
+  MANIFEST_TEXTURE_URLS;
+
 export function getVillageReducedMotionPreference(): boolean {
   if (typeof window === "undefined" || !window.matchMedia) return false;
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+export function getVillageManifestTextureKey(assetId: VillageAssetId): string {
+  return `village-asset:${assetId}`;
+}
+
+export function registerManifestTextures(
+  scene: Scene,
+  manifest: Readonly<Record<VillageAssetId, VillageVisualAssetManifestEntry>> =
+    VILLAGE_VISUAL_ASSET_MANIFEST,
+  resolvePath: (path: string) => string = (path) => path
+): readonly VillageManifestTextureRegistration[] {
+  const registered: VillageManifestTextureRegistration[] = [];
+
+  for (const [assetId, entry] of Object.entries(manifest) as Array<
+    [VillageAssetId, VillageVisualAssetManifestEntry]
+  >) {
+    if (entry.path === "new" || entry.assetKind === "building_variant") {
+      continue;
+    }
+    const key = getVillageManifestTextureKey(assetId);
+    if (scene.textures.exists(key)) continue;
+    const path = resolvePath(entry.path);
+    scene.load.image(key, path);
+    registered.push({ assetId, key, path });
+  }
+
+  return registered;
+}
+
+function resolveVillageManifestTexturePath(path: string): string {
+  return MANIFEST_TEXTURE_URL_MAP[path] ?? path;
 }
 
 export function createVillageVisualReactionController(
@@ -31,6 +113,8 @@ export function createVillageVisualReactionController(
 class PhaserVillageVisualReactionController
   implements VillageVisualReactionController {
   private root: Phaser.GameObjects.Container;
+  private imageLayer: Phaser.GameObjects.Container;
+  private images = new Map<VillageAssetId, Phaser.GameObjects.Image>();
   private graphics: Phaser.GameObjects.Graphics;
   private debugLabel: Phaser.GameObjects.Text;
   private previous: VillageVisualState | null = null;
@@ -43,6 +127,10 @@ class PhaserVillageVisualReactionController
     }
   ) {
     this.root = scene.add.container(0, 0).setName(options.layerRootName);
+    this.imageLayer = scene.add
+      .container(0, 0)
+      .setName("village-visual-reactions:images")
+      .setDepth(7);
     this.graphics = scene.add.graphics().setDepth(8);
     this.debugLabel = scene.add
       .text(12, 516, "", {
@@ -54,7 +142,23 @@ class PhaserVillageVisualReactionController
       })
       .setDepth(30)
       .setAlpha(isDevBuild() ? 0.78 : 0);
-    this.root.add([this.graphics, this.debugLabel]);
+    this.root.add([this.imageLayer, this.graphics, this.debugLabel]);
+
+    const registrations = registerManifestTextures(
+      scene,
+      VILLAGE_VISUAL_ASSET_MANIFEST,
+      resolveVillageManifestTexturePath
+    );
+    if (registrations.length > 0) {
+      scene.load.once("complete", () => {
+        if (this.previous) {
+          this.draw(this.previous, []);
+        }
+      });
+      if (!scene.load.isLoading()) {
+        scene.load.start();
+      }
+    }
   }
 
   get currentHash(): string | null {
@@ -89,6 +193,9 @@ class PhaserVillageVisualReactionController
   ): void {
     const graphics = this.graphics;
     graphics.clear();
+    for (const img of this.images.values()) {
+      img.setVisible(false);
+    }
     this.drawLighting(visual);
     for (const assetId of visual.activeAssetIds) {
       this.drawAsset(assetId, transitionKeys.includes(`asset:${assetId}`));
@@ -112,6 +219,25 @@ class PhaserVillageVisualReactionController
     const alpha = isNew && !this.options.reducedMotion
       ? Math.min(1, entry.alpha + 0.12)
       : entry.alpha;
+    if (entry.path !== "new" && entry.assetKind !== "building_variant") {
+      const key = getVillageManifestTextureKey(assetId);
+      if (this.scene.textures.exists(key)) {
+        let img = this.images.get(assetId);
+        if (!img) {
+          img = this.scene.add
+            .image(entry.anchor.x, entry.anchor.y, key)
+            .setDepth(7);
+          this.imageLayer.add(img);
+          this.images.set(assetId, img);
+        }
+        img
+          .setVisible(true)
+          .setAlpha(alpha)
+          .setScale(entry.scale)
+          .setPosition(entry.anchor.x, entry.anchor.y);
+        return;
+      }
+    }
     switch (entry.fallback) {
       case "vector_marker":
         this.drawMarker(entry.anchor.x, entry.anchor.y, alpha);
