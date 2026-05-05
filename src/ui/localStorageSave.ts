@@ -1,12 +1,18 @@
 import { createInitialGameState } from "../sim/core";
 import { deserializeGame, serializeGame } from "../sim/save";
 import type { GameState } from "../sim/types";
+import {
+  mirrorDesktopSavePayload,
+  readDesktopSavePayload
+} from "./desktopBridge";
 
 export const STORAGE_KEY = "neon-village-idle-save";
 export const LOCAL_STORAGE_SAVE_DEBOUNCE_MS = 5_000;
 
 export function saveGameToLocalStorage(state: GameState): void {
-  window.localStorage.setItem(STORAGE_KEY, serializeGame(state));
+  const payload = serializeGame(state);
+  window.localStorage.setItem(STORAGE_KEY, payload);
+  mirrorDesktopSavePayload(payload);
 }
 
 export function createDebouncedLocalStorageSave(
@@ -46,10 +52,21 @@ export function createDebouncedLocalStorageSave(
 }
 
 export function loadGameFromLocalStorage(): GameState {
+  const desktopPayload = readDesktopSavePayload();
+  if (desktopPayload) {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, desktopPayload);
+      return deserializeGame(desktopPayload);
+    } catch {
+      console.warn("[desktop-save] Desktop save payload was invalid; using browser fallback.");
+    }
+  }
+
   const raw = window.localStorage.getItem(STORAGE_KEY);
   if (!raw) return createInitialGameState();
 
   try {
+    mirrorDesktopSavePayload(raw);
     return deserializeGame(raw);
   } catch {
     return createInitialGameState();
