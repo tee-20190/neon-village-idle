@@ -53,6 +53,10 @@ export function getVillageVisualState(state: GameState): VillageVisualState {
     archiveDeparturePlans: getProjectVisualState(
       state,
       PROJECT_VISUAL_KEYS.archiveDeparturePlans
+    ),
+    causewayChimes: getProjectVisualState(
+      state,
+      PROJECT_VISUAL_KEYS.causewayChimes
     )
   };
   const routes = Object.fromEntries(

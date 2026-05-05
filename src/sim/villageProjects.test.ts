@@ -55,6 +55,12 @@ describe("village project contracts", () => {
         role: "Major Expedition prep",
         purpose:
           "Major Expedition prep: converts stored maps and blueprint notes into bonus route memory on the next Major Expedition return."
+      },
+      {
+        id: "tune-causeway-wind-chimes",
+        role: "Route upgrade",
+        purpose:
+          "Route upgrade: tunes signal lanterns into a chime line so courier returns carry a little more route memory home."
       }
     ]);
 

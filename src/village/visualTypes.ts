@@ -10,7 +10,8 @@ export type VillageProjectVisualKey =
   | "skylights"
   | "beacon"
   | "mapSwitchyard"
-  | "archiveDeparturePlans";
+  | "archiveDeparturePlans"
+  | "causewayChimes";
 
 export type VillageRouteVisualKey =
   | "route01"
@@ -66,6 +67,7 @@ export type VillageAssetId =
   | "route_marker_switchyard_stringlines"
   | "particle_switchyard_signal_sparks"
   | "building_overlay_archive_plan_shelves"
+  | "building_overlay_causeway_wind_chimes"
   | "particle_archive_paper_drift"
   | "route_marker_r01_rain_puddle_pin"
   | "route_marker_r02_lantern_post"

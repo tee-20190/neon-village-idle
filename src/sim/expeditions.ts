@@ -1,6 +1,9 @@
 import { ROUTE_ORDER, ROUTES } from "./balance";
 import { getRates } from "./production";
-import { isVillageProjectCompleted } from "./projects";
+import {
+  getProjectAdjustedRouteRewardAmount,
+  isVillageProjectCompleted
+} from "./projects";
 import { randomFromSeed } from "./rng";
 import { getRainlineConditionOldDoorLockReason } from "./signalArchive";
 import {
@@ -173,14 +176,29 @@ export function finishExpedition(
   };
 
   for (const [resource, amount] of Object.entries(route.guaranteedRewards)) {
-    addReward(resource as ResourceId, (amount ?? 0) * multiplier);
+    const resourceId = resource as ResourceId;
+    addReward(
+      resourceId,
+      getProjectAdjustedRouteRewardAmount(
+        state,
+        resourceId,
+        (amount ?? 0) * multiplier
+      )
+    );
   }
 
   for (const reward of route.chanceRewards) {
     const roll = randomFromSeed(chanceSeed);
     chanceSeed = roll.seed;
     if (roll.value <= reward.chance) {
-      addReward(reward.resource, reward.amount * multiplier);
+      addReward(
+        reward.resource,
+        getProjectAdjustedRouteRewardAmount(
+          state,
+          reward.resource,
+          reward.amount * multiplier
+        )
+      );
       if (reward.notification) {
         routeNotes.push(reward.notification);
       }

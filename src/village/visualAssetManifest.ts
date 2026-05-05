@@ -41,6 +41,7 @@ const entries = [
   ["route_marker_switchyard_stringlines", "route_marker", "new", "vector_marker", 480, 276, 1, 0.8],
   ["particle_switchyard_signal_sparks", "particle", "new", "vector_particle", 500, 218, 1, 0.75],
   ["building_overlay_archive_plan_shelves", "building_overlay", "visuals/generated/buildings/solder_nook_t3.png", "vector_glow", 714, 215, 1, 0.7],
+  ["building_overlay_causeway_wind_chimes", "building_overlay", "new", "tint_only", 526, 382, 1, 0.72],
   ["particle_archive_paper_drift", "particle", "new", "vector_particle", 690, 250, 1, 0.65],
   ["route_marker_r01_rain_puddle_pin", "route_marker", "new", "vector_marker", 404, 456, 1, 0.85],
   ["route_marker_r02_lantern_post", "route_marker", "new", "vector_marker", 442, 456, 1, 0.85],

@@ -618,6 +618,7 @@ function normalizeVillageProjectId(
     case "rig-lantern-gate-beacon":
     case "map-the-switchyard":
     case "archive-departure-plans":
+    case "tune-causeway-wind-chimes":
       return projectId;
     case "market_string_lights":
       return "patch-glowhouse-skylights";

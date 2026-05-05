@@ -4,7 +4,8 @@ export const PROJECT_ORDER: VillageProjectId[] = [
   "patch-glowhouse-skylights",
   "rig-lantern-gate-beacon",
   "map-the-switchyard",
-  "archive-departure-plans"
+  "archive-departure-plans",
+  "tune-causeway-wind-chimes"
 ];
 
 export const PROJECTS: Record<VillageProjectId, ProjectDefinition> = {
@@ -104,6 +105,31 @@ export const PROJECTS: Record<VillageProjectId, ProjectDefinition> = {
     effects: [
       "Major expeditions gain 2 extra route memory.",
       "Adds an archive terminal near the project board."
+    ]
+  },
+  "tune-causeway-wind-chimes": {
+    id: "tune-causeway-wind-chimes",
+    name: "Tune Causeway Wind Chimes",
+    shortName: "Chimes",
+    role: "Route upgrade",
+    boardPurpose:
+      "Route upgrade: tunes signal lanterns into a chime line so courier returns carry a little more route memory home.",
+    description:
+      "String old lantern glass and switchyard wire into wind chimes along the causeway, then tune them to the night signal pattern.",
+    completionFeedLine:
+      "Causeway chimes tuned: every returning crew now hears home before they see it, and brings back a little more route memory.",
+    unlock: {
+      routeId: "signal_lantern_causeway",
+      routeCompletions: 1,
+      description: "Clear Signal Lantern Causeway once."
+    },
+    cost: [
+      { resource: "scrap", amount: 110 },
+      { resource: "routeData", amount: 14 }
+    ],
+    effects: [
+      "Expedition route data yield is 5% higher.",
+      "Hangs lantern-glass wind chimes near the Lantern Gate."
     ]
   }
 };

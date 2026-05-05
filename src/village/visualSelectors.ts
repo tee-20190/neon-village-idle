@@ -23,7 +23,8 @@ export const PROJECT_VISUAL_KEYS = {
   skylights: "skylights",
   beacon: "beacon",
   mapSwitchyard: "mapSwitchyard",
-  archiveDeparturePlans: "archiveDeparturePlans"
+  archiveDeparturePlans: "archiveDeparturePlans",
+  causewayChimes: "causewayChimes"
 } as const;
 
 export const ROUTE_VISUAL_KEYS_BY_ORDER = [
@@ -78,6 +79,11 @@ export const PROJECT_VISUAL_ID_HINTS = {
     "archive_departure_plans",
     "archive-departure-plans",
     "archiveDeparturePlans"
+  ],
+  causewayChimes: [
+    "tune-causeway-wind-chimes",
+    "causeway",
+    "chime"
   ]
 } as const;
 
@@ -99,6 +105,9 @@ export const PROJECT_ASSETS: Record<VillageProjectVisualKey, VillageAssetId[]> =
   archiveDeparturePlans: [
     "building_overlay_archive_plan_shelves",
     "particle_archive_paper_drift"
+  ],
+  causewayChimes: [
+    "building_overlay_causeway_wind_chimes"
   ]
 };
 
@@ -123,6 +132,7 @@ export function getProjectVisualKey(
   if (projectId === "patch-glowhouse-skylights") return "skylights";
   if (projectId === "rig-lantern-gate-beacon") return "beacon";
   if (projectId === "map-the-switchyard") return "mapSwitchyard";
+  if (projectId === "tune-causeway-wind-chimes") return "causewayChimes";
   return "archiveDeparturePlans";
 }
 

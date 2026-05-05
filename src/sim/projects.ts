@@ -7,9 +7,12 @@ import {
 } from "./state";
 import type {
   GameState,
+  ResourceId,
   VillageProjectId,
   VillageProjectState
 } from "./types";
+
+const CAUSEWAY_CHIMES_ROUTE_DATA_MULTIPLIER = 1.05;
 
 export function getAvailableVillageProjectIds(
   state: GameState
@@ -84,6 +87,21 @@ export function isVillageProjectCompleted(
   projectId: VillageProjectId
 ): boolean {
   return state.villageProjects.completedProjectIds.includes(projectId);
+}
+
+export function getProjectAdjustedRouteRewardAmount(
+  state: GameState,
+  resource: ResourceId,
+  amount: number
+): number {
+  if (
+    resource === "routeData" &&
+    isVillageProjectCompleted(state, "tune-causeway-wind-chimes")
+  ) {
+    return Math.floor(amount * CAUSEWAY_CHIMES_ROUTE_DATA_MULTIPLIER);
+  }
+
+  return amount;
 }
 
 function completeVillageProjectState(

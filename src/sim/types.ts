@@ -55,7 +55,8 @@ export type VillageProjectId =
   | "patch-glowhouse-skylights"
   | "rig-lantern-gate-beacon"
   | "map-the-switchyard"
-  | "archive-departure-plans";
+  | "archive-departure-plans"
+  | "tune-causeway-wind-chimes";
 
 export type RouteCompletionState = Record<RouteId, number>;
 
@@ -335,7 +336,12 @@ export interface ProjectDefinition {
   id: VillageProjectId;
   name: string;
   shortName: string;
-  role: "Home upgrade" | "Route unlock" | "Expedition upgrade" | "Major Expedition prep";
+  role:
+    | "Home upgrade"
+    | "Route unlock"
+    | "Route upgrade"
+    | "Expedition upgrade"
+    | "Major Expedition prep";
   boardPurpose: string;
   description: string;
   completionFeedLine: string;
