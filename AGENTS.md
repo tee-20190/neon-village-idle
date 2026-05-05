@@ -14,6 +14,10 @@ The game combines:
 The village is for vibe, discovery, NPCs, and attachment.
 The UI panels are for optimization and power-user control.
 
+## Branching
+
+Work directly on `main`. No feature branches, no `codex/*` branches. Commit to `main` and push. The solo dev + GPT review loop reads from `main`; side branches hide work.
+
 ## Architecture rules
 
 Keep these layers separate:
