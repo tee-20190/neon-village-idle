@@ -12,7 +12,7 @@ import {
   type VillageVisualReactionController
 } from "../phaser/village/VillageVisualReactionController";
 
-const BUILDING_SPRITES = {
+export const BUILDING_SPRITES = {
   greenhouse: [
     {
       key: "building-glowhouse-t1",
@@ -43,6 +43,20 @@ const BUILDING_SPRITES = {
         "../../visuals/generated/buildings/sprites/solder_nook_t1.png",
         import.meta.url
       ).href
+    },
+    {
+      key: "building-solder-nook-t2",
+      url: new URL(
+        "../../visuals/generated/buildings/sprites/solder_nook_t2.png",
+        import.meta.url
+      ).href
+    },
+    {
+      key: "building-solder-nook-t3",
+      url: new URL(
+        "../../visuals/generated/buildings/sprites/solder_nook_t3.png",
+        import.meta.url
+      ).href
     }
   ],
   expedition_gate: [
@@ -52,6 +66,20 @@ const BUILDING_SPRITES = {
         "../../visuals/generated/buildings/sprites/lantern_gate_t1.png",
         import.meta.url
       ).href
+    },
+    {
+      key: "building-lantern-gate-t2",
+      url: new URL(
+        "../../visuals/generated/buildings/sprites/lantern_gate_t2.png",
+        import.meta.url
+      ).href
+    },
+    {
+      key: "building-lantern-gate-t3",
+      url: new URL(
+        "../../visuals/generated/buildings/sprites/lantern_gate_t3.png",
+        import.meta.url
+      ).href
     }
   ],
   project_board: [
@@ -59,6 +87,20 @@ const BUILDING_SPRITES = {
       key: "building-project-board-t1",
       url: new URL(
         "../../visuals/generated/buildings/sprites/project_board_t1.png",
+        import.meta.url
+      ).href
+    },
+    {
+      key: "building-project-board-t2",
+      url: new URL(
+        "../../visuals/generated/buildings/sprites/project_board_t2.png",
+        import.meta.url
+      ).href
+    },
+    {
+      key: "building-project-board-t3",
+      url: new URL(
+        "../../visuals/generated/buildings/sprites/project_board_t3.png",
         import.meta.url
       ).href
     }
@@ -936,11 +978,27 @@ export class VillageScene extends Phaser.Scene {
   }
 
   private getBuildingTextureKey(buildingId: BuildingId): string {
+    const sprites = BUILDING_SPRITES[buildingId];
+
+    // Glowhouse keeps the existing T-key smoke-test selector; sim-derived
+    // Glowhouse tiering is not unified in Slice 0.10.5.
     if (buildingId === "greenhouse") {
-      return BUILDING_SPRITES.greenhouse[this.glowhouseSmokeTier].key;
+      const debugIndex = Math.max(
+        0,
+        Math.min(this.glowhouseSmokeTier, sprites.length - 1)
+      );
+      return sprites[debugIndex]?.key ?? sprites[0].key;
     }
 
-    return BUILDING_SPRITES[buildingId][0].key;
+    const tier = this.getTier(buildingId);
+    const tierIndex =
+      tier <= 0
+        ? 0
+        : tier >= 3
+          ? sprites.length - 1
+          : Math.min(1, sprites.length - 1);
+
+    return sprites[tierIndex]?.key ?? sprites[0].key;
   }
 
   private cycleGlowhouseSmokeTier() {

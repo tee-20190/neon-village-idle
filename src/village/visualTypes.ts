@@ -43,6 +43,18 @@ export type VillageAssetKind =
   | "lighting_change";
 
 export type VillageAssetId =
+  | "building_variant_glowhouse_t1"
+  | "building_variant_glowhouse_t2"
+  | "building_variant_glowhouse_t3"
+  | "building_variant_solder_nook_t1"
+  | "building_variant_solder_nook_t2"
+  | "building_variant_solder_nook_t3"
+  | "building_variant_lantern_gate_t1"
+  | "building_variant_lantern_gate_t2"
+  | "building_variant_lantern_gate_t3"
+  | "building_variant_project_board_t1"
+  | "building_variant_project_board_t2"
+  | "building_variant_project_board_t3"
   | "building_overlay_skylights_roof_glow"
   | "lighting_change_skylights_lane_reflections"
   | "particle_skylights_window_motes"

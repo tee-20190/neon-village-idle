@@ -5,6 +5,7 @@ import {
   WATERSHED_ORDER
 } from "../sim/balance";
 import type {
+  BuildingId,
   RouteId,
   RouteMemoryUpgradeId,
   VillageProjectId,
@@ -44,6 +45,29 @@ export const PRIMER_VISUAL_KEYS_BY_ORDER = [
   "primer02",
   "primer03"
 ] as const;
+
+export const BUILDING_VARIANT_ASSETS = {
+  greenhouse: [
+    "building_variant_glowhouse_t1",
+    "building_variant_glowhouse_t2",
+    "building_variant_glowhouse_t3"
+  ],
+  workshop: [
+    "building_variant_solder_nook_t1",
+    "building_variant_solder_nook_t2",
+    "building_variant_solder_nook_t3"
+  ],
+  expedition_gate: [
+    "building_variant_lantern_gate_t1",
+    "building_variant_lantern_gate_t2",
+    "building_variant_lantern_gate_t3"
+  ],
+  project_board: [
+    "building_variant_project_board_t1",
+    "building_variant_project_board_t2",
+    "building_variant_project_board_t3"
+  ]
+} as const satisfies Record<BuildingId, readonly VillageAssetId[]>;
 
 export const PROJECT_VISUAL_ID_HINTS = {
   skylights: ["skylights"],

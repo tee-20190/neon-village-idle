@@ -19,6 +19,18 @@ export interface VillageVisualAssetManifestEntry {
 }
 
 const entries = [
+  ["building_variant_glowhouse_t1", "building_variant", "visuals/generated/buildings/sprites/glowhouse_t1.png", "tint_only", 246, 214, 1, 1],
+  ["building_variant_glowhouse_t2", "building_variant", "visuals/generated/buildings/sprites/glowhouse_t2.png", "tint_only", 246, 214, 1, 1],
+  ["building_variant_glowhouse_t3", "building_variant", "visuals/generated/buildings/sprites/glowhouse_t3.png", "tint_only", 246, 214, 1, 1],
+  ["building_variant_solder_nook_t1", "building_variant", "visuals/generated/buildings/sprites/solder_nook_t1.png", "tint_only", 714, 214, 1, 1],
+  ["building_variant_solder_nook_t2", "building_variant", "visuals/generated/buildings/sprites/solder_nook_t2.png", "tint_only", 714, 214, 1, 1],
+  ["building_variant_solder_nook_t3", "building_variant", "visuals/generated/buildings/sprites/solder_nook_t3.png", "tint_only", 714, 214, 1, 1],
+  ["building_variant_lantern_gate_t1", "building_variant", "visuals/generated/buildings/sprites/lantern_gate_t1.png", "tint_only", 480, 408, 1, 1],
+  ["building_variant_lantern_gate_t2", "building_variant", "visuals/generated/buildings/sprites/lantern_gate_t2.png", "tint_only", 480, 408, 1, 1],
+  ["building_variant_lantern_gate_t3", "building_variant", "visuals/generated/buildings/sprites/lantern_gate_t3.png", "tint_only", 480, 408, 1, 1],
+  ["building_variant_project_board_t1", "building_variant", "visuals/generated/buildings/sprites/project_board_t1.png", "tint_only", 480, 224, 1, 1],
+  ["building_variant_project_board_t2", "building_variant", "visuals/generated/buildings/sprites/project_board_t2.png", "tint_only", 480, 224, 1, 1],
+  ["building_variant_project_board_t3", "building_variant", "visuals/generated/buildings/sprites/project_board_t3.png", "tint_only", 480, 224, 1, 1],
   ["building_overlay_skylights_roof_glow", "building_overlay", "visuals/generated/buildings/glowhouse_t3.png", "vector_glow", 246, 154, 1, 0.75],
   ["lighting_change_skylights_lane_reflections", "lighting_change", "new", "tint_only", 270, 322, 1, 0.2],
   ["particle_skylights_window_motes", "particle", "new", "vector_particle", 246, 184, 1, 0.7],
