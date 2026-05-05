@@ -11,6 +11,7 @@ import {
 import { serializeGame } from "../sim/save";
 import type { GameState, VillageProjectId } from "../sim/types";
 import { VILLAGE_VISUAL_ASSET_MANIFEST } from "./visualAssetManifest";
+import { BUILDING_VARIANT_ASSETS } from "./visualSelectors";
 import {
   getVillageVisualState,
   getVillageVisualTransitionKeys
@@ -25,9 +26,99 @@ describe("village visual state", () => {
     expect(visual.unlockedRouteCount).toBe(1);
     expect(visual.purchasedSealCount).toBe(0);
     expect(visual.purchasedPrimerCount).toBe(0);
-    expect(visual.activeAssetIds).toEqual(["route_marker_r01_rain_puddle_pin"]);
+    expect(visual.activeAssetIds).toEqual([
+      "building_variant_glowhouse_t1",
+      "building_variant_lantern_gate_t1",
+      "building_variant_project_board_t1",
+      "building_variant_solder_nook_t1",
+      "route_marker_r01_rain_puddle_pin"
+    ]);
     expect(visual.ambience.lightingMode).toBe("baselineRain");
     expect(visual.hash).toMatch(/^village:[a-z0-9]+$/);
+  });
+
+  it("derives active building variants from current semantic tiers", () => {
+    const baseline = getVillageVisualState(createTestGameState());
+    expect(baseline.activeAssetIds).toContain("building_variant_glowhouse_t1");
+    expect(baseline.activeAssetIds).toContain("building_variant_solder_nook_t1");
+    expect(baseline.activeAssetIds).toContain("building_variant_lantern_gate_t1");
+    expect(baseline.activeAssetIds).toContain("building_variant_project_board_t1");
+
+    const solderNook = getVillageVisualState(
+      completeProjectForTest(createTestGameState(), "archiveDeparturePlans")
+    );
+    expect(solderNook.activeAssetIds).toContain("building_variant_solder_nook_t3");
+    expect(solderNook.activeAssetIds).not.toContain("building_variant_solder_nook_t1");
+
+    const lanternGate = getVillageVisualState(
+      completeProjectForTest(createTestGameState(), "beacon")
+    );
+    expect(lanternGate.activeAssetIds).toContain("building_variant_lantern_gate_t3");
+    expect(lanternGate.activeAssetIds).not.toContain("building_variant_lantern_gate_t1");
+  });
+
+  it("graduates Project Board variants at one, two, and three completed projects", () => {
+    const zeroProjects = getVillageVisualState(createTestGameState());
+    const oneProject = getVillageVisualState(
+      completeProjectForTest(createTestGameState(), "skylights")
+    );
+    const twoProjects = getVillageVisualState(
+      completeProjectForTest(
+        completeProjectForTest(createTestGameState(), "skylights"),
+        "mapSwitchyard"
+      )
+    );
+    const threeProjects = getVillageVisualState(
+      completeProjectForTest(
+        completeProjectForTest(
+          completeProjectForTest(createTestGameState(), "skylights"),
+          "mapSwitchyard"
+        ),
+        "beacon"
+      )
+    );
+
+    expect(zeroProjects.activeAssetIds).toContain("building_variant_project_board_t1");
+    expect(oneProject.activeAssetIds).toContain("building_variant_project_board_t2");
+    expect(twoProjects.activeAssetIds).toContain("building_variant_project_board_t2");
+    expect(threeProjects.activeAssetIds).toContain("building_variant_project_board_t3");
+  });
+
+  it("keeps Glowhouse visual-state variant baseline because t-key debug texture is Phaser-local", () => {
+    const visual = getVillageVisualState(
+      completeProjectForTest(createTestGameState(), "skylights")
+    );
+    expect(visual.projects.skylights.completed).toBe(true);
+    expect(visual.activeAssetIds).toContain("building_variant_glowhouse_t1");
+    expect(visual.activeAssetIds).not.toContain("building_variant_glowhouse_t3");
+  });
+
+  it("hashes active building variant changes", () => {
+    const fresh = getVillageVisualState(createTestGameState());
+    const beacon = getVillageVisualState(
+      completeProjectForTest(createTestGameState(), "beacon")
+    );
+    const archive = getVillageVisualState(
+      completeProjectForTest(createTestGameState(), "archiveDeparturePlans")
+    );
+    const projectBoardT2 = getVillageVisualState(
+      completeProjectForTest(createTestGameState(), "mapSwitchyard")
+    );
+    const projectBoardT3 = getVillageVisualState(
+      completeProjectForTest(
+        completeProjectForTest(
+          completeProjectForTest(createTestGameState(), "skylights"),
+          "mapSwitchyard"
+        ),
+        "beacon"
+      )
+    );
+
+    expect(beacon.hash).not.toBe(fresh.hash);
+    expect(archive.hash).not.toBe(fresh.hash);
+    expect(projectBoardT2.hash).not.toBe(fresh.hash);
+    expect(projectBoardT3.hash).not.toBe(projectBoardT2.hash);
+    expect(projectBoardT3.hash).not.toBe(fresh.hash);
   });
 
   it("derives project overlays from completed projects", () => {
@@ -119,6 +210,7 @@ describe("village visual state", () => {
 
   it("has a manifest entry for every VillageAssetId", () => {
     const assetIds: VillageAssetId[] = [
+      ...Object.values(BUILDING_VARIANT_ASSETS).flat(),
       "building_overlay_skylights_roof_glow", "lighting_change_skylights_lane_reflections",
       "particle_skylights_window_motes", "building_overlay_beacon_lit_lens",
       "ambient_loop_beacon_slow_sweep", "lighting_change_beacon_warm_pool",
