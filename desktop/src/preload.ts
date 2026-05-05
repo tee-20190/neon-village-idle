@@ -8,9 +8,17 @@ import type {
   SteamOverlayDialog
 } from "./bridgeTypes";
 
+const WEB_STORAGE_SAVE_KEY = "neon-village-idle-save";
+
+const initialSavePayload = ipcRenderer.sendSync(
+  "desktop:save:read-payload"
+) as string | null;
+
 const desktopApi: NeonVillageDesktopApi = {
   save: {
-    readPayload: () => ipcRenderer.sendSync("desktop:save:read-payload") as string | null,
+    readPayload: () =>
+      initialSavePayload ??
+      (ipcRenderer.sendSync("desktop:save:read-payload") as string | null),
     writePayload: (payload: string) =>
       ipcRenderer.invoke(
         "desktop:save:write-payload",
@@ -36,5 +44,9 @@ const desktopApi: NeonVillageDesktopApi = {
       ) as Promise<DesktopOverlayResult>
   }
 };
+
+if (initialSavePayload && !window.localStorage.getItem(WEB_STORAGE_SAVE_KEY)) {
+  window.localStorage.setItem(WEB_STORAGE_SAVE_KEY, initialSavePayload);
+}
 
 contextBridge.exposeInMainWorld("neonVillageDesktop", desktopApi);

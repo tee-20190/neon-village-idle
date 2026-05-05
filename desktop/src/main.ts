@@ -57,10 +57,21 @@ function createStripWindow(): void {
   stripWindow.setIgnoreMouseEvents(false);
   stripWindow.setAlwaysOnTop(true, "screen-saver");
   stripWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
-  stripWindow.loadFile(getWebIndexPath());
 
   syncStripToPrimary("create");
   installSmokeHook(stripWindow);
+  void loadRenderer(stripWindow);
+}
+
+async function loadRenderer(window: BrowserWindow): Promise<void> {
+  if (process.env.NV_DESKTOP_CLEAR_RENDERER_STORAGE === "1") {
+    await window.webContents.session.clearStorageData({
+      storages: ["localstorage"]
+    });
+    console.info("[desktop-smoke] Cleared renderer localStorage before load.");
+  }
+
+  await window.loadFile(getWebIndexPath());
 }
 
 function getPrimaryDisplayBounds(): Electron.Rectangle {
@@ -178,11 +189,22 @@ function isSteamOverlayDialog(value: unknown): value is SteamOverlayDialog {
 function installSmokeHook(window: BrowserWindow): void {
   if (process.env.NV_DESKTOP_SMOKE !== "1") return;
 
+  const requireReloadedPayload =
+    process.env.NV_DESKTOP_CLEAR_RENDERER_STORAGE === "1";
+
   window.webContents.once("did-finish-load", () => {
     void window.webContents
       .executeJavaScript(
         `new Promise((resolve) => setTimeout(resolve, 6500)).then(() => {
-          const payload = window.localStorage.getItem("neon-village-idle-save") ??
+          const localPayload = window.localStorage.getItem("neon-village-idle-save");
+          if (${requireReloadedPayload ? "true" : "false"} && !localPayload) {
+            const desktopPayload = window.neonVillageDesktop.save.readPayload();
+            throw new Error(
+              "Renderer localStorage was cleared and was not repopulated from desktop save. " +
+              "desktopPayloadAvailable=" + Boolean(desktopPayload)
+            );
+          }
+          const payload = localPayload ??
             JSON.stringify({ version: 16, lastSavedAt: Date.now(), state: { version: 16 } });
           return Promise.all([
             window.neonVillageDesktop.save.writePayload(payload),

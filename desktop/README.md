@@ -31,3 +31,13 @@ Remove-Item Env:\NV_DESKTOP_SMOKE
 ```
 
 That hook loads the existing web build, calls the typed preload APIs from the renderer, writes the desktop save file, sets rich presence, unlocks `ACH_WIN_ONE_GAME`, activates the Friends overlay, logs the results, then exits.
+
+To verify desktop save reload without relying on renderer localStorage from a prior run:
+
+```powershell
+$env:NV_DESKTOP_SMOKE = "1"
+$env:NV_DESKTOP_CLEAR_RENDERER_STORAGE = "1"
+npm run start
+Remove-Item Env:\NV_DESKTOP_SMOKE
+Remove-Item Env:\NV_DESKTOP_CLEAR_RENDERER_STORAGE
+```
