@@ -20,10 +20,10 @@ import { isVillageProjectCompleted } from "./projects";
 import {
   canAffordCosts,
   cloneState,
-  formatShort,
   roundState,
   spendCosts
 } from "./state";
+import { formatResourceAmount } from "../ui/format";
 import type { GameState, UpgradeId } from "./types";
 
 export function getRates(state: GameState) {
@@ -169,9 +169,12 @@ export function convertBiomassToParts(
   next.resources.biomass -= spend;
   next.resources.parts += batchCount;
   next.notifications = [
-    `Workshop pressed ${formatShort(spend)} biomass into ${formatShort(
-      batchCount
-    )} part${batchCount === 1 ? "" : "s"}.`,
+    `Workshop pressed ${formatResourceAmount(
+      "biomass",
+      spend
+    )} biomass into ${formatResourceAmount("parts", batchCount)} part${
+      batchCount === 1 ? "" : "s"
+    }.`,
     ...next.notifications
   ].slice(0, 8);
   return roundState(next);
@@ -193,9 +196,12 @@ export function convertPartsToSupplies(
   next.resources.parts -= spend;
   next.resources.supplies += batchCount;
   next.notifications = [
-    `Workshop packed ${formatShort(spend)} parts into ${formatShort(
-      batchCount
-    )} suppl${batchCount === 1 ? "y" : "ies"}.`,
+    `Workshop packed ${formatResourceAmount(
+      "parts",
+      spend
+    )} parts into ${formatResourceAmount("supplies", batchCount)} suppl${
+      batchCount === 1 ? "y" : "ies"
+    }.`,
     ...next.notifications
   ].slice(0, 8);
   return roundState(next);

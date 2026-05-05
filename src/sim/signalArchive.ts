@@ -14,6 +14,7 @@ import {
   roundState,
   spendCosts
 } from "./state";
+import { formatResourceAmount } from "../ui/format";
 import type {
   GameState,
   RainlineConditionId,
@@ -261,7 +262,8 @@ function getSignalArchiveRecordLockReason(
       (cost) => state.resources[cost.resource] < cost.amount
     );
     return missing
-      ? `Need ${formatShort(
+      ? `Need ${formatResourceAmount(
+          missing.resource,
           missing.amount - state.resources[missing.resource]
         )} more ${missing.resource}.`
       : "Need archive materials.";

@@ -1,0 +1,125 @@
+import type { GameState, ResourceBag, ResourceId } from "./types";
+
+export const RESOURCE_HARD_CAPS: Readonly<Record<ResourceId, number>> = {
+  biomass: 50_000_000,
+  parts: 1_000,
+  supplies: 500,
+  scrap: 1_500_000,
+  routeData: 80_000,
+  blueprints: 10_000,
+  routeMemory: 80_000
+};
+
+export interface FiniteCapSimReport {
+  readonly perResource: Readonly<
+    Record<
+      ResourceId,
+      {
+        readonly peak: number;
+        readonly cap: number;
+        readonly peakFractionOfCap: number;
+        readonly framesAtCap: number;
+      }
+    >
+  >;
+  readonly anyResourceHitCap: boolean;
+  readonly worstHeadroomFraction: number;
+}
+
+const RESOURCE_IDS: readonly ResourceId[] = [
+  "biomass",
+  "parts",
+  "supplies",
+  "scrap",
+  "routeData",
+  "blueprints",
+  "routeMemory"
+];
+
+export function clampResourceAmount(
+  resource: ResourceId,
+  value: number
+): number {
+  if (!Number.isFinite(value) || value < 0) return 0;
+  return Math.min(value, RESOURCE_HARD_CAPS[resource]);
+}
+
+export function clampResourceBag(bag: ResourceBag): ResourceBag {
+  return {
+    biomass: clampResourceAmount("biomass", bag.biomass),
+    parts: clampResourceAmount("parts", bag.parts),
+    supplies: clampResourceAmount("supplies", bag.supplies),
+    scrap: clampResourceAmount("scrap", bag.scrap),
+    routeData: clampResourceAmount("routeData", bag.routeData),
+    blueprints: clampResourceAmount("blueprints", bag.blueprints),
+    routeMemory: clampResourceAmount("routeMemory", bag.routeMemory)
+  };
+}
+
+export function isResourceAtCap(
+  resource: ResourceId,
+  value: number,
+  threshold = 1
+): boolean {
+  if (!Number.isFinite(value) || value < 0) return false;
+  const capThreshold = Math.max(0, Math.min(1, threshold));
+  return value >= RESOURCE_HARD_CAPS[resource] * capThreshold;
+}
+
+export function createFiniteCapSimTracker(): {
+  readonly report: () => FiniteCapSimReport;
+  readonly observe: (state: GameState, elapsedSeconds: number) => void;
+} {
+  const peaks = zeroResourceBag();
+  const framesAtCap = zeroResourceBag();
+  let observed = false;
+
+  return {
+    observe(state) {
+      observed = true;
+      for (const resource of RESOURCE_IDS) {
+        const value = clampResourceAmount(resource, state.resources[resource]);
+        peaks[resource] = Math.max(peaks[resource], value);
+        if (isResourceAtCap(resource, value)) {
+          framesAtCap[resource] += 1;
+        }
+      }
+    },
+    report() {
+      const perResource = RESOURCE_IDS.reduce((report, resource) => {
+        const peak = peaks[resource];
+        const cap = RESOURCE_HARD_CAPS[resource];
+        report[resource] = {
+          peak,
+          cap,
+          peakFractionOfCap: peak / cap,
+          framesAtCap: framesAtCap[resource]
+        };
+        return report;
+      }, {} as Record<ResourceId, FiniteCapSimReport["perResource"][ResourceId]>);
+      const headroomFractions = RESOURCE_IDS.map((resource) =>
+        Math.max(0, 1 - perResource[resource].peakFractionOfCap)
+      );
+
+      return {
+        perResource,
+        anyResourceHitCap: RESOURCE_IDS.some(
+          (resource) => framesAtCap[resource] > 0
+        ),
+        worstHeadroomFraction: observed ? Math.min(...headroomFractions) : 1
+      };
+    }
+  };
+}
+
+function zeroResourceBag(): ResourceBag {
+  return {
+    biomass: 0,
+    parts: 0,
+    supplies: 0,
+    scrap: 0,
+    routeData: 0,
+    blueprints: 0,
+    routeMemory: 0
+  };
+}

@@ -1,4 +1,6 @@
+import { RESOURCE_HARD_CAPS } from "../sim/finiteCap";
 import type { Cost, ResourceBag, ResourceId } from "../sim/types";
+export { formatDurationCompact } from "../sim/timeFormat";
 
 export const RESOURCE_LABELS: Record<ResourceId, string> = {
   biomass: "biomass",
@@ -23,9 +25,33 @@ export function formatNumber(value: number): string {
   }).format(value);
 }
 
+export function formatResourceAmount(
+  resource: ResourceId,
+  amount: number
+): string {
+  const safeAmount = Number.isFinite(amount) && amount >= 0 ? amount : 0;
+  const formatted = formatCompactNumber(safeAmount);
+  return safeAmount === RESOURCE_HARD_CAPS[resource]
+    ? `${formatted} at cap`
+    : formatted;
+}
+
+export function formatRate(amount: number, perSeconds: number): string {
+  if (!Number.isFinite(amount) || !Number.isFinite(perSeconds) || perSeconds <= 0) {
+    return "0/s";
+  }
+
+  return `${formatCompactNumber(Math.max(0, amount / perSeconds))}/s`;
+}
+
 export function formatCostList(costs: Cost[]): string {
   return costs
-    .map((cost) => `${formatNumber(cost.amount)} ${RESOURCE_LABELS[cost.resource]}`)
+    .map(
+      (cost) =>
+        `${formatResourceAmount(cost.resource, cost.amount)} ${
+          RESOURCE_LABELS[cost.resource]
+        }`
+    )
     .join(", ");
 }
 
@@ -75,7 +101,8 @@ export function formatChanceRewards(
   return rewards
     .map(
       (reward) =>
-        `${Math.round(reward.chance * 100)}% ${formatNumber(
+        `${Math.round(reward.chance * 100)}% ${formatResourceAmount(
+          reward.resource,
           reward.amount * multiplier
         )} ${RESOURCE_LABELS[reward.resource]}`
     )
@@ -119,7 +146,9 @@ export function formatMissingCosts(costs: Cost[]): string {
   return costs
     .map(
       (cost) =>
-        `${formatNumber(cost.amount)} more ${RESOURCE_LABELS[cost.resource]}`
+        `${formatResourceAmount(cost.resource, cost.amount)} more ${
+          RESOURCE_LABELS[cost.resource]
+        }`
     )
     .join(", ");
 }
@@ -135,4 +164,23 @@ export function getMissingCosts(resources: ResourceBag, costs: Cost[]): Cost[] {
 
 function trimCompact(value: number): string {
   return value.toFixed(value >= 100 ? 0 : 1).replace(/\.0$/, "");
+}
+
+function formatCompactNumber(value: number): string {
+  if (!Number.isFinite(value)) return "0";
+  const safeValue = Math.max(0, value);
+  const absolute = Math.abs(safeValue);
+  if (absolute >= 1_000_000_000) {
+    return `${trimCompact(safeValue / 1_000_000_000)}b`;
+  }
+  if (absolute >= 1_000_000) {
+    return `${trimCompact(safeValue / 1_000_000)}m`;
+  }
+  if (absolute >= 1_000) return `${trimCompact(safeValue / 1_000)}k`;
+
+  const maximumFractionDigits =
+    Number.isInteger(safeValue) || absolute >= 100 ? 0 : 1;
+  return new Intl.NumberFormat("en-US", {
+    maximumFractionDigits
+  }).format(safeValue);
 }

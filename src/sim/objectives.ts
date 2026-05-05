@@ -33,6 +33,7 @@ import {
   getMaxPartsToSuppliesBatches,
   getRates
 } from "./production";
+import { formatResourceAmount } from "../ui/format";
 import type {
   GameState,
   RainlineConditionId,
@@ -738,7 +739,8 @@ function getProjectRouteSupplyObjective(
     priority,
     actionLabel: "View Glowhouse",
     availableNow: false,
-    missingRequirement: `${formatShort(
+    missingRequirement: `${formatResourceAmount(
+      "biomass",
       Math.max(
         0,
         Math.max(rates.biomassPerPart, missingParts * rates.biomassPerPart) -
@@ -825,7 +827,8 @@ function getSupplyObjective(
     priority,
     actionLabel: "View Glowhouse",
     availableNow: false,
-    missingRequirement: `${formatShort(
+    missingRequirement: `${formatResourceAmount(
+      "biomass",
       Math.max(
         0,
         Math.max(rates.biomassPerPart, missingParts * rates.biomassPerPart) -
@@ -869,9 +872,10 @@ function formatMissingCost(
   resource: ResourceId,
   required: number
 ): string {
-  return `${formatShort(Math.max(0, required - state.resources[resource]))} more ${
-    RESOURCE_LABELS[resource]
-  }`;
+  return `${formatResourceAmount(
+    resource,
+    Math.max(0, required - state.resources[resource])
+  )} more ${RESOURCE_LABELS[resource]}`;
 }
 
 function getBestPrestigeRoute(state: GameState): RouteId | null {

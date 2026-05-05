@@ -39,7 +39,8 @@ describe("simulation deterministic contract", () => {
       autoPressParts: false,
       autoPackSupplies: false,
       supplyTarget: 3,
-      autoRepeatRouteId: null
+      autoRepeatRouteId: null,
+      routinesOnboardingDismissed: false
     });
     expect(
       BUILDING_ORDER.map((buildingId) => state.buildings[buildingId].unlocked)

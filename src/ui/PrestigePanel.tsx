@@ -32,6 +32,8 @@ import type {
 import {
   formatCostList,
   formatNumber as format,
+  formatRate,
+  formatResourceAmount,
   formatRequirementProgress,
   formatTimer
 } from "./format";
@@ -58,7 +60,7 @@ function buildMajorExpeditionConfirmationText(
     isFirstMajorExpedition
       ? MAJOR_EXPEDITION_COPY.firstConfirmation
       : MAJOR_EXPEDITION_COPY.repeatConfirmation,
-    `Return: ${format(routeMemoryReward)} route memory.`,
+    `Return: ${formatResourceAmount("routeMemory", routeMemoryReward)} route memory.`,
     resetCopy,
     "Persists: route memory, blueprints, lifetime route stats, visited-building quick access, and the village return marker."
   ].join("\n\n");
@@ -102,9 +104,10 @@ function getMemoryPrimerVisibleEffect(
 
   switch (upgradeId) {
     case "remembered_rows":
-      return `Visible value: biomass ${format(
-        getRates(game).biomassPerSecond
-      )}/s -> ${format(getRates(projectedGame).biomassPerSecond)}/s.`;
+      return `Visible value: biomass ${formatRate(
+        getRates(game).biomassPerSecond,
+        1
+      )} -> ${formatRate(getRates(projectedGame).biomassPerSecond, 1)}.`;
     case "lantern_recall":
       return `Visible value: Market Alley timer ${formatTimer(
         getRouteDurationMs(game, "market_alley_ruins")
@@ -112,9 +115,11 @@ function getMemoryPrimerVisibleEffect(
         getRouteDurationMs(projectedGame, "market_alley_ruins")
       )}.`;
     case "salvage_habits":
-      return `Visible value: starting recovery ${format(
+      return `Visible value: starting recovery ${formatResourceAmount(
+        "scrap",
         game.resources.scrap
-      )} scrap -> at least ${format(
+      )} scrap -> at least ${formatResourceAmount(
+        "scrap",
         getSalvageHabitsScrapFloor(projectedGame)
       )} scrap.`;
   }
@@ -201,7 +206,9 @@ export function PrestigePanel({
         <small>{MEMORY_PRIMER_COPY.intro}</small>
         <div className="memory-primer-meter">
           <span>{MEMORY_PRIMER_COPY.currentLabel}</span>
-          <strong>{format(game.resources.routeMemory)}</strong>
+          <strong>
+            {formatResourceAmount("routeMemory", game.resources.routeMemory)}
+          </strong>
         </div>
       </div>
       <div className="memory-upgrade-list">
@@ -224,7 +231,10 @@ export function PrestigePanel({
                 <p>{upgrade.description}</p>
                 <span>{upgrade.effect}</span>
                 <span className="memory-upgrade-status">
-                  Cost: {format(upgrade.cost.amount)} route memory |{" "}
+                  Cost: {formatResourceAmount(
+                    "routeMemory",
+                    upgrade.cost.amount
+                  )} route memory |{" "}
                   {upgrade.purchased
                     ? "Remembered"
                     : upgrade.canPurchase
@@ -248,7 +258,10 @@ export function PrestigePanel({
                   ? "Remembered"
                   : upgrade.lockReason
                     ? upgrade.lockReason
-                    : `Spend ${format(upgrade.cost.amount)} route memory`}
+                    : `Spend ${formatResourceAmount(
+                        "routeMemory",
+                        upgrade.cost.amount
+                      )} route memory`}
               </button>
             </article>
           );
@@ -547,7 +560,10 @@ export function PrestigePanel({
           >
             <div>
               <span>{MAJOR_EXPEDITION_COPY.rewardTitle}</span>
-              <strong>{format(routeMemoryReward)} route memory</strong>
+              <strong>
+                {formatResourceAmount("routeMemory", routeMemoryReward)} route
+                memory
+              </strong>
             </div>
             <small>
               {isVillageProjectCompleted(game, "archive-departure-plans")
