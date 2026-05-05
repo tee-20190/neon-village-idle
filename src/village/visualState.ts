@@ -1,131 +1,229 @@
-import { PROJECT_ORDER, ROUTE_ORDER } from "../sim/balance";
+import { getMiriDialogue, isVillageProjectCompleted } from "../sim/core";
+import type { GameState } from "../sim/types";
+import { getVillageVisualHash, getVillageVisualStateHash as hashVisual } from "./visualHash";
 import {
-  canCompleteVillageProject,
-  getMiriDialogue,
-  isVillageProjectCompleted
-} from "../sim/core";
-import type { BuildingId, GameState, RouteId, VillageProjectId } from "../sim/types";
-
-export interface VillageVisualState {
-  greenhouseTier: number;
-  workshopTier: number;
-  gateTier: number;
-  projectBoardTier: number;
-  activeExpedition: boolean;
-  affordableProjectCount: number;
-  prestigeRuns: number;
-  routeMemory: number;
-  routeCompletionTotal: number;
-  completedRoutes: Record<RouteId, boolean>;
-  buildings: Record<
-    BuildingId,
-    {
-      unlocked: boolean;
-      visited: boolean;
-      quickbarAvailable: boolean;
-    }
-  >;
-  projects: Record<VillageProjectId, { completed: boolean }>;
-  miriLine: string;
-  walkingMoment: string;
-}
+  PRIMER_VISUAL_KEYS_BY_ORDER,
+  PROJECT_ASSETS,
+  PROJECT_VISUAL_KEYS,
+  ROUTE_MARKER_ASSETS,
+  ROUTE_VISUAL_KEYS_BY_ORDER,
+  SEAL_CARVING_ASSETS,
+  SEAL_VISUAL_KEYS_BY_ORDER,
+  getProjectIdForVisualKey,
+  getRouteIdForOrder
+} from "./visualSelectors";
+import type {
+  VillageAssetId,
+  VillageLightingMode,
+  VillagePrestigeVisualKey,
+  VillageTransitionKey,
+  VillageVisualState
+} from "./visualTypes";
+export type {
+  VillageAmbientVisualState,
+  VillageAssetId,
+  VillageAssetKind,
+  VillageLightingMode,
+  VillagePrestigeVisualKey,
+  VillagePrimerGlyphVisualState,
+  VillagePrimerVisualKey,
+  VillageProjectVisualKey,
+  VillageProjectVisualState,
+  VillageRouteMarkerVisualState,
+  VillageRouteVisualKey,
+  VillageSealCarvingVisualState,
+  VillageSealVisualKey,
+  VillageTransitionKey,
+  VillageVisualMilestoneSnapshot,
+  VillageVisualState
+} from "./visualTypes";
+export { getVillageVisualStateHash } from "./visualHash";
 
 export function getVillageVisualState(state: GameState): VillageVisualState {
-  return {
-    greenhouseTier: Math.min(3, Math.floor(state.upgrades.better_grow_lights / 2)),
-    workshopTier: Math.min(3, Math.floor(state.upgrades.recycled_tooling / 2)),
-    gateTier: Math.min(
-      3,
-      Math.floor(
-        (state.upgrades.drone_packing + state.upgrades.village_routing_terminal) / 2
-      )
-    ),
-    projectBoardTier: Math.min(
-      3,
-      PROJECT_ORDER.filter((projectId) =>
-        isVillageProjectCompleted(state, projectId)
-      )
-        .length
-    ),
-    activeExpedition: state.expedition.active,
-    affordableProjectCount: PROJECT_ORDER.filter((projectId) =>
-      canCompleteVillageProject(state, projectId)
-    ).length,
-    prestigeRuns: state.prestige.runs,
-    routeMemory: state.resources.routeMemory,
-    routeCompletionTotal: ROUTE_ORDER.reduce(
-      (sum, routeId) =>
-        sum + state.prestige.lifetimeRouteCompletions[routeId],
-      0
-    ),
-    completedRoutes: Object.fromEntries(
-      ROUTE_ORDER.map((routeId) => [
-        routeId,
-        state.prestige.lifetimeRouteCompletions[routeId] > 0
-      ])
-    ) as Record<RouteId, boolean>,
-    buildings: {
-      greenhouse: accessState(state, "greenhouse"),
-      workshop: accessState(state, "workshop"),
-      expedition_gate: accessState(state, "expedition_gate"),
-      project_board: accessState(state, "project_board")
+  const projects = Object.fromEntries(
+    Object.values(PROJECT_VISUAL_KEYS).map((key) => {
+      const projectId = getProjectIdForVisualKey(key);
+      const completed = projectId ? isVillageProjectCompleted(state, projectId) : false;
+      return [key, { completed, projectId, assetIds: completed ? PROJECT_ASSETS[key] : [] }];
+    })
+  ) as unknown as VillageVisualState["projects"];
+  const routes = Object.fromEntries(
+    ROUTE_VISUAL_KEYS_BY_ORDER.map((key, index) => {
+      const routeId = getRouteIdForOrder(index + 1);
+      const unlocked = Boolean(routeId && state.discoveries.includes(routeId));
+      return [
+        key,
+        {
+          unlocked,
+          routeId,
+          order: (index + 1) as 1 | 2 | 3 | 4 | 5,
+          markerAssetId: ROUTE_MARKER_ASSETS[key],
+          pulse: unlocked
+        }
+      ];
+    })
+  ) as VillageVisualState["routes"];
+  const seals = Object.fromEntries(
+    SEAL_VISUAL_KEYS_BY_ORDER.map((key, index) => {
+      const sealIds = ["rows_under_glass", "gate_afterimage", "dry_salvage_ledger"] as const;
+      return [
+        key,
+        {
+          purchased: (state.prestige.watershed.sealLevels[sealIds[index]] ?? 0) > 0,
+          sealIndex: (index + 1) as 1 | 2 | 3,
+          carvingAssetId: SEAL_CARVING_ASSETS[key],
+          permanent: true
+        }
+      ];
+    })
+  ) as VillageVisualState["seals"];
+  const primers = Object.fromEntries(
+    PRIMER_VISUAL_KEYS_BY_ORDER.map((key, index) => {
+      const primerIds = ["remembered_rows", "lantern_recall", "salvage_habits"] as const;
+      return [
+        key,
+        {
+          purchased: state.prestige.memoryPrimer.purchasedUpgradeIds.includes(primerIds[index]),
+          primerIndex: (index + 1) as 1 | 2 | 3,
+          glyphAssetId: "building_overlay_memory_primer_glyphs",
+          permanent: true
+        }
+      ];
+    })
+  ) as VillageVisualState["primers"];
+  const majorExpeditionCompleteThisWatershed =
+    state.prestige.watershed.majorExpeditionsThisGeneration > 0;
+  const firstWatershedComplete =
+    state.prestige.watershed.lifetimeMarks > 0 ||
+    state.prestige.watershed.generation > 0;
+  const prestigeAssets: VillageAssetId[] = [
+    ...(majorExpeditionCompleteThisWatershed
+      ? ([
+          "ambient_loop_major_expedition_homecoming_flags",
+          "lighting_change_major_expedition_dawn_rim"
+        ] as const)
+      : []),
+    ...(firstWatershedComplete
+      ? (["lighting_change_watershed_reset_blue_sheen"] as const)
+      : [])
+  ];
+  const completedProjectCount = Object.values(projects).filter((project) => project.completed).length;
+  const unlockedRouteCount = Object.values(routes).filter((route) => route.unlocked).length;
+  const purchasedSealCount = Object.values(seals).filter((seal) => seal.purchased).length;
+  const purchasedPrimerCount = Object.values(primers).filter((primer) => primer.purchased).length;
+  const activeAssetIds = uniqueAssets([
+    ...Object.values(projects).flatMap((project) => project.assetIds),
+    ...(completedProjectCount > 0 && unlockedRouteCount >= 3
+      ? (["particle_switchyard_signal_sparks"] as const)
+      : []),
+    ...Object.values(routes).filter((route) => route.unlocked).map((route) => route.markerAssetId),
+    ...Object.values(seals).filter((seal) => seal.purchased).map((seal) => seal.carvingAssetId),
+    ...(purchasedPrimerCount > 0 ? (["building_overlay_memory_primer_glyphs"] as const) : []),
+    ...prestigeAssets,
+    ...(firstWatershedComplete && purchasedSealCount >= 1
+      ? (["particle_post_watershed_gold_motes"] as const)
+      : [])
+  ]);
+  const lightingMode = getLightingMode(projects.beacon.completed, projects.skylights.completed, firstWatershedComplete);
+  const visual: Omit<VillageVisualState, "hash" | "activeTransitionKeys"> = {
+    visualVersion: 1,
+    projects,
+    routes,
+    seals,
+    primers,
+    prestige: { majorExpeditionCompleteThisWatershed, firstWatershedComplete, assetIds: prestigeAssets },
+    ambience: {
+      lightingMode,
+      activeParticles: activeAssetIds.filter((assetId) => assetId.startsWith("particle_")),
+      activeAmbientLoops: activeAssetIds.filter((assetId) => assetId.startsWith("ambient_loop_"))
     },
-    projects: {
-      "patch-glowhouse-skylights": projectState(
-        state,
-        "patch-glowhouse-skylights"
-      ),
-      "rig-lantern-gate-beacon": projectState(
-        state,
-        "rig-lantern-gate-beacon"
-      ),
-      "map-the-switchyard": projectState(state, "map-the-switchyard"),
-      "archive-departure-plans": projectState(
-        state,
-        "archive-departure-plans"
-      )
-    },
-    miriLine: getMiriDialogue(state),
-    walkingMoment: getWalkingMoment(state)
+    activeAssetIds,
+    completedProjectCount,
+    unlockedRouteCount,
+    purchasedSealCount,
+    purchasedPrimerCount
   };
+  const hash = getVillageVisualHash({
+    projects: Object.entries(projects).filter(([, project]) => project.completed).map(([key]) => key).sort(),
+    routes: Object.entries(routes).filter(([, route]) => route.unlocked).sort(([, left], [, right]) => left.order - right.order).map(([key]) => key),
+    seals: Object.entries(seals).filter(([, seal]) => seal.purchased).sort(([, left], [, right]) => left.sealIndex - right.sealIndex).map(([key]) => key),
+    primers: Object.entries(primers).filter(([, primer]) => primer.purchased).sort(([, left], [, right]) => left.primerIndex - right.primerIndex).map(([key]) => key),
+    prestige: getPrestigeKeys(majorExpeditionCompleteThisWatershed, firstWatershedComplete),
+    assets: [...activeAssetIds].sort()
+  });
+  return { ...visual, hash, activeTransitionKeys: [] };
 }
 
-function getWalkingMoment(state: GameState): string {
-  if (state.prestige.runs > 0) {
-    return "The return marker hums by the Lantern Gate. This run starts familiar.";
+export function getVillageVisualTransitionKeys(before: VillageVisualState, after: VillageVisualState): readonly VillageTransitionKey[] {
+  const keys: VillageTransitionKey[] = [];
+  for (const key of Object.keys(after.projects) as Array<keyof typeof after.projects>) {
+    if (!before.projects[key].completed && after.projects[key].completed) keys.push(`project:${key}`);
   }
-  if (isVillageProjectCompleted(state, "archive-departure-plans")) {
-    return "The Board archive blinks dry and stubborn beside the route notes.";
+  for (const key of Object.keys(after.routes) as Array<keyof typeof after.routes>) {
+    if (!before.routes[key].unlocked && after.routes[key].unlocked) keys.push(`route:${key}`);
   }
-  if (state.expedition.active) {
-    return "A crew light slides past the Lantern Gate, tiny and determined.";
+  for (const key of Object.keys(after.seals) as Array<keyof typeof after.seals>) {
+    if (!before.seals[key].purchased && after.seals[key].purchased) keys.push(`seal:${key}`);
   }
-  if (isVillageProjectCompleted(state, "map-the-switchyard")) {
-    return "Switchyard marks glow across the Board like a path that finally admitted it exists.";
+  for (const key of Object.keys(after.primers) as Array<keyof typeof after.primers>) {
+    if (!before.primers[key].purchased && after.primers[key].purchased) keys.push(`primer:${key}`);
   }
-  if (isVillageProjectCompleted(state, "rig-lantern-gate-beacon")) {
-    return "The Lantern Gate beacon pulses through the rain and makes the commons feel watched over.";
+  for (const key of getPrestigeKeys(after.prestige.majorExpeditionCompleteThisWatershed, after.prestige.firstWatershedComplete)) {
+    if (!before.prestige[key]) keys.push(`prestige:${key}`);
   }
-  if (isVillageProjectCompleted(state, "patch-glowhouse-skylights")) {
-    return "Patched Glowhouse skylights throw warm squares onto the wet path.";
+  for (const assetId of after.activeAssetIds) {
+    if (!before.activeAssetIds.includes(assetId)) keys.push(`asset:${assetId}`);
   }
-  if (state.prestige.lifetimeRouteCompletions.market_alley_ruins > 0) {
-    return "Fresh scrap is drying by the Board. The village has proof the first route was real.";
-  }
-  return "Rain ticks on the Commons while Miri keeps one eye on the gutters.";
+  return keys;
 }
 
-function projectState(state: GameState, projectId: VillageProjectId) {
-  return {
-    completed: isVillageProjectCompleted(state, projectId)
-  };
+export function getVillageActiveAssetIds(state: GameState): readonly VillageAssetId[] {
+  return getVillageVisualState(state).activeAssetIds;
 }
 
-function accessState(state: GameState, buildingId: BuildingId) {
-  const building = state.buildings[buildingId];
-  return {
-    unlocked: building.unlocked,
-    visited: building.visited,
-    quickbarAvailable: building.quickbarAvailable
-  };
+export function describeVillageVisualState(state: GameState): string {
+  const visual = getVillageVisualState(state);
+  const prestige = getPrestigeKeys(
+    visual.prestige.majorExpeditionCompleteThisWatershed,
+    visual.prestige.firstWatershedComplete
+  ).join("|") || "none";
+  return `projects=${visual.completedProjectCount} routes=${visual.unlockedRouteCount} seals=${visual.purchasedSealCount} primers=${visual.purchasedPrimerCount} prestige=${prestige} assets=${visual.activeAssetIds.length} hash=${visual.hash}`;
+}
+
+export function describeVillageWalkingMoment(state: GameState): string {
+  if (state.prestige.watershed.lifetimeMarks > 0) return "Blue rainlight rims the Lantern Gate where the first Watershed mark survived.";
+  if (state.prestige.watershed.majorExpeditionsThisGeneration > 0) return "Homecoming flags still flicker by the gate after the Major Expedition return.";
+  if (isVillageProjectCompleted(state, "archive-departure-plans")) return "The Board archive blinks dry and stubborn beside the route notes.";
+  if (state.expedition.active) return "A crew light slides past the Lantern Gate, tiny and determined.";
+  if (isVillageProjectCompleted(state, "map-the-switchyard")) return "Switchyard marks glow across the Board like a path that finally admitted it exists.";
+  if (isVillageProjectCompleted(state, "rig-lantern-gate-beacon")) return "The Lantern Gate beacon pulses through the rain and makes the commons feel watched over.";
+  if (isVillageProjectCompleted(state, "patch-glowhouse-skylights")) return "Patched Glowhouse skylights throw warm squares onto the wet path.";
+  return getMiriDialogue(state);
+}
+
+export function hashVillageVisualForTest(visualState: VillageVisualState): string {
+  return hashVisual(visualState);
+}
+
+function getLightingMode(hasBeacon: boolean, hasSkylights: boolean, firstWatershedComplete: boolean): VillageLightingMode {
+  if (firstWatershedComplete) return "postWatershedBlueRim";
+  if (hasBeacon) return "beaconGold";
+  if (hasSkylights) return "skylightWarmth";
+  return "baselineRain";
+}
+
+function uniqueAssets(assetIds: readonly VillageAssetId[]): readonly VillageAssetId[] {
+  return [...new Set(assetIds)].sort();
+}
+
+function getPrestigeKeys(
+  majorExpeditionCompleteThisWatershed: boolean,
+  firstWatershedComplete: boolean
+): VillagePrestigeVisualKey[] {
+  return [
+    ...(firstWatershedComplete ? (["firstWatershedComplete"] as const) : []),
+    ...(majorExpeditionCompleteThisWatershed
+      ? (["majorExpeditionCompleteThisWatershed"] as const)
+      : [])
+  ].sort();
 }

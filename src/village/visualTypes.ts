@@ -1,0 +1,148 @@
+import type {
+  GameState,
+  RouteId,
+  RouteMemoryUpgradeId,
+  VillageProjectId,
+  WatershedSealId
+} from "../sim/types";
+
+export type VillageProjectVisualKey =
+  | "skylights"
+  | "beacon"
+  | "mapSwitchyard"
+  | "archiveDeparturePlans";
+
+export type VillageRouteVisualKey =
+  | "route01"
+  | "route02"
+  | "route03"
+  | "route04"
+  | "route05";
+
+export type VillageSealVisualKey = "seal01" | "seal02" | "seal03";
+
+export type VillagePrimerVisualKey = "primer01" | "primer02" | "primer03";
+
+export type VillagePrestigeVisualKey =
+  | "majorExpeditionCompleteThisWatershed"
+  | "firstWatershedComplete";
+
+export type VillageLightingMode =
+  | "baselineRain"
+  | "skylightWarmth"
+  | "beaconGold"
+  | "postWatershedBlueRim";
+
+export type VillageAssetKind =
+  | "building_variant"
+  | "building_overlay"
+  | "gate_carving"
+  | "route_marker"
+  | "ambient_loop"
+  | "particle"
+  | "lighting_change";
+
+export type VillageAssetId =
+  | "building_overlay_skylights_roof_glow"
+  | "lighting_change_skylights_lane_reflections"
+  | "particle_skylights_window_motes"
+  | "building_overlay_beacon_lit_lens"
+  | "ambient_loop_beacon_slow_sweep"
+  | "lighting_change_beacon_warm_pool"
+  | "building_overlay_switchyard_map_board"
+  | "route_marker_switchyard_stringlines"
+  | "particle_switchyard_signal_sparks"
+  | "building_overlay_archive_plan_shelves"
+  | "particle_archive_paper_drift"
+  | "route_marker_r01_rain_puddle_pin"
+  | "route_marker_r02_lantern_post"
+  | "route_marker_r03_switchyard_arrow"
+  | "route_marker_r04_rooftop_flag"
+  | "route_marker_r05_departure_waystone"
+  | "gate_carving_seal_01_leafline"
+  | "gate_carving_seal_02_circuit"
+  | "gate_carving_seal_03_rainstar"
+  | "ambient_loop_major_expedition_homecoming_flags"
+  | "lighting_change_major_expedition_dawn_rim"
+  | "lighting_change_watershed_reset_blue_sheen"
+  | "building_overlay_memory_primer_glyphs"
+  | "particle_post_watershed_gold_motes";
+
+export type VillageTransitionKey =
+  | `project:${VillageProjectVisualKey}`
+  | `route:${VillageRouteVisualKey}`
+  | `seal:${VillageSealVisualKey}`
+  | `primer:${VillagePrimerVisualKey}`
+  | `prestige:${VillagePrestigeVisualKey}`
+  | `asset:${VillageAssetId}`;
+
+export interface VillageProjectVisualState {
+  readonly completed: boolean;
+  readonly projectId: VillageProjectId | null;
+  readonly assetIds: readonly VillageAssetId[];
+}
+
+export interface VillageRouteMarkerVisualState {
+  readonly unlocked: boolean;
+  readonly routeId: RouteId | null;
+  readonly order: 1 | 2 | 3 | 4 | 5;
+  readonly markerAssetId: VillageAssetId;
+  readonly pulse: boolean;
+}
+
+export interface VillageSealCarvingVisualState {
+  readonly purchased: boolean;
+  readonly sealIndex: 1 | 2 | 3;
+  readonly carvingAssetId: VillageAssetId;
+  readonly permanent: true;
+}
+
+export interface VillagePrimerGlyphVisualState {
+  readonly purchased: boolean;
+  readonly primerIndex: 1 | 2 | 3;
+  readonly glyphAssetId: "building_overlay_memory_primer_glyphs";
+  readonly permanent: true;
+}
+
+export interface VillagePrestigeVisualState {
+  readonly majorExpeditionCompleteThisWatershed: boolean;
+  readonly firstWatershedComplete: boolean;
+  readonly assetIds: readonly VillageAssetId[];
+}
+
+export interface VillageAmbientVisualState {
+  readonly lightingMode: VillageLightingMode;
+  readonly activeParticles: readonly VillageAssetId[];
+  readonly activeAmbientLoops: readonly VillageAssetId[];
+}
+
+export interface VillageVisualMilestoneSnapshot {
+  readonly projectKeys: readonly VillageProjectVisualKey[];
+  readonly routeKeys: readonly VillageRouteVisualKey[];
+  readonly sealKeys: readonly VillageSealVisualKey[];
+  readonly primerKeys: readonly VillagePrimerVisualKey[];
+  readonly prestigeKeys: readonly VillagePrestigeVisualKey[];
+}
+
+export interface VillageVisualState {
+  readonly visualVersion: 1;
+  readonly hash: string;
+  readonly projects: Readonly<Record<VillageProjectVisualKey, VillageProjectVisualState>>;
+  readonly routes: Readonly<Record<VillageRouteVisualKey, VillageRouteMarkerVisualState>>;
+  readonly seals: Readonly<Record<VillageSealVisualKey, VillageSealCarvingVisualState>>;
+  readonly primers: Readonly<Record<VillagePrimerVisualKey, VillagePrimerGlyphVisualState>>;
+  readonly prestige: VillagePrestigeVisualState;
+  readonly ambience: VillageAmbientVisualState;
+  readonly activeAssetIds: readonly VillageAssetId[];
+  readonly activeTransitionKeys: readonly VillageTransitionKey[];
+  readonly completedProjectCount: number;
+  readonly unlockedRouteCount: number;
+  readonly purchasedSealCount: number;
+  readonly purchasedPrimerCount: number;
+}
+
+export type VisualProjectId = VillageProjectId;
+export type VisualRouteId = RouteId;
+export type VisualSealId = WatershedSealId;
+export type VisualPrimerId = RouteMemoryUpgradeId;
+export type VisualGameState = GameState;

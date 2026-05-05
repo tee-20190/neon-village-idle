@@ -1,130 +1,220 @@
 import { describe, expect, it } from "vitest";
-import { PRESTIGE_REQUIREMENTS } from "../sim/balance";
+import { ROUTE_ORDER } from "../sim/balance";
 import {
   completeMajorExpedition,
-  completeVillageProject,
+  completeWatershed,
   createEmptyRouteCompletions,
-  createInitialGameState
+  createInitialGameState,
+  purchaseMemoryPrimerUpgrade,
+  purchaseWatershedSeal
 } from "../sim/core";
-import { getVillageVisualState } from "./visualState";
+import { serializeGame } from "../sim/save";
+import type { GameState, VillageProjectId } from "../sim/types";
+import { VILLAGE_VISUAL_ASSET_MANIFEST } from "./visualAssetManifest";
+import {
+  getVillageVisualState,
+  getVillageVisualTransitionKeys
+} from "./visualState";
+import type { VillageAssetId } from "./visualTypes";
 
 describe("village visual state", () => {
-  it("exposes visible post-prestige state to the renderer", () => {
-    const start = createInitialGameState();
-    const ready = {
-      ...start,
-      resources: {
-        ...start.resources,
-        routeData: PRESTIGE_REQUIREMENTS.routeData
-      },
-      prestige: {
-        ...start.prestige,
-        currentRunRouteCompletions: {
-          ...createEmptyRouteCompletions(),
-          old_arcology_door: PRESTIGE_REQUIREMENTS.oldArcologyDoorCompletions
-        }
-      }
-    };
-
-    const prestiged = completeMajorExpedition(ready);
-    const visualState = getVillageVisualState(prestiged);
-
-    expect(visualState.prestigeRuns).toBe(1);
-    expect(visualState.routeMemory).toBeGreaterThan(0);
-    expect(visualState.walkingMoment).toContain("return marker");
+  it("returns baseline visual state for a fresh save", () => {
+    const visual = getVillageVisualState(createTestGameState());
+    expect(visual.visualVersion).toBe(1);
+    expect(visual.completedProjectCount).toBe(0);
+    expect(visual.unlockedRouteCount).toBe(1);
+    expect(visual.purchasedSealCount).toBe(0);
+    expect(visual.purchasedPrimerCount).toBe(0);
+    expect(visual.activeAssetIds).toEqual(["route_marker_r01_rain_puddle_pin"]);
+    expect(visual.ambience.lightingMode).toBe("baselineRain");
+    expect(visual.hash).toMatch(/^village:[a-z0-9]+$/);
   });
 
-  it("exposes project-stage walking payoff copy for the renderer", () => {
-    const start = createInitialGameState();
-    const projectReady = {
-      ...start,
-      resources: {
-        ...start.resources,
-        biomass: 600,
-        scrap: 65
-      },
-      prestige: {
-        ...start.prestige,
-        currentRunRouteCompletions: {
-          ...start.prestige.currentRunRouteCompletions,
-          market_alley_ruins: 1
-        },
-        lifetimeRouteCompletions: {
-          ...start.prestige.lifetimeRouteCompletions,
-          market_alley_ruins: 1
-        }
-      }
-    };
-
-    const patched = completeVillageProject(
-      projectReady,
-      "patch-glowhouse-skylights"
-    );
-    const visualState = getVillageVisualState(patched);
-
-    expect(visualState.projects["patch-glowhouse-skylights"].completed).toBe(
-      true
-    );
-    expect(visualState.walkingMoment).toContain("Patched Glowhouse skylights");
+  it("derives project overlays from completed projects", () => {
+    let state = createTestGameState();
+    state = completeProjectForTest(state, "skylights");
+    state = completeProjectForTest(state, "beacon");
+    const visual = getVillageVisualState(state);
+    expect(visual.projects.skylights.completed).toBe(true);
+    expect(visual.projects.beacon.completed).toBe(true);
+    expect(visual.projects.mapSwitchyard.completed).toBe(false);
+    expect(visual.projects.archiveDeparturePlans.completed).toBe(false);
+    expect(visual.activeAssetIds).toContain("building_overlay_skylights_roof_glow");
+    expect(visual.activeAssetIds).toContain("building_overlay_beacon_lit_lens");
+    expect(visual.activeAssetIds).toContain("ambient_loop_beacon_slow_sweep");
+    expect(visual.completedProjectCount).toBe(2);
   });
 
-  it("derives every civic project presentation flag from sim state", () => {
-    const start = createInitialGameState();
-    const projectReady = {
-      ...start,
-      resources: {
-        ...start.resources,
-        biomass: 600,
-        scrap: 65,
-        routeData: 95,
-        blueprints: 2
-      },
-      prestige: {
-        ...start.prestige,
-        currentRunBlueprints: 2,
-        currentRunRouteCompletions: {
-          ...start.prestige.currentRunRouteCompletions,
-          market_alley_ruins: 1
-        },
-        lifetimeRouteCompletions: {
-          ...start.prestige.lifetimeRouteCompletions,
-          market_alley_ruins: 1
-        }
-      }
-    };
+  it("maps existing expedition route unlocks to stable visual route keys by order", () => {
+    let state = createTestGameState();
+    state = unlockRouteByOrderForTest(state, 1);
+    state = unlockRouteByOrderForTest(state, 3);
+    const visual = getVillageVisualState(state);
+    expect(visual.routes.route01.unlocked).toBe(true);
+    expect(visual.routes.route01.order).toBe(1);
+    expect(visual.routes.route01.markerAssetId).toBe("route_marker_r01_rain_puddle_pin");
+    expect(visual.routes.route02.unlocked).toBe(false);
+    expect(visual.routes.route03.unlocked).toBe(true);
+    expect(visual.routes.route03.order).toBe(3);
+    expect(visual.routes.route03.markerAssetId).toBe("route_marker_r03_switchyard_arrow");
+    expect(visual.unlockedRouteCount).toBe(2);
+  });
 
-    const patched = completeVillageProject(
-      projectReady,
-      "patch-glowhouse-skylights"
-    );
-    const beaconed = completeVillageProject(
-      {
-        ...patched,
-        resources: { ...patched.resources, scrap: 70, routeData: 10 }
-      },
-      "rig-lantern-gate-beacon"
-    );
-    const mapped = completeVillageProject(
-      {
-        ...beaconed,
-        resources: { ...beaconed.resources, scrap: 80, routeData: 10 }
-      },
-      "map-the-switchyard"
-    );
-    const archived = completeVillageProject(
-      {
-        ...mapped,
-        resources: { ...mapped.resources, blueprints: 2, routeData: 75 }
-      },
-      "archive-departure-plans"
-    );
+  it("keeps purchased Watershed Seal carvings visible after a Watershed reset", () => {
+    let state = createTestGameState();
+    state = purchaseWatershedSealForTest(state, 1);
+    state = completeProjectForTest(state, "skylights");
+    state = unlockRouteByOrderForTest(state, 2);
+    const beforeReset = getVillageVisualState(state);
+    expect(beforeReset.activeAssetIds).toContain("gate_carving_seal_01_leafline");
+    expect(beforeReset.activeAssetIds).toContain("building_overlay_skylights_roof_glow");
+    expect(beforeReset.activeAssetIds).toContain("route_marker_r02_lantern_post");
+    state = completeWatershedResetForTest(state);
+    const afterReset = getVillageVisualState(state);
+    expect(afterReset.activeAssetIds).toContain("gate_carving_seal_01_leafline");
+    expect(afterReset.activeAssetIds).not.toContain("building_overlay_skylights_roof_glow");
+    expect(afterReset.activeAssetIds).not.toContain("route_marker_r02_lantern_post");
+  });
 
-    const visualState = getVillageVisualState(archived);
+  it("derives memory primer glyphs without adding save-only visual state", () => {
+    let state = createTestGameState();
+    state = purchaseMemoryPrimerForTest(state, 1);
+    state = purchaseMemoryPrimerForTest(state, 2);
+    const visual = getVillageVisualState(state);
+    expect(visual.primers.primer01.purchased).toBe(true);
+    expect(visual.primers.primer02.purchased).toBe(true);
+    expect(visual.primers.primer03.purchased).toBe(false);
+    expect(visual.purchasedPrimerCount).toBe(2);
+    expect(visual.activeAssetIds).toContain("building_overlay_memory_primer_glyphs");
+  });
 
-    expect(
-      Object.values(visualState.projects).every((project) => project.completed)
-    ).toBe(true);
-    expect(visualState.projectBoardTier).toBe(3);
-    expect(visualState.walkingMoment).toContain("Board archive");
+  it("derives current-Watershed and lifetime prestige visuals separately", () => {
+    let state = createTestGameState();
+    state = completeMajorExpeditionForTest(state);
+    let visual = getVillageVisualState(state);
+    expect(visual.prestige.majorExpeditionCompleteThisWatershed).toBe(true);
+    expect(visual.prestige.firstWatershedComplete).toBe(false);
+    expect(visual.activeAssetIds).toContain("ambient_loop_major_expedition_homecoming_flags");
+    expect(visual.activeAssetIds).toContain("lighting_change_major_expedition_dawn_rim");
+    state = completeWatershedResetForTest(state);
+    visual = getVillageVisualState(state);
+    expect(visual.prestige.majorExpeditionCompleteThisWatershed).toBe(false);
+    expect(visual.prestige.firstWatershedComplete).toBe(true);
+    expect(visual.activeAssetIds).not.toContain("ambient_loop_major_expedition_homecoming_flags");
+    expect(visual.activeAssetIds).toContain("lighting_change_watershed_reset_blue_sheen");
+  });
+
+  it("creates stable hashes and transition keys for visual changes", () => {
+    const fresh = createTestGameState();
+    const freshVisualA = getVillageVisualState(fresh);
+    const freshVisualB = getVillageVisualState(structuredClone(fresh));
+    expect(freshVisualA.hash).toBe(freshVisualB.hash);
+    const progressed = completeProjectForTest(fresh, "skylights");
+    const progressedVisual = getVillageVisualState(progressed);
+    expect(progressedVisual.hash).not.toBe(freshVisualA.hash);
+    const transitionKeys = getVillageVisualTransitionKeys(freshVisualA, progressedVisual);
+    expect(transitionKeys).toContain("project:skylights");
+    expect(transitionKeys).toContain("asset:building_overlay_skylights_roof_glow");
+  });
+
+  it("has a manifest entry for every VillageAssetId", () => {
+    const assetIds: VillageAssetId[] = [
+      "building_overlay_skylights_roof_glow", "lighting_change_skylights_lane_reflections",
+      "particle_skylights_window_motes", "building_overlay_beacon_lit_lens",
+      "ambient_loop_beacon_slow_sweep", "lighting_change_beacon_warm_pool",
+      "building_overlay_switchyard_map_board", "route_marker_switchyard_stringlines",
+      "particle_switchyard_signal_sparks", "building_overlay_archive_plan_shelves",
+      "particle_archive_paper_drift", "route_marker_r01_rain_puddle_pin",
+      "route_marker_r02_lantern_post", "route_marker_r03_switchyard_arrow",
+      "route_marker_r04_rooftop_flag", "route_marker_r05_departure_waystone",
+      "gate_carving_seal_01_leafline", "gate_carving_seal_02_circuit",
+      "gate_carving_seal_03_rainstar", "ambient_loop_major_expedition_homecoming_flags",
+      "lighting_change_major_expedition_dawn_rim", "lighting_change_watershed_reset_blue_sheen",
+      "building_overlay_memory_primer_glyphs", "particle_post_watershed_gold_motes"
+    ];
+    for (const assetId of assetIds) {
+      expect(VILLAGE_VISUAL_ASSET_MANIFEST[assetId]).toBeDefined();
+      expect(VILLAGE_VISUAL_ASSET_MANIFEST[assetId].assetId).toBe(assetId);
+    }
+  });
+
+  it("does not persist derived village visual state in the save payload", () => {
+    const state = completeProjectForTest(createTestGameState(), "skylights");
+    const save = serializeGame(state);
+    expect(save).not.toContain("VillageVisualState");
+    expect(save).not.toContain("activeAssetIds");
+    expect(save).not.toContain("villageVisual");
   });
 });
+
+function createTestGameState(): GameState {
+  return createInitialGameState(0);
+}
+
+function completeProjectForTest(state: GameState, key: "skylights" | "beacon" | "mapSwitchyard" | "archiveDeparturePlans"): GameState {
+  const projectIds: Record<typeof key, VillageProjectId> = {
+    skylights: "patch-glowhouse-skylights",
+    beacon: "rig-lantern-gate-beacon",
+    mapSwitchyard: "map-the-switchyard",
+    archiveDeparturePlans: "archive-departure-plans"
+  };
+  return {
+    ...state,
+    villageProjects: {
+      completedProjectIds: [
+        ...new Set([...state.villageProjects.completedProjectIds, projectIds[key]])
+      ]
+    }
+  };
+}
+
+function unlockRouteByOrderForTest(state: GameState, order: 1 | 2 | 3 | 4 | 5): GameState {
+  const routeId = ROUTE_ORDER[order - 1];
+  return { ...state, discoveries: [...new Set([...state.discoveries, routeId])] };
+}
+
+function purchaseWatershedSealForTest(state: GameState, order: 1 | 2 | 3): GameState {
+  const sealIds = ["rows_under_glass", "gate_afterimage", "dry_salvage_ledger"] as const;
+  return purchaseWatershedSeal({
+    ...state,
+    prestige: {
+      ...state.prestige,
+      watershed: { ...state.prestige.watershed, marks: 3, lifetimeMarks: 3 }
+    }
+  }, sealIds[order - 1]);
+}
+
+function purchaseMemoryPrimerForTest(state: GameState, order: 1 | 2 | 3): GameState {
+  const primerIds = ["remembered_rows", "lantern_recall", "salvage_habits"] as const;
+  return purchaseMemoryPrimerUpgrade({
+    ...state,
+    resources: { ...state.resources, routeMemory: 3 },
+    prestige: { ...state.prestige, runs: 1 }
+  }, primerIds[order - 1]);
+}
+
+function completeMajorExpeditionForTest(state: GameState): GameState {
+  return completeMajorExpedition({
+    ...state,
+    prestige: {
+      ...state.prestige,
+      currentRunRouteCompletions: {
+        ...createEmptyRouteCompletions(),
+        old_arcology_door: 6
+      }
+    }
+  });
+}
+
+function completeWatershedResetForTest(state: GameState): GameState {
+  return completeWatershed({
+    ...state,
+    prestige: {
+      ...state.prestige,
+      watershed: {
+        ...state.prestige.watershed,
+        majorExpeditionsThisGeneration: 10
+      }
+    }
+  });
+}

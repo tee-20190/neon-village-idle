@@ -1,0 +1,62 @@
+import type { VillageVisualState } from "./visualTypes";
+
+export interface VillageVisualHashPayload {
+  readonly projects: readonly string[];
+  readonly routes: readonly string[];
+  readonly seals: readonly string[];
+  readonly primers: readonly string[];
+  readonly prestige: readonly string[];
+  readonly assets: readonly string[];
+}
+
+export function getVillageVisualHash(payload: VillageVisualHashPayload): string {
+  return `village:${fnv1a(stableStringify(payload)).toString(36)}`;
+}
+
+export function getVillageVisualStateHash(
+  visualState: VillageVisualState
+): string {
+  return getVillageVisualHash({
+    projects: Object.entries(visualState.projects)
+      .filter(([, project]) => project.completed)
+      .map(([key]) => key)
+      .sort(),
+    routes: Object.entries(visualState.routes)
+      .filter(([, route]) => route.unlocked)
+      .sort(([, left], [, right]) => left.order - right.order)
+      .map(([key]) => key),
+    seals: Object.entries(visualState.seals)
+      .filter(([, seal]) => seal.purchased)
+      .sort(([, left], [, right]) => left.sealIndex - right.sealIndex)
+      .map(([key]) => key),
+    primers: Object.entries(visualState.primers)
+      .filter(([, primer]) => primer.purchased)
+      .sort(([, left], [, right]) => left.primerIndex - right.primerIndex)
+      .map(([key]) => key),
+    prestige: Object.entries(visualState.prestige)
+      .filter(([key, value]) => key !== "assetIds" && value === true)
+      .map(([key]) => key)
+      .sort(),
+    assets: [...visualState.activeAssetIds].sort()
+  });
+}
+
+function stableStringify(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(stableStringify).join(",")}]`;
+  if (value && typeof value === "object") {
+    return `{${Object.entries(value)
+      .sort(([left], [right]) => left.localeCompare(right))
+      .map(([key, nested]) => `${JSON.stringify(key)}:${stableStringify(nested)}`)
+      .join(",")}}`;
+  }
+  return JSON.stringify(value);
+}
+
+function fnv1a(input: string): number {
+  let hash = 0x811c9dc5;
+  for (let index = 0; index < input.length; index += 1) {
+    hash ^= input.charCodeAt(index);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return hash >>> 0;
+}

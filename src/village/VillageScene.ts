@@ -1,7 +1,16 @@
 import Phaser from "phaser";
 import { BUILDINGS, ROUTE_ORDER } from "../sim/balance";
+import { createInitialGameState } from "../sim/state";
 import type { BuildingId, RouteId } from "../sim/types";
-import type { VillageVisualState } from "./visualState";
+import {
+  getVillageVisualState
+} from "./visualState";
+import type { VillageVisualState } from "./visualTypes";
+import {
+  createVillageVisualReactionController,
+  getVillageReducedMotionPreference,
+  type VillageVisualReactionController
+} from "../phaser/village/VillageVisualReactionController";
 
 const BUILDING_SPRITES = {
   greenhouse: [
@@ -131,62 +140,9 @@ interface DecorProp {
   blocker?: boolean;
 }
 
-const DEFAULT_VISUAL_STATE: VillageVisualState = {
-  greenhouseTier: 0,
-  workshopTier: 0,
-  gateTier: 0,
-  projectBoardTier: 0,
-  activeExpedition: false,
-  affordableProjectCount: 0,
-  prestigeRuns: 0,
-  routeMemory: 0,
-  routeCompletionTotal: 0,
-  completedRoutes: {
-    market_alley_ruins: false,
-    flooded_server_farm: false,
-    canal_relay_rooftops: false,
-    neon_drain_switchyard: false,
-    old_arcology_door: false
-  },
-  buildings: {
-    greenhouse: {
-      unlocked: true,
-      visited: false,
-      quickbarAvailable: false
-    },
-    workshop: {
-      unlocked: true,
-      visited: false,
-      quickbarAvailable: false
-    },
-    expedition_gate: {
-      unlocked: true,
-      visited: false,
-      quickbarAvailable: false
-    },
-    project_board: {
-      unlocked: true,
-      visited: false,
-      quickbarAvailable: false
-    }
-  },
-  projects: {
-    "patch-glowhouse-skylights": {
-      completed: false
-    },
-    "rig-lantern-gate-beacon": {
-      completed: false
-    },
-    "map-the-switchyard": {
-      completed: false
-    },
-    "archive-departure-plans": {
-      completed: false
-    }
-  },
-  miriLine: "Miri: I can fix anything here except the rain's attitude.",
-  walkingMoment: "Rain ticks on the Commons while Miri keeps one eye on the gutters."
-};
+const DEFAULT_VISUAL_STATE: VillageVisualState = getVillageVisualState(
+  createInitialGameState(0)
+);
 
 export class VillageScene extends Phaser.Scene {
   private player!: Phaser.Physics.Arcade.Sprite;
@@ -200,6 +156,7 @@ export class VillageScene extends Phaser.Scene {
   private firstPrestigeMarkerLabel!: Phaser.GameObjects.Text;
   private rain!: Phaser.GameObjects.Group;
   private reactiveVisuals!: Phaser.GameObjects.Graphics;
+  private reactionController: VillageVisualReactionController | null = null;
   private blockers!: Phaser.Physics.Arcade.StaticGroup;
   private visualState = DEFAULT_VISUAL_STATE;
   private nearestBuilding: BuildingSprite | null = null;
@@ -230,6 +187,10 @@ export class VillageScene extends Phaser.Scene {
     this.createBuildings();
     this.createProps();
     this.reactiveVisuals = this.add.graphics().setDepth(6);
+    this.reactionController = createVillageVisualReactionController(this, {
+      layerRootName: "village-visual-reactions",
+      reducedMotion: getVillageReducedMotionPreference()
+    });
     this.createNpc();
     this.createPlayer();
     this.createRain();
@@ -283,13 +244,19 @@ export class VillageScene extends Phaser.Scene {
 
   setVisualState(state: VillageVisualState) {
     this.visualState = state;
+    this.reactionController?.applyVisualState(state);
     if (this.buildings.length > 0) {
       this.redrawBuildings();
     }
-    this.npcBubble?.setText(state.miriLine);
-    this.runMarker?.setText(`RUN ${state.prestigeRuns + 1}`);
-    this.firstPrestigeMarkerLabel?.setAlpha(state.prestigeRuns > 0 ? 0.86 : 0);
-    this.walkingMomentLabel?.setText(state.walkingMoment);
+    this.npcBubble?.setText(getVisualMiriLine(state));
+    this.runMarker?.setText(state.hash.replace("village:", "V "));
+    this.firstPrestigeMarkerLabel?.setAlpha(
+      state.prestige.majorExpeditionCompleteThisWatershed ||
+        state.prestige.firstWatershedComplete
+        ? 0.86
+        : 0
+    );
+    this.walkingMomentLabel?.setText(getWalkingMomentFromVisual(state));
     if (this.reactiveVisuals && this.time) {
       this.updateReactiveVisuals(this.time.now);
     }
@@ -376,7 +343,7 @@ export class VillageScene extends Phaser.Scene {
       .setAlpha(0);
 
     this.walkingMomentLabel = this.add
-      .text(690, 132, this.visualState.walkingMoment, {
+      .text(690, 132, getWalkingMomentFromVisual(this.visualState), {
         fontFamily: "monospace",
         fontSize: "12px",
         color: "#ecfff8",
@@ -441,8 +408,7 @@ export class VillageScene extends Phaser.Scene {
   private redrawBuildings() {
     for (const building of this.buildings) {
       const tier = this.getTier(building.id);
-      const access = this.visualState.buildings[building.id];
-      const alpha = access.unlocked ? 1 : 0.36;
+      const alpha = 1;
       const projectGlowBoost = this.getProjectGlowBoost(building.id);
       building.image?.setTexture(this.getBuildingTextureKey(building.id));
       building.image?.setAlpha(alpha);
@@ -458,20 +424,7 @@ export class VillageScene extends Phaser.Scene {
         28
       );
 
-      if (access.quickbarAvailable) {
-        building.graphics.fillStyle(0x84f7d5, 0.9);
-        building.graphics.fillCircle(
-          building.x + building.width / 2 - 16,
-          building.y - building.height / 2 + 16,
-          5
-        );
-      }
-
-      if (building.id === "expedition_gate" && this.visualState.activeExpedition) {
-        building.graphics.lineStyle(4, 0x84f7d5, 0.9);
-        building.graphics.lineBetween(building.x - 42, building.y, building.x + 42, building.y);
-      }
-      building.label.setAlpha(access.unlocked ? 1 : 0.45);
+      building.label.setAlpha(1);
     }
   }
 
@@ -490,32 +443,19 @@ export class VillageScene extends Phaser.Scene {
     graphics: Phaser.GameObjects.Graphics,
     time: number
   ) {
-    const hasBeacon = this.visualState.projects["rig-lantern-gate-beacon"].completed;
+    const hasBeacon = this.visualState.projects.beacon.completed;
     const pulse = 0.5 + Math.sin(time / 170) * 0.5;
 
-    if (this.visualState.activeExpedition) {
-      const progress = (time % 1400) / 1400;
-      const lightX = 420 + progress * 120;
-      const lightY = 408 - 8 + Math.sin(progress * Math.PI * 2) * 10;
-
-      graphics.lineStyle(2, 0x84f7d5, 0.24 + pulse * 0.18);
-      graphics.strokeRoundedRect(416, 370, 128, 76, 16);
-      graphics.fillStyle(0x84f7d5, 0.16 + pulse * 0.08);
-      graphics.fillCircle(lightX, lightY, 17);
-      graphics.fillStyle(hasBeacon ? 0xffca7a : 0x84f7d5, 0.92);
-      graphics.fillCircle(lightX, lightY, 4);
-    }
-
     if (hasBeacon) {
-      const beaconAlpha = this.visualState.activeExpedition ? 0.48 : 0.3;
+      const beaconAlpha = 0.3;
       graphics.lineStyle(2, 0xffca7a, 0.78);
       graphics.lineBetween(480, 356, 480, 326);
       graphics.fillStyle(0xffca7a, 0.9);
       graphics.fillCircle(480, 326, 5);
       graphics.lineStyle(1, 0xffca7a, beaconAlpha + pulse * 0.18);
-      graphics.strokeCircle(480, 326, this.visualState.activeExpedition ? 24 + pulse * 12 : 18);
+      graphics.strokeCircle(480, 326, 18);
       graphics.fillStyle(0xffca7a, 0.08 + pulse * 0.06);
-      graphics.fillCircle(480, 326, this.visualState.activeExpedition ? 34 : 24);
+      graphics.fillCircle(480, 326, 24);
     }
   }
 
@@ -523,7 +463,7 @@ export class VillageScene extends Phaser.Scene {
     graphics: Phaser.GameObjects.Graphics,
     time: number
   ) {
-    if (this.visualState.affordableProjectCount <= 0) return;
+    if (this.visualState.completedProjectCount <= 0) return;
 
     const pulse = 0.5 + Math.sin(time / 220) * 0.5;
     graphics.fillStyle(0xffca7a, 0.08 + pulse * 0.08);
@@ -553,7 +493,10 @@ export class VillageScene extends Phaser.Scene {
     graphics: Phaser.GameObjects.Graphics,
     time: number
   ) {
-    if (this.visualState.prestigeRuns <= 0) return;
+    if (
+      !this.visualState.prestige.majorExpeditionCompleteThisWatershed &&
+      !this.visualState.prestige.firstWatershedComplete
+    ) return;
 
     const pulse = 0.5 + Math.sin(time / 260) * 0.5;
     graphics.fillStyle(0xffca7a, 0.08 + pulse * 0.05);
@@ -569,7 +512,10 @@ export class VillageScene extends Phaser.Scene {
   }
 
   private drawRouteMemoryDetail(graphics: Phaser.GameObjects.Graphics) {
-    if (this.visualState.prestigeRuns <= 0 && this.visualState.routeMemory <= 0) {
+    if (
+      this.visualState.purchasedPrimerCount <= 0 &&
+      this.visualState.purchasedSealCount <= 0
+    ) {
       return;
     }
 
@@ -590,25 +536,28 @@ export class VillageScene extends Phaser.Scene {
   }
 
   private getCompletedRouteIds(): RouteId[] {
-    return ROUTE_ORDER.filter((routeId) => this.visualState.completedRoutes[routeId]);
+    return ROUTE_ORDER.filter((_routeId, index) => {
+      const key = `route0${index + 1}` as keyof VillageVisualState["routes"];
+      return this.visualState.routes[key].unlocked;
+    });
   }
 
   private getProjectGlowBoost(buildingId: BuildingId): number {
     if (
       buildingId === "greenhouse" &&
-      this.visualState.projects["patch-glowhouse-skylights"].completed
+      this.visualState.projects.skylights.completed
     ) {
       return 0.08;
     }
     if (
       buildingId === "expedition_gate" &&
-      this.visualState.projects["rig-lantern-gate-beacon"].completed
+      this.visualState.projects.beacon.completed
     ) {
-      return this.visualState.activeExpedition ? 0.08 : 0.05;
+      return 0.05;
     }
     if (
       buildingId === "project_board" &&
-      this.visualState.affordableProjectCount > 0
+      this.visualState.projects.mapSwitchyard.completed
     ) {
       return 0.04;
     }
@@ -819,7 +768,7 @@ export class VillageScene extends Phaser.Scene {
       .setDepth(7);
 
     this.npcBubble = this.add
-      .text(590, 334, this.visualState.miriLine, {
+      .text(590, 334, getVisualMiriLine(this.visualState), {
         fontFamily: "monospace",
         fontSize: "12px",
         color: "#ecfff8",
@@ -969,20 +918,20 @@ export class VillageScene extends Phaser.Scene {
 
   private talkToNpc() {
     this.onTalkToNpc();
-    this.npcBubble.setText(this.visualState.miriLine);
+    this.npcBubble.setText(getVisualMiriLine(this.visualState));
     this.cameras.main.flash(90, 255, 202, 122, false);
   }
 
   private getTier(buildingId: BuildingId): number {
     switch (buildingId) {
       case "greenhouse":
-        return this.visualState.greenhouseTier;
+        return this.visualState.projects.skylights.completed ? 3 : 0;
       case "workshop":
-        return this.visualState.workshopTier;
+        return this.visualState.projects.archiveDeparturePlans.completed ? 3 : 0;
       case "expedition_gate":
-        return this.visualState.gateTier;
+        return this.visualState.projects.beacon.completed ? 3 : 0;
       case "project_board":
-        return this.visualState.projectBoardTier;
+        return Math.min(3, this.visualState.completedProjectCount);
     }
   }
 
@@ -1010,4 +959,39 @@ export class VillageScene extends Phaser.Scene {
 function getVillageBuildingLabel(buildingId: BuildingId): string {
   if (buildingId === "project_board") return "Project Board";
   return BUILDINGS[buildingId].displayName;
+}
+
+function getVisualMiriLine(visualState: VillageVisualState): string {
+  if (visualState.prestige.firstWatershedComplete) {
+    return "Miri: The gate remembers the rainline now. That mark did not wash out.";
+  }
+  if (visualState.prestige.majorExpeditionCompleteThisWatershed) {
+    return "Miri: Homecoming flags stay up until the next Watershed takes the run apart.";
+  }
+  if (visualState.purchasedPrimerCount > 0) {
+    return "Miri: The Archive glyphs are subtle, but they are permanent until the sim says otherwise.";
+  }
+  return "Miri: I can fix anything here except the rain's attitude.";
+}
+
+function getWalkingMomentFromVisual(visualState: VillageVisualState): string {
+  if (visualState.prestige.firstWatershedComplete) {
+    return "A blue rim clings to the Lantern Gate where the first Watershed survived.";
+  }
+  if (visualState.prestige.majorExpeditionCompleteThisWatershed) {
+    return "Homecoming flags flicker by the gate after the Major Expedition return.";
+  }
+  if (visualState.projects.archiveDeparturePlans.completed) {
+    return "The Board archive blinks dry and stubborn beside the route notes.";
+  }
+  if (visualState.projects.mapSwitchyard.completed) {
+    return "Switchyard marks glow across the Board like a path that finally admitted it exists.";
+  }
+  if (visualState.projects.beacon.completed) {
+    return "The Lantern Gate beacon pulses through the rain and makes the commons feel watched over.";
+  }
+  if (visualState.projects.skylights.completed) {
+    return "Patched Glowhouse skylights throw warm squares onto the wet path.";
+  }
+  return "Rain ticks on the Commons while Miri keeps one eye on the gutters.";
 }
