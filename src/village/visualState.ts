@@ -64,7 +64,7 @@ export function getVillageVisualState(state: GameState): VillageVisualState {
         {
           unlocked,
           routeId,
-          order: (index + 1) as 1 | 2 | 3 | 4 | 5,
+          order: (index + 1) as 1 | 2 | 3 | 4 | 5 | 6,
           markerAssetId: ROUTE_MARKER_ASSETS[key],
           pulse: unlocked
         }

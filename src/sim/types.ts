@@ -48,7 +48,8 @@ export type RouteId =
   | "flooded_server_farm"
   | "canal_relay_rooftops"
   | "neon_drain_switchyard"
-  | "old_arcology_door";
+  | "old_arcology_door"
+  | "signal_lantern_causeway";
 
 export type VillageProjectId =
   | "patch-glowhouse-skylights"

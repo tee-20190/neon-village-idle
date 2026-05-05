@@ -47,6 +47,7 @@ const entries = [
   ["route_marker_r03_switchyard_arrow", "route_marker", "new", "vector_marker", 480, 456, 1, 0.85],
   ["route_marker_r04_rooftop_flag", "route_marker", "new", "vector_marker", 518, 456, 1, 0.85],
   ["route_marker_r05_departure_waystone", "route_marker", "new", "vector_marker", 556, 456, 1, 0.85],
+  ["route_marker_r06_signal_lantern_pin", "route_marker", "new", "vector_marker", 594, 456, 1, 0.85],
   ["gate_carving_seal_01_leafline", "gate_carving", "visuals/generated/buildings/lantern_gate_t3.png", "vector_carving", 438, 396, 1, 0.9],
   ["gate_carving_seal_02_circuit", "gate_carving", "visuals/generated/buildings/lantern_gate_t3.png", "vector_carving", 480, 396, 1, 0.9],
   ["gate_carving_seal_03_rainstar", "gate_carving", "visuals/generated/buildings/lantern_gate_t3.png", "vector_carving", 522, 396, 1, 0.9],

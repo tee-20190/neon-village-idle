@@ -5,7 +5,8 @@ export const ROUTE_ORDER: RouteId[] = [
   "flooded_server_farm",
   "canal_relay_rooftops",
   "neon_drain_switchyard",
-  "old_arcology_door"
+  "old_arcology_door",
+  "signal_lantern_causeway"
 ];
 
 export const ROUTES: Record<RouteId, RouteDefinition> = {
@@ -173,6 +174,47 @@ export const ROUTES: Record<RouteId, RouteDefinition> = {
         chance: 0.05,
         notification:
           "Old Door side cache: a sealed panel sketch still scans clean."
+      }
+    ]
+  },
+  signal_lantern_causeway: {
+    id: "signal_lantern_causeway",
+    name: "Signal Lantern Causeway",
+    description:
+      "A late route across rain-polished service spans where courier lanterns blink through old signal fog.",
+    returnFlavor:
+      "The crew returns with lantern glass wrapped in cable cloth and a causeway map still blinking in six patient colors.",
+    firstClearIntel:
+      "Causeway lantern spacing proves the old routes can branch without losing home; future 0.11 slices can turn these courier traces into denser village work.",
+    durationMs: 620_000,
+    unlock: {
+      discovery: "old_arcology_door",
+      description: "Discover Old Arcology Door."
+    },
+    cost: {
+      supplies: 12
+    },
+    guaranteedRewards: {
+      scrap: 84,
+      routeData: 6,
+      blueprints: 1
+    },
+    firstClearRewards: [
+      { resource: "routeData", amount: 4 },
+      {
+        resource: "blueprints",
+        amount: 1,
+        notification:
+          "Signal Lantern Causeway first clear: a dry service sketch folds cleanly into the Board archive."
+      }
+    ],
+    chanceRewards: [
+      {
+        resource: "routeData",
+        amount: 2,
+        chance: 0.05,
+        notification:
+          "Causeway side cache: lantern timing tags add a little route data."
       }
     ]
   }

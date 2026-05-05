@@ -77,14 +77,16 @@ describe("simulation core", () => {
         flooded_server_farm: 0,
         canal_relay_rooftops: 0,
         neon_drain_switchyard: 0,
-        old_arcology_door: 0
+        old_arcology_door: 0,
+        signal_lantern_causeway: 0
       },
       lifetimeRouteCompletions: {
         market_alley_ruins: 0,
         flooded_server_farm: 0,
         canal_relay_rooftops: 0,
         neon_drain_switchyard: 0,
-        old_arcology_door: 0
+        old_arcology_door: 0,
+        signal_lantern_causeway: 0
       },
       memoryPrimer: {
         purchasedUpgradeIds: []
@@ -155,7 +157,9 @@ describe("simulation core", () => {
       neon_drain_switchyard:
         "Switchyard breaker map connects a clean line to the Old Arcology Door; next, clear the door repeatedly for first Major Expedition readiness.",
       old_arcology_door:
-        "Arcology patrol rhythm proves the door can anchor a Major Expedition; next, finish six Old Arcology Door returns to launch."
+        "Arcology patrol rhythm proves the door can anchor a Major Expedition; next, finish six Old Arcology Door returns to launch.",
+      signal_lantern_causeway:
+        "Causeway lantern spacing proves the old routes can branch without losing home; future 0.11 slices can turn these courier traces into denser village work."
     };
 
     for (const routeId of ROUTE_ORDER) {
@@ -163,7 +167,11 @@ describe("simulation core", () => {
       expect(intel).toBe(expectedIntel[routeId]);
       expect(intel).toMatch(/^(?!Recovered intel:)(?!First-clear intel:).+/);
       expect(intel).toMatch(/\b(prove|proves|connect|connects)\b/);
-      expect(intel).toMatch(/; next, .+\.$/);
+      if (routeId === "signal_lantern_causeway") {
+        expect(intel).toMatch(/; future 0\.11 slices can .+\.$/);
+      } else {
+        expect(intel).toMatch(/; next, .+\.$/);
+      }
     }
   });
 

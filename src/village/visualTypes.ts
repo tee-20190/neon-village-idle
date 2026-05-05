@@ -17,7 +17,8 @@ export type VillageRouteVisualKey =
   | "route02"
   | "route03"
   | "route04"
-  | "route05";
+  | "route05"
+  | "route06";
 
 export type VillageSealVisualKey = "seal01" | "seal02" | "seal03";
 
@@ -71,6 +72,7 @@ export type VillageAssetId =
   | "route_marker_r03_switchyard_arrow"
   | "route_marker_r04_rooftop_flag"
   | "route_marker_r05_departure_waystone"
+  | "route_marker_r06_signal_lantern_pin"
   | "gate_carving_seal_01_leafline"
   | "gate_carving_seal_02_circuit"
   | "gate_carving_seal_03_rainstar"
@@ -97,7 +99,7 @@ export interface VillageProjectVisualState {
 export interface VillageRouteMarkerVisualState {
   readonly unlocked: boolean;
   readonly routeId: RouteId | null;
-  readonly order: 1 | 2 | 3 | 4 | 5;
+  readonly order: 1 | 2 | 3 | 4 | 5 | 6;
   readonly markerAssetId: VillageAssetId;
   readonly pulse: boolean;
 }

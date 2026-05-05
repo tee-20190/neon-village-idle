@@ -594,6 +594,7 @@ function normalizeRouteId(routeId: string | null | undefined): RouteId | null {
     case "canal_relay_rooftops":
     case "neon_drain_switchyard":
     case "old_arcology_door":
+    case "signal_lantern_causeway":
       return routeId;
     case "drizzle_market":
       return "market_alley_ruins";

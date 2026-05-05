@@ -31,7 +31,8 @@ export const ROUTE_VISUAL_KEYS_BY_ORDER = [
   "route02",
   "route03",
   "route04",
-  "route05"
+  "route05",
+  "route06"
 ] as const;
 
 export const SEAL_VISUAL_KEYS_BY_ORDER = [
@@ -106,7 +107,8 @@ export const ROUTE_MARKER_ASSETS: Record<VillageRouteVisualKey, VillageAssetId> 
   route02: "route_marker_r02_lantern_post",
   route03: "route_marker_r03_switchyard_arrow",
   route04: "route_marker_r04_rooftop_flag",
-  route05: "route_marker_r05_departure_waystone"
+  route05: "route_marker_r05_departure_waystone",
+  route06: "route_marker_r06_signal_lantern_pin"
 };
 
 export const SEAL_CARVING_ASSETS: Record<VillageSealVisualKey, VillageAssetId> = {
