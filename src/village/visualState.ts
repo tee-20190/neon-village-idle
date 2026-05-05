@@ -2,6 +2,7 @@ import { getMiriDialogue, isVillageProjectCompleted } from "../sim/core";
 import type { GameState } from "../sim/types";
 import { getVillageVisualHash, getVillageVisualStateHash as hashVisual } from "./visualHash";
 import {
+  BUILDING_VARIANT_ASSETS,
   PRIMER_VISUAL_KEYS_BY_ORDER,
   PROJECT_ASSETS,
   PROJECT_VISUAL_KEYS,
@@ -16,6 +17,8 @@ import type {
   VillageAssetId,
   VillageLightingMode,
   VillagePrestigeVisualKey,
+  VillageProjectVisualKey,
+  VillageProjectVisualState,
   VillageTransitionKey,
   VillageVisualState
 } from "./visualTypes";
@@ -40,13 +43,18 @@ export type {
 export { getVillageVisualStateHash } from "./visualHash";
 
 export function getVillageVisualState(state: GameState): VillageVisualState {
-  const projects = Object.fromEntries(
-    Object.values(PROJECT_VISUAL_KEYS).map((key) => {
-      const projectId = getProjectIdForVisualKey(key);
-      const completed = projectId ? isVillageProjectCompleted(state, projectId) : false;
-      return [key, { completed, projectId, assetIds: completed ? PROJECT_ASSETS[key] : [] }];
-    })
-  ) as unknown as VillageVisualState["projects"];
+  const projects: VillageVisualState["projects"] = {
+    skylights: getProjectVisualState(state, PROJECT_VISUAL_KEYS.skylights),
+    beacon: getProjectVisualState(state, PROJECT_VISUAL_KEYS.beacon),
+    mapSwitchyard: getProjectVisualState(
+      state,
+      PROJECT_VISUAL_KEYS.mapSwitchyard
+    ),
+    archiveDeparturePlans: getProjectVisualState(
+      state,
+      PROJECT_VISUAL_KEYS.archiveDeparturePlans
+    )
+  };
   const routes = Object.fromEntries(
     ROUTE_VISUAL_KEYS_BY_ORDER.map((key, index) => {
       const routeId = getRouteIdForOrder(index + 1);
@@ -111,7 +119,20 @@ export function getVillageVisualState(state: GameState): VillageVisualState {
   const unlockedRouteCount = Object.values(routes).filter((route) => route.unlocked).length;
   const purchasedSealCount = Object.values(seals).filter((seal) => seal.purchased).length;
   const purchasedPrimerCount = Object.values(primers).filter((primer) => primer.purchased).length;
+  const buildingVariantAssetIds: VillageAssetId[] = [
+    BUILDING_VARIANT_ASSETS.greenhouse[0],
+    projects.archiveDeparturePlans.completed
+      ? BUILDING_VARIANT_ASSETS.workshop[2]
+      : BUILDING_VARIANT_ASSETS.workshop[0],
+    projects.beacon.completed
+      ? BUILDING_VARIANT_ASSETS.expedition_gate[2]
+      : BUILDING_VARIANT_ASSETS.expedition_gate[0],
+    BUILDING_VARIANT_ASSETS.project_board[
+      completedProjectCount <= 0 ? 0 : completedProjectCount >= 3 ? 2 : 1
+    ]
+  ];
   const activeAssetIds = uniqueAssets([
+    ...buildingVariantAssetIds,
     ...Object.values(projects).flatMap((project) => project.assetIds),
     ...(completedProjectCount > 0 && unlockedRouteCount >= 3
       ? (["particle_switchyard_signal_sparks"] as const)
@@ -214,6 +235,20 @@ function getLightingMode(hasBeacon: boolean, hasSkylights: boolean, firstWatersh
 
 function uniqueAssets(assetIds: readonly VillageAssetId[]): readonly VillageAssetId[] {
   return [...new Set(assetIds)].sort();
+}
+
+function getProjectVisualState(
+  state: GameState,
+  key: VillageProjectVisualKey
+): VillageProjectVisualState {
+  const projectId = getProjectIdForVisualKey(key);
+  const completed = projectId ? isVillageProjectCompleted(state, projectId) : false;
+
+  return {
+    completed,
+    projectId,
+    assetIds: completed ? PROJECT_ASSETS[key] : []
+  };
 }
 
 function getPrestigeKeys(

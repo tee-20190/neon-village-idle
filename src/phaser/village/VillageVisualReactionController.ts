@@ -163,7 +163,5 @@ class PhaserVillageVisualReactionController
 }
 
 function isDevBuild(): boolean {
-  return Boolean(
-    (import.meta as unknown as { env?: { DEV?: boolean } }).env?.DEV
-  );
+  return import.meta.env.DEV;
 }
