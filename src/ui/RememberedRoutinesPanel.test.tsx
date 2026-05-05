@@ -132,4 +132,34 @@ describe("RememberedRoutinesPanel", () => {
       routinesOnboardingDismissed: true
     });
   });
+
+  it("auto-dismisses the hint when the supply target changes first", () => {
+    const onSetAutomation = vi.fn();
+    const game = withMemoryPrimer(createInitialGameState(0), "salvage_habits");
+    render(<RememberedRoutinesPanel game={game} onSetAutomation={onSetAutomation} />);
+
+    fireEvent.change(screen.getByLabelText(/supply target/i), {
+      target: { value: "6" }
+    });
+
+    expect(onSetAutomation).toHaveBeenCalledWith({
+      supplyTarget: 6,
+      routinesOnboardingDismissed: true
+    });
+  });
+
+  it("auto-dismisses the hint when the repeat route changes first", () => {
+    const onSetAutomation = vi.fn();
+    const game = withMemoryPrimer(createInitialGameState(0), "lantern_recall");
+    render(<RememberedRoutinesPanel game={game} onSetAutomation={onSetAutomation} />);
+
+    fireEvent.change(screen.getByLabelText(/repeat route/i), {
+      target: { value: "market_alley_ruins" }
+    });
+
+    expect(onSetAutomation).toHaveBeenCalledWith({
+      autoRepeatRouteId: "market_alley_ruins",
+      routinesOnboardingDismissed: true
+    });
+  });
 });
