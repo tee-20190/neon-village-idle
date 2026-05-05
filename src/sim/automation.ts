@@ -103,7 +103,7 @@ export function applyAutomation(
   if (status.autoPackSuppliesActive) {
     next = autoPackSuppliesToTarget(next);
   }
-  if (status.autoPressPartsActive || status.autoPackSuppliesActive) {
+  if (status.autoRepeatRouteUnlocked && next.automation.autoRepeatRouteId) {
     next = autoRepeatRouteIfReady(next);
   }
 

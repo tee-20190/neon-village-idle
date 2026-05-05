@@ -129,6 +129,27 @@ describe("earned Solder Nook automation", () => {
     expect(advanced.resources.supplies).toBe(0);
   });
 
+  it("auto-repeats an affordable selected route without conversion routines", () => {
+    const state = setAutomationConfig(
+      {
+        ...makePostPrestigeState(["lantern_recall"]),
+        resources: {
+          ...createInitialGameState().resources,
+          supplies: 1
+        }
+      },
+      {
+        autoRepeatRouteId: "market_alley_ruins"
+      }
+    );
+
+    const advanced = advanceGame(state, 1_000);
+
+    expect(advanced.expedition.active).toBe(true);
+    expect(advanced.expedition.routeId).toBe("market_alley_ruins");
+    expect(advanced.resources.supplies).toBe(0);
+  });
+
   it("does not auto-repeat a selected route while locked, unaffordable, or already active", () => {
     const lockedRoute = setAutomationConfig(
       makePostPrestigeState(["remembered_rows", "salvage_habits"]),
