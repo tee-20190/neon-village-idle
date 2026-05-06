@@ -2323,6 +2323,14 @@ button:not(:disabled):focus-visible {
     max-height: 48vh;
   }
 
+  .game-frame.panel-open .panel {
+    max-height: calc(100vh - var(--bottom-ui-height) - 132px);
+  }
+
+  .game-frame.panel-open .objective-strip {
+    display: none;
+  }
+
   .objective-strip {
     top: 132px;
     right: 12px;
