@@ -995,6 +995,24 @@ button:not(:disabled):focus-visible {
   border-top: 1px solid rgba(132, 247, 213, 0.2);
 }
 
+.expedition-actions {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 0 0;
+  background:
+    linear-gradient(180deg, rgba(5, 10, 18, 0), rgba(5, 10, 18, 0.98) 28%),
+    rgba(5, 10, 18, 0.88);
+}
+
+.expedition-actions .secondary-action {
+  min-height: 42px;
+  padding: 8px 12px;
+  line-height: 1.25;
+}
+
 .confirmation-actions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

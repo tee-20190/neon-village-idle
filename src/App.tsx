@@ -1482,37 +1482,39 @@ export function ExpeditionPanel({
           );
         })}
       </div>
-      <button
-        className={[
-          "primary-action",
-          dispatchButtonIsObjective ? "objective-target-action" : ""
-        ]
-          .filter(Boolean)
-          .join(" ")}
-        aria-current={dispatchButtonIsObjective ? "step" : undefined}
-        disabled={!canDispatchSelectedRoute}
-        onClick={onStart}
-      >
-        {game.expedition.active
-          ? `Crew returns in ${formatTimer(game.expedition.remainingMs)}`
-          : selectedRouteLockReason
-            ? `Locked: ${selectedRouteLockReason}`
-            : `Dispatch ${route.name} for ${formatCostObject(
-                route.cost
-              )} - ${formatTimer(selectedRouteDurationMs)}`}
-      </button>
-      <button
-        className="secondary-action"
-        onClick={onOpenPrestige}
-      >
-        Major expedition plan:{" "}
-        {majorExpeditionReadiness.isReady
-          ? `${formatResourceAmount(
-              "routeMemory",
-              routeMemoryPreview
-            )} route memory ready`
-          : launchStatusCopy}
-      </button>
+      <div className="panel-action-footer expedition-actions">
+        <button
+          className={[
+            "primary-action",
+            dispatchButtonIsObjective ? "objective-target-action" : ""
+          ]
+            .filter(Boolean)
+            .join(" ")}
+          aria-current={dispatchButtonIsObjective ? "step" : undefined}
+          disabled={!canDispatchSelectedRoute}
+          onClick={onStart}
+        >
+          {game.expedition.active
+            ? `Crew returns in ${formatTimer(game.expedition.remainingMs)}`
+            : selectedRouteLockReason
+              ? `Locked: ${selectedRouteLockReason}`
+              : `Dispatch ${route.name} for ${formatCostObject(
+                  route.cost
+                )} - ${formatTimer(selectedRouteDurationMs)}`}
+        </button>
+        <button
+          className="secondary-action"
+          onClick={onOpenPrestige}
+        >
+          Major expedition plan:{" "}
+          {majorExpeditionReadiness.isReady
+            ? `${formatResourceAmount(
+                "routeMemory",
+                routeMemoryPreview
+              )} route memory ready`
+            : launchStatusCopy}
+        </button>
+      </div>
       {showAutomation && autoRepeatDescriptor && (
         <section className="automation-panel" aria-label="Remembered route routine">
           <div>
