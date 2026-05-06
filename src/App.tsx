@@ -120,6 +120,22 @@ const UI_ART_URLS = {
   ).href
 } as const;
 
+const CEREMONY_ART_URLS = {
+  firstLaunch: new URL(
+    "../visuals/generated/runtime/ceremony_first_launch_1280.jpg",
+    import.meta.url
+  ).href,
+  return: new URL(
+    "../visuals/generated/runtime/ceremony_return_1280.jpg",
+    import.meta.url
+  ).href
+} as const;
+
+type MajorExpeditionCeremonyState = {
+  readonly kind: "first-launch" | "return";
+  readonly routeMemoryReward: number;
+};
+
 const PANEL_LABELS: Record<
   Exclude<ActivePanel, null>,
   { eyebrow: string; title: string }
@@ -190,6 +206,8 @@ function App() {
   const controller = useGameController();
   const [newGameConfirmOpen, setNewGameConfirmOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [majorExpeditionCeremony, setMajorExpeditionCeremony] =
+    useState<MajorExpeditionCeremonyState | null>(null);
   const {
     game,
     activePanel,
@@ -201,6 +219,17 @@ function App() {
     expeditionRoute,
     runObjective
   } = controller;
+  const launchMajorExpeditionWithCeremony = () => {
+    const routeMemoryReward =
+      getMajorExpeditionReadiness(game).rewardPreview.find(
+        (reward) => reward.resource === "routeMemory"
+      )?.amount ?? 0;
+    setMajorExpeditionCeremony({
+      kind: game.prestige.runs === 0 ? "first-launch" : "return",
+      routeMemoryReward
+    });
+    controller.launchMajorExpedition();
+  };
 
   return (
     <main className="shell">
@@ -350,7 +379,7 @@ function App() {
               <PrestigePanel
                 game={game}
                 objective={runObjective}
-                onPrestige={controller.launchMajorExpedition}
+                onPrestige={launchMajorExpeditionWithCeremony}
                 onCompleteWatershed={controller.completeWatershed}
                 onPurchaseMemoryUpgrade={controller.purchaseMemoryPrimerUpgrade}
                 onPurchaseWatershedSeal={controller.purchaseWatershedSeal}
@@ -381,8 +410,68 @@ function App() {
             onDismiss={controller.dismissOfflineReport}
           />
         )}
+
+        {majorExpeditionCeremony && (
+          <MajorExpeditionCeremonyModal
+            ceremony={majorExpeditionCeremony}
+            onDismiss={() => setMajorExpeditionCeremony(null)}
+          />
+        )}
       </section>
     </main>
+  );
+}
+
+function MajorExpeditionCeremonyModal({
+  ceremony,
+  onDismiss
+}: {
+  ceremony: MajorExpeditionCeremonyState;
+  onDismiss: () => void;
+}) {
+  const isFirstLaunch = ceremony.kind === "first-launch";
+  const title = isFirstLaunch
+    ? "The first crew crosses the rainline"
+    : "The crew brings the route home";
+  const body = isFirstLaunch
+    ? "Rainline Commons gathers at the Lantern Gate while Miri reads the route marks aloud and the crew carries the village plan into the old city."
+    : "Wet coats, humming drone packs, and new route memory return to the commons. The next run starts with a better map of what held.";
+  const imageUrl = isFirstLaunch
+    ? CEREMONY_ART_URLS.firstLaunch
+    : CEREMONY_ART_URLS.return;
+
+  return (
+    <div className="major-ceremony-scrim" role="presentation">
+      <section
+        className="major-ceremony-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="major-ceremony-title"
+      >
+        <span
+          className="major-ceremony-art"
+          style={{ backgroundImage: `url(${imageUrl})` }}
+          aria-hidden="true"
+        />
+        <div className="major-ceremony-copy">
+          <div className="eyebrow">Major Expedition</div>
+          <h2 id="major-ceremony-title">{title}</h2>
+          <p>{body}</p>
+          <div className="major-ceremony-reward">
+            <span>Route memory returned</span>
+            <strong>
+              {formatResourceAmount(
+                "routeMemory",
+                ceremony.routeMemoryReward
+              )}
+            </strong>
+          </div>
+          <button className="primary-action" onClick={onDismiss}>
+            Return to the commons
+          </button>
+        </div>
+      </section>
+    </div>
   );
 }
 
