@@ -1912,12 +1912,25 @@ button:not(:disabled):focus-visible {
     right: 12px;
     left: 12px;
     bottom: 10px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(58px, 1fr));
+    gap: 6px;
     max-width: none;
-    overflow-x: auto;
+    overflow: visible;
     transform: none;
   }
 
   .quickbar-label {
     display: none;
+  }
+
+  .quickbar button {
+    min-width: 0;
+    padding: 5px 6px;
+    font-size: 13px;
+  }
+
+  .quickbar button.has-badge {
+    padding-right: 14px;
   }
 }
