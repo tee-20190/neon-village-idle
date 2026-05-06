@@ -2212,7 +2212,7 @@ button:not(:disabled):focus-visible {
   }
 
   .village-canvas canvas {
-    width: min(620px, 160vw) !important;
+    width: min(680px, 168vw) !important;
     height: auto !important;
     max-width: none;
     max-height: none;
