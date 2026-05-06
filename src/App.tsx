@@ -120,6 +120,13 @@ const UI_ART_URLS = {
   ).href
 } as const;
 
+const BRAND_ART_URLS = {
+  neonVillageLogo: new URL(
+    "../visuals/generated/runtime/neon_village_logo_720.png",
+    import.meta.url
+  ).href
+} as const;
+
 const CEREMONY_ART_URLS = {
   firstLaunch: new URL(
     "../visuals/generated/runtime/ceremony_first_launch_1280.jpg",
@@ -256,9 +263,16 @@ function App() {
         </Suspense>
 
         <div className="top-bar">
-          <div>
-            <div className="eyebrow">Rainline Watershed</div>
-            <h1>Rainline Commons</h1>
+          <div className="brand-lockup">
+            <img
+              className="brand-logo"
+              src={BRAND_ART_URLS.neonVillageLogo}
+              alt="Neon Village"
+            />
+            <div className="brand-copy">
+              <div className="eyebrow">Rainline Watershed</div>
+              <h1>Rainline Commons</h1>
+            </div>
           </div>
           <div className="save-cluster">
             <button onClick={controller.save}>Save</button>
