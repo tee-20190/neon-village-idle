@@ -329,32 +329,94 @@ export class VillageScene extends Phaser.Scene {
     const graphics = this.add.graphics();
 
     graphics.fillStyle(0x070b12, 1).fillRect(0, 0, VILLAGE_SCENE_WIDTH, VILLAGE_SCENE_HEIGHT);
-    graphics.fillStyle(0x0f1724, 1).fillRect(0, 318, VILLAGE_SCENE_WIDTH, 222);
-    graphics.fillStyle(0x132033, 1).fillRect(0, 252, VILLAGE_SCENE_WIDTH, 82);
-    graphics.fillStyle(0x101827, 1).fillRect(390, 0, 180, VILLAGE_SCENE_HEIGHT);
+    graphics.fillStyle(0x090f1d, 1).fillRect(0, 0, VILLAGE_SCENE_WIDTH, 176);
+    graphics.fillStyle(0x0d1626, 1).fillRect(0, 176, VILLAGE_SCENE_WIDTH, 120);
+    graphics.fillStyle(0x0f1724, 1).fillRect(0, 296, VILLAGE_SCENE_WIDTH, 244);
+    graphics.fillStyle(0x132033, 0.92).fillRect(0, 252, VILLAGE_SCENE_WIDTH, 82);
+
+    const skyline = [
+      { x: -28, y: 98, width: 86, height: 174, color: 0x0b1324 },
+      { x: 72, y: 118, width: 118, height: 142, color: 0x0d1728 },
+      { x: 232, y: 72, width: 96, height: 190, color: 0x0a1222 },
+      { x: 606, y: 90, width: 104, height: 176, color: 0x0c1526 },
+      { x: 750, y: 126, width: 90, height: 138, color: 0x0a1222 },
+      { x: 858, y: 78, width: 82, height: 190, color: 0x0d1728 }
+    ];
+
+    for (const tower of skyline) {
+      graphics.fillStyle(tower.color, 0.9).fillRoundedRect(
+        tower.x,
+        tower.y,
+        tower.width,
+        tower.height,
+        8
+      );
+      graphics.fillStyle(0x79d9ff, 0.05).fillRect(
+        tower.x,
+        tower.y,
+        tower.width,
+        12
+      );
+      for (let y = tower.y + 24; y < tower.y + tower.height - 12; y += 26) {
+        for (let x = tower.x + 14; x < tower.x + tower.width - 10; x += 28) {
+          const glow = (x + y) % 3 === 0 ? 0xffca7a : 0x79d9ff;
+          graphics.fillStyle(glow, 0.19).fillRoundedRect(x, y, 9, 5, 2);
+        }
+      }
+    }
+
+    graphics.lineStyle(2, 0x84f7d5, 0.16).lineBetween(0, 250, VILLAGE_SCENE_WIDTH, 238);
+    graphics.lineStyle(1, 0x79d9ff, 0.12).lineBetween(0, 286, VILLAGE_SCENE_WIDTH, 276);
+    for (let x = -80; x < VILLAGE_SCENE_WIDTH + 120; x += 64) {
+      graphics.lineStyle(1, 0x79d9ff, 0.08);
+      graphics.lineBetween(x, 8, x - 116, VILLAGE_SCENE_HEIGHT);
+    }
 
     for (let x = 0; x < VILLAGE_SCENE_WIDTH; x += 48) {
-      graphics.lineStyle(2, 0x1f3247, 0.45);
-      graphics.lineBetween(x, 0, x, VILLAGE_SCENE_HEIGHT);
+      graphics.lineStyle(1, 0x203149, 0.16);
+      graphics.lineBetween(x, 252, x, VILLAGE_SCENE_HEIGHT);
     }
     for (let y = 0; y < VILLAGE_SCENE_HEIGHT; y += 48) {
-      graphics.lineStyle(2, 0x1f3247, 0.45);
+      graphics.lineStyle(1, 0x203149, 0.16);
       graphics.lineBetween(0, y, VILLAGE_SCENE_WIDTH, y);
     }
 
-    graphics.fillStyle(0x182b35, 1).fillRoundedRect(186, 360, 588, 42, 14);
-    graphics.fillStyle(0x1b3a45, 1).fillRoundedRect(424, 148, 112, 294, 18);
-    graphics.fillStyle(0x1f3247, 1).fillRoundedRect(250, 206, 460, 72, 18);
-    graphics.fillStyle(0x070b12, 0.38).fillEllipse(480, 312, 260, 82);
-    graphics.fillStyle(0x79d9ff, 0.1).fillEllipse(314, 398, 120, 18);
-    graphics.fillStyle(0xffca7a, 0.12).fillEllipse(664, 396, 94, 14);
-    graphics.fillStyle(0x84f7d5, 0.08).fillEllipse(492, 250, 188, 24);
+    graphics.fillStyle(0x101827, 0.92).fillRoundedRect(392, 0, 176, VILLAGE_SCENE_HEIGHT, 20);
+    graphics.fillStyle(0x17273a, 0.9).fillRoundedRect(410, 92, 140, 362, 22);
+    graphics.fillStyle(0x182b35, 1).fillRoundedRect(178, 360, 604, 46, 15);
+    graphics.fillStyle(0x1a3542, 1).fillRoundedRect(422, 148, 116, 300, 20);
+    graphics.fillStyle(0x213650, 0.96).fillRoundedRect(236, 206, 488, 76, 20);
+    graphics.fillStyle(0x070b12, 0.46).fillEllipse(480, 314, 300, 88);
+    graphics.fillStyle(0x79d9ff, 0.13).fillEllipse(314, 398, 142, 20);
+    graphics.fillStyle(0xffca7a, 0.16).fillEllipse(664, 396, 112, 16);
+    graphics.fillStyle(0x84f7d5, 0.1).fillEllipse(492, 250, 218, 28);
+
+    for (const puddle of [
+      { x: 204, y: 470, width: 124, height: 22, color: 0x79d9ff },
+      { x: 750, y: 474, width: 148, height: 24, color: 0x84f7d5 },
+      { x: 516, y: 428, width: 180, height: 20, color: 0xffca7a }
+    ]) {
+      graphics.fillStyle(puddle.color, 0.1).fillEllipse(
+        puddle.x,
+        puddle.y,
+        puddle.width,
+        puddle.height
+      );
+      graphics.fillStyle(0xecfff8, 0.055).fillEllipse(
+        puddle.x - 18,
+        puddle.y - 2,
+        puddle.width * 0.44,
+        puddle.height * 0.36
+      );
+    }
 
     for (let x = 214; x < 750; x += 54) {
-      graphics.fillStyle(0x84f7d5, 0.22).fillRect(x, 378, 18, 4);
+      graphics.fillStyle(0x84f7d5, 0.28).fillRect(x, 378, 20, 4);
+      graphics.fillStyle(0x84f7d5, 0.08).fillRect(x - 5, 372, 30, 16);
     }
     for (let y = 172; y < 420; y += 42) {
-      graphics.fillStyle(0xffca7a, 0.18).fillRect(478, y, 4, 16);
+      graphics.fillStyle(0xffca7a, 0.24).fillRect(478, y, 4, 18);
+      graphics.fillStyle(0xffca7a, 0.06).fillRect(470, y - 5, 20, 28);
     }
     for (let x = 282; x <= 678; x += 44) {
       const color = x % 88 === 0 ? 0xffca7a : 0x84f7d5;
@@ -364,10 +426,10 @@ export class VillageScene extends Phaser.Scene {
       graphics.lineBetween(x, 286, x + 22, 282);
     }
 
-    graphics.fillStyle(0x0c111d, 0.86).fillRoundedRect(56, 106, 160, 98, 10);
-    graphics.fillStyle(0x0c111d, 0.86).fillRoundedRect(752, 100, 158, 110, 10);
-    graphics.fillStyle(0x0c111d, 0.86).fillRoundedRect(64, 418, 174, 72, 10);
-    graphics.fillStyle(0x0c111d, 0.86).fillRoundedRect(724, 414, 172, 74, 10);
+    graphics.fillStyle(0x0c111d, 0.82).fillRoundedRect(56, 106, 160, 98, 10);
+    graphics.fillStyle(0x0c111d, 0.82).fillRoundedRect(752, 100, 158, 110, 10);
+    graphics.fillStyle(0x0c111d, 0.82).fillRoundedRect(64, 418, 174, 72, 10);
+    graphics.fillStyle(0x0c111d, 0.82).fillRoundedRect(724, 414, 172, 74, 10);
     for (const window of [
       { x: 82, y: 128, color: 0xffca7a },
       { x: 128, y: 128, color: 0x84f7d5 },
@@ -381,12 +443,15 @@ export class VillageScene extends Phaser.Scene {
       graphics.fillStyle(window.color, 0.12).fillRoundedRect(window.x - 6, window.y - 4, 34, 18, 6);
     }
 
-    this.add.text(454, 314, "rainline", {
+    graphics.fillStyle(0x84f7d5, 0.08).fillRoundedRect(330, 306, 300, 18, 9);
+    graphics.fillStyle(0xffca7a, 0.08).fillRoundedRect(356, 334, 248, 12, 6);
+
+    this.add.text(430, 314, "RAINLINE COMMONS", {
       fontFamily: "Inter, Segoe UI, sans-serif",
-      fontSize: "18px",
+      fontSize: "16px",
       color: "#79d9ff",
       resolution: 2
-    }).setAlpha(0.38);
+    }).setAlpha(0.42);
 
     this.runMarker = this.add
       .text(900, 250, "V1", {
@@ -907,15 +972,15 @@ export class VillageScene extends Phaser.Scene {
 
   private createRain() {
     this.rain = this.add.group();
-    for (let i = 0; i < 60; i += 1) {
+    for (let i = 0; i < 86; i += 1) {
       const line = this.add
         .rectangle(
           Phaser.Math.Between(0, VILLAGE_SCENE_WIDTH),
           Phaser.Math.Between(0, VILLAGE_SCENE_HEIGHT),
-          2,
+          i % 7 === 0 ? 3 : 2,
           Phaser.Math.Between(16, 36),
           0x79d9ff,
-          0.25
+          i % 6 === 0 ? 0.32 : 0.2
         )
         .setDepth(12);
       this.rain.add(line);
@@ -978,11 +1043,11 @@ export class VillageScene extends Phaser.Scene {
   }
 
   private updateRain(delta: number) {
-    const distance = delta * 0.44;
+    const distance = delta * 0.5;
     this.rain.children.each((child) => {
       const drop = child as Phaser.GameObjects.Rectangle;
       drop.y += distance;
-      drop.x -= distance * 0.18;
+      drop.x -= distance * 0.2;
       if (drop.y > VILLAGE_SCENE_HEIGHT + 20) {
         drop.y = -20;
         drop.x = Phaser.Math.Between(0, VILLAGE_SCENE_WIDTH);

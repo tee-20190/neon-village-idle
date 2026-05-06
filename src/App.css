@@ -10,6 +10,7 @@
 
 .game-frame {
   --bottom-ui-height: 144px;
+  isolation: isolate;
   position: relative;
   width: min(1440px, 100%);
   min-height: calc(100vh - 36px);
@@ -19,6 +20,18 @@
   border-radius: 8px;
   background: #070b12;
   box-shadow: 0 24px 80px rgba(0, 0, 0, 0.38);
+}
+
+.game-frame::before {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgba(132, 247, 213, 0.07), transparent 18%, transparent 82%, rgba(255, 202, 122, 0.05)),
+    repeating-linear-gradient(0deg, rgba(236, 255, 248, 0.026) 0 1px, transparent 1px 5px);
+  content: "";
+  opacity: 0.74;
+  pointer-events: none;
 }
 
 .game-frame::after {
@@ -1574,6 +1587,35 @@ button:not(:disabled):focus-visible {
     width: 330px;
   }
 
+  .game-frame:not(.panel-open) .status-dock {
+    right: 22px;
+    left: auto;
+    width: 304px;
+    max-width: 304px;
+  }
+
+  .game-frame:not(.panel-open) .dock-card {
+    padding: 10px;
+  }
+
+  .game-frame:not(.panel-open) .expedition-dock-card {
+    padding: 0;
+  }
+
+  .game-frame:not(.panel-open) .dock-route-art {
+    min-height: 76px;
+  }
+
+  .game-frame:not(.panel-open) .dock-route-copy {
+    gap: 4px;
+    padding: 10px;
+  }
+
+  .game-frame:not(.panel-open) .village-reaction-badges,
+  .game-frame:not(.panel-open) .feed {
+    display: none;
+  }
+
   .panel {
     top: 104px;
     right: 22px;
@@ -1620,6 +1662,19 @@ button:not(:disabled):focus-visible {
     min-height: 100vh;
     border: 0;
     border-radius: 0;
+  }
+
+  .village-canvas {
+    align-items: start;
+    box-sizing: border-box;
+    justify-items: center;
+    padding-top: 144px;
+  }
+
+  .village-canvas canvas {
+    max-width: 100%;
+    transform: scale(1.13);
+    transform-origin: top center;
   }
 
   .top-bar {

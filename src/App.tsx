@@ -204,7 +204,12 @@ function App() {
 
   return (
     <main className="shell">
-      <section className="game-frame" aria-label="Neon village">
+      <section
+        className={["game-frame", activePanel ? "panel-open" : ""]
+          .filter(Boolean)
+          .join(" ")}
+        aria-label="Neon village"
+      >
         <Suspense fallback={<div className="village-canvas" />}>
           <PhaserVillage
             mode="strip"
