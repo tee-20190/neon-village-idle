@@ -179,7 +179,7 @@ const PANEL_LABELS: Record<
   },
   project_board: {
     eyebrow: "Village Project",
-    title: BUILDINGS.project_board.displayName
+    title: "Project Board"
   },
   map: {
     eyebrow: "Fast Access",
