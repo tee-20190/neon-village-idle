@@ -419,6 +419,39 @@ button:not(:disabled):focus-visible {
   border-radius: 8px;
 }
 
+.expedition-dock-card {
+  gap: 0;
+  overflow: hidden;
+  padding: 0;
+}
+
+.dock-route-art {
+  position: relative;
+  min-height: 92px;
+  border-bottom: 1px solid rgba(132, 247, 213, 0.16);
+  background-position: center;
+  background-size: cover;
+  filter: saturate(1.08) contrast(1.04);
+}
+
+.dock-route-art::after,
+.route-showcase-art::after,
+.route-thumb::after,
+.map-art::after {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(7, 11, 18, 0.08), rgba(7, 11, 18, 0.78)),
+    linear-gradient(90deg, rgba(7, 11, 18, 0.42), transparent 58%);
+  content: "";
+}
+
+.dock-route-copy {
+  display: grid;
+  gap: 5px;
+  padding: 12px;
+}
+
 .village-reaction-badges {
   gap: 8px;
 }
@@ -779,6 +812,49 @@ button:not(:disabled):focus-visible {
   background: rgba(255, 255, 255, 0.052);
 }
 
+.route-showcase {
+  position: relative;
+  min-height: 162px;
+  overflow: hidden;
+  border: 1px solid rgba(121, 217, 255, 0.24);
+  border-radius: 8px;
+  background: rgba(121, 217, 255, 0.06);
+  box-shadow: inset 0 0 0 1px rgba(236, 255, 248, 0.04);
+}
+
+.route-showcase-art {
+  position: absolute;
+  inset: 0;
+  background-position: center;
+  background-size: cover;
+  filter: saturate(1.12) contrast(1.04);
+}
+
+.route-showcase-copy {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: grid;
+  gap: 4px;
+  padding: 42px 14px 14px;
+  background: linear-gradient(180deg, transparent, rgba(7, 11, 18, 0.9));
+}
+
+.route-showcase-copy span,
+.route-showcase-copy small {
+  color: rgba(236, 255, 248, 0.74);
+  font-size: 11px;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.route-showcase-copy strong {
+  font-size: 20px;
+  line-height: 1.1;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.7);
+}
+
 .state-card strong,
 .state-card small,
 .ceremony-card strong,
@@ -911,6 +987,31 @@ button:not(:disabled):focus-visible {
   line-height: 1.45;
 }
 
+.miri-dialog-card {
+  grid-template-columns: 96px minmax(0, 1fr);
+  align-items: stretch;
+  gap: 0;
+  overflow: hidden;
+  padding: 0;
+}
+
+.dialog-portrait {
+  width: 100%;
+  min-height: 156px;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  background: rgba(154, 162, 255, 0.12);
+}
+
+.dialog-lines {
+  display: grid;
+  gap: 10px;
+  align-content: center;
+  min-width: 0;
+  padding: 12px;
+}
+
 .upgrade-card {
   display: grid;
   gap: 14px;
@@ -974,6 +1075,44 @@ button:not(:disabled):focus-visible {
   gap: 4px;
   padding: 10px;
   text-align: left;
+}
+
+.route {
+  overflow: hidden;
+}
+
+.route-card-top {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 10px;
+  align-items: stretch;
+  margin: -2px 0 4px;
+}
+
+.route-thumb {
+  position: relative;
+  min-height: 72px;
+  overflow: hidden;
+  border: 1px solid rgba(236, 255, 248, 0.1);
+  border-radius: 6px;
+  background-position: center;
+  background-size: cover;
+  box-shadow: inset 0 0 0 1px rgba(7, 11, 18, 0.28);
+}
+
+.route-title-block {
+  display: grid;
+  gap: 4px;
+  align-content: center;
+  min-width: 0;
+}
+
+.route-title-block > span {
+  color: var(--amber);
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .route b {
@@ -1070,6 +1209,42 @@ button:not(:disabled):focus-visible {
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 10px;
   align-items: start;
+}
+
+.project-card-heading {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+  min-width: 0;
+}
+
+.project-icon-wrap {
+  display: grid;
+  width: 58px;
+  aspect-ratio: 1;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid rgba(132, 247, 213, 0.22);
+  border-radius: 8px;
+  color: var(--mint);
+  background:
+    radial-gradient(circle at 48% 40%, rgba(132, 247, 213, 0.18), transparent 58%),
+    rgba(236, 255, 248, 0.045);
+  font-size: 12px;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.project-icon-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.project-icon-fallback {
+  border-color: rgba(255, 202, 122, 0.28);
+  color: var(--amber);
 }
 
 .project-card h3 {
@@ -1350,6 +1525,22 @@ button:not(:disabled):focus-visible {
   gap: 10px;
 }
 
+.map-art {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border: 1px solid rgba(121, 217, 255, 0.22);
+  border-radius: 8px;
+  background: rgba(121, 217, 255, 0.06);
+}
+
+.map-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: saturate(1.08) contrast(1.04);
+}
+
 @media (min-width: 760px) {
   .watershed-seal-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1471,6 +1662,20 @@ button:not(:disabled):focus-visible {
 
   .memory-upgrade {
     grid-template-columns: 1fr;
+  }
+
+  .route-card-top,
+  .project-card-heading,
+  .miri-dialog-card {
+    grid-template-columns: 1fr;
+  }
+
+  .route-thumb {
+    min-height: 112px;
+  }
+
+  .dialog-portrait {
+    max-height: 190px;
   }
 
   .conversion-actions,

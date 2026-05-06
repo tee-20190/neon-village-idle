@@ -382,11 +382,11 @@ export class VillageScene extends Phaser.Scene {
     }
 
     this.add.text(454, 314, "rainline", {
-      fontFamily: "monospace",
-      fontSize: "24px",
+      fontFamily: "Inter, Segoe UI, sans-serif",
+      fontSize: "18px",
       color: "#79d9ff",
       resolution: 2
-    }).setAlpha(0.58);
+    }).setAlpha(0.38);
 
     this.runMarker = this.add
       .text(900, 250, "V1", {
@@ -395,7 +395,7 @@ export class VillageScene extends Phaser.Scene {
         color: "#79d9ff",
         resolution: 2
       })
-      .setAlpha(0.7);
+      .setAlpha(0);
 
     this.firstPrestigeMarkerLabel = this.add
       .text(392, 352, "RETURN MARKER", {
@@ -410,8 +410,8 @@ export class VillageScene extends Phaser.Scene {
 
     this.walkingMomentLabel = this.add
       .text(918, 118, getWalkingMomentFromVisual(this.visualState), {
-        fontFamily: "monospace",
-        fontSize: "20px",
+        fontFamily: "Inter, Segoe UI, sans-serif",
+        fontSize: "16px",
         color: "#ecfff8",
         align: "right",
         backgroundColor: "rgba(7, 11, 18, 0.62)",
@@ -421,7 +421,7 @@ export class VillageScene extends Phaser.Scene {
       })
       .setOrigin(1, 0.5)
       .setDepth(8)
-      .setAlpha(0.88);
+      .setAlpha(this.mode === "expanded" ? 0.88 : 0);
   }
 
   private createBuildings() {
@@ -450,11 +450,13 @@ export class VillageScene extends Phaser.Scene {
 
       const label = this.add
         .text(def.x, def.y + def.height / 2 + 36, def.name, {
-          fontFamily: "monospace",
-          fontSize: "26px",
+          fontFamily: "Inter, Segoe UI, sans-serif",
+          fontSize: "18px",
           color: "#ecfff8",
+          backgroundColor: "rgba(7, 11, 18, 0.58)",
+          padding: { x: 10, y: 4 },
           align: "center",
-          wordWrap: { width: 440 },
+          wordWrap: { width: 220 },
           resolution: 2
         })
         .setOrigin(0.5)
@@ -755,7 +757,7 @@ export class VillageScene extends Phaser.Scene {
         this.add
           .text(prop.x, prop.y + 22, "SODA?", {
             fontFamily: "monospace",
-            fontSize: "18px",
+            fontSize: "14px",
             color: "#ffca7a",
             resolution: 2
           })
@@ -766,7 +768,7 @@ export class VillageScene extends Phaser.Scene {
         this.add
           .text(prop.x, prop.y, "OPENISH", {
             fontFamily: "monospace",
-            fontSize: "24px",
+            fontSize: "16px",
             color: "#84f7d5",
             resolution: 2
           })
@@ -784,7 +786,7 @@ export class VillageScene extends Phaser.Scene {
         this.add
           .text(prop.x, prop.y + 24, "DRONE DOCK", {
             fontFamily: "monospace",
-            fontSize: "18px",
+            fontSize: "13px",
             color: "#ecfff8",
             resolution: 2
           })
@@ -833,8 +835,8 @@ export class VillageScene extends Phaser.Scene {
 
     this.add
       .text(566, 380, "Miri", {
-        fontFamily: "monospace",
-        fontSize: "22px",
+        fontFamily: "Inter, Segoe UI, sans-serif",
+        fontSize: "16px",
         color: "#ffca7a",
         resolution: 2
       })
@@ -843,15 +845,16 @@ export class VillageScene extends Phaser.Scene {
 
     this.npcBubble = this.add
       .text(650, 346, getVisualMiriLine(this.visualState), {
-        fontFamily: "monospace",
-        fontSize: "18px",
+        fontFamily: "Inter, Segoe UI, sans-serif",
+        fontSize: "15px",
         color: "#ecfff8",
         backgroundColor: "rgba(7, 11, 18, 0.72)",
         padding: { x: 12, y: 8 },
         wordWrap: { width: 270 },
         resolution: 2
       })
-      .setDepth(7);
+      .setDepth(7)
+      .setAlpha(this.mode === "expanded" ? 0.88 : 0);
   }
 
   private createPlayer() {

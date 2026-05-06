@@ -78,6 +78,48 @@ const RESOURCE_ICON_URLS = {
   routeMemory: new URL("../visuals/generated/icons/route_memory.svg", import.meta.url).href
 } as const;
 
+const ROUTE_ART_URLS = {
+  market_alley_ruins: new URL(
+    "../visuals/generated/runtime/route_market_alley_ruins_720.jpg",
+    import.meta.url
+  ).href,
+  flooded_server_farm: new URL(
+    "../visuals/generated/runtime/route_flooded_server_farm_720.jpg",
+    import.meta.url
+  ).href,
+  canal_relay_rooftops: new URL(
+    "../visuals/generated/runtime/route_canal_relay_rooftops_720.jpg",
+    import.meta.url
+  ).href,
+  neon_drain_switchyard: new URL(
+    "../visuals/generated/runtime/route_neon_drain_switchyard_720.jpg",
+    import.meta.url
+  ).href,
+  old_arcology_door: new URL(
+    "../visuals/generated/runtime/route_old_arcology_door_720.jpg",
+    import.meta.url
+  ).href,
+  signal_lantern_causeway: new URL(
+    "../visuals/generated/runtime/rainline_map_960.jpg",
+    import.meta.url
+  ).href
+} as const satisfies Record<RouteId, string>;
+
+const UI_ART_URLS = {
+  noExpedition: new URL(
+    "../visuals/generated/runtime/ui_no_expedition_512.jpg",
+    import.meta.url
+  ).href,
+  miriPortrait: new URL(
+    "../visuals/generated/runtime/portrait_miri_256.png",
+    import.meta.url
+  ).href,
+  rainlineMap: new URL(
+    "../visuals/generated/runtime/rainline_map_960.jpg",
+    import.meta.url
+  ).href
+} as const;
+
 const PANEL_LABELS: Record<
   Exclude<ActivePanel, null>,
   { eyebrow: string; title: string }
@@ -136,6 +178,12 @@ function getProjectBoardBadgeCount(game: GameState): number {
     getAffordableProjectCount(game) -
       game.onboarding.dismissedPanelBadgeCounts.project_board
   );
+}
+
+function getRouteArtStyle(routeId: RouteId) {
+  return {
+    backgroundImage: `url(${ROUTE_ART_URLS[routeId]})`
+  };
 }
 
 function App() {
@@ -724,21 +772,41 @@ function StatusDock({
     remainingMs: expeditionRemaining,
     durationMs: expeditionDuration
   });
+  const dockArtUrl = expeditionRoute
+    ? ROUTE_ART_URLS[expeditionRoute.id]
+    : UI_ART_URLS.noExpedition;
   return (
     <aside className="status-dock">
-      <div className="dock-card">
-        <div className="eyebrow">Expedition</div>
-        {expeditionRoute ? (
-          <>
-            <strong>{expeditionRoute.name}</strong>
-            <span>{expeditionProgress.remainingLabel}</span>
-          </>
-        ) : (
-          <>
-            <strong>Gate idle</strong>
-            <span>Pick a route at the Lantern Gate when supplies are ready.</span>
-          </>
-        )}
+      <div
+        className={[
+          "dock-card",
+          "expedition-dock-card",
+          expeditionRoute ? "active" : "idle"
+        ]
+          .filter(Boolean)
+          .join(" ")}
+      >
+        <div
+          className="dock-route-art"
+          style={{ backgroundImage: `url(${dockArtUrl})` }}
+          aria-hidden="true"
+        />
+        <div className="dock-route-copy">
+          <div className="eyebrow">
+            {expeditionRoute ? "Active expedition" : "Expedition"}
+          </div>
+          {expeditionRoute ? (
+            <>
+              <strong>{expeditionRoute.name}</strong>
+              <span>{expeditionProgress.remainingLabel}</span>
+            </>
+          ) : (
+            <>
+              <strong>Gate idle</strong>
+              <span>Pick a route at the Lantern Gate when supplies are ready.</span>
+            </>
+          )}
+        </div>
       </div>
       <VillageReactionBadges visualState={visualState} />
       <div className="dock-card feed" aria-live="polite">
@@ -1080,6 +1148,24 @@ export function ExpeditionPanel({
         drains, alleys, relays, and sealed doors. When they return, Miri stamps
         the route notes before the Board turns salvage into repairs.
       </p>
+      <section className="route-showcase" aria-label="Selected route preview">
+        <div
+          className="route-showcase-art"
+          style={getRouteArtStyle(selectedRoute)}
+          aria-hidden="true"
+        />
+        <div className="route-showcase-copy">
+          <span>Selected route</span>
+          <strong>{route.name}</strong>
+          <small>
+            {selectedRouteLockReason
+              ? selectedRouteLockReason
+              : `${formatTimer(selectedRouteDurationMs)} / ${formatCostObject(
+                  route.cost
+                )}`}
+          </small>
+        </div>
+      </section>
       <ExpeditionStateCard game={game} />
       <div className="route-list">
         {visibleRouteIds.map((routeId) => {
@@ -1114,7 +1200,25 @@ export function ExpeditionPanel({
               aria-current={isObjectiveTarget ? "step" : undefined}
               onClick={() => onSelectRoute(routeId)}
             >
-              <strong>{routeDefinition.name}</strong>
+              <span className="route-card-top">
+                <span
+                  className="route-thumb"
+                  style={getRouteArtStyle(routeId)}
+                  aria-hidden="true"
+                />
+                <span className="route-title-block">
+                  <strong>{routeDefinition.name}</strong>
+                  <span>
+                    {lockReason
+                      ? "Locked route"
+                      : selectedRoute === routeId
+                        ? "Selected"
+                        : availableRouteSet.has(routeId)
+                          ? "Ready route"
+                          : "Known route"}
+                  </span>
+                </span>
+              </span>
               {isObjectiveTarget && (
                 <span className="objective-target-label">Next commons step</span>
               )}
@@ -1295,6 +1399,9 @@ function MapPanel({
 
   return (
     <div className="panel-grid">
+      <div className="map-art" aria-hidden="true">
+        <img src={UI_ART_URLS.rainlineMap} alt="" />
+      </div>
       <p className="panel-copy">
         The Map is a rain-smudged directory of places you have actually reached:
         repaired glass, solder benches, gate relays, and board notes become
@@ -1328,10 +1435,17 @@ function MapPanel({
 function MiriDialogPanel({ game }: { game: GameState }) {
   return (
     <div className="panel-grid">
-      <div className="dialog-card">
-        {getMiriPanelLines(game).map((line, index) => (
-          <p key={`${line}-${index}`}>{line}</p>
-        ))}
+      <div className="dialog-card miri-dialog-card">
+        <img
+          className="dialog-portrait"
+          src={UI_ART_URLS.miriPortrait}
+          alt="Miri"
+        />
+        <div className="dialog-lines">
+          {getMiriPanelLines(game).map((line, index) => (
+            <p key={`${line}-${index}`}>{line}</p>
+          ))}
+        </div>
       </div>
     </div>
   );

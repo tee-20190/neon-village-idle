@@ -13,6 +13,25 @@ import type {
 } from "../sim/types";
 import { formatCostList, formatMissingCosts, getMissingCosts } from "./format";
 
+const PROJECT_ICON_URLS: Partial<Record<VillageProjectId, string>> = {
+  "patch-glowhouse-skylights": new URL(
+    "../../visuals/generated/runtime/proj_skylights_256.png",
+    import.meta.url
+  ).href,
+  "rig-lantern-gate-beacon": new URL(
+    "../../visuals/generated/runtime/proj_beacon_256.jpg",
+    import.meta.url
+  ).href,
+  "map-the-switchyard": new URL(
+    "../../visuals/generated/runtime/proj_switchyard_map_256.png",
+    import.meta.url
+  ).href,
+  "archive-departure-plans": new URL(
+    "../../visuals/generated/runtime/proj_archive_terminal_256.png",
+    import.meta.url
+  ).href
+};
+
 function getCompletionState(
   completed: boolean,
   locked: boolean,
@@ -99,6 +118,7 @@ export function ProjectBoardPanel({
           const missingCosts = getMissingCosts(game.resources, project.cost);
           const isFirstAffordable = projectId === firstAffordableProjectId;
           const isObjectiveTarget = projectId === highlightedProjectId;
+          const projectIconUrl = PROJECT_ICON_URLS[projectId];
 
           return (
             <article
@@ -118,10 +138,27 @@ export function ProjectBoardPanel({
               aria-current={isObjectiveTarget ? "step" : undefined}
             >
               <div className="project-card-header">
-                <div>
-                  <h3>{project.name}</h3>
-                  <span className="project-role">{project.role}</span>
-                  <p>{project.description}</p>
+                <div className="project-card-heading">
+                  <span
+                    className={[
+                      "project-icon-wrap",
+                      projectIconUrl ? "" : "project-icon-fallback"
+                    ]
+                      .filter(Boolean)
+                      .join(" ")}
+                    aria-hidden="true"
+                  >
+                    {projectIconUrl ? (
+                      <img src={projectIconUrl} alt="" />
+                    ) : (
+                      project.shortName.slice(0, 2)
+                    )}
+                  </span>
+                  <div>
+                    <h3>{project.name}</h3>
+                    <span className="project-role">{project.role}</span>
+                    <p>{project.description}</p>
+                  </div>
                 </div>
                 <span className="project-status">
                   {getCompletionState(completed, locked, affordable)}
