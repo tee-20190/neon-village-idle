@@ -2289,7 +2289,7 @@ button:not(:disabled):focus-visible {
     right: 22px;
     bottom: calc(var(--bottom-ui-height) + 22px);
     left: auto;
-    width: min(456px, 35vw);
+    width: min(512px, 38vw);
     max-height: none;
     scrollbar-color: rgba(132, 247, 213, 0.42) rgba(236, 255, 248, 0.08);
     scrollbar-width: thin;
