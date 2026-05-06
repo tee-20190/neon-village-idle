@@ -39,6 +39,11 @@ import {
 } from "./format";
 import { ObjectivePanelMarker } from "./ObjectivePanelMarker";
 
+const MAJOR_EXPEDITION_ART_URL = new URL(
+  "../../visuals/generated/runtime/route_old_arcology_door_720.jpg",
+  import.meta.url
+).href;
+
 export function getMajorExpeditionPlanCopy(game: GameState): string {
   return game.prestige.runs === 0
     ? "First launch path: finish Old Arcology Door returns."
@@ -190,6 +195,46 @@ export function PrestigePanel({
     routeMemoryReward,
     isFirstMajorExpedition
   ).split("\n\n");
+  const launchReadyCopy = majorExpeditionReadiness.isReady
+    ? "Departure path complete"
+    : launchStatusCopy;
+  const launchPathCopy = isFirstMajorExpedition
+    ? "Old Arcology Door"
+    : "Rainline Route";
+  const actionFooter = !memoryPrimerIsPrimaryObjective ? (
+    <div className="panel-action-footer major-expedition-actions">
+      {showLaunchConfirm ? (
+        <div className="confirmation-actions">
+          <button
+            className="secondary-action"
+            onClick={() => setShowLaunchConfirm(false)}
+          >
+            Keep preparing
+          </button>
+          <button
+            className="primary-action"
+            disabled={!majorExpeditionReadiness.isReady}
+            onClick={() => {
+              onPrestige();
+              setShowLaunchConfirm(false);
+            }}
+          >
+            Depart through the Lantern Gate
+          </button>
+        </div>
+      ) : (
+        <button
+          className="primary-action"
+          disabled={!majorExpeditionReadiness.isReady}
+          onClick={() => setShowLaunchConfirm(true)}
+        >
+          {majorExpeditionReadiness.isReady
+            ? MAJOR_EXPEDITION_COPY.launchReady
+            : MAJOR_EXPEDITION_COPY.launchLocked}
+        </button>
+      )}
+    </div>
+  ) : null;
   const memoryPrimerSection = showMemoryPrimer ? (
     <section
       className={[
@@ -487,12 +532,42 @@ export function PrestigePanel({
   ) : null;
 
   return (
-    <div className="panel-grid">
+    <div className="panel-grid major-expedition-panel">
       {!memoryPrimerIsPrimaryObjective && (
-        <p className="panel-copy">{MAJOR_EXPEDITION_COPY.panelIntro}</p>
+        <section
+          className="major-expedition-hero"
+          aria-label="Major Expedition launch path"
+        >
+          <span
+            className="major-expedition-hero-art"
+            style={{ backgroundImage: `url(${MAJOR_EXPEDITION_ART_URL})` }}
+            aria-hidden="true"
+          />
+          <div className="major-expedition-hero-copy">
+            <span>Launch route</span>
+            <strong>{launchPathCopy}</strong>
+            <small>{MAJOR_EXPEDITION_COPY.panelIntro}</small>
+          </div>
+          <div className="major-expedition-hero-meter">
+            <span>{MAJOR_EXPEDITION_COPY.readinessTitle}</span>
+            <strong>{launchReadyCopy}</strong>
+          </div>
+        </section>
       )}
+      {actionFooter}
       {objective.targetPanel === "prestige" && !memoryPrimerIsPrimaryObjective && (
         <ObjectivePanelMarker objective={objective} />
+      )}
+      {showLaunchConfirm && (
+        <section
+          className="confirmation-card major-expedition-confirmation"
+          aria-label="Confirm Major Expedition"
+        >
+          <span>{confirmationLines[0]}</span>
+          {confirmationLines.slice(1).map((line) => (
+            <p key={line}>{line}</p>
+          ))}
+        </section>
       )}
       {focusMemoryPrimer && memoryPrimerSection}
       {!showPostReturnPrimerOnly && (
@@ -604,52 +679,7 @@ export function PrestigePanel({
             </ul>
           </section>
           {!focusMemoryPrimer && memoryPrimerSection}
-          {showLaunchConfirm && (
-            <section
-              className="confirmation-card"
-              aria-label="Confirm Major Expedition"
-            >
-              <span>{confirmationLines[0]}</span>
-              {confirmationLines.slice(1).map((line) => (
-                <p key={line}>{line}</p>
-              ))}
-            </section>
-          )}
         </>
-      )}
-      {!memoryPrimerIsPrimaryObjective && (
-        <div className="panel-action-footer">
-          {showLaunchConfirm ? (
-            <div className="confirmation-actions">
-              <button
-                className="secondary-action"
-                onClick={() => setShowLaunchConfirm(false)}
-              >
-                Keep preparing
-              </button>
-              <button
-                className="primary-action"
-                disabled={!majorExpeditionReadiness.isReady}
-                onClick={() => {
-                  onPrestige();
-                  setShowLaunchConfirm(false);
-                }}
-              >
-                Depart through the Lantern Gate
-              </button>
-            </div>
-          ) : (
-            <button
-              className="primary-action"
-              disabled={!majorExpeditionReadiness.isReady}
-              onClick={() => setShowLaunchConfirm(true)}
-            >
-              {majorExpeditionReadiness.isReady
-                ? MAJOR_EXPEDITION_COPY.launchReady
-                : MAJOR_EXPEDITION_COPY.launchLocked}
-            </button>
-          )}
-        </div>
       )}
     </div>
   );
