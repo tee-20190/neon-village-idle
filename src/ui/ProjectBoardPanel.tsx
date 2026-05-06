@@ -77,6 +77,7 @@ export function ProjectBoardPanel({
   const completedCount = PROJECT_ORDER.filter((projectId) =>
     isVillageProjectCompleted(game, projectId)
   ).length;
+  const allProjectsComplete = completedCount === PROJECT_ORDER.length;
   const firstAffordableProjectId = PROJECT_ORDER.find((projectId) =>
     canCompleteVillageProject(game, projectId)
   );
@@ -108,7 +109,11 @@ export function ProjectBoardPanel({
           </small>
         </div>
       </div>
-      <div className="project-list">
+      <div
+        className={
+          allProjectsComplete ? "project-list all-complete" : "project-list"
+        }
+      >
         {PROJECT_ORDER.map((projectId) => {
           const project = PROJECTS[projectId];
           const completed = isVillageProjectCompleted(game, projectId);
@@ -118,6 +123,7 @@ export function ProjectBoardPanel({
           const missingCosts = getMissingCosts(game.resources, project.cost);
           const isFirstAffordable = projectId === firstAffordableProjectId;
           const isObjectiveTarget = projectId === highlightedProjectId;
+          const compactCompleted = completed && !isObjectiveTarget;
           const projectIconUrl = PROJECT_ICON_URLS[projectId];
 
           return (
@@ -130,6 +136,7 @@ export function ProjectBoardPanel({
                 completed ? "complete" : "",
                 locked ? "locked" : "",
                 affordable ? "affordable" : "",
+                compactCompleted ? "compact-complete" : "",
                 isFirstAffordable ? "featured" : "",
                 isObjectiveTarget ? "objective-target" : ""
               ]
@@ -168,14 +175,14 @@ export function ProjectBoardPanel({
                 <span className="project-purpose">
                   <b>Purpose</b> {project.boardPurpose}
                 </span>
-                <span>
+                <span className="project-cost">
                   <b>Cost</b> {formatCostList(project.cost)}
                 </span>
-                <span>
+                <span className="project-effect">
                   <b>Effect</b> {project.effects.join(" ")}
                 </span>
                 {project.unlocksRoute && (
-                  <span>
+                  <span className="project-route">
                     <b>Route</b> Unlocks {ROUTES[project.unlocksRoute].name}
                   </span>
                 )}

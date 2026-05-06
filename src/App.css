@@ -1157,6 +1157,10 @@ button:not(:disabled):focus-visible {
   gap: 8px;
 }
 
+.project-list.all-complete {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 .route,
 .map-grid button {
   display: grid;
@@ -1293,6 +1297,38 @@ button:not(:disabled):focus-visible {
 .project-card.locked {
   border-color: rgba(255, 202, 122, 0.16);
   background: rgba(255, 202, 122, 0.05);
+}
+
+.project-card.compact-complete {
+  gap: 8px;
+  padding: 10px;
+}
+
+.project-card.compact-complete .project-card-header {
+  grid-template-columns: 1fr;
+  gap: 6px;
+}
+
+.project-card.compact-complete .project-card-heading {
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 8px;
+}
+
+.project-card.compact-complete .project-icon-wrap {
+  width: 44px;
+  border-radius: 7px;
+}
+
+.project-card.compact-complete .project-status {
+  justify-self: start;
+}
+
+.project-card.compact-complete p,
+.project-card.compact-complete .project-purpose,
+.project-card.compact-complete .project-cost,
+.project-card.compact-complete .project-affordability,
+.project-card.compact-complete button {
+  display: none;
 }
 
 .project-card-header {
@@ -1977,5 +2013,9 @@ button:not(:disabled):focus-visible {
 
   .route-completion-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .project-list.all-complete {
+    grid-template-columns: 1fr;
   }
 }
