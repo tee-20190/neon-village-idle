@@ -2360,15 +2360,25 @@ button:not(:disabled):focus-visible {
   }
 
   .building-showcase {
-    min-height: 118px;
+    min-height: 100px;
   }
 
   .building-showcase img {
-    width: min(178px, 72%);
+    width: min(154px, 68%);
   }
 
   .building-showcase-workshop img {
-    width: min(188px, 76%);
+    width: min(164px, 72%);
+  }
+
+  .panel-stats {
+    grid-template-columns: repeat(auto-fit, minmax(88px, 1fr));
+  }
+
+  .panel-copy {
+    padding: 9px 10px;
+    font-size: 14px;
+    line-height: 1.42;
   }
 
   .dialog-portrait {
