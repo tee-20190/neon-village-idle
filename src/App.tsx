@@ -221,7 +221,7 @@ function App() {
 
         <div className="top-bar">
           <div>
-            <div className="eyebrow">Build 0.6 · Watershed</div>
+            <div className="eyebrow">Rainline Watershed</div>
             <h1>Rainline Commons</h1>
           </div>
           <div className="save-cluster">
