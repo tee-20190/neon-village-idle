@@ -2341,6 +2341,14 @@ button:not(:disabled):focus-visible {
     padding-top: 0;
   }
 
+  .village-canvas[data-objective-building="greenhouse"] canvas {
+    margin-left: 0 !important;
+  }
+
+  .village-canvas[data-objective-building="workshop"] canvas {
+    margin-left: calc(100% - min(680px, 168vw)) !important;
+  }
+
   .village-canvas canvas {
     width: min(680px, 168vw) !important;
     height: auto !important;

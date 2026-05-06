@@ -73,5 +73,11 @@ export default function PhaserVillage({
     sceneRef.current?.setVisualState(visualState);
   }, [visualState]);
 
-  return <div ref={mountRef} className="village-canvas" />;
+  return (
+    <div
+      ref={mountRef}
+      className="village-canvas"
+      data-objective-building={visualState.objective.targetBuildingId ?? "none"}
+    />
+  );
 }
