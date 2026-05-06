@@ -77,8 +77,16 @@ exported to `output/steam-visual-pack-2026-05-06/`:
 
 ## Remaining Completion Gaps
 
-- Steam capsule/header assets exist in the workspace but are currently untracked
-  and were intentionally left untouched.
+- ~~Steam capsule/header assets exist in the workspace but are currently untracked
+  and were intentionally left untouched.~~ **Resolved 2026-05-06**: the untracked
+  v2 capsule assets (`cap_header_v2.png`, `cap_small_v2.png`) were adjudicated
+  REJECTED — flat silhouette style, half-spec dimensions, palette violation. The
+  three painted plates (`village_hero_v2.jpg`, `village_hero_v3.jpg`,
+  `hub_backdrop_v2_fallback.jpg`) were adjudicated as in-game backdrop candidates
+  pending a foreground-cleared regen of v2. Full verdict and integration spec at
+  `docs/BACKDROP_PIVOT_DESIGN_VERDICT.md`; regen prompt at
+  `docs/BACKDROP_REGEN_PROMPT_NB2_PRO.md`. Existing `cap_header.png` and
+  `cap_small.png` remain canonical Steam assets.
 - The screenshot harness remains a temporary local Playwright script because the
   repo does not currently declare a browser automation dependency.
 - The screenshot pack is intentionally local release evidence under `output/`,

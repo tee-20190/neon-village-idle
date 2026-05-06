@@ -68,6 +68,12 @@ Status legend:
 | `ui_no_expedition` | illustration | Empty Lantern Gate state for status dock | 1024×512 PNG (master, downscale at runtime) | GPT Image 2 (thinking) | **approved** |
 | `ui_route_lock_seal` | illustration | Padlock over route — soft amber wax-seal style | 64×64 SVG | hand-built | **approved** |
 | `ui_objective_chevron` | illustration | Mint chevron arrow for "Next Commons Step" badge | 32×32 SVG | hand-built | **approved** |
+| **In-game village backdrop** ||||||
+| `village_hero_v2` | backdrop | Rainline Commons village backdrop — rooftop 3/4 view, twin signal pylons, lantern strings, wet cobblestone foreground for sprite overlay; clean center floor (no figure) | 5504×3072 JPG master | NB2 Pro | **approved 2026-05-06 (canonical in-game backdrop)** |
+| `village_hero_v3` | backdrop | Same scene as v2 with small luminous figure dead-center cobblestone | 5504×3072 JPG master | NB2 Pro | **archived (marketing alt; figure clashes with sprite layer)** |
+| `hub_backdrop_v2_fallback` | backdrop | Closer/lower-angle Rainline Commons hub view — denser foreground, less depth; for narrow-aspect strip layout if village_hero_v2 letterboxes | 5504×3072 JPG master | NB2 Pro | **approved 2026-05-06 (narrow-aspect fallback)** |
+| `cap_header_v2` | (rejected) | Flat vector silhouette of single building on cream BG, single antenna | 460×215 PNG (HALF Steam spec 920×430) | unknown | **rejected 2026-05-06** — palette violation (cream/white BG), centered camera, wrong dims, full style-family drift from painterly cozy-cyberpunk lock. Use existing `cap_header` (cropped from `cap_landscape_master_v1`). |
+| `cap_small_v2` | (rejected) | Same flat silhouette family as `cap_header_v2` | 231×87 PNG (HALF Steam spec 462×174) | unknown | **rejected 2026-05-06** — same reasons as `cap_header_v2`. Use existing `cap_small`. |
 
 ## Generation Order
 
