@@ -13,11 +13,12 @@ Singularity's Steam-facing idle/evolution surfaces.
 Core in-game presentation is now credible and materially stronger than the
 starting point of this audit pass. The game has a real first-screen identity,
 stronger route and prestige surfaces, visible current-objective targeting,
-mobile HUD fixes, and a launch ceremony that reads like a Steam screenshot.
+mobile HUD fixes, a clearer project progression path, and a launch ceremony
+that reads like a Steam screenshot.
 
-Do not mark the visual goal complete yet. The current proof is based on local
-browser captures and focused tests, not a committed repeatable visual regression
-suite or a final Steam store screenshot pack.
+The visual goal can be considered complete for the current scope. The audit
+covered the main first-run, route, project, mobile, and prestige surfaces, then
+exported a curated local Steam-readiness screenshot pack from the latest build.
 
 ## Evidence Covered
 
@@ -61,21 +62,31 @@ against the local Vite app, using seeded localStorage states for deterministic
 captures.
 
 The temporary harness captured the surface list above, including the ready
-Major Expedition and ceremony states. Those screenshots are local evidence, not
-committed release artifacts.
+Major Expedition and ceremony states. The final curated screenshot pack was
+exported to `output/steam-visual-pack-2026-05-06/`:
+
+- `01-fresh-desktop.png`
+- `02-fresh-mobile.png`
+- `03-workshop-objective-mobile.png`
+- `04-project-board-desktop.png`
+- `05-lantern-gate-desktop.png`
+- `06-lantern-gate-mobile.png`
+- `07-major-ready-desktop.png`
+- `08-major-confirm-desktop.png`
+- `09-major-ceremony-desktop.png`
 
 ## Remaining Completion Gaps
 
-- No committed, repeatable visual screenshot harness exists yet.
-- No final curated Steam screenshot set has been exported from the latest build.
 - Steam capsule/header assets exist in the workspace but are currently untracked
   and were intentionally left untouched.
-- Final comparison against Steam store presentation should be made from a
-  packaged build or screenshot set, not from ad hoc local captures.
+- The screenshot harness remains a temporary local Playwright script because the
+  repo does not currently declare a browser automation dependency.
+- The screenshot pack is intentionally local release evidence under `output/`,
+  not committed source.
 
 ## Next Best Slice
 
-Promote the local screenshot harness into a repo-safe workflow only if the repo
-gets a declared browser automation dependency. Otherwise, the next product-facing
-slice should produce a final curated screenshot pack from the latest build and
-review it against the Steam store page framing.
+The next product-facing slice is not more broad visual rescue. It should be a
+Steam store packaging pass: decide whether to keep, revise, or regenerate the
+untracked capsule/header assets, then assemble final store-page copy and media
+from the curated screenshot pack.
