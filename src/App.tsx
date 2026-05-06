@@ -127,6 +127,17 @@ const BRAND_ART_URLS = {
   ).href
 } as const;
 
+const BUILDING_ART_URLS = {
+  greenhouse: new URL(
+    "../visuals/generated/buildings/sprites/glowhouse_t1.png",
+    import.meta.url
+  ).href,
+  workshop: new URL(
+    "../visuals/generated/buildings/sprites/solder_nook_t1.png",
+    import.meta.url
+  ).href
+} as const;
+
 const CEREMONY_ART_URLS = {
   firstLaunch: new URL(
     "../visuals/generated/runtime/ceremony_first_launch_1280.jpg",
@@ -1035,6 +1046,10 @@ export function GreenhousePanel({
   const needsFirstGrow = game.onboarding.firstActionAt.greenhouse === null;
   return (
     <div className="panel-grid">
+      <BuildingShowcase
+        className="building-showcase-greenhouse"
+        imageUrl={BUILDING_ART_URLS.greenhouse}
+      />
       <p className="panel-copy">
         Rainwater runs across repaired glass, warm racks, and gutter trays here.
         The Glowhouse grows biomass for the Solder Nook, where it becomes the
@@ -1120,6 +1135,10 @@ export function WorkshopPanel({
   )} parts`;
   return (
     <div className="panel-grid">
+      <BuildingShowcase
+        className="building-showcase-workshop"
+        imageUrl={BUILDING_ART_URLS.workshop}
+      />
       <p className="panel-copy">
         This bench turns Glowhouse biomass into sealed parts, then packs those
         parts into dry supplies. Every route starts with something waterproof
@@ -1257,6 +1276,23 @@ export function WorkshopPanel({
         game={game}
         onClick={() => onBuy("village_routing_terminal")}
       />
+    </div>
+  );
+}
+
+function BuildingShowcase({
+  imageUrl,
+  className
+}: {
+  imageUrl: string;
+  className: string;
+}) {
+  return (
+    <div
+      className={["building-showcase", className].join(" ")}
+      aria-hidden="true"
+    >
+      <img src={imageUrl} alt="" />
     </div>
   );
 }
