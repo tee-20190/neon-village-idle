@@ -73,6 +73,7 @@
 }
 
 .top-bar {
+  z-index: 12;
   top: 18px;
   left: 18px;
   right: 18px;
@@ -147,27 +148,56 @@
 }
 
 .settings-menu {
+  z-index: 2;
   position: relative;
 }
 
 .settings-popover {
   position: absolute;
+  z-index: 1;
   top: calc(100% + 8px);
   right: 0;
   display: grid;
-  min-width: 210px;
-  padding: 8px;
-  border: 1px solid rgba(255, 140, 140, 0.32);
+  min-width: 232px;
+  padding: 7px;
+  border: 1px solid rgba(255, 140, 140, 0.38);
   border-radius: 8px;
-  background: rgba(7, 11, 18, 0.96);
-  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.36);
+  background:
+    linear-gradient(135deg, rgba(255, 140, 140, 0.12), transparent 44%),
+    rgba(7, 11, 18, 0.98);
+  box-shadow:
+    inset 0 1px 0 rgba(236, 255, 248, 0.08),
+    0 18px 46px rgba(0, 0, 0, 0.44),
+    0 0 28px rgba(255, 140, 140, 0.1);
 }
 
 .settings-popover button {
+  display: grid;
+  gap: 3px;
   width: 100%;
-  padding: 0 10px;
+  min-height: 52px;
+  padding: 8px 10px;
   text-align: left;
   white-space: normal;
+}
+
+.menu-label,
+.menu-detail {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.menu-label {
+  color: #fff7ec;
+  font-size: 0.8rem;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.menu-detail {
+  color: rgba(236, 255, 248, 0.62);
+  font-size: 0.72rem;
+  font-weight: 800;
 }
 
 .save-cluster button,
@@ -1238,10 +1268,30 @@ button:not(:disabled):focus-visible {
 .confirmation-modal {
   display: grid;
   gap: 10px;
-  border: 1px solid rgba(255, 202, 122, 0.28);
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(255, 202, 122, 0.34);
   border-radius: 8px;
-  background: rgba(20, 18, 26, 0.96);
-  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.44);
+  background:
+    linear-gradient(140deg, rgba(255, 202, 122, 0.12), transparent 38%),
+    linear-gradient(320deg, rgba(132, 247, 213, 0.08), transparent 46%),
+    rgba(20, 18, 26, 0.97);
+  box-shadow:
+    inset 0 1px 0 rgba(236, 255, 248, 0.08),
+    0 24px 70px rgba(0, 0, 0, 0.52),
+    0 0 42px rgba(255, 202, 122, 0.1);
+}
+
+.confirmation-card::before,
+.confirmation-modal::before {
+  position: absolute;
+  top: 0;
+  right: 18px;
+  left: 18px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 202, 122, 0.62), transparent);
+  content: "";
+  pointer-events: none;
 }
 
 .confirmation-card {
@@ -1387,12 +1437,15 @@ button:not(:disabled):focus-visible {
 
 .confirmation-modal {
   width: min(440px, 100%);
-  padding: 18px;
+  padding: 20px;
 }
 
 .confirmation-modal h2 {
   margin: 0;
-  font-size: 22px;
+  color: #fff7ec;
+  font-size: 24px;
+  line-height: 1.08;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.34);
 }
 
 .active-timer {
@@ -2304,6 +2357,12 @@ button:not(:disabled):focus-visible {
     width: fit-content;
   }
 
+  .settings-popover {
+    right: auto;
+    left: 0;
+    min-width: min(232px, calc(100vw - 36px));
+  }
+
   .resource-strip {
     right: 12px;
     bottom: 72px;
@@ -2328,6 +2387,10 @@ button:not(:disabled):focus-visible {
   }
 
   .game-frame.panel-open .objective-strip {
+    display: none;
+  }
+
+  .game-frame.settings-open .objective-strip {
     display: none;
   }
 

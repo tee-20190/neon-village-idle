@@ -259,7 +259,11 @@ function App() {
   return (
     <main className="shell">
       <section
-        className={["game-frame", activePanel ? "panel-open" : ""]
+        className={[
+          "game-frame",
+          activePanel ? "panel-open" : "",
+          settingsOpen ? "settings-open" : ""
+        ]
           .filter(Boolean)
           .join(" ")}
         aria-label="Neon village"
@@ -307,7 +311,8 @@ function App() {
                       setNewGameConfirmOpen(true);
                     }}
                   >
-                    New game (resets local save)
+                    <span className="menu-label">New Game</span>
+                    <span className="menu-detail">Reset this local save</span>
                   </button>
                 </div>
               )}
