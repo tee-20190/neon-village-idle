@@ -40,13 +40,13 @@ export default function PhaserVillage({
       width: VILLAGE_SCENE_WIDTH,
       height: VILLAGE_SCENE_HEIGHT,
       backgroundColor: "#070b12",
-      pixelArt: true,
-      roundPixels: true,
+      pixelArt: false,
+      roundPixels: false,
       render: {
-        antialias: false,
-        antialiasGL: false,
-        pixelArt: true,
-        roundPixels: true
+        antialias: true,
+        antialiasGL: true,
+        pixelArt: false,
+        roundPixels: false
       },
       physics: {
         default: "arcade",

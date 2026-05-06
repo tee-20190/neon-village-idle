@@ -225,6 +225,8 @@ class PhaserVillageVisualReactionController
 
   private drawAsset(assetId: VillageAssetId, isNew: boolean): void {
     const entry = VILLAGE_VISUAL_ASSET_MANIFEST[assetId];
+    if (entry.assetKind === "building_variant") return;
+
     const alpha = isNew && !this.options.reducedMotion
       ? Math.min(1, entry.alpha + 0.12)
       : entry.alpha;

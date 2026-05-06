@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
 import {
@@ -6,7 +8,14 @@ import {
   VILLAGE_SCENE_HEIGHT,
   VILLAGE_SCENE_WIDTH
 } from "./sceneDimensions";
-import { BUILDING_RENDER_DEFS, VillageScene } from "./VillageScene";
+import {
+  BUILDING_RENDER_DEFS,
+  EXPANDED_KEY_BINDINGS,
+  HUB_BACKDROP_TEXTURE_KEY,
+  HUB_BACKDROP_URL,
+  PAINTED_HIT_ZONES,
+  VillageScene
+} from "./VillageScene";
 
 vi.mock("phaser", () => ({
   default: {
@@ -31,9 +40,28 @@ describe("VillageScene strip layout contract", () => {
     expect(PLAYER_SPAWN.y).toBeLessThanOrEqual(VILLAGE_SCENE_HEIGHT);
     expect(MIRI_NPC_ANCHOR.x).toBeLessThanOrEqual(VILLAGE_SCENE_WIDTH);
     expect(MIRI_NPC_ANCHOR.y).toBeLessThanOrEqual(VILLAGE_SCENE_HEIGHT);
+    expect(MIRI_NPC_ANCHOR.x).toBeCloseTo(VILLAGE_SCENE_WIDTH * 0.45);
+    expect(MIRI_NPC_ANCHOR.y).toBeCloseTo(VILLAGE_SCENE_HEIGHT * 0.72);
   });
 
-  it("keeps building render anchors inside the strip scene bounds", () => {
+  it("loads the painted backdrop as the first image before preserved sprite textures", () => {
+    const scene = new VillageScene(vi.fn(), vi.fn());
+    const image = vi.fn();
+    (scene as unknown as { load: { image: typeof image } }).load = { image };
+
+    scene.preload();
+
+    expect(image.mock.calls[0]).toEqual([
+      HUB_BACKDROP_TEXTURE_KEY,
+      HUB_BACKDROP_URL
+    ]);
+    expect(HUB_BACKDROP_URL).toContain(
+      "visuals/generated/runtime/hub_backdrop_v2_2048.jpg"
+    );
+    expect(image.mock.calls.length).toBeGreaterThan(1);
+  });
+
+  it("keeps painted building hit zones inside the strip scene bounds", () => {
     for (const definition of Object.values(BUILDING_RENDER_DEFS)) {
       expect(definition.x).toBeGreaterThanOrEqual(0);
       expect(definition.x).toBeLessThanOrEqual(VILLAGE_SCENE_WIDTH);
@@ -44,31 +72,31 @@ describe("VillageScene strip layout contract", () => {
     }
   });
 
-  it("keeps the known building anchors on the 960 by 540 village grid", () => {
-    expect(BUILDING_RENDER_DEFS.greenhouse).toMatchObject({
-      x: 246,
-      y: 214,
-      width: 172,
-      height: 116
+  it("keeps the inspected painted hit-zone percentages stable", () => {
+    expect(PAINTED_HIT_ZONES).toEqual({
+      greenhouse: { xPct: 0.815, yPct: 0.32, wPct: 0.18, hPct: 0.39 },
+      workshop: { xPct: 0.03, yPct: 0.33, wPct: 0.32, hPct: 0.36 },
+      project_board: { xPct: 0.692, yPct: 0.34, wPct: 0.13, hPct: 0.26 },
+      expedition_gate: { xPct: 0.43, yPct: 0.28, wPct: 0.16, hPct: 0.25 }
     });
-    expect(BUILDING_RENDER_DEFS.workshop).toMatchObject({
-      x: 714,
-      y: 214,
-      width: 172,
-      height: 116
-    });
-    expect(BUILDING_RENDER_DEFS.project_board).toMatchObject({
-      x: 480,
-      y: 224,
-      width: 150,
-      height: 78
-    });
-    expect(BUILDING_RENDER_DEFS.expedition_gate).toMatchObject({
-      x: 480,
-      y: 408,
-      width: 204,
-      height: 94
-    });
+    expectRect(BUILDING_RENDER_DEFS.greenhouse, 0.905, 0.515, 0.18, 0.39);
+    expectRect(BUILDING_RENDER_DEFS.workshop, 0.19, 0.51, 0.32, 0.36);
+    expectRect(BUILDING_RENDER_DEFS.project_board, 0.757, 0.47, 0.13, 0.26);
+    expectRect(BUILDING_RENDER_DEFS.expedition_gate, 0.51, 0.405, 0.16, 0.25);
+  });
+
+  it("removes the T-key tier cycler and debug world sign hooks", () => {
+    const source = readFileSync(
+      resolve(process.cwd(), "src/village/VillageScene.ts"),
+      "utf8"
+    );
+
+    expect(EXPANDED_KEY_BINDINGS.split(",")).not.toContain("T");
+    expect(source).not.toContain("cycleGlowhouseSmokeTier");
+    expect(source).not.toContain("keys.T");
+    expect(source).not.toContain("W,A,S,D,E,T");
+    expect(source).not.toContain("OPENISH");
+    expect(source).not.toContain("getBuildingTextureKey");
   });
 
   it("defaults to strip mode with no player object before expanded creation", () => {
@@ -82,3 +110,16 @@ describe("VillageScene strip layout contract", () => {
     expect((expandedScene as unknown as { mode: string }).mode).toBe("expanded");
   });
 });
+
+function expectRect(
+  rect: { x: number; y: number; width: number; height: number },
+  xPct: number,
+  yPct: number,
+  wPct: number,
+  hPct: number
+) {
+  expect(rect.x).toBeCloseTo(VILLAGE_SCENE_WIDTH * xPct);
+  expect(rect.y).toBeCloseTo(VILLAGE_SCENE_HEIGHT * yPct);
+  expect(rect.width).toBeCloseTo(VILLAGE_SCENE_WIDTH * wPct);
+  expect(rect.height).toBeCloseTo(VILLAGE_SCENE_HEIGHT * hPct);
+}

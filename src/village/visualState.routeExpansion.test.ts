@@ -44,7 +44,7 @@ describe("Slice 0.11.1 route visual expansion", () => {
     expect(entry.assetKind).toBe("route_marker");
     expect(entry.path).toBe("new");
     expect(entry.fallback).toBe("vector_marker");
-    expect(entry.anchor).toEqual({ x: 594, y: 456 });
+    expect(entry.anchor).toEqual({ x: 530, y: 438 });
     expect(entry.scale).toBe(1);
     expect(entry.alpha).toBe(0.85);
   });

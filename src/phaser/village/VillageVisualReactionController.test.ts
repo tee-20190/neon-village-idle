@@ -142,6 +142,25 @@ describe("VillageVisualReactionController contract", () => {
     ).toBe(false);
   });
 
+  it("does not render building variant tint fallbacks over the painted hub", () => {
+    const scene = createMockScene();
+    const controller = createVillageVisualReactionController(scene as never, {
+      layerRootName: "village-visual-reactions",
+      reducedMotion: true
+    });
+
+    controller.applyVisualState(
+      createVisualStateForAssets(["building_variant_glowhouse_t1"])
+    );
+
+    expect(scene.add.createdImages).toEqual([]);
+    for (const graphics of scene.add.createdGraphics) {
+      expect(graphics.fillEllipse).not.toHaveBeenCalled();
+      expect(graphics.fillCircle).not.toHaveBeenCalled();
+      expect(graphics.fillRect).not.toHaveBeenCalled();
+    }
+  });
+
   it("does not load full-building overlays that render through vector fallbacks", () => {
     const scene = createMockScene();
     const skippedKeys = [...NON_ALPHA_CLEAN_BUILDING_TEXTURE_PATHS].map(
@@ -289,6 +308,7 @@ function createMockScene(options?: {
 }) {
   const existingTextureKeys = new Set(options?.existingTextureKeys ?? []);
   const createdImages: MockImage[] = [];
+  const createdGraphics: MockGraphics[] = [];
   const load = {
     image: vi.fn(),
     isLoading: vi.fn(() => false),
@@ -298,7 +318,11 @@ function createMockScene(options?: {
   const scene = {
     add: {
       container: vi.fn(() => createMockContainer()),
-      graphics: vi.fn(() => createMockGraphics()),
+      graphics: vi.fn(() => {
+        const graphics = createMockGraphics();
+        createdGraphics.push(graphics);
+        return graphics;
+      }),
       image: vi.fn((x: number, y: number, key: string) => {
         const image = createMockImage(x, y, key);
         createdImages.push(image);
@@ -315,7 +339,7 @@ function createMockScene(options?: {
     }
   };
   return Object.assign(scene, {
-    add: Object.assign(scene.add, { createdImages })
+    add: Object.assign(scene.add, { createdImages, createdGraphics })
   });
 }
 
@@ -327,6 +351,8 @@ function createMockContainer() {
     setName: vi.fn().mockReturnThis()
   };
 }
+
+type MockGraphics = ReturnType<typeof createMockGraphics>;
 
 function createMockGraphics() {
   return {
