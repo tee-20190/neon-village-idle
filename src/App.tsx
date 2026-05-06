@@ -288,9 +288,11 @@ function App() {
               </div>
               <button
                 className="icon-button"
+                aria-label="Close panel"
+                title="Close panel"
                 onClick={() => controller.openPanel(null)}
               >
-                Close
+                X
               </button>
             </div>
 
