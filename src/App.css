@@ -1594,6 +1594,36 @@ button:not(:disabled):focus-visible {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
+.project-progress-rail {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+  margin-top: 10px;
+}
+
+.project-progress-rail span {
+  height: 8px;
+  border-radius: 999px;
+  background:
+    linear-gradient(90deg, rgba(236, 255, 248, 0.12), rgba(236, 255, 248, 0.04)),
+    rgba(236, 255, 248, 0.06);
+  box-shadow: inset 0 1px 0 rgba(236, 255, 248, 0.06);
+}
+
+.project-progress-rail span.ready {
+  background: linear-gradient(90deg, var(--amber), rgba(255, 202, 122, 0.28));
+  box-shadow: 0 0 16px rgba(255, 202, 122, 0.16);
+}
+
+.project-progress-rail span.complete {
+  background: linear-gradient(90deg, var(--mint), rgba(132, 247, 213, 0.3));
+  box-shadow: 0 0 16px rgba(132, 247, 213, 0.16);
+}
+
+.project-progress-rail span.locked {
+  background: rgba(255, 202, 122, 0.08);
+}
+
 .route,
 .map-grid button {
   display: grid;

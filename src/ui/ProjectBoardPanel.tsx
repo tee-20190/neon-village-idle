@@ -107,6 +107,25 @@ export function ProjectBoardPanel({
           <small>
             First clears and route completions decide what the board can build.
           </small>
+          <div className="project-progress-rail" aria-hidden="true">
+            {PROJECT_ORDER.map((projectId) => {
+              const completed = isVillageProjectCompleted(game, projectId);
+              const locked = !availableProjectIds.has(projectId);
+              const affordable = canCompleteVillageProject(game, projectId);
+              return (
+                <span
+                  key={projectId}
+                  className={[
+                    completed ? "complete" : "",
+                    locked ? "locked" : "",
+                    affordable ? "ready" : ""
+                  ]
+                    .filter(Boolean)
+                    .join(" ")}
+                />
+              );
+            })}
+          </div>
         </div>
       </div>
       <div
