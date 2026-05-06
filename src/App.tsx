@@ -745,6 +745,16 @@ function Quickbar({
           )}
         </button>
       ))}
+      <button
+        className={activePanel === "map" ? "active" : ""}
+        onClick={() => onOpen("map")}
+        title="Village Map"
+      >
+        <span className="quickbar-icon" aria-hidden="true">
+          M
+        </span>
+        <span>Map</span>
+      </button>
     </nav>
   );
 }
