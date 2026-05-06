@@ -2262,7 +2262,6 @@ button:not(:disabled):focus-visible {
     padding: 10px;
   }
 
-  .game-frame:not(.panel-open) .village-reaction-badges,
   .game-frame:not(.panel-open) .feed {
     display: none;
   }

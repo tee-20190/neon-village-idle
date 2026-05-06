@@ -1003,16 +1003,24 @@ export interface VillageReactionBadgesProps {
 
 export function VillageReactionBadges({
   visualState
-}: VillageReactionBadgesProps): JSX.Element {
+}: VillageReactionBadgesProps): JSX.Element | null {
   const prestigeActive =
     visualState.prestige.majorExpeditionCompleteThisWatershed ||
     visualState.prestige.firstWatershedComplete;
+  const hasVisibleReaction =
+    visualState.completedProjectCount > 0 ||
+    visualState.unlockedRouteCount > 1 ||
+    visualState.purchasedSealCount > 0 ||
+    visualState.purchasedPrimerCount > 0 ||
+    prestigeActive;
+  if (!hasVisibleReaction) return null;
+
   const badges = [
     ["Projects", visualState.completedProjectCount],
     ["Routes", visualState.unlockedRouteCount],
     ["Seals", visualState.purchasedSealCount],
     ["Primers", visualState.purchasedPrimerCount],
-    ["Prestige", prestigeActive ? "on" : "off"]
+    ["Prestige", prestigeActive ? "ON" : "OFF"]
   ] as const;
 
   return (
@@ -1022,7 +1030,7 @@ export function VillageReactionBadges({
         {badges.map(([label, value]) => (
           <span
             key={label}
-            className={value === 0 || value === "off" ? "reaction-badge inactive" : "reaction-badge"}
+            className={value === 0 || value === "OFF" ? "reaction-badge inactive" : "reaction-badge"}
             aria-label={`${label}: ${value}`}
             title={`${label}: ${value}`}
           >
