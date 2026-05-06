@@ -5,6 +5,9 @@ import {
   completeWatershed,
   createEmptyRouteCompletions,
   createInitialGameState,
+  markBuildingVisited,
+  markPanelViewed,
+  pressGlowhouseBiomass,
   purchaseMemoryPrimerUpgrade,
   purchaseWatershedSeal
 } from "../sim/core";
@@ -33,8 +36,36 @@ describe("village visual state", () => {
       "building_variant_solder_nook_t1",
       "route_marker_r01_rain_puddle_pin"
     ]);
+    expect(visual.objective).toMatchObject({
+      objectiveId: "visit_greenhouse",
+      targetBuildingId: "greenhouse",
+      availableNow: true,
+      actionLabel: "Open Glowhouse"
+    });
     expect(visual.ambience.lightingMode).toBe("baselineRain");
     expect(visual.hash).toMatch(/^village:[a-z0-9]+$/);
+  });
+
+  it("derives the current objective target as visual state", () => {
+    const fresh = createTestGameState();
+    const freshVisual = getVillageVisualState(fresh);
+    const visitedGlowhouse = markPanelViewed(
+      markBuildingVisited(fresh, "greenhouse"),
+      "greenhouse"
+    );
+    const checkedGlowhouse = pressGlowhouseBiomass(visitedGlowhouse);
+    const workshopTarget = getVillageVisualState({
+      ...checkedGlowhouse,
+      resources: { ...fresh.resources, biomass: 240 }
+    });
+
+    expect(workshopTarget.objective).toMatchObject({
+      objectiveId: "visit_workshop",
+      targetBuildingId: "workshop",
+      availableNow: true,
+      actionLabel: "Open Solder Nook"
+    });
+    expect(workshopTarget.hash).not.toBe(freshVisual.hash);
   });
 
   it("derives active building variants from current semantic tiers", () => {

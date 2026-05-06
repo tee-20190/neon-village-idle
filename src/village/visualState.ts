@@ -1,4 +1,5 @@
 import { getMiriDialogue, isVillageProjectCompleted } from "../sim/core";
+import { getRunObjective } from "../sim/objectives";
 import type { GameState } from "../sim/types";
 import { getVillageVisualHash, getVillageVisualStateHash as hashVisual } from "./visualHash";
 import {
@@ -17,6 +18,7 @@ import type {
   VillageAssetId,
   VillageLightingMode,
   VillagePrestigeVisualKey,
+  VillageObjectiveVisualState,
   VillageProjectVisualKey,
   VillageProjectVisualState,
   VillageTransitionKey,
@@ -27,6 +29,7 @@ export type {
   VillageAssetId,
   VillageAssetKind,
   VillageLightingMode,
+  VillageObjectiveVisualState,
   VillagePrestigeVisualKey,
   VillagePrimerGlyphVisualState,
   VillagePrimerVisualKey,
@@ -123,6 +126,7 @@ export function getVillageVisualState(state: GameState): VillageVisualState {
   const unlockedRouteCount = Object.values(routes).filter((route) => route.unlocked).length;
   const purchasedSealCount = Object.values(seals).filter((seal) => seal.purchased).length;
   const purchasedPrimerCount = Object.values(primers).filter((primer) => primer.purchased).length;
+  const objective = getObjectiveVisualState(state);
   const buildingVariantAssetIds: VillageAssetId[] = [
     BUILDING_VARIANT_ASSETS.greenhouse[0],
     projects.archiveDeparturePlans.completed
@@ -162,6 +166,7 @@ export function getVillageVisualState(state: GameState): VillageVisualState {
       activeParticles: activeAssetIds.filter((assetId) => assetId.startsWith("particle_")),
       activeAmbientLoops: activeAssetIds.filter((assetId) => assetId.startsWith("ambient_loop_"))
     },
+    objective,
     activeAssetIds,
     completedProjectCount,
     unlockedRouteCount,
@@ -174,6 +179,11 @@ export function getVillageVisualState(state: GameState): VillageVisualState {
     seals: Object.entries(seals).filter(([, seal]) => seal.purchased).sort(([, left], [, right]) => left.sealIndex - right.sealIndex).map(([key]) => key),
     primers: Object.entries(primers).filter(([, primer]) => primer.purchased).sort(([, left], [, right]) => left.primerIndex - right.primerIndex).map(([key]) => key),
     prestige: getPrestigeKeys(majorExpeditionCompleteThisWatershed, firstWatershedComplete),
+    objective: [
+      objective.objectiveId,
+      objective.targetBuildingId ?? "none",
+      objective.availableNow ? "available" : "waiting"
+    ],
     assets: [...activeAssetIds].sort()
   });
   return { ...visual, hash, activeTransitionKeys: [] };
@@ -212,7 +222,7 @@ export function describeVillageVisualState(state: GameState): string {
     visual.prestige.majorExpeditionCompleteThisWatershed,
     visual.prestige.firstWatershedComplete
   ).join("|") || "none";
-  return `projects=${visual.completedProjectCount} routes=${visual.unlockedRouteCount} seals=${visual.purchasedSealCount} primers=${visual.purchasedPrimerCount} prestige=${prestige} assets=${visual.activeAssetIds.length} hash=${visual.hash}`;
+  return `projects=${visual.completedProjectCount} routes=${visual.unlockedRouteCount} seals=${visual.purchasedSealCount} primers=${visual.purchasedPrimerCount} prestige=${prestige} objective=${visual.objective.objectiveId}:${visual.objective.targetBuildingId ?? "none"} assets=${visual.activeAssetIds.length} hash=${visual.hash}`;
 }
 
 export function describeVillageWalkingMoment(state: GameState): string {
@@ -252,6 +262,16 @@ function getProjectVisualState(
     completed,
     projectId,
     assetIds: completed ? PROJECT_ASSETS[key] : []
+  };
+}
+
+function getObjectiveVisualState(state: GameState): VillageObjectiveVisualState {
+  const objective = getRunObjective(state);
+  return {
+    objectiveId: objective.id,
+    targetBuildingId: objective.targetBuildingId ?? null,
+    availableNow: Boolean(objective.availableNow),
+    actionLabel: objective.actionLabel ?? null
   };
 }
 

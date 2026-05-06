@@ -567,11 +567,41 @@ export class VillageScene extends Phaser.Scene {
     if (!this.reactiveVisuals) return;
 
     this.reactiveVisuals.clear();
+    this.drawObjectiveTarget(this.reactiveVisuals, time);
     this.drawRouteMemoryDetail(this.reactiveVisuals);
     this.drawFirstPrestigeMarker(this.reactiveVisuals, time);
     this.drawRouteMarkers(this.reactiveVisuals);
     this.drawProjectBoardIndicator(this.reactiveVisuals, time);
     this.drawLanternGateActivity(this.reactiveVisuals, time);
+  }
+
+  private drawObjectiveTarget(
+    graphics: Phaser.GameObjects.Graphics,
+    time: number
+  ) {
+    const targetBuildingId = this.visualState.objective.targetBuildingId;
+    if (!targetBuildingId) return;
+
+    const def = BUILDING_RENDER_DEFS[targetBuildingId];
+    const pulse = 0.5 + Math.sin(time / 190) * 0.5;
+    const color = this.visualState.objective.availableNow ? 0x84f7d5 : 0xffca7a;
+    const baseY = def.y + def.height / 2 + 12;
+    const ringWidth = def.width * 0.72 + pulse * 10;
+    const ringHeight = 30 + pulse * 8;
+
+    graphics.fillStyle(color, 0.05 + pulse * 0.045);
+    graphics.fillEllipse(def.x, baseY, ringWidth + 26, ringHeight + 12);
+    graphics.lineStyle(3, color, 0.32 + pulse * 0.28);
+    graphics.strokeEllipse(def.x, baseY, ringWidth, ringHeight);
+    graphics.fillStyle(color, 0.52 + pulse * 0.18);
+    graphics.fillTriangle(
+      def.x,
+      def.y - def.height / 2 - 18,
+      def.x - 10,
+      def.y - def.height / 2 - 34,
+      def.x + 10,
+      def.y - def.height / 2 - 34
+    );
   }
 
   private drawLanternGateActivity(

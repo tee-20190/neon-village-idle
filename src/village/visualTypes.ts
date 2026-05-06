@@ -1,4 +1,5 @@
 import type {
+  BuildingId,
   GameState,
   RouteId,
   RouteMemoryUpgradeId,
@@ -132,6 +133,13 @@ export interface VillageAmbientVisualState {
   readonly activeAmbientLoops: readonly VillageAssetId[];
 }
 
+export interface VillageObjectiveVisualState {
+  readonly objectiveId: string;
+  readonly targetBuildingId: BuildingId | null;
+  readonly availableNow: boolean;
+  readonly actionLabel: string | null;
+}
+
 export interface VillageVisualMilestoneSnapshot {
   readonly projectKeys: readonly VillageProjectVisualKey[];
   readonly routeKeys: readonly VillageRouteVisualKey[];
@@ -149,6 +157,7 @@ export interface VillageVisualState {
   readonly primers: Readonly<Record<VillagePrimerVisualKey, VillagePrimerGlyphVisualState>>;
   readonly prestige: VillagePrestigeVisualState;
   readonly ambience: VillageAmbientVisualState;
+  readonly objective: VillageObjectiveVisualState;
   readonly activeAssetIds: readonly VillageAssetId[];
   readonly activeTransitionKeys: readonly VillageTransitionKey[];
   readonly completedProjectCount: number;
