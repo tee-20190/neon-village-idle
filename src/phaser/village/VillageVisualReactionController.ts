@@ -27,22 +27,6 @@ export interface VillageManifestTextureRegistration {
 }
 
 const MANIFEST_TEXTURE_URLS = {
-  "visuals/generated/buildings/glowhouse_t3.png": new URL(
-    "../../../visuals/generated/buildings/glowhouse_t3.png",
-    import.meta.url
-  ).href,
-  "visuals/generated/buildings/lantern_gate_t3.png": new URL(
-    "../../../visuals/generated/buildings/lantern_gate_t3.png",
-    import.meta.url
-  ).href,
-  "visuals/generated/buildings/project_board_t3.png": new URL(
-    "../../../visuals/generated/buildings/project_board_t3.png",
-    import.meta.url
-  ).href,
-  "visuals/generated/buildings/solder_nook_t3.png": new URL(
-    "../../../visuals/generated/buildings/solder_nook_t3.png",
-    import.meta.url
-  ).href,
   "visuals/generated/lighting/beacon_warm_pool.png": new URL(
     "../../../visuals/generated/lighting/beacon_warm_pool.png",
     import.meta.url
@@ -93,7 +77,11 @@ export function registerManifestTextures(
   for (const [assetId, entry] of Object.entries(manifest) as Array<
     [VillageAssetId, VillageVisualAssetManifestEntry]
   >) {
-    if (entry.path === "new" || entry.assetKind === "building_variant") {
+    if (
+      entry.path === "new" ||
+      entry.assetKind === "building_variant" ||
+      NON_ALPHA_CLEAN_BUILDING_TEXTURE_PATHS.has(entry.path)
+    ) {
       continue;
     }
     const key = getVillageManifestTextureKey(assetId);

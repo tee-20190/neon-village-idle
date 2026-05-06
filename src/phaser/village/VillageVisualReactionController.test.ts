@@ -24,6 +24,13 @@ vi.mock("phaser", () => ({
   }
 }));
 
+const NON_ALPHA_CLEAN_BUILDING_TEXTURE_PATHS = new Set([
+  "visuals/generated/buildings/glowhouse_t3.png",
+  "visuals/generated/buildings/lantern_gate_t3.png",
+  "visuals/generated/buildings/project_board_t3.png",
+  "visuals/generated/buildings/solder_nook_t3.png"
+]);
+
 describe("VillageVisualReactionController contract", () => {
   it("keeps manifest coverage and transition keys testable without Phaser canvas", () => {
     const before = getVillageVisualState(createInitialGameState(0));
@@ -109,7 +116,7 @@ describe("VillageVisualReactionController contract", () => {
     }
   });
 
-  it("registers every manifest-backed non-building texture with a debuggable key", () => {
+  it("registers every renderable manifest-backed texture with a debuggable key", () => {
     const scene = createMockScene();
     const expected = getManifestTextureRegistrations();
 
@@ -133,6 +140,25 @@ describe("VillageVisualReactionController contract", () => {
     expect(
       scene.load.image.mock.calls.some(([key]) => buildingVariantKeys.has(key))
     ).toBe(false);
+  });
+
+  it("does not load full-building overlays that render through vector fallbacks", () => {
+    const scene = createMockScene();
+    const skippedKeys = [...NON_ALPHA_CLEAN_BUILDING_TEXTURE_PATHS].map(
+      (path) => {
+        const entry = Object.entries(VILLAGE_VISUAL_ASSET_MANIFEST).find(
+          ([, candidate]) => candidate.path === path
+        );
+        expect(entry).toBeDefined();
+        return getVillageManifestTextureKey(entry![0] as VillageAssetId);
+      }
+    );
+
+    registerManifestTextures(scene as never);
+
+    expect(scene.load.image.mock.calls.map(([key]) => key)).not.toEqual(
+      expect.arrayContaining(skippedKeys)
+    );
   });
 
   it("points seal 01 at the approved leafline PNG", () => {
@@ -236,6 +262,7 @@ function getManifestTextureRegistrations() {
   >)
     .filter(([, entry]) => entry.path !== "new")
     .filter(([, entry]) => entry.assetKind !== "building_variant")
+    .filter(([, entry]) => !NON_ALPHA_CLEAN_BUILDING_TEXTURE_PATHS.has(entry.path))
     .map(([assetId, entry]) => ({
       key: getVillageManifestTextureKey(assetId),
       path: entry.path
