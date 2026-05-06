@@ -1389,14 +1389,27 @@ function ExpeditionStateCard({ game }: { game: GameState }) {
       <div>
         <span>Completed this run</span>
         <strong>{format(completedThisRun)} routes</strong>
-        <small>
-          {ROUTE_ORDER.map(
-            (routeId) =>
-              `${ROUTES[routeId].name}: ${
-                game.prestige.currentRunRouteCompletions[routeId]
-              }`
-          ).join(" / ")}
-        </small>
+        <div
+          className="route-completion-grid"
+          aria-label="Route completions this run"
+        >
+          {ROUTE_ORDER.map((routeId) => {
+            const completions = game.prestige.currentRunRouteCompletions[routeId];
+            return (
+              <div
+                key={routeId}
+                className={
+                  completions > 0
+                    ? "route-completion complete"
+                    : "route-completion"
+                }
+              >
+                <span>{ROUTES[routeId].name}</span>
+                <strong>{format(completions)}</strong>
+              </div>
+            );
+          })}
+        </div>
       </div>
     </div>
   );

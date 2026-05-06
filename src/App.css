@@ -916,6 +916,47 @@ button:not(:disabled):focus-visible {
   line-height: 1.35;
 }
 
+.route-completion-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  margin-top: 10px;
+}
+
+.route-completion {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid rgba(236, 255, 248, 0.09);
+  border-radius: 6px;
+  background: rgba(236, 255, 248, 0.045);
+}
+
+.route-completion.complete {
+  border-color: rgba(132, 247, 213, 0.24);
+  background: rgba(132, 247, 213, 0.075);
+}
+
+.route-completion span,
+.route-completion strong {
+  overflow: hidden;
+  margin: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.route-completion span {
+  font-size: 10px;
+}
+
+.route-completion strong {
+  color: var(--amber);
+  font-size: 12px;
+}
+
 .ceremony-card {
   border-color: rgba(255, 202, 122, 0.24);
   background: rgba(255, 202, 122, 0.07);
@@ -1932,5 +1973,9 @@ button:not(:disabled):focus-visible {
 
   .quickbar button.has-badge {
     padding-right: 14px;
+  }
+
+  .route-completion-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
