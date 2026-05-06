@@ -441,10 +441,20 @@ button:not(:disabled):focus-visible {
 .dock-route-art {
   position: relative;
   min-height: 92px;
+  overflow: hidden;
   border-bottom: 1px solid rgba(132, 247, 213, 0.16);
   background-position: center;
   background-size: cover;
   filter: saturate(1.08) contrast(1.04);
+}
+
+.dock-route-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: saturate(1.12) contrast(1.05);
 }
 
 .dock-route-art::after,

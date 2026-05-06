@@ -914,10 +914,31 @@ function StatusDock({
           .join(" ")}
       >
         <div
-          className="dock-route-art"
+          className={[
+            "dock-route-art",
+            expeditionRoute ? "has-video" : ""
+          ]
+            .filter(Boolean)
+            .join(" ")}
           style={{ backgroundImage: `url(${dockArtUrl})` }}
           aria-hidden="true"
-        />
+        >
+          {expeditionRoute && (
+            <video
+              className="dock-route-video"
+              autoPlay
+              loop
+              muted
+              playsInline
+              poster={dockArtUrl}
+            >
+              <source
+                src={CEREMONY_VIDEO_URLS.gateDispatch}
+                type="video/webm"
+              />
+            </video>
+          )}
+        </div>
         <div className="dock-route-copy">
           <div className="eyebrow">
             {expeditionRoute ? "Active expedition" : "Expedition"}
