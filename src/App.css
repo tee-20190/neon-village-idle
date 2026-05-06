@@ -1830,15 +1830,21 @@ button:not(:disabled):focus-visible {
   }
 
   .village-canvas {
-    align-items: start;
     box-sizing: border-box;
+    top: 286px;
+    bottom: 132px;
     justify-items: center;
-    padding-top: 144px;
+    overflow: hidden;
+    padding-top: 0;
   }
 
   .village-canvas canvas {
-    max-width: 100%;
-    transform: scale(1.13);
+    width: min(620px, 160vw) !important;
+    height: auto !important;
+    max-width: none;
+    max-height: none;
+    margin-top: 0 !important;
+    transform: none;
     transform-origin: top center;
   }
 
