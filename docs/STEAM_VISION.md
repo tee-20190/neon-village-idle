@@ -45,28 +45,21 @@ Architectural strengths: sim authoritative, balance simulator, save migration la
 
 Architectural risk: plain JS numbers. No BigNumber. Late-game cannot scale exponentially. This is one of the forks below.
 
-## The forks (decide before opening Phase 1)
+## The forks (all resolved)
 
-These four decisions cascade into everything else. Resolve them in a single sit-down.
+These four decisions cascaded into everything else. All resolved before Phase 1 opened.
 
-**1. BigNumber: yes or no? — RESOLVED 2026-05-04: NO (finite-cap commitment)**
-- See `docs/FORK_RESOLUTION_BIGNUMBER.md`. Rainline Commons commits to finite-cap for Steam EA. The cozy-idle lane (Cell to Singularity / FAPI / Idle Iktah) sells comprehension over numerical escalation. Slice 0.9 is the finite-cap commitment slice (centralized formatting, safe caps, overflow tests). BigNumber remains a post-EA contingency.
+**1. BigNumber: NO (finite-cap commitment) — RESOLVED 2026-05-04.**
+- See `docs/FORK_RESOLUTION_BIGNUMBER.md`. Rainline Commons commits to finite-cap for Steam EA. The cozy-idle lane sells comprehension over numerical escalation. Slice 0.9 is the finite-cap commitment slice (centralized formatting, safe caps, overflow tests). BigNumber remains a post-EA contingency only if player behavior demands it.
 
-**2. Mobile: yes or no?**
-- Cozy idles disproportionately succeed on mobile. Web → Capacitor wrapper is cheap if you stay React-only. Phaser walking layer complicates it.
-- Default recommendation: **yes, after Steam EA**. Don't fork attention now.
+**2. Mobile: post-EA — RESOLVED 2026-05-04.**
+- Capacitor wrap planned for after Steam EA stabilizes. Don't fork attention now. Every Phase 1 slice should avoid making mobile impossible.
 
-**3. Walking layer: hook or flavor?**
-- *Resolved by the design north stars above.* Cell to Singularity, FAPI, and NGU are all non-walkable; the immersion you love comes from the *world reacting*, not from traversing it.
-- **Walking the character → optional flavor** (slice 0.5 audit was right).
-- **Village-as-living-world → critical hook.** Must invest heavily. Every sim state change must produce a visible village change. Every project completion, route unlock, automation milestone, prestige reset, watershed seal — visible.
-- This makes the visual asset pipeline critical-path, not polish.
+**3. Walking layer: optional flavor — RESOLVED 2026-05-04.**
+- The design north stars (Cell to Singularity, NGU, FAPI) are all non-walkable. Immersion comes from the *world reacting*, not from traversing it. **Village-as-living-world → critical hook.** Every sim state change must produce a visible village change. Walking the character is optional flavor. Visual asset pipeline is critical-path, not polish.
 
-**4. Audience target?**
-- Cozy idle: Stacklands/Idle Iktah audience. $5-8 EA. Smaller, kinder reviewers, mobile bridge possible.
-- Hardcore idle: NGU/Melvor audience. $8-12 EA. Demands depth, BigNumber, hundreds of hours.
-- Hybrid: Cell to Singularity / Cookie Clicker. Hardest to execute well.
-- Default recommendation: **cozy first, depth second**. Your art direction and Miri voice already point here. Don't fight your strengths.
+**4. Audience target: cozy first, depth second — RESOLVED 2026-05-04.**
+- Cozy-idle audience anchors EA pricing ($7.99) and review tone. Existing depth (Memory Primers, Watershed, Signal Archive, Conditions) becomes the moat *inside* a cozy shell — not the lead promise. Locked palette, Miri voice, and visual reactivity all point here.
 
 ## The path
 
@@ -160,11 +153,11 @@ Cozy idle market punishes overpricing. Comp range:
 
 For a cozy idle with strong art direction and ~10-15 hours of EA content: **$7.99 EA**, **$9.99-12.99 1.0**, paid expansion DLCs at $4.99-7.99 if the long arc holds.
 
-## First concrete move
+## First concrete move (2026-05-06)
 
-Finish 0.3A → 0.5 per NEXT_PLAN. **No earlier.** When 0.5 lands, hold the forks meeting (the four decisions above). Until then, this document is reference, not action.
+Forks are locked. Slices 0.3A → 0.6.x are landed. Painted-hub-pivot work is on `main`. The current concrete move is **Slice 0.13 — Ascension Spine** (see `docs/SLICE_0_13_ASCENSION_SPINE.md`), executed via Codex `/goal` as a bundled implementation run. This slice covers save schema v17→v18, PhaserVillage full-screen mode flip, diegetic atlas object, atlas panel UI, and player-pick first-route carryover.
 
-After the forks meeting, write `docs/PHASE_1_CONTENT_DENSITY.md` with the explicit content target table, broken into ~6 content slices. Then iterate.
+Sibling deliverables track in parallel: the Greenline postcard illustration runs through the Imagen / GPT 5.5 Pro Extended visual pipeline; Miri's atlas-reveal dialogue runs through a Claude prompt. Neither blocks the Codex slice — the atlas panel ships with a fallback rectangle for the illustration and a neutral one-liner for Miri. When sibling deliverables drop, they replace the fallback at known asset paths; the panel renders correctly in either state.
 
 ## Open follow-ups (lower priority)
 

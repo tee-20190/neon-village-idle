@@ -1,5 +1,16 @@
 # PHASE_1_PLAN.md
 
+## Lane lock (2026-05-06) — read first
+
+The 2026-05-05 companion-lane lock is **superseded** by the hybrid pivot. EA primary is full-screen cozy expedition-idle; companion mode is post-core, optional, not launch identity. See `docs/STEAM_VISION.md` → "Lane lock (2026-05-06)" and `docs/WORLD_ASCENSION_SPINE.md` for the full revision.
+
+**Phase 1 slice impacts:**
+- **Slice 0.12 (Desktop hit-testing addon)** is **DEMOTED to post-EA**. No longer Phase 1 critical path. Below text retained as historical record only — do not pick up 0.12 as live EA work.
+- **A new Slice 0.13 (Ascension Spine)** replaces 0.12 as the next code-implementation target. See `docs/SLICE_0_13_ASCENSION_SPINE.md` for the /goal-ready master spec covering save schema v17→v18, full-screen layout pass, diegetic atlas object, atlas panel UI, and player-pick first-route carryover.
+- **Slices 0.7 → 0.11** continue as written; world reactivity, audio, finite-cap, automation surface, and content-density wave 1 are all still on the EA path.
+
+---
+
 ## Rainline Commons Phase 1 — World-first content density roadmap
 
 Phase 1 is the bridge from "mechanically promising idle prototype" to "Steam Early Access page can sell the fantasy in a 10-second glance." The settled hook is not walkable exploration. The hook is a village that visibly remembers the player's progress. The walking layer remains optional flavor. The village surface is the marketing surface, the UI surface, and the emotional proof that progression matters.
@@ -93,6 +104,8 @@ Narrative direction: the village is learning how to survive the rainline, not co
 ---
 
 ## 0.12 — Desktop hit-testing addon (Windows-first)
+
+**STATUS: DEMOTED to post-EA (2026-05-06).** This slice supported the bottom-strip companion shape. The hybrid pivot makes companion mode post-core, so per-region click-through is no longer EA-critical. Slice retained below as historical record + future reference if/when companion mode is built out post-EA. Do not execute as live work without re-confirmation. Replacement EA-critical slice: 0.13 (see `docs/SLICE_0_13_ASCENSION_SPINE.md`).
 
 **Target effort: 2.0–3.5 AI-multiplied solo-dev weeks.**
 

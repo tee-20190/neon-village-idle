@@ -1,6 +1,6 @@
 # World Ascension Spine
 
-Created 2026-05-06 as part of the hybrid lane pivot (`docs/STEAM_VISION.md` → Lane lock). Defines the long-arc worldbuilding spine: each major prestige unlocks a new village/world tier, previous villages persist (no hard reset), and the player accumulates a visible cross-world atlas. This document scopes EA *minimally* and parks the ambition list as post-EA roadmap.
+Created 2026-05-06 as part of the hybrid lane pivot (`docs/STEAM_VISION.md` → Lane lock). Defines the long-arc worldbuilding spine: each major prestige unlocks a new village/world tier, previous villages persist (no hard reset), and the player accumulates a visible cross-world atlas. This document scopes EA *minimally* and parks the ambition list as post-EA roadmap. **Revised 2026-05-06 round 2** after GPT 5.5 Pro Extended adversarial audit — cut to 3 active tiers, postcard illustration locked, Miri voice direction locked, save fields namespaced, first-route mechanism = player-pick.
 
 ## Anti-scope (read first)
 
@@ -13,14 +13,15 @@ Created 2026-05-06 as part of the hybrid lane pivot (`docs/STEAM_VISION.md` → 
 
 - **Off-world retcon = NO.** All future villages live on the same drowned-Earth fiction as Rainline Commons. Crews travel "beyond the rainline" by terrestrial expedition (boat, walker, drone, cable-car), not interplanetary jump. Steam reviewers in the cozy lane reward specificity; "Earth that drowned" is grokkable, "multi-planet civilization" needs setup the EA can't afford.
 - **Planets in sky get reinterpreted, not honored.** 8 of the 16 reference images contain planet/multi-moon backgrounds. Those elements get re-rendered as airships, hovering installations, atmospheric phenomena, or reactor-core silhouettes when generating tier-specific assets. Future Imagen/GPT prompts must explicitly exclude planets from the brief.
-- **Reversibility note.** This decision is reversible at Tier 6 / expansion content if an off-world destination becomes the *emotional* hook. For EA + first expansion, hold the line on terrestrial.
+- **The dev's planet-image attraction translates to Glasswake, not literal off-world.** Per round-2 audit: "the player wants scale, horizon, and forbidden distance." That feeling is delivered by Glasswake (unreachable horizon, visible forbidden place), not by interplanetary logistics.
+- **Reversibility note.** This decision is reversible at Tier 4+ / paid expansion content if an off-world destination becomes the *emotional* hook. For EA + first expansion + the active 3-tier roadmap, hold the line on terrestrial.
 
 ## EA scope (locked)
 
 1. **Rainline Commons** is the complete first world. All current/Phase-1-target content lives here: 12–15 routes, 6–8 buildings, 12–15 projects, 8–10 memory primers, 6–8 watershed seals, 15–20 archive records, 6–8 conditions, 200+ Miri lines (per `docs/STEAM_VISION.md` Phase 1 targets).
-2. **One next-village preview beat: The Greenline.** After the player completes Watershed (or major-expedition prestige equivalent), they unlock a *visible, locked* Greenline preview — a canopy-outpost teaser. They can read its name, see one piece of art (silhouette / weathered-postcard treatment), and read one line of flavor. They cannot enter it. The preview seeds the worldbuilding promise for review-quote bait without forcing additional content into EA.
-3. **Cross-world save state.** A new save field `worldTier: number` (default 0) and `currentVillageId: string` (default `'rainline-commons'`). Migration: existing saves get `worldTier: 0`, `currentVillageId: 'rainline-commons'`. This is the only schema work EA needs for the spine.
-4. **One permanent carryover rule.** When the preview beat fires, ONE existing player asset becomes permanently elevated. Locked: a chosen route gets a "memory of the rainline" tag that persists into all future villages once they unlock. This proves the carryover-not-reset promise without requiring a second village to exist.
+2. **One next-village preview beat: The Greenline.** After the player completes Watershed (or major-expedition prestige equivalent), they unlock a *visible, locked* Greenline preview — a canopy-outpost teaser. They can read its name, see one **painted postcard illustration** (locked 2026-05-06: postcard, not silhouette — cozy lane rewards "I want to live there" warmth over "what is that shape?" mystery), and read one line of flavor. They cannot enter it. The preview seeds the worldbuilding promise for review-quote bait without forcing additional content into EA.
+3. **Cross-world save state, namespaced.** New save fields live under `state.world: { worldTier: number, currentVillageId: VillageId, firstRouteId: RouteId | null }`. `worldTier` defaults to 0; `currentVillageId` defaults to `'rainline-commons'`; `firstRouteId` defaults to `null` and is set by player choice at Watershed completion. `VillageId` is a typed string-literal union, not raw string. Migration v17→v18 backfills the world object. This is the only schema work EA needs for the spine.
+4. **One permanent carryover rule, player-picked.** When the preview beat fires (Watershed completion), the player picks one of their cleared routes to become "the first route." That route gets a permanent glyph rendered in every future village's atlas. Player-pick wins over auto-highest or auto-first-cleared because the carryover-as-meaning pitch lands harder when the player chose the mark; the UI cost is one route-list screen + confirm. If the player skips/exits without choosing, the choice deferral persists and re-prompts on next Watershed dialog (no auto-pick fallback).
 
 That is the entire EA spine commitment. Everything below is post-EA roadmap.
 
@@ -46,16 +47,18 @@ Every future village entry in this doc must answer:
 3. **Aesthetic shift.** Palette, light, signature material, signature creature/NPC archetype.
 4. **Civic-progression flavor.** What the projects-equivalent is in this village.
 5. **One signature mechanic.** The ONE new system or twist (and only one — anti-scope).
-6. **Carryover scar.** The permanent change locked in when this village is completed.
+6. **Carryover scar.** The permanent change locked in when this village is completed. Must compound legibly with prior scars (vertical-axis indicator + waterline + horizon silhouette = readable atlas grammar; decorative-only scars get rejected).
 
-## Roadmap (5 tiers — populated 2026-05-06 from moodboard set)
+## Active roadmap (3 tiers — locked 2026-05-06 round 2)
 
-Source: aesthetic critique pass over `visuals/moodboard/next-villages/` (12 active images, 4 archived utopia-cluster rejects in `_archived/`). Tier names invented to fit cyberpunk-rainline-adjacent fiction. Tier 1 (Greenline) is locked as the EA preview pick; Tiers 2–5 are post-EA roadmap and may revise as more reference drops land.
+Source: aesthetic critique pass over `visuals/moodboard/next-villages/` (12 active images, 4 archived utopia-cluster rejects in `_archived/`), then GPT 5.5 Pro Extended round-2 audit. Original 5-tier proposal cut to 3 because each tier carries full expansion-template cost (climate, palette, mechanic, civic flavor, signature material) — five tiers is a lore bible pretending to be a production plan.
+
+Arc: **recovery → rhythm → forbidden memory.** Atlas scars compound into readable world grammar (vertical strata + waterline + horizon silhouette) instead of sticker soup.
 
 ### Tier 0 — Rainline Commons (LOCKED, EA scope)
-Flooded near-future commons. Permanent rain. Crews depart through the rainline to scavenge what the world drowned. Civic projects rebuild memory infrastructure. Signature mechanic: Memory Primers + Watershed seals + Rainline Conditions. Carryover scar: a chosen route becomes "the first route" — visible glyph in every future village's atlas.
+Flooded near-future commons. Permanent rain. Crews depart through the rainline to scavenge what the world drowned. Civic projects rebuild memory infrastructure. Signature mechanic: Memory Primers + Watershed seals + Rainline Conditions. Carryover scar: a player-picked route becomes "the first route" — visible glyph in every future village's atlas.
 
-### Tier 1 — The Greenline (EA PREVIEW PICK; post-EA playable)
+### Tier 1 — The Greenline (EA PREVIEW PICK; first paid/free expansion after 1.0)
 *Source refs: 06, 07, 08, 11, 15. Cluster: retro-mead-arcology.*
 - **Pitch:** Beyond the rainline, the rain stops and the forest restarts. Crews resettle a Syd-Mead silo-station the old world abandoned to the canopy.
 - **Climate / hazard model:** **Bloom Cycles.** Pollen surges, sap floods, cicada-storm RF interference. Replaces Rainline Conditions with a quieter, slower hazard rhythm.
@@ -64,69 +67,70 @@ Flooded near-future commons. Permanent rain. Crews depart through the rainline t
 - **Signature mechanic:** **Canopy elevation tiers** — routes and buildings live on three vertical strata (forest floor / mid-canopy / spire); one project per tier lifts unlocks upward.
 - **Carryover scar:** every future village gets a **canopy strata reading** on its atlas — a permanent vertical-axis indicator on all routes.
 
-### Tier 2 — Lagoon Cradle (post-EA)
+### Tier 2 — Lagoon Cradle (post-Greenline expansion if Greenline sells)
 *Source refs: 12, with dusk treatment from 15. Cluster: coastal-terrace-resort.*
 - **Pitch:** The first place the rain ever stopped. A modernist terrace town climbing out of a salt lagoon, where crews chase the slow tide.
 - **Climate / hazard model:** **Tide Memory.** Slow-cycling tides expose/re-cover routes. Replaces weather with rhythmic tidal windows.
 - **Aesthetic shift:** sky + amber dominant, mint as reef-glow, violet recedes. Signature material: weathered concrete + brass railing + banana-palm shade.
 - **Civic-progression flavor:** **Reef-stitch projects.** Civic chains repair the reef shelf the village rests on.
-- **Signature mechanic:** **Tide windows** — certain routes only run during exposed tides; routine bots learn to queue.
+- **Signature mechanic:** **Tide windows** — certain routes only run during exposed tides; routine bots learn to queue. Distinct from Rainline Conditions because it changes scheduling, automation, and route availability — not just flavor.
 - **Carryover scar:** all future villages gain a **tidemark line** on their backdrop showing the village's high-water memory.
 
-### Tier 3 — Hover-Holm (post-EA)
-*Source refs: 13, 14. Cluster: retro-mead-arcology (drift sub-flavor). PLANETS STRIPPED — replace background bodies with airships.*
-- **Pitch:** Hovering saucer-habitats over a savanna the rainline never reached. Crews repair the ring's anchor cables before drift becomes drift-loss.
-- **Climate / hazard model:** **Drift.** Habitats slowly precess; left alone, modules separate. Replaces conditions with a positional-decay model.
-- **Aesthetic shift:** sky daylight + mint accent + amber underglow. Signature material: chromed underside + verdant rooftop garden.
-- **Civic-progression flavor:** **Anchor projects.** Restoring tethers, redocking modules, rerouting cable-cars between saucers.
-- **Signature mechanic:** **Module reattachment** — lost modules become recoverable expedition targets.
-- **Carryover scar:** routes gain a **drift-correction badge** — past route memory now resists erosion across all villages.
-
-### Tier 4 — Glasswake (post-EA, silhouette-only)
-*Source ref: 04 only. Cluster: crystal-spire-utopia (one image kept, others archived). PLANETS REINTERPRETED as refraction phenomena.*
+### Tier 3 — Glasswake (long-arc climax; "big myth" expansion)
+*Source ref: 04 only. Cluster: crystal-spire-utopia (one image kept, others archived). PLANETS REINTERPRETED as refraction phenomena. Silhouette-only treatment, never interior reveal.*
 - **Pitch:** A glass-spire capital nobody is allowed back inside. Visible from every other village's horizon. Crews trace its outer walls.
 - **Climate / hazard model:** **Refraction Storms.** Light-bending weather scrambles route data.
 - **Aesthetic shift:** ink + violet dominant, mint and amber reduced to thin window pinpricks; **silhouette + reflection only**, never full interior reveal. Painterly opaque, not chrome.
 - **Civic-progression flavor:** **Wall-reading projects.** You don't enter; you map.
-- **Signature mechanic:** **Refraction routes** — single mechanic: each run reads slightly different intel from the same wall.
+- **Signature mechanic:** **Refraction routes** — single mechanic: each run reads slightly different intel from the same wall. Must affect archive knowledge and route planning, not just flavor text — otherwise it's fake depth.
 - **Carryover scar:** Glasswake's silhouette appears on the horizon of all earlier villages once mapped.
 
-### Tier 5 — Organworks (post-EA, palette-recolor required before any production work)
-*Source refs: 05, 16. Cluster: chromatic-organ-city. CONFLICT until magenta neon → tarnished amber-bronze recolor; harvest massing only.*
-- **Pitch:** The reactor-stack district that powered the old world, climbed pipe-by-pipe.
-- **Climate / hazard model:** **Pressure Cycles.** Steam vents and pipe-resonance hazards.
-- **Aesthetic shift:** ink + amber dominant, mint as coolant glow, violet rim. Copper organ-pipes recolored to tarnished amber-bronze. **NO magenta neon. NO mirror chrome.**
-- **Civic-progression flavor:** **Pipe-tap projects.** Civic chains reclaim coolant, pressure, and steam.
-- **Signature mechanic:** **Pressure dispatch** — crews depart on resonance windows, not lantern timers.
-- **Carryover scar:** **steam plume** appears in all villages' skylines as ambient parallax.
+**Cap: 3 active tiers.** This is a roadmap, not a lore bible. Realistic shipping cadence: one playable tier every 9–12 months after base game stabilizes. Greenline first paid/free expansion after 1.0. Lagoon if Greenline sells. Glasswake as the late "big myth" expansion. If the game becomes a breakout and sustains additional content, the cut tiers below revisit.
 
-**Cap: 5 tiers.** Beyond that, content cost exceeds carryover meaning — the atlas stops feeling personal and starts feeling grindy. If more is wanted, ship as paid expansion DLCs, not as base-game prestige tiers.
+## Cut from active roadmap (DLC concept scrap)
+
+Per round-2 audit, two tiers from the original 5 are cut from the production plan but retained as concept scrap in case the game becomes a breakout requiring additional content.
+
+### Hover-Holm (CUT — too expensive)
+*Source refs: 13, 14.* Module reattachment implies drifting map state, recoverable modules, tether visuals, cable-car routing, and failure state — that's a second game board, not "one signature mechanic." Pitch and palette work; mechanic kills it.
+
+### Organworks (CUT — duplicates Lagoon, weak emotional stakes)
+*Source refs: 05, 16.* "Pressure dispatch" is tide windows with steam. Reactor-stack district is mechanically a downgrade after Glasswake (industrial late-game biome, not narrative climax). Magenta-neon palette conflict was the visual flag; the design conflict is deeper. Cut.
 
 ## EA preview beat — what the player actually sees
 
-After Watershed completes, the village hub gains a new diegetic surface (recommended: a "rainline atlas" object near the hub center, visible at all times). Clicking it opens a panel showing:
+After Watershed completes, the village hub gains a new diegetic surface: a "rainline atlas" object near the hub center, visible at all times after first Watershed. Clicking it opens a panel showing:
 
-- **Tier 0: Rainline Commons** — completed, with the player's chosen "first route" highlighted as the permanent scar.
-- **Tier 1: The Greenline** — locked. One painterly silhouette (canopy-shrouded silo at dusk, dominant sky+violet, mint moss-glow accents). One flavor line. Lock state explanation: in-fiction equivalent of "Coming in a future expansion."
+- **Tier 0: Rainline Commons** — completed, with the player's picked "first route" highlighted as the permanent scar. The first-route pick UI fires once at first Watershed; the choice persists through future resets.
+- **Tier 1: The Greenline** — locked. One **painted postcard illustration** (canopy-shrouded silo at dusk, sky+violet dominant, mint moss-glow accents, NO planets, painterly damp-plastic surface). One flavor line of Miri dialogue (placeholder until Miri prompt lands). Lock state explanation: in-fiction equivalent of "Coming in a future expansion."
 
-That is the entire preview beat. It costs: one painted illustration, one flavor line, ~2 days of UI work for the atlas panel + the locked-tier visual treatment, the save-field migration. Total under a week of Codex implementation time.
+That is the entire preview beat. Codex implementation cost: ~1 week bundled via /goal (see `docs/SLICE_0_13_ASCENSION_SPINE.md`). Visual asset cost: one painted plate + Imagen/GPT pipeline. Dialogue cost: 6–10 lines via Claude prompt.
 
-## Implementation order (post-doc-lock)
+## Implementation: Slice 0.13 (Codex /goal bundled)
 
-1. Doc lock (this file + STEAM_VISION.md banner) — committed 2026-05-06.
-2. Codex slice: `worldTier` + `currentVillageId` save fields, default values, migration. Save schema bump.
-3. Codex slice: rainline atlas object in village hub, atlas panel UI, Tier 0 + Tier 1 (Greenline, locked) entries.
-4. Codex slice: permanent-carryover rule for chosen route ("first route" flag, glyph rendering).
-5. Visual asset: one **Greenline** silhouette/postcard illustration. Generate via GPT 5.5 Pro Extended prompt + Imagen 4, per `reference_tool_strategy.md`. Brief must include: canopy-shrouded silo at dusk, sky+violet dominant, mint moss-glow accents, NO planets in background, painterly damp-plastic surface treatment matching Tier 0 palette.
-6. Miri dialogue: 6–10 lines bridging Watershed completion to atlas reveal.
+The full implementation is specified in `docs/SLICE_0_13_ASCENSION_SPINE.md`. That doc is /goal-ready: rigorous acceptance criteria per sub-task, explicit out-of-scope, asset-path contract with placeholder fallback, forbidden stop conditions, self-evaluation report requirement.
 
-That is the full EA-scoped spine work. Everything else (filling in Tier 1+ playable content) is post-EA expansion territory.
+Sub-task summary (see slice doc for full spec):
+- **S1.** Save schema v17→v18 with namespaced `state.world` object + typed `VillageId` union + migration tests.
+- **S2.** PhaserVillage default-mode flip away from `"strip"` + full-screen layout pass.
+- **S3.** Diegetic rainline-atlas object in Phaser hub, gated on Watershed completion.
+- **S4.** Atlas panel React UI: Tier 0 (with first-route glyph) + Tier 1 (Greenline, locked, with postcard placeholder).
+- **S5.** `ActivePanel: 'atlas'` wiring, no collision with building quickbar.
+- **S6.** Player-pick first-route UI at first Watershed completion, persistence through resets.
 
-## Open questions (resolved + remaining)
+Sibling deliverables (separate prompts, parallel timeline):
+- **Visual asset:** Greenline painted postcard via Imagen / GPT 5.5 Pro Extended. Lands at `visuals/generated/atlas/tier_1_greenline_postcard.jpg`. Brief: canopy-shrouded silo at dusk, sky+violet dominant, mint moss-glow accents, NO planets in background, painterly damp-plastic surface treatment matching Tier 0 palette, postcard composition (warm + inviting, not silhouette-mysterious).
+- **Miri dialogue:** 6–10 lines bridging Watershed completion → atlas reveal → Greenline tease. Voice direction LOCKED 2026-05-06: Miri **discovers Greenline with the player, not as oracle.** Tone is dry, practical, slightly unsettled. She recognizes old infrastructure patterns but not the place itself. She says what the atlas proves (the rainline has an edge, route memory didn't wash out, something beyond Rainline Commons can answer back) while withholding whether Greenline is safe. She does not lore-dump. The reveal feels like a mechanic becoming a place.
 
-- ~~Does the carryover scar belong to a *route* or to something else?~~ **Resolved 2026-05-06: route.** Glyph rendering + atlas visibility justify the choice.
-- ~~Is the atlas panel diegetic (an in-world object) or HUD/menu?~~ **Resolved 2026-05-06: diegetic** — an in-world rainline atlas object near hub center, on-brand for cozy and reinforces "village remembers."
-- ~~What gets shown in the Tier 1 preview — a place name, or just a vibe-image with "?????"?~~ **Resolved 2026-05-06: place name (Greenline).** Commits the dev to that village in expansion, but the commitment is cheap and the review-quote bait is stronger with a name attached.
-- ~~Reference image set: where stored?~~ **Resolved 2026-05-06:** `visuals/moodboard/next-villages/` (12 active) + `_archived/` subfolder (4 utopia-cluster rejects). Future drops follow the same convention.
-- **Remaining: silhouette-vs-postcard treatment for the Greenline preview illustration.** Silhouette is cheaper and more mysterious; postcard is warmer and lands cozy harder. Decide before Imagen prompt.
-- **Remaining: Miri's voice for the atlas reveal.** Six lines worth of bridging dialogue need to land between Watershed completion and the locked-Greenline tease without spoiling.
+## Open questions (all resolved 2026-05-06)
+
+- ~~Carryover scar belongs to a route?~~ **YES.** Glyph rendering + atlas visibility justify.
+- ~~Atlas panel diegetic or HUD?~~ **DIEGETIC.** In-world rainline atlas object near hub center.
+- ~~Tier 1 preview shows place name or vibe-image?~~ **PLACE NAME (Greenline).** Cheap commitment, stronger review-quote bait.
+- ~~Reference image storage?~~ `visuals/moodboard/next-villages/` (active) + `_archived/` (rejects). Future drops follow same convention.
+- ~~Silhouette vs. postcard for Greenline preview illustration?~~ **POSTCARD.** Cozy lane rewards warmth + "I want to live there" over silhouette mystery.
+- ~~Miri's voice for atlas reveal?~~ **Discovers with player, dry/practical/slightly unsettled.** Recognizes patterns, not places. Withholds safety. No lore dump.
+- ~~First-route mechanism — auto or player-pick?~~ **PLAYER-PICK at Watershed.** Best emotional payoff. UI cost is one route-list screen + confirm. No auto fallback if player skips — choice persists, re-prompts next Watershed.
+- ~~Save schema field shape?~~ **Namespaced `state.world: { worldTier, currentVillageId, firstRouteId }`** with typed `VillageId` union. SAVE_VERSION bumps to v18.
+- ~~Is the post-EA roadmap actually achievable?~~ **3 tiers active, 2 cut to DLC concept scrap.** Realistic cadence: one tier every 9–12 months post-1.0.
+- ~~Should Codex /goal bundle or split the implementation?~~ **BUNDLE via /goal.** Per `reference_codex_goal_feature.md`, /goal handles long autonomous bundled work fine when acceptance criteria are rigorous; splitting is the right call for single-shot Codex, not /goal-driven Codex.
