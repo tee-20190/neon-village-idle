@@ -90,6 +90,24 @@ Narrative direction: the village is learning how to survive the rainline, not co
 
 ---
 
+---
+
+## 0.12 — Desktop hit-testing addon (Windows-first)
+
+**Target effort: 2.0–3.5 AI-multiplied solo-dev weeks.**
+
+Slice 0.12 ships the per-region click-through capability the bottom-strip companion shape requires. Locked decisions per `docs/DESKTOP_HITTEST_RESEARCH_2026_05.md`: Electron (Tauri rejected because transparent macOS windows demand `macOSPrivateApi`, which blocks Mac App Store), main-process-only native node addon, rect-set in window-local DIPs, replace-only generation-numbered protocol, ~10-method API surface, `<16ms` end-to-end budget for a 1920×150 strip as a hard product requirement.
+
+Windows backend uses `SetWindowRgn`-style region shaping on the top-level `HWND` (Electron 41's experimental `win.setShape(rects)` is the framework reference but not the only abstraction relied on, since it remains experimental). macOS backend uses native region-aware `NSWindow.ignoresMouseEvents` toggling driven by native pointer tracking — explicitly the weaker leg, validated only by prototype on macOS 14 + Electron 41.
+
+Rejected paths (do not attempt): `WS_EX_LAYERED` + `UpdateLayeredWindow` as primary, DirectComposition as primary, `NSView.hitTest(_:)` for cross-app pass-through, CALayer hit-test masks, renderer-side `setIgnoreMouseEvents`, multi-window/multi-WebView sharding, alpha bitmap as steady-state IPC.
+
+Acceptance: every must-pass check in `docs/DESKTOP_HITTEST_GAUNTLET.md` passes on Windows 11 + Electron 41 with the shipping `BrowserWindow` configuration; the two must-characterize checks (borderless-fullscreen-game coexistence, Windows compositor-reset) are run empirically and their results recorded. macOS gate stays conditional: a separate macOS prototype slice ships only if macOS launch is on the critical path. **Default plan: macOS deferred to post-EA.**
+
+This slice does not change the game. It is shell engineering that unblocks the EA polish slice.
+
+---
+
 ## Phase 1 operating rules
 
 1. World reaction comes with content, not after content.

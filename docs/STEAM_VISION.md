@@ -86,7 +86,7 @@ Only if Fork 1 = yes. Add `break_eternity.js`. Suffix system (`formatShort` → 
 Settings menu, audio (ambient bed + SFX), tutorial overlay, save export/import (string + file), 50-100 achievements wired to Steam later, notifications polish, accessibility pass.
 
 **Phase 4 — Steam plumbing (~Apr-May 2027, overlaps Phase 3)**
-Tauri or Electron wrapper, Steamworks SDK, Cloud saves, achievement sync, store page (capsule art, 6-10 screenshots, trailer, copy), press kit, demo build (~2 hours).
+**Electron** (Tauri rejected 2026-05-05 — transparent macOS windows require `macOSPrivateApi` which blocks Mac App Store; see `docs/DESKTOP_HITTEST_RESEARCH_2026_05.md`). Native node addon for per-region click-through (slice 0.12, see `docs/PHASE_1_PLAN.md`). Steamworks SDK, Cloud saves, achievement sync, store page (capsule art, 6-10 screenshots, trailer, copy), press kit, demo build (~2 hours). **Windows-first EA.** macOS deferred to post-EA bridge: the macOS hit-testing backend has no doc-proven public-API equivalent to Win32 region shaping and stays gate-conditional until a prototype validates it on macOS 14 + Electron 41.
 
 **Phase 5 — Marketing (rolling, start ~Sep 2026)**
 r/incremental_games biweekly devlogs, Twitter or Mastodon, Steam wishlist accumulation, optional dev YouTube. Wishlist runway of 6-12 months pre-launch is the standard for indie sleeper hits.
