@@ -131,6 +131,13 @@ const CEREMONY_ART_URLS = {
   ).href
 } as const;
 
+const CEREMONY_VIDEO_URLS = {
+  gateDispatch: new URL(
+    "../visuals/generated/video/vid_gate_dispatch.webm",
+    import.meta.url
+  ).href
+} as const;
+
 type MajorExpeditionCeremonyState = {
   readonly kind: "first-launch" | "return";
   readonly routeMemoryReward: number;
@@ -439,6 +446,7 @@ function MajorExpeditionCeremonyModal({
   const imageUrl = isFirstLaunch
     ? CEREMONY_ART_URLS.firstLaunch
     : CEREMONY_ART_URLS.return;
+  const videoUrl = isFirstLaunch ? CEREMONY_VIDEO_URLS.gateDispatch : null;
 
   return (
     <div className="major-ceremony-scrim" role="presentation">
@@ -453,6 +461,19 @@ function MajorExpeditionCeremonyModal({
           style={{ backgroundImage: `url(${imageUrl})` }}
           aria-hidden="true"
         />
+        {videoUrl && (
+          <video
+            className="major-ceremony-video"
+            autoPlay
+            loop
+            muted
+            playsInline
+            poster={imageUrl}
+            aria-hidden="true"
+          >
+            <source src={videoUrl} type="video/webm" />
+          </video>
+        )}
         <div className="major-ceremony-copy">
           <div className="eyebrow">Major Expedition</div>
           <h2 id="major-ceremony-title">{title}</h2>
