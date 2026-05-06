@@ -891,12 +891,11 @@ export class VillageScene extends Phaser.Scene {
     npc.fillStyle(0x10131f, 1).fillRect(562, 352, 4, 4);
     npc.fillRect(570, 352, 4, 4);
     npc.fillStyle(0x84f7d5, 0.8).fillRect(558, 342, 18, 4);
-    if (this.mode === "expanded") {
-      this.add
-        .zone(MIRI_NPC_ANCHOR.x, MIRI_NPC_ANCHOR.y, 64, 72)
-        .setInteractive({ useHandCursor: true })
-        .on("pointerdown", () => this.talkToNpc());
-    }
+    this.add
+      .zone(MIRI_NPC_ANCHOR.x, MIRI_NPC_ANCHOR.y, 64, 72)
+      .setDepth(8)
+      .setInteractive({ useHandCursor: true })
+      .on("pointerdown", () => this.talkToNpc());
 
     this.add
       .text(566, 380, "Miri", {
