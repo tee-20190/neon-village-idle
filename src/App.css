@@ -2308,7 +2308,7 @@ button:not(:disabled):focus-visible {
   }
 
   .game-frame {
-    --bottom-ui-height: 156px;
+    --bottom-ui-height: 174px;
     min-height: 100vh;
     border: 0;
     border-radius: 0;
@@ -2317,7 +2317,7 @@ button:not(:disabled):focus-visible {
   .village-canvas {
     box-sizing: border-box;
     top: 286px;
-    bottom: 132px;
+    bottom: 154px;
     justify-items: center;
     overflow: hidden;
     padding-top: 0;
@@ -2364,15 +2364,41 @@ button:not(:disabled):focus-visible {
 
   .resource-strip {
     right: 12px;
-    bottom: 72px;
+    bottom: 76px;
     left: 12px;
-    display: flex;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
     width: auto;
     max-width: none;
+    overflow: visible;
+    padding: 6px;
+    mask-image: none;
   }
 
-  .metric {
-    flex-basis: 104px;
+  .resource-strip .metric {
+    flex-basis: auto;
+    min-height: 38px;
+    padding: 5px 6px 5px 8px;
+  }
+
+  .resource-strip .metric-with-icon {
+    grid-template-columns: 19px minmax(0, 1fr);
+    gap: 1px 5px;
+  }
+
+  .resource-strip .metric img {
+    width: 19px;
+    height: 19px;
+  }
+
+  .resource-strip .metric span {
+    font-size: 8px;
+  }
+
+  .resource-strip .metric strong {
+    margin-top: 1px;
+    font-size: 13px;
   }
 
   .panel {
