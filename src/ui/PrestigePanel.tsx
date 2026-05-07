@@ -150,6 +150,7 @@ export function PrestigePanel({
   onStartRainlineCondition: (conditionId: RainlineConditionId) => void;
 }) {
   const [showLaunchConfirm, setShowLaunchConfirm] = useState(false);
+  const [showWatershedConfirm, setShowWatershedConfirm] = useState(false);
   const majorExpeditionReadiness = getMajorExpeditionReadiness(game);
   const routeMemoryReward =
     majorExpeditionReadiness.rewardPreview.find(
@@ -172,6 +173,12 @@ export function PrestigePanel({
   const rainlineConditions = getRainlineConditionStatus(game);
   const watershedReadiness = getWatershedReadiness(game);
   const watershedSeals = getWatershedSealStatuses(game);
+  const watershedConfirmationLines =
+    buildWatershedConfirmationText(watershedReadiness).split("\n\n");
+  const watershedActionClassName =
+    objective.id === "complete_watershed" || objective.id === "reset_watershed"
+      ? "primary-action objective-target-action"
+      : "primary-action";
   const highlightedMemoryUpgradeId =
     objective.id === "spend_route_memory"
       ? objective.targetMemoryPrimerUpgradeId
@@ -469,23 +476,47 @@ export function PrestigePanel({
           <strong>x{format(getWatershedGenerationMultiplier(game))}</strong>
         </div>
       </section>
-      <button
-        className={
-          objective.id === "complete_watershed" || objective.id === "reset_watershed"
-            ? "primary-action objective-target-action"
-            : "primary-action"
-        }
-        disabled={!watershedReadiness.isReady}
-        onClick={() => {
-          if (window.confirm(buildWatershedConfirmationText(watershedReadiness))) {
-            onCompleteWatershed();
-          }
-        }}
-      >
-        {watershedReadiness.isReady
-          ? WATERSHED_COPY.launchReady
-          : WATERSHED_COPY.launchLocked}
-      </button>
+      {showWatershedConfirm ? (
+        <div className="confirmation-actions watershed-confirmation-actions">
+          <button
+            className="secondary-action"
+            onClick={() => setShowWatershedConfirm(false)}
+          >
+            Keep preparing
+          </button>
+          <button
+            className={watershedActionClassName}
+            disabled={!watershedReadiness.isReady}
+            onClick={() => {
+              onCompleteWatershed();
+              setShowWatershedConfirm(false);
+            }}
+          >
+            Hold the Watershed Ceremony
+          </button>
+        </div>
+      ) : (
+        <button
+          className={watershedActionClassName}
+          disabled={!watershedReadiness.isReady}
+          onClick={() => setShowWatershedConfirm(true)}
+        >
+          {watershedReadiness.isReady
+            ? WATERSHED_COPY.launchReady
+            : WATERSHED_COPY.launchLocked}
+        </button>
+      )}
+      {showWatershedConfirm && (
+        <section
+          className="confirmation-card watershed-confirmation"
+          aria-label="Confirm Watershed Ceremony"
+        >
+          <span>{watershedConfirmationLines[0]}</span>
+          {watershedConfirmationLines.slice(1).map((line) => (
+            <p key={line}>{line}</p>
+          ))}
+        </section>
+      )}
       {game.prestige.watershed.lifetimeMarks > 0 && (
       <div className="memory-upgrade-list watershed-seal-grid">
         {watershedSeals.map((upgrade) => {

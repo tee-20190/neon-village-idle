@@ -110,6 +110,15 @@ Ranked shipping blockers:
 
 Resolved top blocker: desktop saves now keep the previous valid primary as `save.backup.json`, recover from a missing or corrupt primary by reading the backup, and restore the primary file when backup recovery succeeds. The backup writer refuses to replace a valid backup with a malformed primary.
 
+## Iteration 12: Watershed Ceremony In-App Confirmation
+
+Ranked shipping blockers:
+1. The Watershed prestige action still used native `window.confirm`, which breaks the polished in-game shell and behaves poorly in packaged desktop flows.
+2. The confirm path bypassed the existing React confirmation-card pattern used by Major Expedition.
+3. No UI regression proved the Watershed action required an in-game second click before reset.
+
+Resolved top blocker: the Watershed ceremony now uses an in-panel confirmation action pair and summary card. The first click opens the in-game confirmation, the cancel button dismisses it, and only the second in-game ceremony click calls the reset handler. A source scan now finds no remaining native confirm usage in `src` or `desktop`.
+
 ## Verification
 
 Passed:
@@ -118,6 +127,7 @@ Passed:
 - `npm.cmd run balance:sim` - Steam-relevant progression, finite-cap, prestige, and visible-reaction metrics pass.
 - `npm.cmd test` in `/desktop` - Steam App ID resolver and Forge resource tests pass.
 - `npm.cmd test` in `/desktop` - Desktop save backup creation, corrupt-primary recovery, and backup-preservation tests pass.
+- `npm.cmd test -- src/ui/PrestigePanel.test.ts` - Watershed ceremony uses in-app confirmation and avoids native confirm.
 - `npm.cmd run typecheck` in `/desktop` - Electron bridge types pass.
 - `npm.cmd run build` in `/desktop` - Forge packaged `win32 x64`; packaged resources included `dist` and did not include `steam_appid.txt` by default.
 - Browser smoke at `http://127.0.0.1:5173/` - app loaded, achievement bridge stayed silent without a desktop API, no console errors.

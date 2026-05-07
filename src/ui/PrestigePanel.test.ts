@@ -1,7 +1,7 @@
 import React from "react";
-import { render } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { PRESTIGE_REQUIREMENTS } from "../sim/balance";
+import { PRESTIGE_REQUIREMENTS, WATERSHED_CONFIG } from "../sim/balance";
 import { createInitialGameState } from "../sim/core";
 import type { GameState, RunObjective } from "../sim/types";
 import { PrestigePanel } from "./PrestigePanel";
@@ -79,6 +79,49 @@ describe("PrestigePanel", () => {
     expect(text).not.toContain("Readiness paths");
     expect(container.querySelectorAll(".memory-upgrade")).toHaveLength(3);
   });
+
+  it("uses in-app confirmation for the Watershed ceremony", () => {
+    const game = makeWatershedReadyState();
+    const onCompleteWatershed = vi.fn();
+    const nativeConfirm = vi.spyOn(window, "confirm");
+
+    render(
+      React.createElement(PrestigePanel, {
+        game,
+        objective: watershedObjective,
+        onPrestige: vi.fn(),
+        onCompleteWatershed,
+        onPurchaseMemoryUpgrade: vi.fn(),
+        onPurchaseWatershedSeal: vi.fn(),
+        onPurchaseSignalArchiveRecord: vi.fn(),
+        onStartRainlineCondition: vi.fn()
+      })
+    );
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Hold the Watershed Ceremony" })
+    );
+
+    expect(nativeConfirm).not.toHaveBeenCalled();
+    expect(onCompleteWatershed).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("Confirm Watershed Ceremony").textContent).toContain(
+      "Route memory is washed clean."
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Keep preparing" }));
+
+    expect(screen.queryByLabelText("Confirm Watershed Ceremony")).toBeNull();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Hold the Watershed Ceremony" })
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Hold the Watershed Ceremony" })
+    );
+
+    expect(onCompleteWatershed).toHaveBeenCalledTimes(1);
+    nativeConfirm.mockRestore();
+  });
 });
 
 const readyObjective: RunObjective = {
@@ -104,6 +147,21 @@ const routeMemoryObjective: RunObjective = {
     current: 1,
     required: 1,
     label: "Lantern Recall memory"
+  }
+};
+
+const watershedObjective: RunObjective = {
+  id: "complete_watershed",
+  title: "Hold the Watershed Ceremony",
+  description: "This generation can leave a permanent gate mark.",
+  status: "active",
+  priority: 98,
+  actionLabel: "Hold Watershed",
+  targetPanel: "prestige",
+  progress: {
+    current: WATERSHED_CONFIG.requiredMajorExpeditions,
+    required: WATERSHED_CONFIG.requiredMajorExpeditions,
+    label: "Major Expeditions this generation"
   }
 };
 
@@ -134,6 +192,22 @@ function makePostReturnPrimerState(): GameState {
       runs: 1,
       memoryPrimer: {
         purchasedUpgradeIds: ["remembered_rows"]
+      }
+    }
+  };
+}
+
+function makeWatershedReadyState(): GameState {
+  const start = createInitialGameState();
+  return {
+    ...start,
+    prestige: {
+      ...start.prestige,
+      runs: WATERSHED_CONFIG.requiredMajorExpeditions,
+      watershed: {
+        ...start.prestige.watershed,
+        majorExpeditionsThisGeneration:
+          WATERSHED_CONFIG.requiredMajorExpeditions
       }
     }
   };
