@@ -119,14 +119,24 @@ Ranked shipping blockers:
 
 Resolved top blocker: the Watershed ceremony now uses an in-panel confirmation action pair and summary card. The first click opens the in-game confirmation, the cancel button dismisses it, and only the second in-game ceremony click calls the reset handler. A source scan now finds no remaining native confirm usage in `src` or `desktop`.
 
+## Iteration 13: Explicit Steam Achievement Unlock IDs
+
+Ranked shipping blockers:
+1. The desktop Steam unlock helper still defaulted a missing achievement ID to Spacewar's `ACH_WIN_ONE_GAME`.
+2. The local desktop smoke depended on that implicit default instead of naming the test achievement explicitly.
+3. Missing or malformed renderer IPC arguments could initialize Steam before failing the achievement request.
+
+Resolved top blocker: Steam achievement unlocks now fail closed when no achievement ID is provided, returning `Achievement ID is required.` before Steam App ID resolution or initialization. The desktop smoke hook now passes `ACH_WIN_ONE_GAME` explicitly, keeping Spacewar usage confined to the local smoke path.
+
 ## Verification
 
 Passed:
-- `npm.cmd test` - 36 files, 281 tests.
+- `npm.cmd test` - 36 files, 282 tests.
 - `npm.cmd run build` - TypeScript and Vite production build.
 - `npm.cmd run balance:sim` - Steam-relevant progression, finite-cap, prestige, and visible-reaction metrics pass.
 - `npm.cmd test` in `/desktop` - Steam App ID resolver and Forge resource tests pass.
 - `npm.cmd test` in `/desktop` - Desktop save backup creation, corrupt-primary recovery, and backup-preservation tests pass.
+- `npm.cmd test` in `/desktop` - Missing Steam achievement IDs fail closed before Steam initialization; explicit achievement IDs unlock through the provided key.
 - `npm.cmd test -- src/ui/PrestigePanel.test.ts` - Watershed ceremony uses in-app confirmation and avoids native confirm.
 - `npm.cmd run typecheck` in `/desktop` - Electron bridge types pass.
 - `npm.cmd run build` in `/desktop` - Forge packaged `win32 x64`; packaged resources included `dist` and did not include `steam_appid.txt` by default.

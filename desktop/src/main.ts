@@ -2,6 +2,7 @@ import { app, BrowserWindow, ipcMain, powerMonitor, screen } from "electron";
 import path from "node:path";
 import started from "electron-squirrel-startup";
 import type { DesktopSaveWriteResult, SteamOverlayDialog } from "./bridgeTypes";
+import { SPACEWAR_TEST_ACHIEVEMENT } from "./bridgeTypes";
 import {
   activateSteamOverlay,
   enableSteamOverlayForElectron,
@@ -209,7 +210,7 @@ function installSmokeHook(window: BrowserWindow): void {
           return Promise.all([
             window.neonVillageDesktop.save.writePayload(payload),
             window.neonVillageDesktop.steam.setRichPresence("status", "Testing Rainline Commons"),
-            window.neonVillageDesktop.steam.unlockAchievement(),
+            window.neonVillageDesktop.steam.unlockAchievement("${SPACEWAR_TEST_ACHIEVEMENT}"),
             window.neonVillageDesktop.steam.activateOverlay("Friends")
           ]);
         })`,

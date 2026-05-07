@@ -46,7 +46,7 @@ export interface NeonVillageDesktopApi {
   };
   readonly steam: {
     unlockAchievement: (
-      achievementId?: string
+      achievementId: string
     ) => Promise<DesktopAchievementResult>;
     setRichPresence: (
       key: string,

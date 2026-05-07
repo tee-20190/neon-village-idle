@@ -5,7 +5,6 @@ import type {
   DesktopRichPresenceResult,
   SteamOverlayDialog
 } from "./bridgeTypes";
-import { SPACEWAR_TEST_ACHIEVEMENT } from "./bridgeTypes";
 import {
   applySteamAppIdEnv,
   resolveSteamAppId
@@ -60,8 +59,16 @@ export function getSteamClient(): SteamClient | null {
 }
 
 export function unlockSteamAchievement(
-  achievementId = SPACEWAR_TEST_ACHIEVEMENT
+  achievementId?: string
 ): DesktopAchievementResult {
+  if (!achievementId) {
+    return {
+      ok: false,
+      achievementId: "",
+      error: "Achievement ID is required."
+    };
+  }
+
   const client = getSteamClient();
   if (!client) return steamUnavailable(achievementId);
 
