@@ -797,6 +797,14 @@ function isMiriDialogueConditionMet(
       );
     case "resource":
       return state.resources[condition.resource] >= condition.min;
+    case "rainline_condition_active":
+      return condition.conditionId
+        ? state.prestige.signalArchive.activeConditionId === condition.conditionId
+        : state.prestige.signalArchive.activeConditionId !== null;
+    case "rainline_condition_completed":
+      return state.prestige.signalArchive.completedConditionIds.includes(
+        condition.conditionId
+      );
     case "route_completed":
       return (
         state.prestige.currentRunRouteCompletions[condition.routeId] >=
@@ -804,6 +812,10 @@ function isMiriDialogueConditionMet(
       );
     case "route_completions":
       return getCurrentRunRouteCompletionCount(state) >= condition.min;
+    case "signal_archive_record":
+      return state.prestige.signalArchive.purchasedRecordIds.includes(
+        condition.recordId
+      );
     case "watershed_ready":
       return getWatershedReadiness(state).isReady;
     case "watershed_completed":

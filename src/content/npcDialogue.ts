@@ -1,7 +1,9 @@
 import type {
   BuildingId,
+  RainlineConditionId,
   ResourceId,
   RouteId,
+  SignalArchiveRecordId,
   VillageProjectId
 } from "../sim/types";
 
@@ -21,8 +23,11 @@ export type MiriDialogueCondition =
   | { kind: "project_completed"; projectId: VillageProjectId }
   | { kind: "project_count"; min?: number; max?: number }
   | { kind: "resource"; resource: ResourceId; min: number }
+  | { kind: "rainline_condition_active"; conditionId?: RainlineConditionId }
+  | { kind: "rainline_condition_completed"; conditionId: RainlineConditionId }
   | { kind: "route_completed"; routeId: RouteId; min: number }
   | { kind: "route_completions"; min: number }
+  | { kind: "signal_archive_record"; recordId: SignalArchiveRecordId }
   | { kind: "watershed_ready" }
   | { kind: "watershed_completed"; min?: number };
 
@@ -33,6 +38,75 @@ export interface MiriDialogueDefinition {
 }
 
 export const MIRI_PRIMARY_DIALOGUE: MiriDialogueDefinition[] = [
+  {
+    id: "condition-no-beacon-run",
+    text: "Miri: No Beacon Run is mastered. The gate went quiet and you came back anyway.",
+    condition: {
+      kind: "rainline_condition_completed",
+      conditionId: "no_beacon_run"
+    }
+  },
+  {
+    id: "condition-flood-season",
+    text: "Miri: Flood Season is mastered. The water got extra opinions. You wrote them down.",
+    condition: {
+      kind: "rainline_condition_completed",
+      conditionId: "flood_season"
+    }
+  },
+  {
+    id: "condition-thin-supplies",
+    text: "Miri: Thin Supplies is mastered. Everyone dislikes the lighter packs except the people carrying them.",
+    condition: {
+      kind: "rainline_condition_completed",
+      conditionId: "thin_supplies"
+    }
+  },
+  {
+    id: "condition-switchyard-blackout",
+    text: "Miri: Switchyard Blackout is mastered. A dark switchyard is still a switchyard if the route is honest.",
+    condition: {
+      kind: "rainline_condition_completed",
+      conditionId: "switchyard_blackout"
+    }
+  },
+  {
+    id: "active-rainline-condition",
+    text: "Miri: Condition run is set. That means fewer excuses, not fewer mistakes.",
+    condition: { kind: "rainline_condition_active" }
+  },
+  {
+    id: "archive-backup-beacon-protocol",
+    text: "Miri: Backup Beacon Protocol is filed. The gate can be wrong now and still not be fatal.",
+    condition: {
+      kind: "signal_archive_record",
+      recordId: "backup_beacon_protocol"
+    }
+  },
+  {
+    id: "archive-floodplain-notches",
+    text: "Miri: Floodplain Notches are filed. High water is still bad, but now it leaves better marks.",
+    condition: {
+      kind: "signal_archive_record",
+      recordId: "floodplain_notches"
+    }
+  },
+  {
+    id: "archive-ration-schedule",
+    text: "Miri: Ration Schedule is filed. Solder Nook has stopped packing like the route is a picnic.",
+    condition: {
+      kind: "signal_archive_record",
+      recordId: "ration_schedule"
+    }
+  },
+  {
+    id: "archive-condition-ledger",
+    text: "Miri: Condition Ledger is filed. The bad runs have names now, which means they can start paying rent.",
+    condition: {
+      kind: "signal_archive_record",
+      recordId: "condition_ledger"
+    }
+  },
   {
     id: "watershed-completed",
     text: "Miri: The route memory washed out. The mark stayed. I would call that comforting if it were less accurate.",
@@ -182,6 +256,51 @@ export const MIRI_PRIMARY_DIALOGUE: MiriDialogueDefinition[] = [
 ];
 
 export const MIRI_PANEL_DIALOGUE: MiriDialogueDefinition[] = [
+  {
+    id: "panel-condition-ledger",
+    text: "Condition Ledger turns mastered Rainline Conditions into extra route-memory value at departure.",
+    condition: {
+      kind: "signal_archive_record",
+      recordId: "condition_ledger"
+    }
+  },
+  {
+    id: "panel-ration-schedule",
+    text: "Ration Schedule raises the Solder Nook automation target so long condition runs need less babysitting.",
+    condition: {
+      kind: "signal_archive_record",
+      recordId: "ration_schedule"
+    }
+  },
+  {
+    id: "panel-floodplain-notches",
+    text: "Floodplain Notches make route-data rewards stronger after the village proves it can read the water.",
+    condition: {
+      kind: "signal_archive_record",
+      recordId: "floodplain_notches"
+    }
+  },
+  {
+    id: "panel-backup-beacon-protocol",
+    text: "Backup Beacon Protocol keeps crews faster after a mastered no-beacon departure.",
+    condition: {
+      kind: "signal_archive_record",
+      recordId: "backup_beacon_protocol"
+    }
+  },
+  {
+    id: "panel-rainline-condition-active",
+    text: "Active Rainline Conditions constrain the next Major Expedition and pay through the archive if the run proves out.",
+    condition: { kind: "rainline_condition_active" }
+  },
+  {
+    id: "panel-rainline-condition-mastered",
+    text: "Mastered Rainline Conditions stay in the archive as permanent proof, not one-run flavor.",
+    condition: {
+      kind: "rainline_condition_completed",
+      conditionId: "switchyard_blackout"
+    }
+  },
   {
     id: "greenhouse-visited",
     text: "Glowhouse first: repaired glass keeps the rain out just long enough to grow biomass.",

@@ -32,6 +32,7 @@ import {
   getMaxPartsToSuppliesBatches,
   getMajorExpeditionReadiness,
   getMiriDialogue,
+  getMiriPanelLines,
   getPrestigePreview,
   getQuickbarBuildingIds,
   getRates,
@@ -275,6 +276,71 @@ describe("simulation core", () => {
       "Miri: If we go, we come back different. Better maps. Fewer excuses."
     );
     expect(notified.notifications[0]).toBe(getMiriDialogue(withScrap));
+  });
+
+  it("lets Miri react to Signal Archive records and Rainline Conditions", () => {
+    const start = createInitialGameState();
+    const withConditionLedger = {
+      ...start,
+      prestige: {
+        ...start.prestige,
+        runs: 1,
+        signalArchive: {
+          ...start.prestige.signalArchive,
+          purchasedRecordIds: [
+            "rainline_markers",
+            "dry_map_index",
+            "gate_timing_notes",
+            "switchyard_records",
+            "condition_ledger"
+          ]
+        }
+      }
+    } satisfies GameState;
+    const withActiveCondition = {
+      ...withConditionLedger,
+      prestige: {
+        ...withConditionLedger.prestige,
+        signalArchive: {
+          ...withConditionLedger.prestige.signalArchive,
+          activeConditionId: "thin_supplies"
+        }
+      }
+    } satisfies GameState;
+    const withMasteredConditions = {
+      ...withConditionLedger,
+      prestige: {
+        ...withConditionLedger.prestige,
+        signalArchive: {
+          ...withConditionLedger.prestige.signalArchive,
+          purchasedRecordIds: [
+            ...withConditionLedger.prestige.signalArchive.purchasedRecordIds,
+            "ration_schedule",
+            "floodplain_notches",
+            "backup_beacon_protocol"
+          ],
+          completedConditionIds: [
+            "switchyard_blackout",
+            "thin_supplies",
+            "flood_season",
+            "no_beacon_run"
+          ]
+        }
+      }
+    } satisfies GameState;
+
+    expect(getMiriDialogue(withConditionLedger)).toBe(
+      "Miri: Condition Ledger is filed. The bad runs have names now, which means they can start paying rent."
+    );
+    expect(getMiriDialogue(withActiveCondition)).toBe(
+      "Miri: Condition run is set. That means fewer excuses, not fewer mistakes."
+    );
+    expect(getMiriDialogue(withMasteredConditions)).toBe(
+      "Miri: No Beacon Run is mastered. The gate went quiet and you came back anyway."
+    );
+    expect(getMiriPanelLines(withMasteredConditions)).toContain(
+      "Backup Beacon Protocol keeps crews faster after a mastered no-beacon departure."
+    );
   });
 
   it("derives the first-run objective HUD sequence from simulation state", () => {
