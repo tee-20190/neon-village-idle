@@ -83,13 +83,23 @@ Ranked shipping blockers:
 
 Resolved top blocker: passive short-away reports are suppressed below 60 seconds unless an expedition completes, a project becomes affordable, or a resource caps.
 
+## Iteration 9: Local Achievement To Desktop Steam Bridge
+
+Ranked shipping blockers:
+1. Local achievements had Steam-style keys but no runtime path to the existing Electron Steam IPC.
+2. Browser builds needed to stay silent when the desktop preload API was absent.
+3. Failed Steam unlocks risked noisy retry loops because the React controller ticks once per second.
+
+Resolved top blocker: local achievement unlocks now mirror to `window.neonVillageDesktop.steam.unlockAchievement` when the desktop bridge exists, use each achievement definition's `steamKey`, no-op in browser builds, and attempt each key only once per web session.
+
 ## Verification
 
 Passed:
-- `npm.cmd test` - 34 files, 268 tests.
+- `npm.cmd test` - 36 files, 280 tests.
 - `npm.cmd run build` - TypeScript and Vite production build.
 - `npm.cmd run balance:sim` - Steam-relevant progression, finite-cap, prestige, and visible-reaction metrics pass.
-- Browser Use smoke at `http://127.0.0.1:5173/` - app loaded, no short-away modal after reload, no console errors.
+- `npm.cmd run typecheck` in `/desktop` - Electron bridge types pass.
+- Browser smoke at `http://127.0.0.1:5173/` - app loaded, achievement bridge stayed silent without a desktop API, no console errors.
 
 Non-blocking command issue:
 - `npm.cmd test -- --runInBand` is not a supported Vitest flag in this repo. The normal suite was run and passed.
@@ -97,7 +107,7 @@ Non-blocking command issue:
 ## Remaining Work For The Developer
 
 Codex cannot complete these without external accounts, assets, human playtest input, or platform access:
-- Steamworks setup: app registration, depot configuration, Steam Cloud, achievements, store page, release branch, review checklist.
+- Steamworks setup: app registration, depot configuration, Steam Cloud, production achievement definitions, store page, release branch, review checklist.
 - Store assets: capsules, trailer, screenshots, final logo/key art, and audio/visual asset acceptance.
 - Human playtesting: first-session comprehension, retention, cozy feel, accessibility comfort, and pacing validation on real players.
 - Desktop packaging and hardware QA: Windows device matrix, controller/Steam Deck decisions, installer/update behavior, crash-log policy.

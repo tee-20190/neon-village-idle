@@ -46,6 +46,7 @@ import type {
   WatershedUpgradeId
 } from "../sim/types";
 import { getVillageVisualState } from "../village/visualState";
+import { syncDesktopAchievementUnlocks } from "./desktopBridge";
 import {
   createSaveExport,
   createDebouncedLocalStorageSave,
@@ -82,6 +83,10 @@ export function useGameController() {
   useEffect(() => {
     debouncedSave.schedule(game);
   }, [debouncedSave, game]);
+
+  useEffect(() => {
+    syncDesktopAchievementUnlocks(game.achievements.unlockedIds);
+  }, [game.achievements.unlockedIds]);
 
   useEffect(() => {
     const flushPendingSave = () => debouncedSave.flush();

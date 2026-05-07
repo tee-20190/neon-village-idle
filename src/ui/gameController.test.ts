@@ -35,6 +35,7 @@ afterEach(() => {
   vi.useRealTimers();
   window.localStorage.removeItem(STORAGE_KEY);
   window.localStorage.removeItem(STORAGE_BACKUP_KEY);
+  Reflect.deleteProperty(window, "neonVillageDesktop");
 });
 
 describe("objective target routing", () => {
@@ -104,6 +105,38 @@ describe("objective target routing", () => {
     expect(result.current.game.notifications[0]).toBe(
       greenhouseQuickAccessNotification
     );
+  });
+
+  it("syncs unlocked achievement keys through the desktop bridge", async () => {
+    vi.useFakeTimers();
+    const unlockAchievement = vi.fn().mockResolvedValue({
+      ok: true,
+      achievementId: "FIRST_CREW_HOME",
+      activated: true
+    });
+    Object.defineProperty(window, "neonVillageDesktop", {
+      configurable: true,
+      value: {
+        save: {
+          readPayload: () => null,
+          writePayload: vi.fn().mockResolvedValue({ ok: true })
+        },
+        steam: {
+          unlockAchievement
+        }
+      }
+    });
+    saveGameToLocalStorage({
+      ...createInitialGameState(),
+      expeditionCount: 1
+    });
+
+    renderHook(() => useGameController());
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(unlockAchievement).toHaveBeenCalledWith("FIRST_CREW_HOME");
   });
 
   it("opens the exact objective route instead of only the Lantern Gate panel", () => {
