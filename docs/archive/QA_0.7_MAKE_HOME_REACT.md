@@ -1,3 +1,5 @@
+> **ARCHIVED 2026-05-06.** Historical artifact, kept for context. Internal `docs/...` links may point to pre-reorganization paths. See [`docs/INDEX.md`](../INDEX.md) for the current docs tree.
+
 # QA 0.7 Make Home React
 
 Manual smoke viewport targets: desktop `1440x900`; mobile `375x812`.

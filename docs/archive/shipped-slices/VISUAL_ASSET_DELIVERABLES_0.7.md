@@ -1,3 +1,5 @@
+> **ARCHIVED 2026-05-06.** Historical artifact, kept for context. Internal `docs/...` links may point to pre-reorganization paths. See [`docs/INDEX.md`](../../INDEX.md) for the current docs tree.
+
 # Slice 0.7 Visual Asset Deliverables
 
 Final art can replace vector fallbacks without changing code-facing `asset_id` values. Missing external art is expected in this slice; the manifest keeps deterministic fallbacks active until generated assets are available.

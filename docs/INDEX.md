@@ -1,0 +1,145 @@
+# docs/ — Navigation Index
+
+**Single entry point for the Neon Village docs tree.** Read this first; every other doc is reachable from here.
+
+Last updated: 2026-05-06 (post-reorganization).
+
+---
+
+## Read order for any new session
+
+1. **[`STEAM_VISION.md`](STEAM_VISION.md)** — strategy hub. Lane lock, pitch, design north stars, fork resolutions, timeline. *If you read one doc, read this.*
+2. **[`PHASE_1_PLAN.md`](PHASE_1_PLAN.md)** — slice sequencer (0.7 → 0.13). What ships, what's demoted, what's next.
+3. **[`WORLD_ASCENSION_SPINE.md`](WORLD_ASCENSION_SPINE.md)** — long-arc fiction + save schema v18 + zone-unlock structure.
+
+That trio plus this index is the load-bearing surface. Everything else is satellite.
+
+---
+
+## Tree
+
+```
+docs/
+├── INDEX.md                                ← you are here
+├── STEAM_VISION.md                         ← HUB: strategy
+├── PHASE_1_PLAN.md                         ← HUB: slice sequencer
+├── WORLD_ASCENSION_SPINE.md                ← HUB: lore + save schema
+├── STEAM_EA_READINESS_SELF_EVALUATION.md   ← LIVE: Codex EA-blocker iteration log
+│
+├── slices/                                 ← active slice specs (Codex /goal targets)
+├── workstreams/                            ← cross-cutting locks (audio, retention, caps, automation)
+├── research/                               ← point-in-time analyses + locked decisions
+└── archive/                                ← shipped/superseded historical artifacts
+    ├── prompts/                            ← briefs sent to other AIs (no longer live)
+    └── shipped-slices/                     ← past slice prompts (Codex already executed)
+```
+
+---
+
+## Top level (always-loaded reference)
+
+| File | Role |
+|---|---|
+| [`STEAM_VISION.md`](STEAM_VISION.md) | Hub — strategy, lane lock, pitch, fork resolutions, realistic timeline. |
+| [`PHASE_1_PLAN.md`](PHASE_1_PLAN.md) | Hub — Phase 1 slice sequencing (0.7 → 0.13). Banner at top notes what's shipped. |
+| [`WORLD_ASCENSION_SPINE.md`](WORLD_ASCENSION_SPINE.md) | Hub — long-arc fiction, 3-tier roadmap, save schema v18. |
+| [`STEAM_EA_READINESS_SELF_EVALUATION.md`](STEAM_EA_READINESS_SELF_EVALUATION.md) | Live append-only log of Codex EA-blocker iterations. Latest verdict at bottom. |
+
+---
+
+## `slices/` — active slice specs
+
+Codex `/goal` targets. Each spec is rigorously written: acceptance criteria, in/out of scope, fallback conditions, forbidden stops.
+
+| File | Status | Purpose |
+|---|---|---|
+| [`slices/SLICE_0_13_ASCENSION_SPINE.md`](slices/SLICE_0_13_ASCENSION_SPINE.md) | SHIPPED 2026-05-06 | Save schema v17→v18, full-screen default, diegetic atlas, atlas panel, first-route carryover. Master spec retained as post-ship reference. |
+| [`slices/SLICE_0_13_PARALLEL_PROMPTS.md`](slices/SLICE_0_13_PARALLEL_PROMPTS.md) | In flight | Sibling deliverables (Greenline postcard + Miri lines) that ship via panel fallbacks until they land. |
+
+**To add a new slice:** write the spec as `slices/SLICE_X_Y_NAME.md` mirroring the 0.13 spec's section structure. Then paste the `/goal` directive from the spec's top into Codex.
+
+---
+
+## `workstreams/` — cross-cutting locks
+
+Workstream locks that govern multiple slices. Read before opening any slice that touches the workstream.
+
+| File | Slice gate | Locks |
+|---|---|---|
+| [`workstreams/AUDIO_WORKSTREAM_RESEARCH_2026_05.md`](workstreams/AUDIO_WORKSTREAM_RESEARCH_2026_05.md) | 0.8 | No VO ever. Contract-backed final masters (not consumer Ultra). 3-track MVP → 10-track 1.0. State-based crossfade. localStorage prefs. |
+| [`workstreams/RETENTION_PLAN_2026_05.md`](workstreams/RETENTION_PLAN_2026_05.md) | 0.7a/0.7b → 0.10 | Slice sequencing post-retention-teardown. Drove the 0.7 split. |
+| [`workstreams/FINITE_CAP_CEILING_0.9.md`](workstreams/FINITE_CAP_CEILING_0.9.md) | 0.9 | Number-scale identity. BigNumber rejected for EA. Per-resource caps + headroom. |
+| [`workstreams/REMEMBERED_ROUTINES_0.10.md`](workstreams/REMEMBERED_ROUTINES_0.10.md) | 0.10 | Automation surface. Routine table, Watershed behavior, non-reset rules. |
+
+---
+
+## `research/` — point-in-time analyses & locked decisions
+
+Read on demand; never act on alone. Each represents a decision moment whose outcome is now baked into the hub docs.
+
+| File | Date | Conclusion |
+|---|---|---|
+| [`research/MARKET_SCAN_2026_05.md`](research/MARKET_SCAN_2026_05.md) | 2026-05-04 | Cozy-idle market scan; comp set + pricing context that drove the hybrid pivot. |
+| [`research/RETENTION_TEARDOWN_2026_05.md`](research/RETENTION_TEARDOWN_2026_05.md) | 2026-05 | Retention failure modes; fed `workstreams/RETENTION_PLAN_2026_05.md`. |
+| [`research/VISUAL_STEAM_READINESS_AUDIT.md`](research/VISUAL_STEAM_READINESS_AUDIT.md) | 2026-05-06 | Art-pipeline gap analysis + readiness status. |
+| [`research/BACKDROP_PIVOT_DESIGN_VERDICT.md`](research/BACKDROP_PIVOT_DESIGN_VERDICT.md) | 2026-05-06 | Verdict on untracked v2 plates and capsules; locks `village_hero_v2` path. |
+| [`research/DESKTOP_HITTEST_RESEARCH_2026_05.md`](research/DESKTOP_HITTEST_RESEARCH_2026_05.md) | 2026-05-06 | Hit-testing addon research (Slice 0.12). Demoted to post-EA. |
+| [`research/DESKTOP_HITTEST_GAUNTLET.md`](research/DESKTOP_HITTEST_GAUNTLET.md) | 2026-05-06 | Acceptance-test contract for Slice 0.12. Companion to RESEARCH doc. |
+| [`research/FORK_RESOLUTION_BIGNUMBER.md`](research/FORK_RESOLUTION_BIGNUMBER.md) | 2026-05-04 | Finite-cap fork resolution. Reconfirmed in Slice 0.9. |
+
+---
+
+## `archive/` — historical artifacts
+
+Read only for "why did we change direction?" archaeology. Do not act on. Each file has an `> **ARCHIVED**` banner at top.
+
+| Subfolder | Contents |
+|---|---|
+| [`archive/prompts/`](archive/prompts/) | Briefs sent to GPT 5.5 / Imagen / NotebookLM for research that's now baked into `workstreams/` and `research/` outputs. |
+| [`archive/shipped-slices/`](archive/shipped-slices/) | Past slice prompts (0.6, 0.6.5, 0.6.6, 0.7, 0.9, 0.10, 0.11.1, 0.11.2, visual A) — Codex already executed these. Retained for spec-pattern reference when authoring new slices. |
+| [`archive/`](archive/) (top) | `QA_0.7_MAKE_HOME_REACT.md`, `WALKING_LAYER_AUDIT.md`, `STABILIZATION_STRESS_LOG.md` — point-in-time artifacts from earlier slices. |
+
+---
+
+## Current critical path (2026-05-06)
+
+| # | Item | Status |
+|---|---|---|
+| 1 | Slice 0.13 — Ascension Spine | SHIPPED `6f1ccc3` |
+| 2 | EA shipping-blocker hardening pass (Codex /goal, 8 iterations) | SHIPPED `4dfc6eb` |
+| 3 | Slice 0.7a (ambient cadence) | NEXT — see [`workstreams/RETENTION_PLAN_2026_05.md`](workstreams/RETENTION_PLAN_2026_05.md) |
+| 4 | Slice 0.7b (archive/condition visuals) | After 0.7a |
+| 5 | Greenline postcard + Miri lines | Visual/dialogue workstream — fallbacks already shipped |
+| 6 | Audio activation (Slice 0.8) | Locked but not started — see [`workstreams/AUDIO_WORKSTREAM_RESEARCH_2026_05.md`](workstreams/AUDIO_WORKSTREAM_RESEARCH_2026_05.md) |
+
+**Dev-only blockers** (not Codex-doable): Steamworks setup, store assets, human playtest, desktop packaging, content approval. See last section of [`STEAM_EA_READINESS_SELF_EVALUATION.md`](STEAM_EA_READINESS_SELF_EVALUATION.md).
+
+---
+
+## Conventions
+
+- **New slice spec** → write to `slices/SLICE_X_Y_NAME.md`. Add an entry in this index under `slices/`.
+- **New workstream lock** → write to `workstreams/`. Add an entry under `workstreams/`.
+- **New research / audit / decision lock** → write to `research/`. Add an entry under `research/`.
+- **Demoting a doc** → move its body to `archive/` (use `git mv` to preserve history); strip the body from the live doc, leave a one-paragraph banner pointing at the archive path.
+- **Hub doc structural change** → update this index in the same commit.
+- **Cross-references** are repo-relative paths (e.g., `docs/slices/SLICE_X.md`), not relative-to-current-file paths. Keeps Codex grep-friendly.
+- **Never delete a superseded doc.** Archive it. The "why we pivoted" trail is cheap context.
+- **No file over 300 lines** (project rule). Long specs split into a parent + child sections.
+
+---
+
+## For Codex /goal authors
+
+When writing a new `slices/SLICE_X.md` spec, mirror the structure of [`slices/SLICE_0_13_ASCENSION_SPINE.md`](slices/SLICE_0_13_ASCENSION_SPINE.md):
+
+1. `/goal` directive at the top, ready to paste.
+2. **Reference docs** line listing the hub docs to read first (typically the trio).
+3. Sub-tasks numbered S1, S2, … with explicit acceptance criteria each.
+4. **In-scope** and **Out-of-scope** sections (the latter is a guardrail).
+5. **Iteration floor** (minimum number of /goal passes).
+6. **Forbidden stops** (e.g., "good enough", "design work needed", "test infra too complex").
+7. **Verification rigor** (what tests, what build, what manual smoke).
+8. **Self-evaluation report requirement** at end of run.
+
+The spec doc IS the contract. Codex will iterate against it until every acceptance criterion is green.

@@ -1,3 +1,5 @@
+> **ARCHIVED 2026-05-06.** Historical artifact, kept for context. Internal `docs/...` links may point to pre-reorganization paths. See [`docs/INDEX.md`](../../INDEX.md) for the current docs tree.
+
 # Slice Visuals-A — Manifest PNG Loader (Seals + Lighting Pools)
 
 ## Goal

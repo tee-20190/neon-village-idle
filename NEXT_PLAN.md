@@ -222,7 +222,7 @@ Success criteria:
 
 ## Slice 0.5: Walking Layer Audit
 
-Status: complete. The audit landed in `docs/WALKING_LAYER_AUDIT.md`; the
+Status: complete. The audit landed in `docs/archive/WALKING_LAYER_AUDIT.md`; the
 recommendation is that walking stays optional flavor, not the next core
 progression surface.
 

@@ -1,3 +1,5 @@
+> **ARCHIVED 2026-05-06.** Historical artifact, kept for context. Internal `docs/...` links may point to pre-reorganization paths. See [`docs/INDEX.md`](../INDEX.md) for the current docs tree.
+
 # Stabilization Stress Log
 
 - [iteration 1] [build hygiene] [src/App.tsx:70] Lazy-loaded `PhaserVillage` and kept the Vite chunk warning threshold tight at the intentionally lazy Phaser chunk size in `vite.config.ts:7` | higher leverage than save/load, invariant, dead-code, type, or perf candidates because the large production JS warning was already proven in build output and the patch reduced the initial app chunk from 1.84 MB to 336 kB while clearing the warning | verified with `npm.cmd run test -- src/ui/gameController.test.ts`, `npm.cmd run test`, `npm.cmd run build`, and in-app browser boot at `http://localhost:5174/` showing `Rainline Commons`/`Neon village` with zero console errors.

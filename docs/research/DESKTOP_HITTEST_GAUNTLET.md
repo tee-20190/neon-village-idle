@@ -1,6 +1,6 @@
 # Desktop Hit-Testing Addon — Acceptance Gauntlet
 
-Acceptance contract for slice 0.12 (per-region click-through native node addon). Lifted from `docs/DESKTOP_HITTEST_RESEARCH_2026_05.md`. Every must-pass check is required before the gate is considered cleared. Must-characterize checks are empirical and their results must be recorded in this doc when run.
+Acceptance contract for slice 0.12 (per-region click-through native node addon). Lifted from `docs/research/DESKTOP_HITTEST_RESEARCH_2026_05.md`. Every must-pass check is required before the gate is considered cleared. Must-characterize checks are empirical and their results must be recorded in this doc when run.
 
 The current region generation must be logged on every region-apply, in every check.
 

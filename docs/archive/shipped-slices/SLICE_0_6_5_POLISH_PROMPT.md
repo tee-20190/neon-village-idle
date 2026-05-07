@@ -1,3 +1,5 @@
+> **ARCHIVED 2026-05-06.** Historical artifact, kept for context. Internal `docs/...` links may point to pre-reorganization paths. See [`docs/INDEX.md`](../../INDEX.md) for the current docs tree.
+
 # Slice 0.6.5 — Strip-layout legibility & onboarding polish
 
 This is a polish slice between 0.6 (Watershed) and the continuation of 0.7 (World reactivity). It does not add content. It fixes blockers found in a full playthrough audit on `main` at commit `9ec8df8`. The purpose is to make the village surface — which is the marketing surface per `docs/PHASE_1_PLAN.md:122` — actually readable at the shipping companion-strip aspect ratio (463×260 canvas display) before more visual reactions land on top of it.

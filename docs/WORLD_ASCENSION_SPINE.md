@@ -104,11 +104,11 @@ After Watershed completes, the village hub gains a new diegetic surface: a "rain
 - **Tier 0: Rainline Commons** — completed, with the player's picked "first route" highlighted as the permanent scar. The first-route pick UI fires once at first Watershed; the choice persists through future resets.
 - **Tier 1: The Greenline** — locked. One **painted postcard illustration** (canopy-shrouded silo at dusk, sky+violet dominant, mint moss-glow accents, NO planets, painterly damp-plastic surface). One flavor line of Miri dialogue (placeholder until Miri prompt lands). Lock state explanation: in-fiction equivalent of "Coming in a future expansion."
 
-That is the entire preview beat. Codex implementation cost: ~1 week bundled via /goal (see `docs/SLICE_0_13_ASCENSION_SPINE.md`). Visual asset cost: one painted plate + Imagen/GPT pipeline. Dialogue cost: 6–10 lines via Claude prompt.
+That is the entire preview beat. Codex implementation cost: ~1 week bundled via /goal (see `docs/slices/SLICE_0_13_ASCENSION_SPINE.md`). Visual asset cost: one painted plate + Imagen/GPT pipeline. Dialogue cost: 6–10 lines via Claude prompt.
 
 ## Implementation: Slice 0.13 (Codex /goal bundled)
 
-The full implementation is specified in `docs/SLICE_0_13_ASCENSION_SPINE.md`. That doc is /goal-ready: rigorous acceptance criteria per sub-task, explicit out-of-scope, asset-path contract with placeholder fallback, forbidden stop conditions, self-evaluation report requirement.
+The full implementation is specified in `docs/slices/SLICE_0_13_ASCENSION_SPINE.md`. That doc is /goal-ready: rigorous acceptance criteria per sub-task, explicit out-of-scope, asset-path contract with placeholder fallback, forbidden stop conditions, self-evaluation report requirement.
 
 Sub-task summary (see slice doc for full spec):
 - **S1.** Save schema v17→v18 with namespaced `state.world` object + typed `VillageId` union + migration tests.

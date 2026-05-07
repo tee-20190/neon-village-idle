@@ -1,3 +1,5 @@
+> **ARCHIVED 2026-05-06.** Historical artifact, kept for context. Internal `docs/...` links may point to pre-reorganization paths. See [`docs/INDEX.md`](../../INDEX.md) for the current docs tree.
+
 # Slice 0.9 — Finite-cap commitment and formatting polish
 
 > Codex-bound prompt. GPT 5.5 Pro Extended drafted; Claude cleaned (tightened Sections 2/8/9, corrected the App.tsx import framing in 3.12, hoisted cap-validation as the first task in 3.2, and verified all referenced symbols against the live codebase).

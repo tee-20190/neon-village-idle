@@ -5,8 +5,9 @@
 The 2026-05-05 companion-lane lock is **superseded** by the hybrid pivot. EA primary is full-screen cozy expedition-idle; companion mode is post-core, optional, not launch identity. See `docs/STEAM_VISION.md` → "Lane lock (2026-05-06)" and `docs/WORLD_ASCENSION_SPINE.md` for the full revision.
 
 **Phase 1 slice impacts:**
-- **Slice 0.12 (Desktop hit-testing addon)** is **DEMOTED to post-EA**. No longer Phase 1 critical path. Below text retained as historical record only — do not pick up 0.12 as live EA work.
-- **A new Slice 0.13 (Ascension Spine)** replaces 0.12 as the next code-implementation target. See `docs/SLICE_0_13_ASCENSION_SPINE.md` for the /goal-ready master spec covering save schema v17→v18, full-screen layout pass, diegetic atlas object, atlas panel UI, and player-pick first-route carryover.
+- **Slice 0.12 (Desktop hit-testing addon)** is **DEMOTED to post-EA** — no longer Phase 1 critical path. See §0.12 below for the demotion banner. Original technical body archived under [`docs/research/`](research/).
+- **Slice 0.13 (Ascension Spine)** SHIPPED 2026-05-06 (commit `6f1ccc3`). Replaced 0.12 as the next code-implementation target. Master spec at [`docs/slices/SLICE_0_13_ASCENSION_SPINE.md`](slices/SLICE_0_13_ASCENSION_SPINE.md).
+- **EA shipping-blocker hardening** landed 2026-05-06 (commit `4dfc6eb`) via Codex `/goal` — 8 iterations, no code-side blocker remains. Self-eval at [`docs/STEAM_EA_READINESS_SELF_EVALUATION.md`](STEAM_EA_READINESS_SELF_EVALUATION.md).
 - **Slices 0.7 → 0.11** continue as written; world reactivity, audio, finite-cap, automation surface, and content-density wave 1 are all still on the EA path.
 
 ---
@@ -39,13 +40,13 @@ Success is not "the art is final." Success is that the player can glance at the 
 
 Slice 0.8 adds the first audio identity pass — music, SFX, and ambient bed — after world reactivity. Audio reinforces visible state rather than masking a static world. The goal is a coherent sonic language, not a full soundtrack.
 
-**Locked decisions (per `docs/AUDIO_WORKSTREAM_RESEARCH_2026_05.md`, accepted 2026-05-06):**
+**Locked decisions (per `docs/workstreams/AUDIO_WORKSTREAM_RESEARCH_2026_05.md`, accepted 2026-05-06):**
 
 - **V1 — No VO ever.** Neon Village ships text-led permanently. Miri's voice lives entirely in `src/content/npcDialogue.ts`. Synthesized voice does not enter the EA build. If post-1.0 experimentation ever happens, clips key to existing `dialogueId` so unvoiced lines fall back to text non-destructively (`audio/voice/miri/<dialogueId>.wav`).
 - **F2 — Contract-backed final shipping masters.** Prototype freely in consumer Google AI Studio / AI Ultra. Final masters that ship to Steam come from a contract-backed and indemnified service path (Vertex AI when Lyria/voice are available there; otherwise royalty-cleared library) until consumer-tool commercial-use parity is verified by account-specific Google ToS capture.
 - **Audio prefs live in `localStorage`, not `GameState`.** Save state stays sim-pure; volume, mute, music/SFX/ambient sliders are device-level client preferences.
 
-**Music scope.** 3-track MVP at first playable EA build (`music_hub_rainline_base`, `music_gate_route_planning`, `music_watershed_atlas_reveal`); 10-track 1.0 target. Full inventory, tonal lock, and paste-ready Lyria prompt template live in `docs/AUDIO_WORKSTREAM_RESEARCH_2026_05.md` sections C and E. Tonal lock summary: 62–86 BPM, D/E/G/A modal centers, felt piano + muted electric piano + low-passed pad + filtered rain + transformer hum; forbidden: supersaws, trap hats, dubstep, chiptune, lofi-girl-at-cafe, vinyl-crackle, orchestral hero swells, lyric vocals. Music controller is **state-based crossfade (S1)**, not adaptive layered scoring; three states are hub baseline, planning/active route, ceremony foreground.
+**Music scope.** 3-track MVP at first playable EA build (`music_hub_rainline_base`, `music_gate_route_planning`, `music_watershed_atlas_reveal`); 10-track 1.0 target. Full inventory, tonal lock, and paste-ready Lyria prompt template live in `docs/workstreams/AUDIO_WORKSTREAM_RESEARCH_2026_05.md` sections C and E. Tonal lock summary: 62–86 BPM, D/E/G/A modal centers, felt piano + muted electric piano + low-passed pad + filtered rain + transformer hum; forbidden: supersaws, trap hats, dubstep, chiptune, lofi-girl-at-cafe, vinyl-crackle, orchestral hero swells, lyric vocals. Music controller is **state-based crossfade (S1)**, not adaptive layered scoring; three states are hub baseline, planning/active route, ceremony foreground.
 
 **SFX scope.** Roughly 14 earcons keyed to existing milestones — project complete, expedition depart, expedition return, route first-clear, Major Expedition launch, Watershed completion, seal purchase, primer purchase, archive record unlock, condition change, panel open/close, building hover/select, atlas open, and atlas Greenline reveal stinger. Sparse civic feedback language, not Foley theater.
 
@@ -113,21 +114,17 @@ Narrative direction: the village is learning how to survive the rainline, not co
 
 ---
 
-## 0.12 — Desktop hit-testing addon (Windows-first)
+## 0.12 — Desktop hit-testing addon (Windows-first) — DEMOTED
 
-**STATUS: DEMOTED to post-EA (2026-05-06).** This slice supported the bottom-strip companion shape. The hybrid pivot makes companion mode post-core, so per-region click-through is no longer EA-critical. Slice retained below as historical record + future reference if/when companion mode is built out post-EA. Do not execute as live work without re-confirmation. Replacement EA-critical slice: 0.13 (see `docs/SLICE_0_13_ASCENSION_SPINE.md`).
+**STATUS: DEMOTED to post-EA (2026-05-06).** This slice supported the bottom-strip companion shape. The hybrid pivot makes companion mode post-core, so per-region click-through is no longer EA-critical. Replacement EA-critical slice: **0.13** — see [`docs/slices/SLICE_0_13_ASCENSION_SPINE.md`](slices/SLICE_0_13_ASCENSION_SPINE.md). Original technical body archived for resurrection if companion mode is ever built out post-EA — see [`docs/research/DESKTOP_HITTEST_RESEARCH_2026_05.md`](research/DESKTOP_HITTEST_RESEARCH_2026_05.md) and [`docs/research/DESKTOP_HITTEST_GAUNTLET.md`](research/DESKTOP_HITTEST_GAUNTLET.md). Do not execute as live work without re-confirmation.
 
-**Target effort: 2.0–3.5 AI-multiplied solo-dev weeks.**
+---
 
-Slice 0.12 ships the per-region click-through capability the bottom-strip companion shape requires. Locked decisions per `docs/DESKTOP_HITTEST_RESEARCH_2026_05.md`: Electron (Tauri rejected because transparent macOS windows demand `macOSPrivateApi`, which blocks Mac App Store), main-process-only native node addon, rect-set in window-local DIPs, replace-only generation-numbered protocol, ~10-method API surface, `<16ms` end-to-end budget for a 1920×150 strip as a hard product requirement.
+## 0.13 — Ascension Spine — SHIPPED
 
-Windows backend uses `SetWindowRgn`-style region shaping on the top-level `HWND` (Electron 41's experimental `win.setShape(rects)` is the framework reference but not the only abstraction relied on, since it remains experimental). macOS backend uses native region-aware `NSWindow.ignoresMouseEvents` toggling driven by native pointer tracking — explicitly the weaker leg, validated only by prototype on macOS 14 + Electron 41.
+**STATUS: SHIPPED 2026-05-06** (commit `6f1ccc3`). Replaced 0.12 as the next code-implementation target. Save schema v17→v18, full-screen layout pass, diegetic atlas object, atlas panel UI, player-pick first-route carryover. Master spec at [`docs/slices/SLICE_0_13_ASCENSION_SPINE.md`](slices/SLICE_0_13_ASCENSION_SPINE.md). Sibling deliverables (Greenline postcard illustration, Miri atlas-reveal lines) ship via panel fallbacks until canonical assets land — see [`docs/slices/SLICE_0_13_PARALLEL_PROMPTS.md`](slices/SLICE_0_13_PARALLEL_PROMPTS.md).
 
-Rejected paths (do not attempt): `WS_EX_LAYERED` + `UpdateLayeredWindow` as primary, DirectComposition as primary, `NSView.hitTest(_:)` for cross-app pass-through, CALayer hit-test masks, renderer-side `setIgnoreMouseEvents`, multi-window/multi-WebView sharding, alpha bitmap as steady-state IPC.
-
-Acceptance: every must-pass check in `docs/DESKTOP_HITTEST_GAUNTLET.md` passes on Windows 11 + Electron 41 with the shipping `BrowserWindow` configuration; the two must-characterize checks (borderless-fullscreen-game coexistence, Windows compositor-reset) are run empirically and their results recorded. macOS gate stays conditional: a separate macOS prototype slice ships only if macOS launch is on the critical path. **Default plan: macOS deferred to post-EA.**
-
-This slice does not change the game. It is shell engineering that unblocks the EA polish slice.
+**Follow-on:** EA shipping-blocker hardening pass landed 2026-05-06 (commit `4dfc6eb`) via Codex `/goal`. 8 iterations resolved. Verdict in [`docs/STEAM_EA_READINESS_SELF_EVALUATION.md`](STEAM_EA_READINESS_SELF_EVALUATION.md): no code-side shipping blocker remains; remaining EA work is dev-only (Steamworks setup, store assets, playtest, packaging, content approval).
 
 ---
 

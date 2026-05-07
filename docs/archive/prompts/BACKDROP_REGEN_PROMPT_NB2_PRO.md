@@ -1,3 +1,5 @@
+> **ARCHIVED 2026-05-06.** Historical artifact, kept for context. Internal `docs/...` links may point to pre-reorganization paths. See [`docs/INDEX.md`](../../INDEX.md) for the current docs tree.
+
 # Backdrop Regen Prompt — NB2 Pro (Google AI Studio)
 
 Target: replace `village_hero_v2.jpg` with a foreground-cleared variant suitable for Phaser sprite overlay. Output: `village_hero_v2_cleared.jpg` at 5504×3072 (NB2 Pro 4K master default).

@@ -1,3 +1,5 @@
+> **ARCHIVED 2026-05-06.** Historical artifact, kept for context. Internal `docs/...` links may point to pre-reorganization paths. See [`docs/INDEX.md`](../../INDEX.md) for the current docs tree.
+
 # Slice 0.7 — Make Home React
 
 > Codex-bound prompt. GPT 5.5 Pro Extended drafted; Claude cleaned Section 5 (stripped tool/prompt/acceptance columns — those are the design-side workflow data, not Codex's build contract). Final art generation runs on a parallel track and drops files into the manifest paths; Codex's vector fallbacks render until real art arrives.

@@ -1,3 +1,5 @@
+> **ARCHIVED 2026-05-06.** Historical artifact, kept for context. Internal `docs/...` links may point to pre-reorganization paths. See [`docs/INDEX.md`](../../INDEX.md) for the current docs tree.
+
 # Slice 0.10 — Earned automation UI: Remembered Routines surface
 
 Codex-bound prompt. GPT 5.5 Pro Extended drafted; Claude cleaned; Codex executes.

@@ -1,6 +1,6 @@
 # Retention Plan — Codex sequencing from 2026-05 teardown
 
-Source: `docs/RETENTION_TEARDOWN_2026_05.md`. This document is the GPT 5.5 Pro Extended plan output produced 2026-05-06.
+Source: `docs/research/RETENTION_TEARDOWN_2026_05.md`. This document is the GPT 5.5 Pro Extended plan output produced 2026-05-06.
 
 ## 1. Sequencing decision (with reasoning)
 
@@ -117,13 +117,13 @@ Modify only these files:
 11. `src/phaser/village/VillageVisualReactionController.test.ts`
 12. `src/sim/balanceSimulation.ts`
 13. `src/sim/balanceSimulation.test.ts`
-14. `docs/QA_0.7_MAKE_HOME_REACT.md`
+14. `docs/archive/QA_0.7_MAKE_HOME_REACT.md`
 
 ## Files read but not modified
 
 Read these for grounding, but do not modify them in this slice:
 
-1. `docs/RETENTION_TEARDOWN_2026_05.md`
+1. `docs/research/RETENTION_TEARDOWN_2026_05.md`
 2. `docs/PHASE_1_PLAN.md`
 3. `docs/STEAM_VISION.md`
 4. `src/sim/core.ts`
@@ -1196,7 +1196,7 @@ Do not touch these in Slice 0.7a:
 * `src/village/visualState.test.ts`
 * `src/phaser/village/VillageVisualReactionController.test.ts`
 * `src/sim/balanceSimulation.ts`
-* `docs/QA_0.7_MAKE_HOME_REACT.md`
+* `docs/archive/QA_0.7_MAKE_HOME_REACT.md`
 
 **Key behavior changes:**
 
@@ -1236,7 +1236,7 @@ Do not touch these in Slice 0.7a:
 * `src/sim/balanceSimulation.ts`
 * `src/sim/balanceSimulation.test.ts`
 * likely existing save/offline tests if present
-* `docs/QA_OFFLINE_*` or add a new QA doc only if the repo already has an offline QA doc pattern
+* `docs/workstreams/QA_OFFLINE_*` or add a new QA doc only if the repo already has an offline QA doc pattern
 
 **Key behavior changes:**
 
@@ -1277,7 +1277,7 @@ Do not touch these in Slice 0.7a:
 * `src/phaser/village/VillageVisualReactionController.ts`
 * likely new or existing audio manifest path if already present; otherwise keep manifest in an existing UI/audio file chosen by repo pattern
 * tests for manifest/fallback silence
-* `docs/QA_0.8_AUDIO.md`
+* `docs/workstreams/QA_0.8_AUDIO.md`
 
 **Key behavior changes:**
 
@@ -1315,7 +1315,7 @@ Do not touch these in Slice 0.7a:
 * `src/sim/balanceSimulation.ts`
 * `src/sim/balanceSimulation.test.ts`
 * formatting tests if present
-* `docs/FORK_RESOLUTION_BIGNUMBER.md` only if current doc needs new guardrail wording
+* `docs/research/FORK_RESOLUTION_BIGNUMBER.md` only if current doc needs new guardrail wording
 * `docs/PHASE_1_PLAN.md` only if slice status is being updated
 
 **Key behavior changes:**
@@ -1440,7 +1440,7 @@ Do not touch these in Slice 0.7a:
 * `src/village/visualState.ts` only if scheduler needs extra derived cue labels
 * `src/sim/balanceSimulation.ts` only for cadence metrics
 * tests for scheduler/suppression
-* `docs/QA_0.12_IN_STRIP_CADENCE.md`
+* `docs/workstreams/QA_0.12_IN_STRIP_CADENCE.md`
 
 **Key behavior changes:**
 
@@ -1475,9 +1475,9 @@ Do not touch these in Slice 0.7a:
 
 * `desktop/src/main.ts`
 * desktop preload/bridge type files
-* native addon files per `docs/DESKTOP_HITTEST_RESEARCH_2026_05.md`
+* native addon files per `docs/research/DESKTOP_HITTEST_RESEARCH_2026_05.md`
 * desktop smoke/gauntlet tests
-* `docs/DESKTOP_HITTEST_GAUNTLET.md`
+* `docs/research/DESKTOP_HITTEST_GAUNTLET.md`
 
 **Key behavior changes:**
 

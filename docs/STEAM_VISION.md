@@ -50,7 +50,7 @@ Architectural risk: plain JS numbers. No BigNumber. Late-game cannot scale expon
 These four decisions cascaded into everything else. All resolved before Phase 1 opened.
 
 **1. BigNumber: NO (finite-cap commitment) — RESOLVED 2026-05-04.**
-- See `docs/FORK_RESOLUTION_BIGNUMBER.md`. Rainline Commons commits to finite-cap for Steam EA. The cozy-idle lane sells comprehension over numerical escalation. Slice 0.9 is the finite-cap commitment slice (centralized formatting, safe caps, overflow tests). BigNumber remains a post-EA contingency only if player behavior demands it.
+- See `docs/research/FORK_RESOLUTION_BIGNUMBER.md`. Rainline Commons commits to finite-cap for Steam EA. The cozy-idle lane sells comprehension over numerical escalation. Slice 0.9 is the finite-cap commitment slice (centralized formatting, safe caps, overflow tests). BigNumber remains a post-EA contingency only if player behavior demands it.
 
 **2. Mobile: post-EA — RESOLVED 2026-05-04.**
 - Capacitor wrap planned for after Steam EA stabilizes. Don't fork attention now. Every Phase 1 slice should avoid making mobile impossible.
@@ -89,7 +89,7 @@ Only if Fork 1 = yes. Add `break_eternity.js`. Suffix system (`formatShort` → 
 Settings menu, audio (ambient bed + SFX), tutorial overlay, save export/import (string + file), 50-100 achievements wired to Steam later, notifications polish, accessibility pass.
 
 **Phase 4 — Steam plumbing (~Apr-May 2027, overlaps Phase 3)**
-**Electron** for distribution (Tauri rejected 2026-05-05 — transparent macOS windows require `macOSPrivateApi` which blocks Mac App Store; see `docs/DESKTOP_HITTEST_RESEARCH_2026_05.md`). Steamworks SDK, Cloud saves, achievement sync, store page (capsule art, 6-10 screenshots, trailer, copy), press kit, demo build (~2 hours). **Windows-first EA.**
+**Electron** for distribution (Tauri rejected 2026-05-05 — transparent macOS windows require `macOSPrivateApi` which blocks Mac App Store; see `docs/research/DESKTOP_HITTEST_RESEARCH_2026_05.md`). Steamworks SDK, Cloud saves, achievement sync, store page (capsule art, 6-10 screenshots, trailer, copy), press kit, demo build (~2 hours). **Windows-first EA.**
 
 **Demoted to post-EA (2026-05-06 hybrid pivot):** native node addon for per-region click-through (slice 0.12) and the companion-dock shell. These were locked as EA-critical under the 2026-05-05 companion-lane decision; the hybrid pivot reclassifies them as the post-EA path that lights up companion mode as a secondary feature. Electron itself stays in scope for full-screen Windows distribution. macOS still deferred to post-EA bridge for the same reasons (no doc-proven public-API equivalent to Win32 region shaping). Roughly 2.0–3.5 weeks reclaimed from the EA critical path; see `docs/PHASE_1_PLAN.md` for slice-level reallocation.
 
@@ -155,7 +155,7 @@ For a cozy idle with strong art direction and ~10-15 hours of EA content: **$7.9
 
 ## First concrete move (2026-05-06)
 
-Forks are locked. Slices 0.3A → 0.6.x are landed. Painted-hub-pivot work is on `main`. The current concrete move is **Slice 0.13 — Ascension Spine** (see `docs/SLICE_0_13_ASCENSION_SPINE.md`), executed via Codex `/goal` as a bundled implementation run. This slice covers save schema v17→v18, PhaserVillage full-screen mode flip, diegetic atlas object, atlas panel UI, and player-pick first-route carryover.
+Forks are locked. Slices 0.3A → 0.6.x are landed. Painted-hub-pivot work is on `main`. The current concrete move is **Slice 0.13 — Ascension Spine** (see `docs/slices/SLICE_0_13_ASCENSION_SPINE.md`), executed via Codex `/goal` as a bundled implementation run. This slice covers save schema v17→v18, PhaserVillage full-screen mode flip, diegetic atlas object, atlas panel UI, and player-pick first-route carryover.
 
 Sibling deliverables track in parallel: the Greenline postcard illustration runs through the Imagen / GPT 5.5 Pro Extended visual pipeline; Miri's atlas-reveal dialogue runs through a Claude prompt. Neither blocks the Codex slice — the atlas panel ships with a fallback rectangle for the illustration and a neutral one-liner for Miri. When sibling deliverables drop, they replace the fallback at known asset paths; the panel renders correctly in either state.
 

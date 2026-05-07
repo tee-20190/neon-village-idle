@@ -1,3 +1,5 @@
+> **ARCHIVED 2026-05-06.** Historical artifact, kept for context. Internal `docs/...` links may point to pre-reorganization paths. See [`docs/INDEX.md`](../../INDEX.md) for the current docs tree.
+
 # Slice 0.10 — GPT 5.5 Pro Extended brief
 
 > Upstream brief for GPT 5.5 Pro Extended. GPT has no filesystem access — it cannot read local files, cannot save output. Workflow: paste this brief + the listed codebase files into one chat message → GPT outputs the Codex-bound spec as a single markdown code block → I copy-paste the result into `docs/SLICE_0_10_PROMPT.md` myself.

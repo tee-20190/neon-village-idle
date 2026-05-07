@@ -1,3 +1,5 @@
+> **ARCHIVED 2026-05-06.** Historical artifact, kept for context. Internal `docs/...` links may point to pre-reorganization paths. See [`docs/INDEX.md`](../../INDEX.md) for the current docs tree.
+
 # GPT 5.5 Pro Extended — Audio Workstream Deep Research (Music + Voice)
 
 *Run with Deep Research + GitHub repo access enabled. You have web search and read access to the Neon Village repo. Use them jointly — do not answer from priors when the repo or a primary source can settle it.*

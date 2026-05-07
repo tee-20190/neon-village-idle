@@ -1,3 +1,5 @@
+> **ARCHIVED 2026-05-06.** Historical artifact, kept for context. Internal `docs/...` links may point to pre-reorganization paths. See [`docs/INDEX.md`](../../INDEX.md) for the current docs tree.
+
 # SLICE 0.6.6 — Pixelation / Strip Polish Repair
 
 **Target executor:** GPT 5.5 Pro Extended.

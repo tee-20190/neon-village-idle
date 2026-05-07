@@ -1,3 +1,5 @@
+> **ARCHIVED 2026-05-06.** Historical artifact, kept for context. Internal `docs/...` links may point to pre-reorganization paths. See [`docs/INDEX.md`](../../INDEX.md) for the current docs tree.
+
 # GPT 5.5 Pro Extended — Build a Codex-Ready Plan from the Retention Teardown
 
 *Run with Deep Research + GitHub repo access. Both. The teardown is already done; your job is to convert findings into a sequenced implementation plan that Codex can execute slice by slice.*
