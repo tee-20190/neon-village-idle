@@ -289,7 +289,12 @@ describe("save and migration contracts", () => {
       "rainline_markers",
       "dry_map_index"
     ];
-    const activeConditionId: RainlineConditionId = "switchyard_blackout";
+    const activeConditionId: RainlineConditionId = "flood_season";
+    const completedConditionIds: RainlineConditionId[] = [
+      "switchyard_blackout",
+      "thin_supplies",
+      "no_beacon_run"
+    ];
     const state = {
       ...createInitialGameState(1_000),
       resources: {
@@ -335,7 +340,7 @@ describe("save and migration contracts", () => {
         signalArchive: {
           purchasedRecordIds,
           activeConditionId,
-          completedConditionIds: []
+          completedConditionIds
         }
       }
     };
@@ -372,8 +377,8 @@ describe("save and migration contracts", () => {
     });
     expect(loaded.prestige.signalArchive).toEqual({
       purchasedRecordIds: ["rainline_markers", "dry_map_index"],
-      activeConditionId: "switchyard_blackout",
-      completedConditionIds: []
+      activeConditionId: "flood_season",
+      completedConditionIds
     });
     expect(loaded.automation).toEqual({
       autoPressParts: true,

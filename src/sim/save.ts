@@ -676,6 +676,9 @@ function normalizeRainlineConditionId(
 ): RainlineConditionId | null {
   switch (conditionId) {
     case "switchyard_blackout":
+    case "thin_supplies":
+    case "flood_season":
+    case "no_beacon_run":
       return conditionId;
     default:
       return null;
