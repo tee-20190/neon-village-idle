@@ -1,7 +1,7 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import { ROUTES } from "../sim/balance";
+import { ROUTES } from "../content/expeditionRoutes";
 import { createInitialGameState } from "../sim/state";
 import type { GameState } from "../sim/types";
 import {
@@ -20,7 +20,7 @@ function withFirstRoute(game: GameState): GameState {
 }
 
 describe("AtlasPanel", () => {
-  it("renders the Tier 0 first route name and glyph when selected", () => {
+  it("renders the diegetic atlas and selected first-route glyph", () => {
     render(
       <AtlasPanel
         game={withFirstRoute(createInitialGameState(0))}
@@ -28,10 +28,13 @@ describe("AtlasPanel", () => {
       />
     );
 
-    expect(screen.getByText("Tier 0 - Rainline Commons")).toBeTruthy();
-    expect(screen.getByText("Completed")).toBeTruthy();
+    expect(screen.getByLabelText("World atlas of Neon Village")).toBeTruthy();
+    expect(screen.getByText("Rainline Commons")).toBeTruthy();
+    expect(screen.getByText("The Greenline")).toBeTruthy();
     expect(screen.getByText(ROUTES.market_alley_ruins.name)).toBeTruthy();
     expect(screen.getByText(ROUTES.market_alley_ruins.glyph)).toBeTruthy();
+    expect(document.querySelector('[data-region="tier-3"]')).toBeTruthy();
+    expect(document.querySelector(".hotspot-tier-3")).toBeNull();
   });
 
   it("offers first-route picker re-entry when no first route is set", () => {
@@ -44,14 +47,16 @@ describe("AtlasPanel", () => {
       />
     );
 
+    expect(screen.getByText("pick a first route at next Watershed")).toBeTruthy();
+
     fireEvent.click(
-      screen.getByRole("button", { name: /pick your first route/i })
+      screen.getByRole("button", { name: "Pick your first route" })
     );
 
     expect(onPickFirstRoute).toHaveBeenCalledTimes(1);
   });
 
-  it("loads the Tier 1 postcard through the atlas visual manifest", () => {
+  it("loads the Tier 1 postcard through the atlas visual manifest without a cache-buster", () => {
     render(
       <AtlasPanel
         game={withFirstRoute(createInitialGameState(0))}
@@ -63,9 +68,11 @@ describe("AtlasPanel", () => {
     expect(postcard.getAttribute("src")).toContain(
       ATLAS_VISUAL_ASSET_MANIFEST.greenlinePostcard.path
     );
+    expect(postcard.getAttribute("src")).not.toContain("?v=2");
+    expect(document.querySelector(".postcard-fallback")).toBeNull();
   });
 
-  it("renders the contracted fallback rectangle when the postcard cannot load", () => {
+  it("renders the postcard fallback only after the postcard fails", () => {
     render(
       <AtlasPanel
         game={withFirstRoute(createInitialGameState(0))}
@@ -73,9 +80,59 @@ describe("AtlasPanel", () => {
       />
     );
 
+    expect(document.querySelector(".postcard-fallback")).toBeNull();
+
     fireEvent.error(screen.getByAltText("Tier 1 - The Greenline postcard"));
 
-    expect(screen.getByText("Tier 1 - The Greenline")).toBeTruthy();
-    expect(screen.getByText("Greenline postcard pending")).toBeTruthy();
+    expect(document.querySelector(".postcard-fallback")).toBeTruthy();
+    expect(screen.getByLabelText("Tier 1 - The Greenline postcard fallback"))
+      .toBeTruthy();
+  });
+
+  it("shows and hides the tooltip for keyboard focus", () => {
+    render(
+      <AtlasPanel
+        game={withFirstRoute(createInitialGameState(0))}
+        onPickFirstRoute={vi.fn()}
+      />
+    );
+
+    const tier0 = document.querySelector<HTMLButtonElement>(".hotspot-tier-0");
+    const tier1 = document.querySelector<HTMLButtonElement>(".hotspot-tier-1");
+    expect(tier0).toBeTruthy();
+    expect(tier1).toBeTruthy();
+
+    act(() => tier0!.focus());
+    fireEvent.focus(tier0!);
+
+    expect(screen.getByText("Completed")).toBeTruthy();
+    expect(screen.getByText("Your hub. Where the rain falls and the routes begin."))
+      .toBeTruthy();
+
+    fireEvent.blur(tier0!);
+    expect(screen.queryByText("Completed")).toBeNull();
+
+    fireEvent.keyDown(tier0!, { key: "Tab" });
+    act(() => tier1!.focus());
+    fireEvent.focus(tier1!);
+
+    expect(document.activeElement).toBe(tier1);
+    expect(screen.getByText("Locked")).toBeTruthy();
+  });
+
+  it("keeps Tier 1 and Tier 2 hot-spot clicks as no-ops", () => {
+    render(
+      <AtlasPanel
+        game={withFirstRoute(createInitialGameState(0))}
+        onPickFirstRoute={vi.fn()}
+      />
+    );
+
+    expect(() => {
+      fireEvent.click(document.querySelector<HTMLButtonElement>(".hotspot-tier-1")!);
+      fireEvent.click(document.querySelector<HTMLButtonElement>(".hotspot-tier-2")!);
+    }).not.toThrow();
+
+    expect(screen.getByLabelText("World atlas of Neon Village")).toBeTruthy();
   });
 });

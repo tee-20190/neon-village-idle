@@ -1,6 +1,8 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import Phaser from "phaser";
+import { FEATURE_FLAGS } from "../config/featureFlags";
 import { VillageScene } from "./VillageScene";
+import RainlinePlate from "./RainlinePlate";
 import {
   VILLAGE_SCENE_HEIGHT,
   VILLAGE_SCENE_WIDTH,
@@ -29,9 +31,12 @@ export default function PhaserVillage({
   const mountRef = useRef<HTMLDivElement | null>(null);
   const gameRef = useRef<Phaser.Game | null>(null);
   const sceneRef = useRef<VillageScene | null>(null);
+  const [plateMisaligned, setPlateMisaligned] = useState(false);
   const visitRef = useRef(onVisitBuilding);
   const talkRef = useRef(onTalkToNpc);
   const atlasRef = useRef(onOpenAtlas);
+  const domBackdropActive =
+    FEATURE_FLAGS.enableRainlinePlateV1 && !plateMisaligned;
   visitRef.current = onVisitBuilding;
   talkRef.current = onTalkToNpc;
   atlasRef.current = onOpenAtlas;
@@ -46,7 +51,8 @@ export default function PhaserVillage({
         mode,
         onOpenAtlas: () => atlasRef.current(),
         reducedMotion,
-        ambientCuesSuppressed
+        ambientCuesSuppressed,
+        domBackdropActive
       }
     );
     sceneRef.current = scene;
@@ -57,6 +63,7 @@ export default function PhaserVillage({
       width: VILLAGE_SCENE_WIDTH,
       height: VILLAGE_SCENE_HEIGHT,
       backgroundColor: "#070b12",
+      transparent: domBackdropActive,
       pixelArt: false,
       roundPixels: false,
       render: {
@@ -90,6 +97,10 @@ export default function PhaserVillage({
   }, [mode, reducedMotion]);
 
   useEffect(() => {
+    sceneRef.current?.setDomBackdropActive?.(domBackdropActive);
+  }, [domBackdropActive]);
+
+  useEffect(() => {
     sceneRef.current?.setVisualState(visualState);
   }, [visualState]);
 
@@ -99,9 +110,18 @@ export default function PhaserVillage({
 
   return (
     <div
-      ref={mountRef}
       className="village-canvas"
       data-objective-building={visualState.objective.targetBuildingId ?? "none"}
-    />
+    >
+      <div className="village-stage">
+        {FEATURE_FLAGS.enableRainlinePlateV1 ? (
+          <RainlinePlate
+            reducedMotion={reducedMotion}
+            onAnchorMisalignment={setPlateMisaligned}
+          />
+        ) : null}
+        <div ref={mountRef} className="village-phaser-mount" />
+      </div>
+    </div>
   );
 }

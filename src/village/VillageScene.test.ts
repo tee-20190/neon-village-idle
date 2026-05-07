@@ -64,6 +64,35 @@ describe("VillageScene layout contract", () => {
     expect(image.mock.calls.length).toBeGreaterThan(1);
   });
 
+  it("keeps the raster backdrop available while allowing the DOM plate to hide it", () => {
+    const scene = new VillageScene(vi.fn(), vi.fn(), {
+      domBackdropActive: true
+    });
+    const setBackgroundColor = vi.fn();
+    const setVisible = vi.fn();
+    (
+      scene as unknown as {
+        cameras: { main: { setBackgroundColor: typeof setBackgroundColor } };
+        backdropImage: { setVisible: typeof setVisible };
+      }
+    ).cameras = {
+      main: { setBackgroundColor }
+    };
+    (
+      scene as unknown as {
+        backdropImage: { setVisible: typeof setVisible };
+      }
+    ).backdropImage = { setVisible };
+
+    scene.setDomBackdropActive(true);
+    scene.setDomBackdropActive(false);
+
+    expect(setBackgroundColor).toHaveBeenNthCalledWith(1, "rgba(0, 0, 0, 0)");
+    expect(setVisible).toHaveBeenNthCalledWith(1, false);
+    expect(setBackgroundColor).toHaveBeenNthCalledWith(2, "#070b12");
+    expect(setVisible).toHaveBeenNthCalledWith(2, true);
+  });
+
   it("keeps painted building hit zones inside the strip scene bounds", () => {
     for (const definition of Object.values(BUILDING_RENDER_DEFS)) {
       expect(definition.x).toBeGreaterThanOrEqual(0);
@@ -72,6 +101,60 @@ describe("VillageScene layout contract", () => {
       expect(definition.y).toBeLessThanOrEqual(VILLAGE_SCENE_HEIGHT);
       expect(definition.width).toBeLessThanOrEqual(VILLAGE_SCENE_WIDTH / 2);
       expect(definition.height).toBeLessThanOrEqual(VILLAGE_SCENE_HEIGHT / 2);
+    }
+  });
+
+  it("wires each painted hit zone pointerdown to the matching building visit", () => {
+    const onVisitBuilding = vi.fn();
+    const scene = new VillageScene(onVisitBuilding, vi.fn(), {
+      reducedMotion: true
+    });
+    const zones: Array<{
+      handlers: Record<string, () => void>;
+      setName: ReturnType<typeof vi.fn>;
+      setInteractive: ReturnType<typeof vi.fn>;
+      on: ReturnType<typeof vi.fn>;
+    }> = [];
+    const zone = vi.fn(() => {
+      const mockZone = {
+        handlers: {} as Record<string, () => void>,
+        setName: vi.fn(function setName() {
+          return mockZone;
+        }),
+        setInteractive: vi.fn(function setInteractive() {
+          return mockZone;
+        }),
+        on: vi.fn(function on(eventName: string, handler: () => void) {
+          mockZone.handlers[eventName] = handler;
+          return mockZone;
+        })
+      };
+      zones.push(mockZone);
+      return mockZone;
+    });
+    (
+      scene as unknown as {
+        add: { zone: typeof zone };
+        buildings: unknown[];
+      }
+    ).add = { zone };
+    (scene as unknown as { buildings: unknown[] }).buildings = [];
+
+    (scene as unknown as { createBuildings: () => void }).createBuildings();
+    for (const mockZone of zones) {
+      mockZone.handlers.pointerdown();
+    }
+
+    expect(onVisitBuilding.mock.calls.map(([buildingId]) => buildingId)).toEqual([
+      "greenhouse",
+      "workshop",
+      "project_board",
+      "expedition_gate"
+    ]);
+    for (const mockZone of zones) {
+      expect(mockZone.setInteractive).toHaveBeenCalledWith({
+        useHandCursor: true
+      });
     }
   });
 

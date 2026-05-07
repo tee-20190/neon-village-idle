@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import App from "./App";
@@ -34,7 +34,30 @@ afterEach(() => {
   window.localStorage.removeItem(USER_SETTINGS_KEY);
 });
 
+async function startNewVillage() {
+  fireEvent.click(await screen.findByRole("button", { name: "New Village" }));
+  return screen.findByRole("button", { name: "Mock Rainline Atlas" });
+}
+
+async function continueVillage() {
+  fireEvent.click(await screen.findByRole("button", { name: "Continue" }));
+  return screen.findByRole("button", { name: "Mock Rainline Atlas" });
+}
+
 describe("App atlas wiring", () => {
+  it("boots on the title screen before mounting the village shell", async () => {
+    render(<App />);
+
+    expect(await screen.findByRole("button", { name: "New Village" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Mock Rainline Atlas" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "New Village" }));
+
+    expect(
+      await screen.findByRole("button", { name: "Mock Rainline Atlas" })
+    ).toBeTruthy();
+  });
+
   it("opens the atlas from the village callback and closes through the standard panel control", async () => {
     const savedAt = Date.now();
     const state = createInitialGameState(0);
@@ -61,35 +84,30 @@ describe("App atlas wiring", () => {
 
     render(<App />);
 
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Mock Rainline Atlas" })
-    );
+    fireEvent.click(await continueVillage());
 
-    expect(screen.getByText("Tier 0 - Rainline Commons")).toBeTruthy();
-    expect(screen.getByText("Tier 1 - The Greenline")).toBeTruthy();
-    expect(screen.getByText("Market Alley Ruins")).toBeTruthy();
+    const atlas = screen.getByLabelText("World atlas of Neon Village");
+    expect(atlas).toBeTruthy();
+    expect(within(atlas).getByText("Rainline Commons")).toBeTruthy();
+    expect(within(atlas).getByText("The Greenline")).toBeTruthy();
+    expect(within(atlas).getByText("Market Alley Ruins")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Close panel" }));
 
-    expect(screen.queryByText("Tier 0 - Rainline Commons")).toBeNull();
+    expect(screen.queryByLabelText("World atlas of Neon Village")).toBeNull();
   });
 
   it("persists reduced-motion settings and passes them to the village renderer", async () => {
     render(<App />);
 
+    fireEvent.click(await screen.findByRole("button", { name: "Settings" }));
+    fireEvent.click(screen.getByLabelText(/Reduced Motion/));
+    fireEvent.click(screen.getByRole("button", { name: "New Village" }));
+
     expect(
       (await screen.findByRole("button", {
         name: "Mock Rainline Atlas"
       })).getAttribute("data-reduced-motion")
-    ).toBe("false");
-
-    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
-    fireEvent.click(screen.getByLabelText(/Reduced Motion/));
-
-    expect(
-      screen
-        .getByRole("button", { name: "Mock Rainline Atlas" })
-        .getAttribute("data-reduced-motion")
     ).toBe("true");
     expect(JSON.parse(window.localStorage.getItem(USER_SETTINGS_KEY) ?? "{}"))
       .toMatchObject({ reducedMotion: true });
@@ -105,7 +123,7 @@ describe("App atlas wiring", () => {
 
     render(<App />);
 
-    await screen.findByRole("button", { name: "Mock Rainline Atlas" });
+    await continueVillage();
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
 
     const achievements = screen.getByLabelText("Achievements");
@@ -117,9 +135,7 @@ describe("App atlas wiring", () => {
   it("suppresses village ambient cue bursts while confirmation modals are open", async () => {
     render(<App />);
 
-    const village = await screen.findByRole("button", {
-      name: "Mock Rainline Atlas"
-    });
+    const village = await startNewVillage();
     expect(village.getAttribute("data-ambient-cues-suppressed")).toBe("false");
 
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));

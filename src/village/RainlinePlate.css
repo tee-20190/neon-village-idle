@@ -1,0 +1,184 @@
+.rainline-plate-shell {
+    --ink: #080a12;
+    --ink-soft: #10131f;
+    --panel: rgba(9, 17, 28, 0.9);
+    --panel-soft: rgba(19, 32, 45, 0.82);
+    --line: rgba(132, 247, 213, 0.22);
+    --line-strong: rgba(132, 247, 213, 0.52);
+    --mint: #84f7d5;
+    --sky: #79d9ff;
+    --coral: #ff8c8c;
+    --amber: #ffca7a;
+    --violet: #9aa2ff;
+    --text: #ecfff8;
+    --text-mute: rgba(236, 255, 248, 0.68);
+    /* --time-of-day: 0.0 = late afternoon, 1.0 = deep night, 0.85 = canonical deep evening */
+    --time-of-day: 0.85;
+  }
+  /* The plate maintains 16:9 internally; on non-16:9 viewports we cover via JS-free CSS:
+     center it, lock aspect-ratio, and let it fill via min/max sizing. We use object-fit-like
+     behavior by sizing to the larger of width/height to cover. */
+  .plate-wrap {
+    position: absolute; inset: 0; overflow: hidden;
+    display: grid; place-items: center;
+    background: var(--ink);
+  }
+  .plate {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    /* cover behavior: take the larger dimension */
+    width: max(100vw, calc(100vh * 16 / 9));
+    height: max(100vh, calc(100vw * 9 / 16));
+  }
+
+  /* Layer base styles */
+  section[data-layer] {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+  }
+  section[data-layer] svg {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    display: block;
+  }
+
+  /* LAYER 0 sky */
+  [data-region="sky"] {
+    background:
+      radial-gradient(ellipse 40% 28% at 72% 22%, rgba(154, 162, 255, calc(0.06 * var(--time-of-day))) 0%, rgba(154, 162, 255, 0) 70%),
+      linear-gradient(
+        to bottom,
+        var(--ink) 0%,
+        var(--ink) calc(18% + var(--time-of-day) * 4%),
+        var(--ink-soft) 55%,
+        rgba(121, 217, 255, calc(0.08 * (1 - var(--time-of-day) * 0.4))) 88%,
+        rgba(121, 217, 255, calc(0.04 * (1 - var(--time-of-day) * 0.4))) 100%
+      );
+  }
+  /* additional fog blanket above the horizon to dissolve ridgeline */
+  .horizon-fog {
+    position:absolute; left:0; right:0; top:32%; height:24%;
+    background: linear-gradient(to bottom, rgba(121,217,255,0) 0%, rgba(121,217,255,0.10) 60%, rgba(121,217,255,0.06) 100%);
+    mix-blend-mode: screen;
+    pointer-events:none;
+  }
+
+  /* Lit window animations (per intensity) */
+  .lit-bri { opacity: calc(0.95 * (0.6 + var(--time-of-day) * 0.5)); animation: flickerBri 5s ease-in-out infinite; }
+  .lit-med { opacity: calc(0.65 * (0.6 + var(--time-of-day) * 0.5)); animation: flickerMed 5s ease-in-out infinite; }
+  .lit-dim { opacity: calc(0.30 * (0.6 + var(--time-of-day) * 0.5)); animation: flickerDim 5s ease-in-out infinite; }
+
+  @keyframes flickerBri {
+    0%, 100% { opacity: calc(0.95 * (0.6 + var(--time-of-day) * 0.5)); }
+    50%      { opacity: calc(0.80 * (0.6 + var(--time-of-day) * 0.5)); }
+  }
+  @keyframes flickerMed {
+    0%, 100% { opacity: calc(0.65 * (0.6 + var(--time-of-day) * 0.5)); }
+    50%      { opacity: calc(0.55 * (0.6 + var(--time-of-day) * 0.5)); }
+  }
+  @keyframes flickerDim {
+    0%, 100% { opacity: calc(0.30 * (0.6 + var(--time-of-day) * 0.5)); }
+    50%      { opacity: calc(0.22 * (0.6 + var(--time-of-day) * 0.5)); }
+  }
+
+  /* Bright window bloom group */
+  .bri-bloom { filter: drop-shadow(0 0 0.6px rgba(255, 202, 122, 0.55)) drop-shadow(0 0 1.4px rgba(255, 202, 122, 0.35)); }
+
+  /* Garlands */
+  .garland { animation: garlandSway 5s ease-in-out infinite; transform-box: fill-box; }
+  .garland-deep { opacity: 0.78; }
+  @keyframes garlandSway {
+    0%, 100% { transform: rotate(-1deg); }
+    50%      { transform: rotate(1deg); }
+  }
+  .bulb { filter: drop-shadow(0 0 0.6px rgba(255,202,122,0.9)) drop-shadow(0 0 1.6px rgba(255,202,122,0.5)); animation: bulbFlicker 3s ease-in-out infinite; }
+  @keyframes bulbFlicker {
+    0%, 100% { opacity: 0.95; }
+    50%      { opacity: 0.86; }
+  }
+  .bulb-halo { filter: blur(0.4px); }
+
+  /* Rain */
+  .rain {
+    animation: rainFall 1s linear infinite;
+  }
+  @keyframes rainFall {
+    from { transform: translate3d(0, 0, 0); }
+    to   { transform: translate3d(2.5%, 110%, 0); }
+  }
+
+  /* Wet asphalt band */
+  .asphalt-band {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 22%;
+    background:
+      linear-gradient(to bottom,
+        rgba(8,10,18,0) 0%,
+        var(--ink) 10%,
+        var(--ink-soft) 100%
+      );
+  }
+  /* mint sheen line at the seam */
+  .asphalt-seam {
+    position: absolute; left:0; right:0; top:78%; height: 4%;
+    background: linear-gradient(to bottom, rgba(121,217,255,0.06), rgba(121,217,255,0));
+    filter: blur(2px);
+    mix-blend-mode: screen;
+  }
+
+  /* Atmospheric overlay mist diagonal */
+  .mist {
+    position:absolute; inset:0;
+    background: linear-gradient(135deg, rgba(121,217,255,0.06), rgba(121,217,255,0.0) 40%, rgba(121,217,255,0.04) 100%);
+    mix-blend-mode: screen;
+    pointer-events:none;
+  }
+
+  /* garland warmth bloom anchors (radial gradients to ensure warmth reads through rain) */
+  .garland-bloom {
+    position:absolute; pointer-events:none;
+    background: radial-gradient(circle, rgba(255,202,122,0.18) 0%, rgba(255,202,122,0.08) 40%, rgba(255,202,122,0) 70%);
+    mix-blend-mode: screen;
+  }
+
+  /* Reduced motion */
+  @media (prefers-reduced-motion: reduce) {
+    .lit-bri, .lit-med, .lit-dim, .bulb, .garland, .rain { animation: none !important; }
+    .lit-bri { opacity: calc(0.85 * (0.6 + var(--time-of-day) * 0.5)); }
+    .lit-med { opacity: calc(0.60 * (0.6 + var(--time-of-day) * 0.5)); }
+    .lit-dim { opacity: calc(0.28 * (0.6 + var(--time-of-day) * 0.5)); }
+    .bulb { opacity: 0.95; }
+    .garland { transform: rotate(0deg) !important; }
+  }
+
+  [data-anchor] { /* invisible sprite anchor zones */ }
+
+.rainline-plate-shell {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.rainline-plate-shell .plate-wrap {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: transparent;
+}
+.rainline-plate-shell .plate {
+  width: 100%;
+  height: 100%;
+}
+.rainline-plate-shell [data-reduced-motion="true"] .lit-bri,
+.rainline-plate-shell [data-reduced-motion="true"] .lit-med,
+.rainline-plate-shell [data-reduced-motion="true"] .lit-dim,
+.rainline-plate-shell [data-reduced-motion="true"] .bulb,
+.rainline-plate-shell [data-reduced-motion="true"] .garland,
+.rainline-plate-shell [data-reduced-motion="true"] .rain { animation: none !important; }
+.rainline-plate-shell [data-reduced-motion="true"] .lit-bri { opacity: calc(0.85 * (0.6 + var(--time-of-day) * 0.5)); }
+.rainline-plate-shell [data-reduced-motion="true"] .lit-med { opacity: calc(0.60 * (0.6 + var(--time-of-day) * 0.5)); }
+.rainline-plate-shell [data-reduced-motion="true"] .lit-dim { opacity: calc(0.28 * (0.6 + var(--time-of-day) * 0.5)); }
+.rainline-plate-shell [data-reduced-motion="true"] .bulb { opacity: 0.95; }
+.rainline-plate-shell [data-reduced-motion="true"] .garland { transform: rotate(0deg) !important; }

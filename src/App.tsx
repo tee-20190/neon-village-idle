@@ -1,6 +1,6 @@
 import "./App.css";
 import { lazy, Suspense, useRef, useState } from "react";
-import type { ChangeEvent, JSX } from "react";
+import type { ChangeEvent, JSX, RefObject } from "react";
 import {
   BUILDING_ORDER,
   BUILDINGS,
@@ -47,6 +47,7 @@ import { AtlasPanel } from "./ui/AtlasPanel";
 import { FirstRoutePicker } from "./ui/FirstRoutePicker";
 import { shouldPromptForFirstRouteAfterWatershed } from "./ui/firstRoutePrompt";
 import type { VillageVisualState } from "./village/visualTypes";
+import { FEATURE_FLAGS } from "./config/featureFlags";
 import {
   formatChanceRewards,
   formatCostList,
@@ -61,6 +62,8 @@ import {
   getMissingCosts
 } from "./ui/format";
 import { useGameController } from "./ui/gameController";
+import CreditsModal from "./ui/CreditsModal";
+import TitleScreen from "./ui/TitleScreen";
 import {
   loadUserSettings,
   saveUserSettings,
@@ -260,8 +263,12 @@ function downloadTextFile(
 
 function App() {
   const controller = useGameController();
+  const [titleScreenVisible, setTitleScreenVisible] = useState<boolean>(
+    FEATURE_FLAGS.enableTitleScreen
+  );
   const [newGameConfirmOpen, setNewGameConfirmOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [creditsOpen, setCreditsOpen] = useState(false);
   const [saveTransferMessage, setSaveTransferMessage] = useState<string | null>(
     null
   );
@@ -335,12 +342,68 @@ function App() {
       return next;
     });
   };
+  const dismissTitleWithNewVillage = () => {
+    controller.newGame();
+    setSettingsOpen(false);
+    setCreditsOpen(false);
+    setTitleScreenVisible(false);
+  };
+  const dismissTitleWithContinue = () => {
+    controller.load();
+    setSettingsOpen(false);
+    setCreditsOpen(false);
+    setTitleScreenVisible(false);
+  };
   const ambientCuesSuppressed = Boolean(
     newGameConfirmOpen ||
       game.offlineReport ||
       majorExpeditionCeremony ||
       firstRoutePickerOpen
   );
+
+  if (titleScreenVisible) {
+    return (
+      <>
+        <TitleScreen
+          reducedMotion={userSettings.reducedMotion}
+          onNewVillage={dismissTitleWithNewVillage}
+          onContinue={dismissTitleWithContinue}
+          onSettings={() => setSettingsOpen(true)}
+          onCredits={() => {
+            setSettingsOpen(false);
+            setCreditsOpen(true);
+          }}
+        />
+        {settingsOpen && (
+          <div className="title-settings-layer">
+            <div className="settings-menu">
+              <SettingsPopover
+                achievementStatuses={achievementStatuses}
+                unlockedAchievementCount={unlockedAchievementCount}
+                importSaveInputRef={importSaveInputRef}
+                saveTransferMessage={saveTransferMessage}
+                userSettings={userSettings}
+                onExportSave={exportSaveFile}
+                onImportSave={importSaveFile}
+                onUpdateUserSettings={updateUserSettings}
+                onOpenNewGameConfirm={() => {
+                  setSettingsOpen(false);
+                  setNewGameConfirmOpen(true);
+                }}
+              />
+            </div>
+          </div>
+        )}
+        {creditsOpen && <CreditsModal onClose={() => setCreditsOpen(false)} />}
+        {newGameConfirmOpen && (
+          <NewGameConfirmationModal
+            onCancel={() => setNewGameConfirmOpen(false)}
+            onConfirm={dismissTitleWithNewVillage}
+          />
+        )}
+      </>
+    );
+  }
 
   return (
     <main className="shell">
@@ -391,99 +454,20 @@ function App() {
                 ⚙
               </button>
               {settingsOpen && (
-                <div className="settings-popover" role="menu">
-                  <button
-                    role="menuitem"
-                    onClick={exportSaveFile}
-                  >
-                    <span className="menu-label">Export Save</span>
-                    <span className="menu-detail">Download a backup file</span>
-                  </button>
-                  <button
-                    role="menuitem"
-                    onClick={() => importSaveInputRef.current?.click()}
-                  >
-                    <span className="menu-label">Import Save</span>
-                    <span className="menu-detail">Restore from a backup file</span>
-                  </button>
-                  <input
-                    ref={importSaveInputRef}
-                    className="visually-hidden"
-                    type="file"
-                    accept=".json,application/json"
-                    aria-label="Import save file"
-                    onChange={importSaveFile}
-                  />
-                  {saveTransferMessage && (
-                    <p className="settings-message" role="status">
-                      {saveTransferMessage}
-                    </p>
-                  )}
-                  <section
-                    className="achievement-menu"
-                    aria-label="Achievements"
-                  >
-                    <div className="achievement-menu-heading">
-                      <span>Achievements</span>
-                      <strong>
-                        {unlockedAchievementCount}/{achievementStatuses.length}
-                      </strong>
-                    </div>
-                    <ul>
-                      {achievementStatuses.map((achievement) => (
-                        <li
-                          key={achievement.id}
-                          className={achievement.unlocked ? "unlocked" : ""}
-                        >
-                          <span>{achievement.unlocked ? "Filed" : "Locked"}</span>
-                          <strong>{achievement.name}</strong>
-                          <small>{achievement.description}</small>
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-                  <label className="settings-toggle">
-                    <input
-                      type="checkbox"
-                      checked={userSettings.reducedMotion}
-                      onChange={(event) =>
-                        updateUserSettings({
-                          reducedMotion: event.currentTarget.checked
-                        })
-                      }
-                    />
-                    <span>
-                      <strong>Reduced Motion</strong>
-                      <small>Hold still effects and village pulses</small>
-                    </span>
-                  </label>
-                  <label className="settings-toggle">
-                    <input
-                      type="checkbox"
-                      checked={userSettings.ceremonyVideo}
-                      onChange={(event) =>
-                        updateUserSettings({
-                          ceremonyVideo: event.currentTarget.checked
-                        })
-                      }
-                    />
-                    <span>
-                      <strong>Ceremony Video</strong>
-                      <small>Play the gate loop during departures</small>
-                    </span>
-                  </label>
-                  <button
-                    className="danger-action"
-                    role="menuitem"
-                    onClick={() => {
-                      setSettingsOpen(false);
-                      setNewGameConfirmOpen(true);
-                    }}
-                  >
-                    <span className="menu-label">New Game</span>
-                    <span className="menu-detail">Reset this local save</span>
-                  </button>
-                </div>
+                <SettingsPopover
+                  achievementStatuses={achievementStatuses}
+                  unlockedAchievementCount={unlockedAchievementCount}
+                  importSaveInputRef={importSaveInputRef}
+                  saveTransferMessage={saveTransferMessage}
+                  userSettings={userSettings}
+                  onExportSave={exportSaveFile}
+                  onImportSave={importSaveFile}
+                  onUpdateUserSettings={updateUserSettings}
+                  onOpenNewGameConfirm={() => {
+                    setSettingsOpen(false);
+                    setNewGameConfirmOpen(true);
+                  }}
+                />
               )}
             </div>
           </div>
@@ -646,6 +630,115 @@ function App() {
         )}
       </section>
     </main>
+  );
+}
+
+function SettingsPopover({
+  achievementStatuses,
+  unlockedAchievementCount,
+  importSaveInputRef,
+  saveTransferMessage,
+  userSettings,
+  onExportSave,
+  onImportSave,
+  onUpdateUserSettings,
+  onOpenNewGameConfirm
+}: {
+  achievementStatuses: ReturnType<typeof getAchievementStatuses>;
+  unlockedAchievementCount: number;
+  importSaveInputRef: RefObject<HTMLInputElement | null>;
+  saveTransferMessage: string | null;
+  userSettings: UserSettings;
+  onExportSave: () => void;
+  onImportSave: (event: ChangeEvent<HTMLInputElement>) => void | Promise<void>;
+  onUpdateUserSettings: (patch: Partial<UserSettings>) => void;
+  onOpenNewGameConfirm: () => void;
+}) {
+  return (
+    <div className="settings-popover" role="menu">
+      <button role="menuitem" onClick={onExportSave}>
+        <span className="menu-label">Export Save</span>
+        <span className="menu-detail">Download a backup file</span>
+      </button>
+      <button
+        role="menuitem"
+        onClick={() => importSaveInputRef.current?.click()}
+      >
+        <span className="menu-label">Import Save</span>
+        <span className="menu-detail">Restore from a backup file</span>
+      </button>
+      <input
+        ref={importSaveInputRef}
+        className="visually-hidden"
+        type="file"
+        accept=".json,application/json"
+        aria-label="Import save file"
+        onChange={onImportSave}
+      />
+      {saveTransferMessage && (
+        <p className="settings-message" role="status">
+          {saveTransferMessage}
+        </p>
+      )}
+      <section className="achievement-menu" aria-label="Achievements">
+        <div className="achievement-menu-heading">
+          <span>Achievements</span>
+          <strong>
+            {unlockedAchievementCount}/{achievementStatuses.length}
+          </strong>
+        </div>
+        <ul>
+          {achievementStatuses.map((achievement) => (
+            <li
+              key={achievement.id}
+              className={achievement.unlocked ? "unlocked" : ""}
+            >
+              <span>{achievement.unlocked ? "Filed" : "Locked"}</span>
+              <strong>{achievement.name}</strong>
+              <small>{achievement.description}</small>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <label className="settings-toggle">
+        <input
+          type="checkbox"
+          checked={userSettings.reducedMotion}
+          onChange={(event) =>
+            onUpdateUserSettings({
+              reducedMotion: event.currentTarget.checked
+            })
+          }
+        />
+        <span>
+          <strong>Reduced Motion</strong>
+          <small>Hold still effects and village pulses</small>
+        </span>
+      </label>
+      <label className="settings-toggle">
+        <input
+          type="checkbox"
+          checked={userSettings.ceremonyVideo}
+          onChange={(event) =>
+            onUpdateUserSettings({
+              ceremonyVideo: event.currentTarget.checked
+            })
+          }
+        />
+        <span>
+          <strong>Ceremony Video</strong>
+          <small>Play the gate loop during departures</small>
+        </span>
+      </label>
+      <button
+        className="danger-action"
+        role="menuitem"
+        onClick={onOpenNewGameConfirm}
+      >
+        <span className="menu-label">New Game</span>
+        <span className="menu-detail">Reset this local save</span>
+      </button>
+    </div>
   );
 }
 

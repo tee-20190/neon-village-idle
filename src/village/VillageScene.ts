@@ -90,6 +90,7 @@ interface VillageSceneOptions {
   readonly onOpenAtlas?: () => void;
   readonly reducedMotion?: boolean;
   readonly ambientCuesSuppressed?: boolean;
+  readonly domBackdropActive?: boolean;
 }
 
 const BUILDING_ORDER = [
@@ -146,6 +147,8 @@ export class VillageScene extends Phaser.Scene {
   private atlasZone?: Phaser.GameObjects.Zone;
   private atlasTooltip?: Phaser.GameObjects.Text;
   private ambientCuesSuppressed = false;
+  private domBackdropActive = false;
+  private backdropImage?: Phaser.GameObjects.Image;
 
   constructor(
     private readonly onVisitBuilding: (buildingId: BuildingId) => void,
@@ -157,6 +160,7 @@ export class VillageScene extends Phaser.Scene {
     this.onOpenAtlas = options.onOpenAtlas ?? (() => {});
     this.reducedMotion = options.reducedMotion ?? false;
     this.ambientCuesSuppressed = options.ambientCuesSuppressed ?? false;
+    this.domBackdropActive = options.domBackdropActive ?? false;
   }
 
   preload() {
@@ -171,15 +175,16 @@ export class VillageScene extends Phaser.Scene {
   create() {
     this.reducedMotion =
       this.reducedMotion || getVillageReducedMotionPreference();
-    this.cameras.main.setBackgroundColor("#070b12");
+    this.updateBackdropVisibility();
     this.physics.world.setBounds(0, 0, VILLAGE_SCENE_WIDTH, VILLAGE_SCENE_HEIGHT);
     this.blockers = this.physics.add.staticGroup();
 
-    this.add
+    this.backdropImage = this.add
       .image(0, 0, HUB_BACKDROP_TEXTURE_KEY)
       .setOrigin(0)
       .setDisplaySize(VILLAGE_SCENE_WIDTH, VILLAGE_SCENE_HEIGHT)
       .setDepth(-100);
+    this.updateBackdropVisibility();
 
     this.createBuildings();
     this.createProps();
@@ -262,6 +267,18 @@ export class VillageScene extends Phaser.Scene {
   setAmbientCuesSuppressed(suppressed: boolean) {
     this.ambientCuesSuppressed = suppressed;
     this.reactionController?.setAmbientCuesSuppressed(suppressed);
+  }
+
+  setDomBackdropActive(active: boolean) {
+    this.domBackdropActive = active;
+    this.updateBackdropVisibility();
+  }
+
+  private updateBackdropVisibility() {
+    this.cameras?.main?.setBackgroundColor(
+      this.domBackdropActive ? "rgba(0, 0, 0, 0)" : "#070b12"
+    );
+    this.backdropImage?.setVisible(!this.domBackdropActive);
   }
 
   private createBuildings() {
