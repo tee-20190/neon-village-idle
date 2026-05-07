@@ -172,6 +172,7 @@ Passed:
 - `npm.cmd test -- src/ui/PrestigePanel.test.ts` - Watershed ceremony uses in-app confirmation and avoids native confirm.
 - `npm.cmd run typecheck` in `/desktop` - Electron bridge, window-mode, and main-process types pass.
 - `npm.cmd run build` in `/desktop` - Forge packaged `win32 x64`; packaged resources included `dist` and did not include `steam_appid.txt` by default.
+- `NV_DESKTOP_SMOKE=1 npm.cmd run start` in `/desktop` - Default Steam game window launched, desktop save wrote, rich presence set, explicit Spacewar test achievement unlocked, and Friends overlay IPC returned OK.
 - Browser smoke at `http://127.0.0.1:5173/` - app loaded, achievement bridge stayed silent without a desktop API, no console errors.
 
 Non-blocking command issue:
