@@ -68,6 +68,8 @@ Status legend:
 | `ui_no_expedition` | illustration | Empty Lantern Gate state for status dock | 1024×512 PNG (master, downscale at runtime) | GPT Image 2 (thinking) | **approved** |
 | `ui_route_lock_seal` | illustration | Padlock over route — soft amber wax-seal style | 64×64 SVG | hand-built | **approved** |
 | `ui_objective_chevron` | illustration | Mint chevron arrow for "Next Commons Step" badge | 32×32 SVG | hand-built | **approved** |
+| **Atlas illustrations** ||||||
+| `atlas_tier_1_greenline_postcard` | illustration | Greenline canopy-outpost postcard for atlas panel Tier 1 (locked preview state) — bell-jar silo with living wood scaffolding, bioluminescent moss, amber windows, mint lantern strings, banana-palm fern framing, dusk violet→amber sky, drone with personality. Sourced from moodboard refs 06/07/08/11/15. | ≥1024×768 JPG (8.8 MB master kept) | GPT 5.5 Pro Extended (Imagen) | **approved 2026-05-06 (14/14, ships)** |
 | **In-game village backdrop** ||||||
 | `village_hero_v2` | backdrop | Rainline Commons village backdrop — rooftop 3/4 view, twin signal pylons, lantern strings, wet cobblestone foreground for sprite overlay; clean center floor (no figure) | 5504×3072 JPG master | NB2 Pro | **approved 2026-05-06 (canonical in-game backdrop)** |
 | `village_hero_v3` | backdrop | Same scene as v2 with small luminous figure dead-center cobblestone | 5504×3072 JPG master | NB2 Pro | **archived (marketing alt; figure clashes with sprite layer)** |
