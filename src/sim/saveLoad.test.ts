@@ -22,6 +22,78 @@ import type {
 } from "./types";
 
 describe("save and migration contracts", () => {
+  it("uses save version 18 for the ascension spine schema", () => {
+    expect(SAVE_VERSION).toBe(18);
+  });
+
+  it("creates initial world ascension state", () => {
+    expect(createInitialGameState(1_000).world).toEqual({
+      worldTier: 0,
+      currentVillageId: "rainline-commons",
+      firstRouteId: null
+    });
+  });
+
+  it("migrates v17 saves into v18 world ascension defaults", () => {
+    const { world: _world, ...legacyState } = createInitialGameState(1_000);
+    const raw = JSON.stringify({
+      version: 17,
+      lastSavedAt: 1_000,
+      state: {
+        ...legacyState,
+        version: 17
+      }
+    });
+
+    const loaded = deserializeGame(raw, 1_000);
+
+    expect(loaded.version).toBe(SAVE_VERSION);
+    expect(loaded.world).toEqual({
+      worldTier: 0,
+      currentVillageId: "rainline-commons",
+      firstRouteId: null
+    });
+  });
+
+  it("round-trips v18 world ascension state through save/load", () => {
+    const state = {
+      ...createInitialGameState(1_000),
+      world: {
+        worldTier: 0,
+        currentVillageId: "rainline-commons" as const,
+        firstRouteId: "market_alley_ruins" as RouteId
+      }
+    };
+
+    const loaded = deserializeGame(serializeGame(state, 2_000), 2_000);
+
+    expect(loaded.world).toEqual(state.world);
+  });
+
+  it("normalizes malformed world ascension fields", () => {
+    const state = {
+      ...createInitialGameState(1_000),
+      world: {
+        worldTier: 99,
+        currentVillageId: "nonexistent-village",
+        firstRouteId: "fake-route-id-999"
+      }
+    };
+    const raw = JSON.stringify({
+      version: 18,
+      lastSavedAt: 1_000,
+      state
+    });
+
+    const loaded = deserializeGame(raw, 1_000);
+
+    expect(loaded.world).toEqual({
+      worldTier: 0,
+      currentVillageId: "rainline-commons",
+      firstRouteId: null
+    });
+  });
+
   it("old-ish partial save without villageProjects or routeCompletions loads with safe defaults", () => {
     const {
       villageProjects: _villageProjects,

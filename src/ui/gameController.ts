@@ -4,6 +4,7 @@ import {
   advanceGame,
   applyRunObjectiveAction,
   buyUpgrade,
+  chooseFirstRoute,
   completeWatershed,
   completeVillageProject,
   completeMajorExpedition,
@@ -50,7 +51,13 @@ import {
   saveGameToLocalStorage
 } from "./localStorageSave";
 
-export type ActivePanel = PanelId | "map" | "prestige" | "miri" | null;
+export type ActivePanel =
+  | PanelId
+  | "map"
+  | "prestige"
+  | "miri"
+  | "atlas"
+  | null;
 
 export function useGameController() {
   const [game, setGame] = useState<GameState>(() => loadGameFromLocalStorage());
@@ -208,7 +215,16 @@ export function useGameController() {
     startSelectedExpedition: () =>
       mutate((state) => startExpedition(state, selectedRoute)),
     launchMajorExpedition: () => mutate(completeMajorExpedition),
-    completeWatershed: () => mutate(completeWatershed),
+    completeWatershed: (
+      onAfter?: (previous: GameState, next: GameState) => void
+    ) => {
+      const next = completeWatershed(game);
+      if (next === game) return;
+      setGame(next);
+      onAfter?.(game, next);
+    },
+    chooseFirstRoute: (routeId: RouteId) =>
+      mutate((state) => chooseFirstRoute(state, routeId)),
     resetWatershedGeneration: () => mutate(resetWatershedGeneration),
     purchaseMemoryPrimerUpgrade: (upgradeId: RouteMemoryUpgradeId) =>
       mutate((state) => purchaseMemoryPrimerUpgrade(state, upgradeId)),

@@ -32,6 +32,10 @@ import {
   purchaseSignalArchiveRecord,
   startRainlineCondition
 } from "./signalArchive";
+import {
+  chooseFirstRoute,
+  getFirstRouteChoiceOptions
+} from "./worldAscension";
 import { getRunObjective } from "./objectives";
 import {
   completeVillageProject,
@@ -159,8 +163,18 @@ export {
   createInitialOnboardingState,
   createInitialSignalArchiveState,
   createInitialWatershedState,
-  createInitialVillageProjects
+  createInitialVillageProjects,
+  createInitialWorldState
 } from "./state";
+export {
+  canChooseFirstRoute,
+  chooseFirstRoute,
+  getFirstRouteChoiceOptions
+} from "./worldAscension";
+export type {
+  FirstRouteChoiceOption,
+  FirstRouteChoiceSort
+} from "./worldAscension";
 
 export interface RunObjectiveActionOptions {
   allowMajorExpedition?: boolean;

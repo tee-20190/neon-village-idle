@@ -1,4 +1,6 @@
 import { act, cleanup, fireEvent, render, renderHook } from "@testing-library/react";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PRESTIGE_REQUIREMENTS, PROJECTS } from "../sim/balance";
 import {
@@ -488,6 +490,38 @@ describe("objective target routing", () => {
       id: "spend_route_memory",
       targetMemoryPrimerUpgradeId: "lantern_recall"
     });
+  });
+
+  it("declares atlas as an active panel and gives the app shell panel labels", () => {
+    const controllerSource = readFileSync(
+      resolve(process.cwd(), "src/ui/gameController.ts"),
+      "utf8"
+    );
+    const appSource = readFileSync(resolve(process.cwd(), "src/App.tsx"), "utf8");
+
+    expect(controllerSource.includes('"atlas"')).toBe(true);
+    expect(appSource.includes("atlas:")).toBe(true);
+  });
+
+  it("opens atlas through the single active-panel controller path", () => {
+    vi.useFakeTimers();
+    saveGameToLocalStorage(createInitialGameState());
+
+    const { result } = renderHook(() => useGameController());
+
+    act(() => {
+      result.current.openPanel("greenhouse");
+    });
+    expect(result.current.activePanel).toBe("greenhouse");
+
+    act(() => {
+      result.current.openPanel("atlas");
+    });
+
+    expect(result.current.activePanel).toBe("atlas");
+    expect(result.current.game.onboarding.viewedPanelIds).toEqual([
+      "greenhouse"
+    ]);
   });
 
   it("flushes pending autosave work on page unload", () => {

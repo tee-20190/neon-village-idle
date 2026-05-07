@@ -41,6 +41,9 @@ import type {
 import { isResourceAtCap } from "./sim/finiteCap";
 import { getRoutineRowDescriptors } from "./sim/automation";
 import type { ActivePanel } from "./ui/gameController";
+import { AtlasPanel } from "./ui/AtlasPanel";
+import { FirstRoutePicker } from "./ui/FirstRoutePicker";
+import { shouldPromptForFirstRouteAfterWatershed } from "./ui/firstRoutePrompt";
 import type { VillageVisualState } from "./village/visualTypes";
 import {
   formatChanceRewards,
@@ -192,6 +195,10 @@ const PANEL_LABELS: Record<
   miri: {
     eyebrow: "NPC",
     title: "Miri"
+  },
+  atlas: {
+    eyebrow: "Rainline Atlas",
+    title: "Rainline Atlas"
   }
 };
 
@@ -233,6 +240,7 @@ function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [majorExpeditionCeremony, setMajorExpeditionCeremony] =
     useState<MajorExpeditionCeremonyState | null>(null);
+  const [firstRoutePickerOpen, setFirstRoutePickerOpen] = useState(false);
   const {
     game,
     activePanel,
@@ -255,6 +263,13 @@ function App() {
     });
     controller.launchMajorExpedition();
   };
+  const completeWatershedWithFirstRoutePrompt = () => {
+    controller.completeWatershed((previous, next) => {
+      if (shouldPromptForFirstRouteAfterWatershed(previous, next)) {
+        setFirstRoutePickerOpen(true);
+      }
+    });
+  };
 
   return (
     <main className="shell">
@@ -270,10 +285,10 @@ function App() {
       >
         <Suspense fallback={<div className="village-canvas" />}>
           <PhaserVillage
-            mode="strip"
             visualState={villageVisualState}
             onVisitBuilding={controller.visitBuilding}
             onTalkToNpc={controller.talkToMiri}
+            onOpenAtlas={() => controller.openPanel("atlas")}
           />
         </Suspense>
 
@@ -417,7 +432,7 @@ function App() {
                 game={game}
                 objective={runObjective}
                 onPrestige={launchMajorExpeditionWithCeremony}
-                onCompleteWatershed={controller.completeWatershed}
+                onCompleteWatershed={completeWatershedWithFirstRoutePrompt}
                 onPurchaseMemoryUpgrade={controller.purchaseMemoryPrimerUpgrade}
                 onPurchaseWatershedSeal={controller.purchaseWatershedSeal}
                 onPurchaseSignalArchiveRecord={
@@ -428,6 +443,13 @@ function App() {
             )}
 
             {activePanel === "miri" && <MiriDialogPanel game={game} />}
+
+            {activePanel === "atlas" && (
+              <AtlasPanel
+                game={game}
+                onPickFirstRoute={() => setFirstRoutePickerOpen(true)}
+              />
+            )}
           </section>
         )}
 
@@ -452,6 +474,17 @@ function App() {
           <MajorExpeditionCeremonyModal
             ceremony={majorExpeditionCeremony}
             onDismiss={() => setMajorExpeditionCeremony(null)}
+          />
+        )}
+
+        {firstRoutePickerOpen && (
+          <FirstRoutePicker
+            game={game}
+            onConfirm={(routeId) => {
+              controller.chooseFirstRoute(routeId);
+              setFirstRoutePickerOpen(false);
+            }}
+            onSkip={() => setFirstRoutePickerOpen(false)}
           />
         )}
       </section>

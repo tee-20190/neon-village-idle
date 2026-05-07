@@ -1,7 +1,11 @@
 import { useEffect, useRef } from "react";
 import Phaser from "phaser";
 import { VillageScene } from "./VillageScene";
-import { VILLAGE_SCENE_HEIGHT, VILLAGE_SCENE_WIDTH } from "./sceneDimensions";
+import {
+  VILLAGE_SCENE_HEIGHT,
+  VILLAGE_SCENE_WIDTH,
+  type VillageSceneMode
+} from "./sceneDimensions";
 import type { BuildingId } from "../sim/types";
 import type { VillageVisualState } from "./visualState";
 
@@ -9,20 +13,24 @@ export default function PhaserVillage({
   visualState,
   onVisitBuilding,
   onTalkToNpc,
-  mode = "strip"
+  onOpenAtlas = () => {},
+  mode = "full"
 }: {
   visualState: VillageVisualState;
   onVisitBuilding: (buildingId: BuildingId) => void;
   onTalkToNpc: () => void;
-  mode?: "strip" | "expanded";
+  onOpenAtlas?: () => void;
+  mode?: VillageSceneMode;
 }) {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const gameRef = useRef<Phaser.Game | null>(null);
   const sceneRef = useRef<VillageScene | null>(null);
   const visitRef = useRef(onVisitBuilding);
   const talkRef = useRef(onTalkToNpc);
+  const atlasRef = useRef(onOpenAtlas);
   visitRef.current = onVisitBuilding;
   talkRef.current = onTalkToNpc;
+  atlasRef.current = onOpenAtlas;
 
   useEffect(() => {
     if (!mountRef.current || gameRef.current) return;
@@ -30,7 +38,10 @@ export default function PhaserVillage({
     const scene = new VillageScene(
       (buildingId) => visitRef.current(buildingId),
       () => talkRef.current(),
-      { mode }
+      {
+        mode,
+        onOpenAtlas: () => atlasRef.current()
+      }
     );
     sceneRef.current = scene;
 
@@ -47,6 +58,9 @@ export default function PhaserVillage({
         antialiasGL: true,
         pixelArt: false,
         roundPixels: false
+      },
+      audio: {
+        noAudio: true
       },
       physics: {
         default: "arcade",

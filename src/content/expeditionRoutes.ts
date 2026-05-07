@@ -13,6 +13,7 @@ export const ROUTES: Record<RouteId, RouteDefinition> = {
   market_alley_ruins: {
     id: "market_alley_ruins",
     name: "Market Alley Ruins",
+    glyph: "R01",
     description: "A one-minute shakedown past shuttered noodle stalls and vending lights.",
     returnFlavor:
       "A damp courier drone skids under the awning, tape flags fluttering from its side panels.",
@@ -39,6 +40,7 @@ export const ROUTES: Record<RouteId, RouteDefinition> = {
   flooded_server_farm: {
     id: "flooded_server_farm",
     name: "Flooded Server Farm",
+    glyph: "R02",
     description: "A longer salvage route through ankle-deep water and humming memory tanks.",
     returnFlavor:
       "The crew comes back smelling like ozone and old coolant, carrying labels peeled from machines that should be dead.",
@@ -75,6 +77,7 @@ export const ROUTES: Record<RouteId, RouteDefinition> = {
   canal_relay_rooftops: {
     id: "canal_relay_rooftops",
     name: "Canal Relay Rooftops",
+    glyph: "R03",
     description:
       "A mid-length route across slick canal roofs, relay boxes, and stubborn laundry lines.",
     returnFlavor:
@@ -107,6 +110,7 @@ export const ROUTES: Record<RouteId, RouteDefinition> = {
   neon_drain_switchyard: {
     id: "neon_drain_switchyard",
     name: "Neon Drain Switchyard",
+    glyph: "R04",
     description:
       "A breaker-yard route through drain tunnels, signal pylons, and ankle-deep neon runoff.",
     returnFlavor:
@@ -148,6 +152,7 @@ export const ROUTES: Record<RouteId, RouteDefinition> = {
   old_arcology_door: {
     id: "old_arcology_door",
     name: "Old Arcology Door",
+    glyph: "R05",
     description: "A long push to a megastructure hatch with polite alarms.",
     returnFlavor:
       "The gate lights dim as the crew drags home a door-sized story and one alarm tone still stuck in a recorder.",
@@ -180,6 +185,7 @@ export const ROUTES: Record<RouteId, RouteDefinition> = {
   signal_lantern_causeway: {
     id: "signal_lantern_causeway",
     name: "Signal Lantern Causeway",
+    glyph: "R06",
     description:
       "A late route across rain-polished service spans where courier lanterns blink through old signal fog.",
     returnFlavor:

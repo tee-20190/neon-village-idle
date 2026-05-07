@@ -28,7 +28,8 @@ import type {
   SignalArchiveRecordId,
   SignalArchiveState,
   VillageProjectState,
-  WatershedState
+  WatershedState,
+  WorldState
 } from "./types";
 
 const RESOURCE_LABELS: Record<ResourceId, string> = {
@@ -98,6 +99,7 @@ export function createInitialGameState(now = Date.now()): GameState {
     upgrades: createInitialUpgrades(),
     buildings: createInitialBuildingStates(),
     onboarding: createInitialOnboardingState(),
+    world: createInitialWorldState(),
     discoveries: ["market_alley_ruins"],
     villageProjects: createInitialVillageProjects(),
     expedition: createInitialExpeditionState(),
@@ -159,6 +161,14 @@ export function createInitialVillageProjects(): VillageProjectState {
   };
 }
 
+export function createInitialWorldState(): WorldState {
+  return {
+    worldTier: 0,
+    currentVillageId: "rainline-commons",
+    firstRouteId: null
+  };
+}
+
 export function createInitialMemoryPrimerState(): MemoryPrimerState {
   return {
     purchasedUpgradeIds: []
@@ -201,6 +211,7 @@ export function cloneState<TState extends GameState>(state: TState): TState {
     upgrades: { ...state.upgrades },
     buildings: cloneBuildings(state.buildings),
     onboarding: cloneOnboardingState(state.onboarding),
+    world: cloneWorldState(state.world),
     discoveries: [...state.discoveries],
     villageProjects: cloneVillageProjects(state.villageProjects),
     expedition: {
@@ -228,6 +239,17 @@ export function cloneState<TState extends GameState>(state: TState): TState {
           resourcesCappedTo: { ...state.offlineReport.resourcesCappedTo }
         }
       : null
+  };
+}
+
+export function cloneWorldState(
+  world: Partial<WorldState> | undefined
+): WorldState {
+  const fresh = createInitialWorldState();
+  return {
+    worldTier: world?.worldTier ?? fresh.worldTier,
+    currentVillageId: world?.currentVillageId ?? fresh.currentVillageId,
+    firstRouteId: world?.firstRouteId ?? fresh.firstRouteId
   };
 }
 

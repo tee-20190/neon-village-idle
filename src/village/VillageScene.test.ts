@@ -14,8 +14,11 @@ import {
   HUB_BACKDROP_TEXTURE_KEY,
   HUB_BACKDROP_URL,
   PAINTED_HIT_ZONES,
-  VillageScene
+  VillageScene,
+  shouldShowRainlineAtlas
 } from "./VillageScene";
+import { createInitialGameState } from "../sim/state";
+import { getVillageVisualState } from "./visualState";
 
 vi.mock("phaser", () => ({
   default: {
@@ -30,7 +33,7 @@ vi.mock("phaser", () => ({
   }
 }));
 
-describe("VillageScene strip layout contract", () => {
+describe("VillageScene layout contract", () => {
   it("keeps player spawn and NPC anchor inside the restored scene buffer", () => {
     expect(VILLAGE_SCENE_WIDTH).toBe(960);
     expect(VILLAGE_SCENE_HEIGHT).toBe(540);
@@ -99,15 +102,66 @@ describe("VillageScene strip layout contract", () => {
     expect(source).not.toContain("getBuildingTextureKey");
   });
 
-  it("defaults to strip mode with no player object before expanded creation", () => {
-    const stripScene = new VillageScene(vi.fn(), vi.fn());
+  it("defaults to full mode while keeping strip and expanded modes reachable", () => {
+    const defaultScene = new VillageScene(vi.fn(), vi.fn());
+    const stripScene = new VillageScene(vi.fn(), vi.fn(), { mode: "strip" });
     const expandedScene = new VillageScene(vi.fn(), vi.fn(), {
       mode: "expanded"
     });
+    const fullScene = new VillageScene(vi.fn(), vi.fn(), {
+      mode: "full"
+    });
 
+    expect((defaultScene as unknown as { mode: string }).mode).toBe("full");
     expect((stripScene as unknown as { mode: string }).mode).toBe("strip");
     expect((stripScene as unknown as { player?: unknown }).player).toBeUndefined();
     expect((expandedScene as unknown as { mode: string }).mode).toBe("expanded");
+    expect((fullScene as unknown as { mode: string }).mode).toBe("full");
+  });
+
+  it("does not mount PhaserVillage in strip mode by default from the app shell", () => {
+    const appSource = readFileSync(resolve(process.cwd(), "src/App.tsx"), "utf8");
+    const phaserSource = readFileSync(
+      resolve(process.cwd(), "src/village/PhaserVillage.tsx"),
+      "utf8"
+    );
+
+    expect(appSource).not.toContain('mode="strip"');
+    expect(phaserSource).not.toContain('mode = "strip"');
+  });
+
+  it("derives rainline atlas visibility from completed Watershed state", () => {
+    const before = createInitialGameState(0);
+    const after = {
+      ...before,
+      prestige: {
+        ...before.prestige,
+        watershed: {
+          ...before.prestige.watershed,
+          generation: 1,
+          lifetimeMarks: 1
+        }
+      }
+    };
+
+    expect(shouldShowRainlineAtlas(getVillageVisualState(before))).toBe(false);
+    expect(shouldShowRainlineAtlas(getVillageVisualState(after))).toBe(true);
+  });
+
+  it("wires the rainline atlas hit zone to the atlas panel callback", () => {
+    const source = readFileSync(
+      resolve(process.cwd(), "src/village/VillageScene.ts"),
+      "utf8"
+    );
+    const onOpenAtlas = vi.fn();
+    const scene = new VillageScene(vi.fn(), vi.fn(), { onOpenAtlas });
+
+    (scene as unknown as { openRainlineAtlas: () => void }).openRainlineAtlas();
+
+    expect(onOpenAtlas).toHaveBeenCalledTimes(1);
+    expect(source).toContain("rainline-atlas-hit-zone");
+    expect(source).toContain(".setInteractive({ useHandCursor: true })");
+    expect(source).toContain("openRainlineAtlas");
   });
 });
 

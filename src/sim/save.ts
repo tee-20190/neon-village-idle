@@ -17,6 +17,7 @@ import {
   createInitialOnboardingState,
   createInitialSignalArchiveState,
   createInitialWatershedState,
+  createInitialWorldState,
   createInitialGameState
 } from "./core";
 import type {
@@ -32,8 +33,10 @@ import type {
   SignalArchiveRecordId,
   SignalArchiveState,
   UpgradeId,
+  VillageId,
   VillageProjectId,
   VillageProjectState,
+  WorldState,
   WatershedSealId,
   WatershedState
 } from "./types";
@@ -51,7 +54,7 @@ type LegacyProjectRecord = Partial<
 
 type RawGameState = Omit<
   Partial<GameState>,
-  "prestige" | "villageProjects"
+  "prestige" | "villageProjects" | "world"
 > & {
   projects?: LegacyProjectRecord;
   visitedBuildings?: string[];
@@ -59,6 +62,12 @@ type RawGameState = Omit<
     watershed?: RawWatershedState;
   };
   villageProjects?: Partial<VillageProjectState>;
+  world?: RawWorldState;
+};
+
+type RawWorldState = Partial<Omit<WorldState, "currentVillageId" | "firstRouteId">> & {
+  currentVillageId?: string | null;
+  firstRouteId?: string | null;
 };
 
 type RawWatershedState = Partial<WatershedState> & {
@@ -80,6 +89,7 @@ const WATERSHED_SAVE_VERSION = 13;
 const WATERSHED_SEALS_SAVE_VERSION = 14;
 const WATERSHED_CEREMONY_SAVE_VERSION = 15;
 const ONBOARDING_ACTION_SAVE_VERSION = 17;
+const WORLD_ASCENSION_SAVE_VERSION = 18;
 
 const SAVE_MIGRATIONS: SaveMigration[] = [
   {
@@ -109,6 +119,10 @@ const SAVE_MIGRATIONS: SaveMigration[] = [
   {
     version: ONBOARDING_ACTION_SAVE_VERSION,
     migrate: migrateOnboardingActionState
+  },
+  {
+    version: WORLD_ASCENSION_SAVE_VERSION,
+    migrate: migrateWorldState
   }
 ];
 
@@ -266,6 +280,13 @@ function migrateOnboardingActionState(rawState: RawGameState): RawGameState {
   };
 }
 
+function migrateWorldState(rawState: RawGameState): RawGameState {
+  return {
+    ...rawState,
+    world: rawState.world ?? createInitialWorldState()
+  };
+}
+
 function normalizeGameState(rawState: RawGameState, now: number): GameState {
   const fresh = createInitialGameState(now);
   const legacyResources = rawState.resources as
@@ -294,6 +315,7 @@ function normalizeGameState(rawState: RawGameState, now: number): GameState {
     upgrades: normalizeUpgrades(rawState.upgrades, fresh.upgrades),
     buildings: normalizeBuildingStates(legacyState),
     onboarding: normalizeOnboardingState(rawState.onboarding),
+    world: normalizeWorldState(rawState.world, fresh.world),
     discoveries: normalizeDiscoveries(rawState.discoveries, fresh.discoveries),
     villageProjects: normalizeVillageProjects(
       rawState.villageProjects,
@@ -310,6 +332,26 @@ function normalizeGameState(rawState: RawGameState, now: number): GameState {
       normalizeNotification
     ),
     offlineReport: null
+  };
+}
+
+function normalizeWorldState(
+  rawWorld: RawWorldState | undefined,
+  fresh: WorldState
+): WorldState {
+  const worldTier =
+    typeof rawWorld?.worldTier === "number" &&
+    Number.isFinite(rawWorld.worldTier) &&
+    rawWorld.worldTier >= 0 &&
+    rawWorld.worldTier <= 3
+      ? Math.floor(rawWorld.worldTier)
+      : fresh.worldTier;
+
+  return {
+    worldTier,
+    currentVillageId:
+      normalizeVillageId(rawWorld?.currentVillageId) ?? fresh.currentVillageId,
+    firstRouteId: normalizeRouteId(rawWorld?.firstRouteId) ?? null
   };
 }
 
@@ -702,6 +744,20 @@ function normalizeRouteId(routeId: string | null | undefined): RouteId | null {
     case "switchyard":
     case "neon_switchyard":
       return "neon_drain_switchyard";
+    default:
+      return null;
+  }
+}
+
+function normalizeVillageId(
+  villageId: string | null | undefined
+): VillageId | null {
+  switch (villageId) {
+    case "rainline-commons":
+    case "greenline":
+    case "lagoon-cradle":
+    case "glasswake":
+      return villageId;
     default:
       return null;
   }

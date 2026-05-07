@@ -5,4 +5,4 @@ export const MIRI_NPC_ANCHOR = {
   y: VILLAGE_SCENE_HEIGHT * 0.72
 } as const;
 export const PLAYER_SPAWN = { x: 480, y: 318 } as const;
-export type VillageSceneMode = "strip" | "expanded";
+export type VillageSceneMode = "strip" | "expanded" | "full";

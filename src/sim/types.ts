@@ -51,6 +51,12 @@ export type RouteId =
   | "old_arcology_door"
   | "signal_lantern_causeway";
 
+export type VillageId =
+  | "rainline-commons"
+  | "greenline"
+  | "lagoon-cradle"
+  | "glasswake";
+
 export type VillageProjectId =
   | "patch-glowhouse-skylights"
   | "rig-lantern-gate-beacon"
@@ -61,6 +67,12 @@ export type VillageProjectId =
 export type RouteCompletionState = Record<RouteId, number>;
 
 export type ResourceBag = Record<ResourceId, number>;
+
+export interface WorldState {
+  worldTier: number;
+  currentVillageId: VillageId;
+  firstRouteId: RouteId | null;
+}
 
 export interface ResourceAmount {
   resource: ResourceId;
@@ -159,6 +171,7 @@ export interface GameState {
   upgrades: Record<UpgradeId, number>;
   buildings: Record<BuildingId, BuildingState>;
   onboarding: OnboardingState;
+  world: WorldState;
   discoveries: RouteId[];
   villageProjects: VillageProjectState;
   expedition: ExpeditionState;
@@ -320,6 +333,7 @@ export interface RewardDefinition {
 export interface RouteDefinition {
   id: RouteId;
   name: string;
+  glyph: string;
   description: string;
   returnFlavor: string;
   firstClearIntel: string;

@@ -85,6 +85,11 @@ interface BuildingRenderDefinition {
   height: number;
 }
 
+interface VillageSceneOptions {
+  readonly mode?: VillageSceneMode;
+  readonly onOpenAtlas?: () => void;
+}
+
 const BUILDING_ORDER = [
   "greenhouse",
   "workshop",
@@ -102,6 +107,19 @@ export const BUILDING_RENDER_DEFS = Object.fromEntries(
 const DEFAULT_VISUAL_STATE: VillageVisualState = getVillageVisualState(
   createInitialGameState(0)
 );
+
+export const RAINLINE_ATLAS_OBJECT = {
+  x: VILLAGE_SCENE_WIDTH * 0.65,
+  y: VILLAGE_SCENE_HEIGHT * 0.64,
+  width: 78,
+  height: 56
+} as const;
+
+export function shouldShowRainlineAtlas(
+  visualState: Pick<VillageVisualState, "prestige">
+): boolean {
+  return visualState.prestige.firstWatershedComplete;
+}
 
 export class VillageScene extends Phaser.Scene {
   private player?: Phaser.Physics.Arcade.Sprite;
@@ -121,14 +139,19 @@ export class VillageScene extends Phaser.Scene {
   private droneProp?: Phaser.GameObjects.Container;
   private droneBaseY = 0;
   private readonly mode: VillageSceneMode;
+  private readonly onOpenAtlas: () => void;
+  private atlasContainer?: Phaser.GameObjects.Container;
+  private atlasZone?: Phaser.GameObjects.Zone;
+  private atlasTooltip?: Phaser.GameObjects.Text;
 
   constructor(
     private readonly onVisitBuilding: (buildingId: BuildingId) => void,
     private readonly onTalkToNpc: () => void,
-    options: { mode?: VillageSceneMode } = {}
+    options: VillageSceneOptions = {}
   ) {
     super("VillageScene");
-    this.mode = options.mode ?? "strip";
+    this.mode = options.mode ?? "full";
+    this.onOpenAtlas = options.onOpenAtlas ?? (() => {});
   }
 
   preload() {
@@ -154,13 +177,14 @@ export class VillageScene extends Phaser.Scene {
 
     this.createBuildings();
     this.createProps();
+    this.createRainlineAtlas();
     this.reactiveVisuals = this.add.graphics().setDepth(6);
     this.reactionController = createVillageVisualReactionController(this, {
       layerRootName: "village-visual-reactions",
       reducedMotion: this.reducedMotion
     });
     this.createNpc();
-    if (this.mode === "expanded") {
+    if (this.isWalkableMode()) {
       this.createPlayer();
     }
     this.createRain();
@@ -168,7 +192,7 @@ export class VillageScene extends Phaser.Scene {
       this.physics.add.collider(this.player, this.blockers);
     }
 
-    if (this.mode === "expanded") {
+    if (this.isWalkableMode()) {
       this.cursors = this.input.keyboard!.createCursorKeys();
       this.keys = this.input.keyboard!.addKeys(EXPANDED_KEY_BINDINGS) as Record<
         string,
@@ -192,7 +216,7 @@ export class VillageScene extends Phaser.Scene {
   }
 
   update(time: number, delta: number) {
-    if (this.mode === "expanded") {
+    if (this.isWalkableMode()) {
       this.updatePlayer();
       this.updateInteractionPrompt();
     }
@@ -222,6 +246,7 @@ export class VillageScene extends Phaser.Scene {
     this.visualState = state;
     this.reactionController?.applyVisualState(state);
     this.npcBubble?.setText(getVisualMiriLine(state));
+    this.updateRainlineAtlasVisibility();
     if (this.reactiveVisuals && this.time) {
       this.updateReactiveVisuals(this.time.now);
     }
@@ -399,6 +424,85 @@ export class VillageScene extends Phaser.Scene {
     this.drawSteamGrate(VILLAGE_SCENE_WIDTH * 0.62, VILLAGE_SCENE_HEIGHT * 0.84);
   }
 
+  private createRainlineAtlas() {
+    const { x, y, width, height } = RAINLINE_ATLAS_OBJECT;
+    const atlas = this.add
+      .container(x, y)
+      .setDepth(9)
+      .setName("rainline-atlas-object");
+    const body = this.add.graphics();
+    body
+      .fillStyle(0x07111e, 0.84)
+      .fillRoundedRect(-width / 2, -height / 2, width, height, 8);
+    body
+      .lineStyle(3, 0x84f7d5, 0.68)
+      .strokeRoundedRect(-width / 2, -height / 2, width, height, 8);
+    body.lineStyle(2, 0xffca7a, 0.58);
+    body.lineBetween(-22, -12, 18, -12);
+    body.lineBetween(-20, 2, 24, 2);
+    body.lineBetween(-16, 16, 18, 16);
+    body.fillStyle(0x79d9ff, 0.8).fillCircle(-23, -12, 4);
+    body.fillStyle(0xffca7a, 0.86).fillCircle(24, 2, 4);
+    body.fillStyle(0x84f7d5, 0.88).fillCircle(18, 16, 4);
+    const label = this.add
+      .text(0, -1, "AT", {
+        fontFamily: "Inter, Segoe UI, sans-serif",
+        fontSize: "16px",
+        fontStyle: "900",
+        color: "#ecfff8",
+        resolution: 2
+      })
+      .setOrigin(0.5)
+      .setAlpha(0.9);
+    atlas.add([body, label]);
+
+    this.atlasZone = this.add
+      .zone(x, y, width + 16, height + 12)
+      .setName("rainline-atlas-hit-zone")
+      .setDepth(11)
+      .setInteractive({ useHandCursor: true })
+      .on("pointerover", () => this.showRainlineAtlasTooltip(true))
+      .on("pointerout", () => this.showRainlineAtlasTooltip(false))
+      .on("pointerdown", () => this.openRainlineAtlas());
+
+    this.atlasTooltip = this.add
+      .text(x, y - height / 2 - 12, "Rainline Atlas", {
+        fontFamily: "Inter, Segoe UI, sans-serif",
+        fontSize: "16px",
+        color: "#ecfff8",
+        backgroundColor: "rgba(7, 11, 18, 0.78)",
+        padding: { x: 10, y: 6 },
+        resolution: 2
+      })
+      .setOrigin(0.5, 1)
+      .setDepth(21)
+      .setAlpha(0);
+
+    this.atlasContainer = atlas;
+    this.updateRainlineAtlasVisibility();
+  }
+
+  private updateRainlineAtlasVisibility() {
+    const visible = shouldShowRainlineAtlas(this.visualState);
+    this.atlasContainer?.setVisible(visible);
+    this.atlasZone?.setVisible(visible);
+    if (visible) {
+      this.atlasZone?.setInteractive({ useHandCursor: true });
+    } else {
+      this.atlasTooltip?.setAlpha(0);
+      this.atlasZone?.disableInteractive();
+    }
+  }
+
+  private showRainlineAtlasTooltip(visible: boolean) {
+    if (!shouldShowRainlineAtlas(this.visualState)) return;
+    this.atlasTooltip?.setAlpha(visible ? 0.92 : 0);
+  }
+
+  private openRainlineAtlas() {
+    this.onOpenAtlas();
+  }
+
   private drawDroneDock(x: number, y: number) {
     const pad = this.add.graphics().setDepth(4);
     pad.fillStyle(0x07111e, 0.62).fillRoundedRect(x - 46, y - 14, 92, 28, 8);
@@ -475,7 +579,7 @@ export class VillageScene extends Phaser.Scene {
         resolution: 2
       })
       .setDepth(7)
-      .setAlpha(this.mode === "expanded" ? 0.88 : 0);
+      .setAlpha(this.isWalkableMode() ? 0.88 : 0);
   }
 
   private createPlayer() {
@@ -638,6 +742,10 @@ export class VillageScene extends Phaser.Scene {
     const blocker = this.add.rectangle(x, y, width, height, 0xffffff, 0);
     this.physics.add.existing(blocker, true);
     this.blockers.add(blocker);
+  }
+
+  private isWalkableMode(): boolean {
+    return this.mode === "full" || this.mode === "expanded";
   }
 }
 
