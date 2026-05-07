@@ -36,10 +36,10 @@ This is the resolution to Fork 3 below. Walking the character is flavor. Village
 
 | Dimension | % | Top fact |
 |---|---|---|
-| Mechanics | ~65% | Core loop + 2 prestige layers + automation + signal archive + conditions all implemented and tested |
-| Content | ~30% | 4 buildings, 5 routes, 4 projects, 3 primers, 3 seals, 4 archive records, 1 condition |
-| Polish | ~20% | No settings, audio, achievements, tutorial, save export |
-| Steam plumbing | 0-5% | None |
+| Mechanics | ~70% | Core loop + 2 prestige layers + automation + signal archive + conditions all implemented and tested |
+| Content | ~35% | 4 buildings, 6 routes, 5 projects, 3 primers, 3 seals, 8 archive records, 4 conditions |
+| Polish | ~55% | Settings, reduced motion, save export/import, local achievements, offline catch-up reports, error recovery, and in-game reset confirmations exist; audio, full tutorial, and final asset pass remain |
+| Steam plumbing | ~35% | Electron shell exists, now defaults to a normal Steam game window, with desktop saves, App ID config, achievement IPC, rich presence IPC, packaging, and navigation guards; Steam Cloud, depot setup, real app registration, and store assets remain external |
 
 Architectural strengths: sim authoritative, balance simulator, save migration ladder v1→v16, walking layer audited and called honestly, 17 test files. **The foundation does not need rewrites.** Don't let yourself rebuild it.
 

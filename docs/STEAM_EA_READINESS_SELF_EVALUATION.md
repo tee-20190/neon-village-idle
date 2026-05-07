@@ -137,6 +137,15 @@ Ranked shipping blockers:
 
 Resolved top blocker: the desktop main process now denies renderer window-open attempts and prevents top-level navigation unless the target is the bundled `dist/index.html` file URL. The pure navigation guard test covers the allowed bundled renderer URL, hash-only navigation, external protocols, and other local files.
 
+## Iteration 15: Steam Window Mode Alignment
+
+Ranked shipping blockers:
+1. The Electron wrapper still defaulted to the old transparent 150px companion strip even though the locked Steam lane is a full-screen cozy expedition-idle.
+2. Steam players would receive a taskbar-hidden always-on-top shell instead of a normal game window with standard window controls.
+3. The companion-strip geometry was embedded directly in `main.ts`, making future lane changes harder to test.
+
+Resolved top blocker: the desktop shell now defaults to a normal resizable/maximized Steam game window with taskbar presence, standard chrome, fullscreen support, and no always-on-top behavior. The legacy strip remains available only through explicit companion-mode env flags, and pure unit tests cover both window modes.
+
 ## Verification
 
 Passed:
@@ -147,8 +156,9 @@ Passed:
 - `npm.cmd test` in `/desktop` - Desktop save backup creation, corrupt-primary recovery, and backup-preservation tests pass.
 - `npm.cmd test` in `/desktop` - Missing Steam achievement IDs fail closed before Steam initialization; explicit achievement IDs unlock through the provided key.
 - `npm.cmd test` in `/desktop` - Renderer navigation guard allows only the bundled index file and blocks external/other-file navigation.
+- `npm.cmd test` in `/desktop` - Default desktop mode is the Steam game window; companion strip is explicit opt-in.
 - `npm.cmd test -- src/ui/PrestigePanel.test.ts` - Watershed ceremony uses in-app confirmation and avoids native confirm.
-- `npm.cmd run typecheck` in `/desktop` - Electron bridge types pass.
+- `npm.cmd run typecheck` in `/desktop` - Electron bridge, window-mode, and main-process types pass.
 - `npm.cmd run build` in `/desktop` - Forge packaged `win32 x64`; packaged resources included `dist` and did not include `steam_appid.txt` by default.
 - Browser smoke at `http://127.0.0.1:5173/` - app loaded, achievement bridge stayed silent without a desktop API, no console errors.
 

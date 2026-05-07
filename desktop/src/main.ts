@@ -15,12 +15,19 @@ import {
   writeDesktopSavePayload
 } from "./saveStore";
 import { isAllowedRendererNavigation } from "./navigationGuard";
+import {
+  getCompanionStripBounds,
+  getDesktopWindowOptions,
+  getGameWindowBounds,
+  resolveDesktopWindowMode,
+  type DesktopWindowMode
+} from "./windowMode";
 
-const STRIP_HEIGHT_PX = 150;
-let stripWindow: BrowserWindow | null = null;
+let desktopWindow: BrowserWindow | null = null;
 let primaryDisplayId: number | null = null;
 let primaryScaleFactor: number | null = null;
 let syncTimer: NodeJS.Timeout | null = null;
+const desktopWindowMode: DesktopWindowMode = resolveDesktopWindowMode();
 
 if (started) {
   app.quit();
@@ -28,42 +35,39 @@ if (started) {
 
 enableSteamOverlayForElectron();
 
-app.commandLine.appendSwitch("enable-transparent-visuals");
+if (desktopWindowMode === "companion") {
+  app.commandLine.appendSwitch("enable-transparent-visuals");
+}
 app.commandLine.appendSwitch("disable-backgrounding-occluded-windows");
 
-function createStripWindow(): void {
-  const bounds = getPrimaryDisplayBounds();
-  stripWindow = new BrowserWindow({
-    x: bounds.x,
-    y: bounds.y,
-    width: bounds.width,
-    height: STRIP_HEIGHT_PX,
-    frame: false,
-    transparent: true,
-    resizable: false,
-    movable: false,
-    minimizable: false,
-    maximizable: false,
-    fullscreenable: false,
-    alwaysOnTop: true,
-    skipTaskbar: true,
-    hasShadow: false,
-    webPreferences: {
-      preload: path.join(__dirname, "preload.js"),
-      contextIsolation: true,
-      nodeIntegration: false,
-      sandbox: false
-    }
-  });
+function createDesktopWindow(): void {
+  const display = screen.getPrimaryDisplay();
+  const bounds =
+    desktopWindowMode === "companion"
+      ? getCompanionStripBounds(display.bounds)
+      : getGameWindowBounds(display.workArea);
+  desktopWindow = new BrowserWindow(
+    getDesktopWindowOptions(
+      desktopWindowMode,
+      bounds,
+      path.join(__dirname, "preload.js")
+    )
+  );
 
-  stripWindow.setIgnoreMouseEvents(false);
-  stripWindow.setAlwaysOnTop(true, "screen-saver");
-  stripWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  if (desktopWindowMode === "companion") {
+    configureCompanionWindow(desktopWindow);
+    syncCompanionToPrimary("create");
+  } else {
+    desktopWindow.maximize();
+    desktopWindow.show();
+    console.info(
+      `[window] Created Steam game window; bounds=${bounds.x},${bounds.y},${bounds.width},${bounds.height}.`
+    );
+  }
 
-  syncStripToPrimary("create");
-  installRendererSecurityGuards(stripWindow);
-  installSmokeHook(stripWindow);
-  void loadRenderer(stripWindow);
+  installRendererSecurityGuards(desktopWindow);
+  installSmokeHook(desktopWindow);
+  void loadRenderer(desktopWindow);
 }
 
 async function loadRenderer(window: BrowserWindow): Promise<void> {
@@ -77,14 +81,10 @@ async function loadRenderer(window: BrowserWindow): Promise<void> {
   await window.loadFile(getWebIndexPath());
 }
 
-function getPrimaryDisplayBounds(): Electron.Rectangle {
-  const display = screen.getPrimaryDisplay();
-  return {
-    x: display.bounds.x,
-    y: display.bounds.y + display.bounds.height - STRIP_HEIGHT_PX,
-    width: display.bounds.width,
-    height: STRIP_HEIGHT_PX
-  };
+function configureCompanionWindow(window: BrowserWindow): void {
+  window.setIgnoreMouseEvents(false);
+  window.setAlwaysOnTop(true, "screen-saver");
+  window.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
 }
 
 function getWebIndexPath(): string {
@@ -94,30 +94,32 @@ function getWebIndexPath(): string {
   return path.resolve(app.getAppPath(), "..", "dist", "index.html");
 }
 
-function scheduleStripSync(reason: string): void {
+function scheduleCompanionSync(reason: string): void {
+  if (desktopWindowMode !== "companion") return;
+
   if (syncTimer) {
     clearTimeout(syncTimer);
   }
   syncTimer = setTimeout(() => {
     syncTimer = null;
-    syncStripToPrimary(reason);
+    syncCompanionToPrimary(reason);
   }, 100);
 }
 
-function syncStripToPrimary(reason: string): void {
-  if (!stripWindow || stripWindow.isDestroyed()) return;
+function syncCompanionToPrimary(reason: string): void {
+  if (!desktopWindow || desktopWindow.isDestroyed()) return;
 
   const display = screen.getPrimaryDisplay();
-  const bounds = getPrimaryDisplayBounds();
+  const bounds = getCompanionStripBounds(display.bounds);
   const primaryChanged = primaryDisplayId !== display.id;
   const scaleChanged = primaryScaleFactor !== display.scaleFactor;
   primaryDisplayId = display.id;
   primaryScaleFactor = display.scaleFactor;
 
-  stripWindow.setBounds(bounds, false);
-  stripWindow.setAlwaysOnTop(true, "screen-saver");
-  stripWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
-  stripWindow.showInactive();
+  desktopWindow.setBounds(bounds, false);
+  desktopWindow.setAlwaysOnTop(true, "screen-saver");
+  desktopWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  desktopWindow.showInactive();
 
   console.info(
     `[window] Synced strip (${reason}); primary=${display.id}; bounds=${bounds.x},${bounds.y},${bounds.width},${bounds.height}; primaryChanged=${primaryChanged}; scaleChanged=${scaleChanged}.`
@@ -125,10 +127,10 @@ function syncStripToPrimary(reason: string): void {
 }
 
 function installDisplayHandlers(): void {
-  screen.on("display-added", () => scheduleStripSync("display-added"));
-  screen.on("display-removed", () => scheduleStripSync("display-removed"));
+  screen.on("display-added", () => scheduleCompanionSync("display-added"));
+  screen.on("display-removed", () => scheduleCompanionSync("display-removed"));
   screen.on("display-metrics-changed", (_event, _display, metrics) => {
-    scheduleStripSync(`display-metrics-changed:${metrics.join(",")}`);
+    scheduleCompanionSync(`display-metrics-changed:${metrics.join(",")}`);
   });
 
   powerMonitor.on("suspend", () => {
@@ -136,7 +138,7 @@ function installDisplayHandlers(): void {
   });
   powerMonitor.on("resume", () => {
     console.info("[power] resume");
-    scheduleStripSync("power-resume");
+    scheduleCompanionSync("power-resume");
   });
 }
 
@@ -258,7 +260,7 @@ function installSmokeHook(window: BrowserWindow): void {
 app.whenReady().then(() => {
   installIpcHandlers();
   installDisplayHandlers();
-  createStripWindow();
+  createDesktopWindow();
 });
 
 app.on("window-all-closed", () => {
@@ -269,7 +271,7 @@ app.on("window-all-closed", () => {
 
 app.on("activate", () => {
   if (BrowserWindow.getAllWindows().length === 0) {
-    createStripWindow();
+    createDesktopWindow();
   }
 });
 

@@ -1,6 +1,7 @@
 # Desktop Shell Verification
 
 Date: 2026-05-05
+Latest update: 2026-05-06
 
 | Check | Status | Evidence |
 | --- | --- | --- |
@@ -12,21 +13,23 @@ Date: 2026-05-05
 | Forge packages existing web build | PASS | `npm.cmd run build` in `/desktop` passed for `win32 x64` after the App ID config changes. |
 | Forge does not package Spacewar appid by default | PASS | `getForgeExtraResources` returns only `../dist` unless `NV_PACKAGE_STEAM_APPID_TXT=1` is set for an intentional local Spacewar package smoke. After packaging, `desktop/out/.../resources/dist` existed and no `steam_appid.txt` existed under `desktop/out`. |
 | `npm run start` launches app | PASS | `NV_DESKTOP_SMOKE=1 npm.cmd run start` launched Electron through Forge. |
-| Strip appears at bottom of primary display | PASS | Runtime log: `Synced strip (create); primary=347998586; bounds=0,930,1920,150`. |
-| Transparent, frameless, always-on-top strip config | PASS | `BrowserWindow` is configured with `frame: false`, `transparent: true`, `alwaysOnTop: true`, `skipTaskbar: true`, and `setAlwaysOnTop(true, "screen-saver")`. Runtime launch did not crash. |
+| Legacy strip appeared at bottom of primary display before the Steam-window default | HISTORICAL | Earlier runtime log: `Synced strip (create); primary=347998586; bounds=0,930,1920,150`. After the 2026-05-06 lane-alignment change, this path requires `NV_DESKTOP_MODE=companion` and has not been rerun physically. |
+| Transparent, frameless, always-on-top companion strip config | PASS | `getDesktopWindowOptions("companion", ...)` is covered by `/desktop` unit tests; `main.ts` calls `setAlwaysOnTop(true, "screen-saver")` and `setVisibleOnAllWorkspaces` only in companion mode. |
 | Save file written to `app.getPath("userData")/save.json` | PASS | Renderer-to-preload-to-main smoke wrote `C:\Users\15516\AppData\Roaming\neon-village-idle-desktop\save.json` with root `version: 1`. |
 | Desktop save reloads on restart | PASS | `NV_DESKTOP_SMOKE=1` plus `NV_DESKTOP_CLEAR_RENDERER_STORAGE=1` cleared renderer localStorage before loading the web app. The smoke failed before preload seeding was added, then passed after preload seeded `neon-village-idle-save` from `save.json` before the web bundle initialized. |
 | Desktop save corruption has backup recovery | PASS | `npm.cmd test` in `/desktop` covers writing `save.backup.json`, restoring a corrupted primary `save.json` from backup, and preserving a valid backup when the primary is malformed. |
 | Renderer navigation is allowlisted | PASS | `npm.cmd test` in `/desktop` covers the navigation guard allowing only bundled `dist/index.html` file navigation and blocking external protocols or other local files; `main.ts` also denies renderer window-open attempts. |
+| Default Steam launch uses a normal game window | PASS | `npm.cmd test` in `/desktop` covers `resolveDesktopWindowMode()` defaulting to `game`, game-window bounds, standard chrome, taskbar presence, resizable/maximizable/fullscreenable options, and no always-on-top behavior. `main.ts` maximizes and shows this default window. |
+| Companion strip is explicit opt-in | PASS | `npm.cmd test` in `/desktop` covers `NV_DESKTOP_MODE=companion`, `NV_DESKTOP_MODE=strip`, and `NV_DESKTOP_COMPANION_STRIP=1`; only companion mode enables transparent frameless bottom-strip options. |
 | Steamworks App ID is configurable | PASS | `resolveSteamAppId` prefers `NV_STEAM_APP_ID`, accepts Steam-provided `SteamAppId`, falls back to Spacewar 480 only when no app id env is present, and rejects invalid app id env instead of silently using Spacewar. |
 | Missing achievement IDs fail closed | PASS | `npm.cmd test` in `/desktop` proves `unlockSteamAchievement()` returns `Achievement ID is required.` without resolving or initializing Steam; local smoke passes `ACH_WIN_ONE_GAME` explicitly. |
 | Steamworks initializes against App ID 480 for local smoke | PASS | After Steam was running, `NV_DESKTOP_SMOKE=1 npm.cmd run start` logged `Initialized steamworks.js for App ID 480`. This is now the explicit local-development fallback, not the production-only path. |
 | Achievement IPC unlock for Spacewar achievement `ACH_WIN_ONE_GAME` | PASS | Renderer IPC smoke returned `{"ok":true,"achievementId":"ACH_WIN_ONE_GAME","activated":true,"alreadyActivated":true}`. Before the final smoke, a direct main-process probe activated the same Spacewar achievement successfully and `stats.store()` returned true. |
 | Rich presence IPC set | PASS | Renderer IPC smoke returned `{"ok":true,"key":"status","value":"Testing Rainline Commons"}`. |
 | Overlay activation IPC | PASS | Renderer IPC smoke returned `{"ok":true,"dialog":"Friends"}`. |
-| Display added / removed keeps a single primary-display strip with no crash | NOT-TESTED | Requires physical or OS-level monitor swap. Code listens to `display-added`, `display-removed`, and `display-metrics-changed`, then resyncs the single window. |
-| Display metrics / DPI scale change repositions strip | NOT-TESTED | Requires DPI or display metrics change. Code tracks primary display id and scale factor on metrics sync. |
-| Sleep / wake keeps strip positioned on primary display | NOT-TESTED | Requires OS suspend/resume cycle. Code listens to `powerMonitor` `suspend` and `resume`, then resyncs on resume. |
-| Fullscreen game visibility behavior documented | NOT-TESTED | Requires launching a fullscreen game over the strip. |
+| Display added / removed keeps the companion strip on the primary display | NOT-TESTED | Requires physical or OS-level monitor swap with `NV_DESKTOP_MODE=companion`. Code listens to `display-added`, `display-removed`, and `display-metrics-changed`, then resyncs the companion strip only. |
+| Display metrics / DPI scale change repositions companion strip | NOT-TESTED | Requires DPI or display metrics change with `NV_DESKTOP_MODE=companion`. Code tracks primary display id and scale factor on metrics sync. |
+| Sleep / wake keeps companion strip positioned on primary display | NOT-TESTED | Requires OS suspend/resume cycle with `NV_DESKTOP_MODE=companion`. Code listens to `powerMonitor` `suspend` and `resume`, then resyncs on resume. |
+| Fullscreen game-window runtime smoke after default-mode change | NOT-TESTED | Unit/type/build coverage proves default window options, but a physical post-change smoke with the maximized game window still needs to be run on target hardware. |
 
-Additional runtime note: Electron intermittently logged Direct3D/EGL `EGL_BAD_ALLOC` swap-chain errors during transparent-window startup, but the app still created the strip and completed the renderer IPC smoke.
+Additional runtime note: Electron intermittently logged Direct3D/EGL `EGL_BAD_ALLOC` swap-chain errors during the historical transparent-window startup, but the app still created the strip and completed the renderer IPC smoke. The default Steam game-window path avoids transparent-window startup by default.
