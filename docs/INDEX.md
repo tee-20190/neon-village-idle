@@ -107,7 +107,7 @@ Read only for "why did we change direction?" archaeology. Do not act on. Each fi
 | # | Item | Status |
 |---|---|---|
 | 1 | Slice 0.13 — Ascension Spine | SHIPPED `6f1ccc3` |
-| 2 | EA shipping-blocker hardening pass (Codex /goal, 8 iterations) | SHIPPED `4dfc6eb` |
+| 2 | EA shipping-blocker hardening pass (Codex /goal, 16 iterations) | SHIPPED through `5778d75` |
 | 3 | Slice 0.7a (ambient cadence) | NEXT — see [`workstreams/RETENTION_PLAN_2026_05.md`](workstreams/RETENTION_PLAN_2026_05.md) |
 | 4 | Slice 0.7b (archive/condition visuals) | After 0.7a |
 | 5 | Greenline postcard + Miri lines | Visual/dialogue workstream — fallbacks already shipped (postcard SHIPPED `b9c46ee`) |
