@@ -12,7 +12,12 @@ import type { GameState } from "../sim/types";
 import { getVillageVisualHash, getVillageVisualStateHash as hashVisual } from "./visualHash";
 import {
   AMBIENT_CUE_ASSETS,
+  ARCHIVE_RECORD_ASSETS,
+  ARCHIVE_VISUAL_KEYS_BY_ORDER,
   BUILDING_VARIANT_ASSETS,
+  CONDITION_ACTIVE_ASSETS,
+  CONDITION_COMPLETED_ASSETS,
+  CONDITION_VISUAL_KEYS_BY_ORDER,
   PRIMER_VISUAL_KEYS_BY_ORDER,
   PROJECT_ASSETS,
   PROJECT_VISUAL_KEYS,
@@ -20,6 +25,8 @@ import {
   ROUTE_VISUAL_KEYS_BY_ORDER,
   SEAL_CARVING_ASSETS,
   SEAL_VISUAL_KEYS_BY_ORDER,
+  getRainlineConditionIdForVisualKey,
+  getSignalArchiveRecordIdForVisualKey,
   getProjectIdForVisualKey,
   getRouteIdForOrder
 } from "./visualSelectors";
@@ -27,6 +34,8 @@ import type {
   VillageAssetId,
   VillageAmbientCueVisualKey,
   VillageAmbientCueVisualState,
+  VillageArchiveVisualKey,
+  VillageConditionVisualKey,
   VillageLightingMode,
   VillagePrestigeVisualKey,
   VillageObjectiveVisualState,
@@ -37,8 +46,12 @@ import type {
 } from "./visualTypes";
 export type {
   VillageAmbientVisualState,
+  VillageArchiveRecordVisualState,
+  VillageArchiveVisualKey,
   VillageAssetId,
   VillageAssetKind,
+  VillageConditionVisualState,
+  VillageConditionVisualKey,
   VillageLightingMode,
   VillageObjectiveVisualState,
   VillagePrestigeVisualKey,
@@ -117,6 +130,37 @@ export function getVillageVisualState(state: GameState): VillageVisualState {
       ];
     })
   ) as VillageVisualState["primers"];
+  const archives = Object.fromEntries(
+    ARCHIVE_VISUAL_KEYS_BY_ORDER.map((key, index) => {
+      const recordId = getSignalArchiveRecordIdForVisualKey(key);
+      return [
+        key,
+        {
+          filed: state.prestige.signalArchive.purchasedRecordIds.includes(recordId),
+          recordId,
+          archiveIndex: (index + 1) as 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8,
+          assetId: ARCHIVE_RECORD_ASSETS[key],
+          permanent: true
+        }
+      ];
+    })
+  ) as VillageVisualState["archives"];
+  const conditions = Object.fromEntries(
+    CONDITION_VISUAL_KEYS_BY_ORDER.map((key, index) => {
+      const conditionId = getRainlineConditionIdForVisualKey(key);
+      return [
+        key,
+        {
+          active: state.prestige.signalArchive.activeConditionId === conditionId,
+          completed: state.prestige.signalArchive.completedConditionIds.includes(conditionId),
+          conditionId,
+          conditionIndex: (index + 1) as 1 | 2 | 3 | 4,
+          activeAssetId: CONDITION_ACTIVE_ASSETS[key],
+          completedAssetId: CONDITION_COMPLETED_ASSETS[key]
+        }
+      ];
+    })
+  ) as VillageVisualState["conditions"];
   const majorExpeditionCompleteThisWatershed =
     state.prestige.watershed.majorExpeditionsThisGeneration > 0;
   const firstWatershedComplete =
@@ -137,6 +181,9 @@ export function getVillageVisualState(state: GameState): VillageVisualState {
   const unlockedRouteCount = Object.values(routes).filter((route) => route.unlocked).length;
   const purchasedSealCount = Object.values(seals).filter((seal) => seal.purchased).length;
   const purchasedPrimerCount = Object.values(primers).filter((primer) => primer.purchased).length;
+  const filedArchiveCount = Object.values(archives).filter((archive) => archive.filed).length;
+  const activeConditionCount = Object.values(conditions).filter((condition) => condition.active).length;
+  const completedConditionCount = Object.values(conditions).filter((condition) => condition.completed).length;
   const objective = getObjectiveVisualState(state);
   const ambientCues = getAmbientCueVisualState(state);
   const activeAmbientCueKeys = Object.entries(ambientCues)
@@ -163,6 +210,9 @@ export function getVillageVisualState(state: GameState): VillageVisualState {
     ...Object.values(routes).filter((route) => route.unlocked).map((route) => route.markerAssetId),
     ...Object.values(seals).filter((seal) => seal.purchased).map((seal) => seal.carvingAssetId),
     ...(purchasedPrimerCount > 0 ? (["building_overlay_memory_primer_glyphs"] as const) : []),
+    ...Object.values(archives).filter((archive) => archive.filed).map((archive) => archive.assetId),
+    ...Object.values(conditions).filter((condition) => condition.active).map((condition) => condition.activeAssetId),
+    ...Object.values(conditions).filter((condition) => condition.completed).map((condition) => condition.completedAssetId),
     ...prestigeAssets,
     ...(firstWatershedComplete && purchasedSealCount >= 1
       ? (["particle_post_watershed_gold_motes"] as const)
@@ -176,6 +226,8 @@ export function getVillageVisualState(state: GameState): VillageVisualState {
     routes,
     seals,
     primers,
+    archives,
+    conditions,
     prestige: { majorExpeditionCompleteThisWatershed, firstWatershedComplete, assetIds: prestigeAssets },
     ambience: {
       lightingMode,
@@ -189,13 +241,18 @@ export function getVillageVisualState(state: GameState): VillageVisualState {
     completedProjectCount,
     unlockedRouteCount,
     purchasedSealCount,
-    purchasedPrimerCount
+    purchasedPrimerCount,
+    filedArchiveCount,
+    activeConditionCount,
+    completedConditionCount
   };
   const hash = getVillageVisualHash({
     projects: Object.entries(projects).filter(([, project]) => project.completed).map(([key]) => key).sort(),
     routes: Object.entries(routes).filter(([, route]) => route.unlocked).sort(([, left], [, right]) => left.order - right.order).map(([key]) => key),
     seals: Object.entries(seals).filter(([, seal]) => seal.purchased).sort(([, left], [, right]) => left.sealIndex - right.sealIndex).map(([key]) => key),
     primers: Object.entries(primers).filter(([, primer]) => primer.purchased).sort(([, left], [, right]) => left.primerIndex - right.primerIndex).map(([key]) => key),
+    archives: Object.entries(archives).filter(([, archive]) => archive.filed).sort(([, left], [, right]) => left.archiveIndex - right.archiveIndex).map(([key]) => key),
+    conditions: Object.entries(conditions).filter(([, condition]) => condition.active || condition.completed).sort(([, left], [, right]) => left.conditionIndex - right.conditionIndex).map(([key, condition]) => condition.active ? `${key}:active` : `${key}:completed`),
     prestige: getPrestigeKeys(majorExpeditionCompleteThisWatershed, firstWatershedComplete),
     ambientCues: activeAmbientCueKeys,
     objective: [
@@ -221,6 +278,17 @@ export function getVillageVisualTransitionKeys(before: VillageVisualState, after
   }
   for (const key of Object.keys(after.primers) as Array<keyof typeof after.primers>) {
     if (!before.primers[key].purchased && after.primers[key].purchased) keys.push(`primer:${key}`);
+  }
+  for (const key of Object.keys(after.archives) as VillageArchiveVisualKey[]) {
+    if (!before.archives[key].filed && after.archives[key].filed) keys.push(`archive:${key}`);
+  }
+  for (const key of Object.keys(after.conditions) as VillageConditionVisualKey[]) {
+    if (
+      (!before.conditions[key].active && after.conditions[key].active) ||
+      (!before.conditions[key].completed && after.conditions[key].completed)
+    ) {
+      keys.push(`condition:${key}`);
+    }
   }
   for (const key of getPrestigeKeys(after.prestige.majorExpeditionCompleteThisWatershed, after.prestige.firstWatershedComplete)) {
     if (!before.prestige[key]) keys.push(`prestige:${key}`);
@@ -305,7 +373,7 @@ export function describeVillageVisualState(state: GameState): string {
     visual.prestige.firstWatershedComplete
   ).join("|") || "none";
   const ambientCues = visual.ambience.activeCueKeys.join("|") || "none";
-  return `projects=${visual.completedProjectCount} routes=${visual.unlockedRouteCount} seals=${visual.purchasedSealCount} primers=${visual.purchasedPrimerCount} prestige=${prestige} ambientCues=${ambientCues} objective=${visual.objective.objectiveId}:${visual.objective.targetBuildingId ?? "none"} assets=${visual.activeAssetIds.length} hash=${visual.hash}`;
+  return `projects=${visual.completedProjectCount} routes=${visual.unlockedRouteCount} seals=${visual.purchasedSealCount} primers=${visual.purchasedPrimerCount} archives=${visual.filedArchiveCount} activeConditions=${visual.activeConditionCount} completedConditions=${visual.completedConditionCount} prestige=${prestige} ambientCues=${ambientCues} objective=${visual.objective.objectiveId}:${visual.objective.targetBuildingId ?? "none"} assets=${visual.activeAssetIds.length} hash=${visual.hash}`;
 }
 
 export function describeVillageWalkingMoment(state: GameState): string {

@@ -5,6 +5,8 @@ export interface VillageVisualHashPayload {
   readonly routes: readonly string[];
   readonly seals: readonly string[];
   readonly primers: readonly string[];
+  readonly archives: readonly string[];
+  readonly conditions: readonly string[];
   readonly prestige: readonly string[];
   readonly ambientCues: readonly string[];
   readonly objective: readonly string[];
@@ -35,6 +37,16 @@ export function getVillageVisualStateHash(
       .filter(([, primer]) => primer.purchased)
       .sort(([, left], [, right]) => left.primerIndex - right.primerIndex)
       .map(([key]) => key),
+    archives: Object.entries(visualState.archives)
+      .filter(([, archive]) => archive.filed)
+      .sort(([, left], [, right]) => left.archiveIndex - right.archiveIndex)
+      .map(([key]) => key),
+    conditions: Object.entries(visualState.conditions)
+      .filter(([, condition]) => condition.active || condition.completed)
+      .sort(([, left], [, right]) => left.conditionIndex - right.conditionIndex)
+      .map(([key, condition]) =>
+        condition.active ? `${key}:active` : `${key}:completed`
+      ),
     prestige: Object.entries(visualState.prestige)
       .filter(([key, value]) => key !== "assetIds" && value === true)
       .map(([key]) => key)

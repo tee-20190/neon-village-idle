@@ -30,7 +30,9 @@ Slice 0.7 makes the existing village visibly respond to the existing sim. Every 
 
 The target implementation is a fully derived visual state object, deterministic hash, Phaser reaction layer, vector fallbacks for missing final art, a visual asset manifest, and tests that prove old-save backfill and Watershed reset behavior. Current-generation visuals clear when the sim resets; permanent meta-progression remains visible through seal carvings, primer glyphs, and first-Watershed ambience. The balance sim gains a visual-state hash tracker so future slices can detect whether progression is producing visible world changes.
 
-**0.7a status:** ambient reaction layer is implemented. Existing derived cues now have fallback visual assets, Phaser bursts, modal/reduced-motion suppression, StatusDock cue classes, focused tests, balance-sim proof, and browser smoke coverage. The next 0.7 continuation is **0.7b - archive/condition visual key binding**.
+**0.7a status:** ambient reaction layer is implemented. Existing derived cues now have fallback visual assets, Phaser bursts, modal/reduced-motion suppression, StatusDock cue classes, focused tests, balance-sim proof, and browser smoke coverage.
+
+**0.7b status:** archive/condition visual binding is implemented for the current content set: 8 Signal Archive records and 4 Rainline Conditions. Filed records add Project Board archive pins, active conditions add temporary lighting, completed conditions add gate carvings, and the visual hash/transition keys/HUD counts all update from authoritative sim state.
 
 Success is not "the art is final." Success is that the player can glance at the village and tell: I finished projects, opened routes, crossed prestige thresholds, and left marks that survived reset. This is the foundation for every future content wave.
 

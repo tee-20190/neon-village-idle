@@ -1,8 +1,10 @@
 import type {
   BuildingId,
   GameState,
+  RainlineConditionId,
   RouteId,
   RouteMemoryUpgradeId,
+  SignalArchiveRecordId,
   VillageProjectId,
   WatershedSealId
 } from "../sim/types";
@@ -39,6 +41,22 @@ export type VillageAmbientCueVisualKey =
   | "projectBuildReady";
 
 export type VillageAmbientCueIntensity = "low" | "medium" | "high";
+
+export type VillageArchiveVisualKey =
+  | "archive01"
+  | "archive02"
+  | "archive03"
+  | "archive04"
+  | "archive05"
+  | "archive06"
+  | "archive07"
+  | "archive08";
+
+export type VillageConditionVisualKey =
+  | "condition01"
+  | "condition02"
+  | "condition03"
+  | "condition04";
 
 export type VillageLightingMode =
   | "baselineRain"
@@ -99,7 +117,23 @@ export type VillageAssetId =
   | "ambient_loop_gate_route_ready_flicker"
   | "particle_crew_homecoming_pennant"
   | "particle_miri_objective_wave"
-  | "particle_project_board_ready_pulse";
+  | "particle_project_board_ready_pulse"
+  | "building_overlay_archive_pin_01"
+  | "building_overlay_archive_pin_02"
+  | "building_overlay_archive_pin_03"
+  | "building_overlay_archive_pin_04"
+  | "building_overlay_archive_pin_05"
+  | "building_overlay_archive_pin_06"
+  | "building_overlay_archive_pin_07"
+  | "building_overlay_archive_pin_08"
+  | "lighting_change_condition_active_01"
+  | "lighting_change_condition_active_02"
+  | "lighting_change_condition_active_03"
+  | "lighting_change_condition_active_04"
+  | "gate_carving_condition_complete_01"
+  | "gate_carving_condition_complete_02"
+  | "gate_carving_condition_complete_03"
+  | "gate_carving_condition_complete_04";
 
 export type VillageTransitionKey =
   | `project:${VillageProjectVisualKey}`
@@ -107,6 +141,8 @@ export type VillageTransitionKey =
   | `seal:${VillageSealVisualKey}`
   | `primer:${VillagePrimerVisualKey}`
   | `prestige:${VillagePrestigeVisualKey}`
+  | `archive:${VillageArchiveVisualKey}`
+  | `condition:${VillageConditionVisualKey}`
   | `ambientCue:${VillageAmbientCueVisualKey}`
   | `asset:${VillageAssetId}`;
 
@@ -161,6 +197,23 @@ export interface VillageAmbientCueVisualState {
   readonly label: string;
 }
 
+export interface VillageArchiveRecordVisualState {
+  readonly filed: boolean;
+  readonly recordId: SignalArchiveRecordId;
+  readonly archiveIndex: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+  readonly assetId: VillageAssetId;
+  readonly permanent: true;
+}
+
+export interface VillageConditionVisualState {
+  readonly active: boolean;
+  readonly completed: boolean;
+  readonly conditionId: RainlineConditionId;
+  readonly conditionIndex: 1 | 2 | 3 | 4;
+  readonly activeAssetId: VillageAssetId;
+  readonly completedAssetId: VillageAssetId;
+}
+
 export interface VillageObjectiveVisualState {
   readonly objectiveId: string;
   readonly targetBuildingId: BuildingId | null;
@@ -183,6 +236,8 @@ export interface VillageVisualState {
   readonly routes: Readonly<Record<VillageRouteVisualKey, VillageRouteMarkerVisualState>>;
   readonly seals: Readonly<Record<VillageSealVisualKey, VillageSealCarvingVisualState>>;
   readonly primers: Readonly<Record<VillagePrimerVisualKey, VillagePrimerGlyphVisualState>>;
+  readonly archives: Readonly<Record<VillageArchiveVisualKey, VillageArchiveRecordVisualState>>;
+  readonly conditions: Readonly<Record<VillageConditionVisualKey, VillageConditionVisualState>>;
   readonly prestige: VillagePrestigeVisualState;
   readonly ambience: VillageAmbientVisualState;
   readonly objective: VillageObjectiveVisualState;
@@ -192,6 +247,9 @@ export interface VillageVisualState {
   readonly unlockedRouteCount: number;
   readonly purchasedSealCount: number;
   readonly purchasedPrimerCount: number;
+  readonly filedArchiveCount: number;
+  readonly activeConditionCount: number;
+  readonly completedConditionCount: number;
 }
 
 export type VisualProjectId = VillageProjectId;

@@ -1,19 +1,25 @@
 import {
   MEMORY_PRIMER_ORDER,
   PROJECT_ORDER,
+  RAINLINE_CONDITION_ORDER,
   ROUTE_ORDER,
+  SIGNAL_ARCHIVE_ORDER,
   WATERSHED_ORDER
 } from "../sim/balance";
 import type {
   BuildingId,
+  RainlineConditionId,
   RouteId,
   RouteMemoryUpgradeId,
+  SignalArchiveRecordId,
   VillageProjectId,
   WatershedSealId
 } from "../sim/types";
 import type {
   VillageAssetId,
   VillageAmbientCueVisualKey,
+  VillageArchiveVisualKey,
+  VillageConditionVisualKey,
   VillagePrimerVisualKey,
   VillageProjectVisualKey,
   VillageRouteVisualKey,
@@ -68,6 +74,58 @@ export const AMBIENT_CUE_ASSETS: Record<
   crewAlmostHome: "particle_crew_homecoming_pennant",
   miriObjectiveChanged: "particle_miri_objective_wave",
   projectBuildReady: "particle_project_board_ready_pulse"
+};
+
+export const ARCHIVE_VISUAL_KEYS_BY_ORDER = [
+  "archive01",
+  "archive02",
+  "archive03",
+  "archive04",
+  "archive05",
+  "archive06",
+  "archive07",
+  "archive08"
+] as const satisfies readonly VillageArchiveVisualKey[];
+
+export const CONDITION_VISUAL_KEYS_BY_ORDER = [
+  "condition01",
+  "condition02",
+  "condition03",
+  "condition04"
+] as const satisfies readonly VillageConditionVisualKey[];
+
+export const ARCHIVE_RECORD_ASSETS: Record<
+  VillageArchiveVisualKey,
+  VillageAssetId
+> = {
+  archive01: "building_overlay_archive_pin_01",
+  archive02: "building_overlay_archive_pin_02",
+  archive03: "building_overlay_archive_pin_03",
+  archive04: "building_overlay_archive_pin_04",
+  archive05: "building_overlay_archive_pin_05",
+  archive06: "building_overlay_archive_pin_06",
+  archive07: "building_overlay_archive_pin_07",
+  archive08: "building_overlay_archive_pin_08"
+};
+
+export const CONDITION_ACTIVE_ASSETS: Record<
+  VillageConditionVisualKey,
+  VillageAssetId
+> = {
+  condition01: "lighting_change_condition_active_01",
+  condition02: "lighting_change_condition_active_02",
+  condition03: "lighting_change_condition_active_03",
+  condition04: "lighting_change_condition_active_04"
+};
+
+export const CONDITION_COMPLETED_ASSETS: Record<
+  VillageConditionVisualKey,
+  VillageAssetId
+> = {
+  condition01: "gate_carving_condition_complete_01",
+  condition02: "gate_carving_condition_complete_02",
+  condition03: "gate_carving_condition_complete_03",
+  condition04: "gate_carving_condition_complete_04"
 };
 
 export const BUILDING_VARIANT_ASSETS = {
@@ -185,4 +243,30 @@ export function getPrimerVisualKey(
   primerId: RouteMemoryUpgradeId
 ): VillagePrimerVisualKey {
   return PRIMER_VISUAL_KEYS_BY_ORDER[MEMORY_PRIMER_ORDER.indexOf(primerId)];
+}
+
+export function getArchiveVisualKey(
+  recordId: SignalArchiveRecordId
+): VillageArchiveVisualKey {
+  return ARCHIVE_VISUAL_KEYS_BY_ORDER[SIGNAL_ARCHIVE_ORDER.indexOf(recordId)];
+}
+
+export function getSignalArchiveRecordIdForVisualKey(
+  key: VillageArchiveVisualKey
+): SignalArchiveRecordId {
+  return SIGNAL_ARCHIVE_ORDER[ARCHIVE_VISUAL_KEYS_BY_ORDER.indexOf(key)];
+}
+
+export function getConditionVisualKey(
+  conditionId: RainlineConditionId
+): VillageConditionVisualKey {
+  return CONDITION_VISUAL_KEYS_BY_ORDER[
+    RAINLINE_CONDITION_ORDER.indexOf(conditionId)
+  ];
+}
+
+export function getRainlineConditionIdForVisualKey(
+  key: VillageConditionVisualKey
+): RainlineConditionId {
+  return RAINLINE_CONDITION_ORDER[CONDITION_VISUAL_KEYS_BY_ORDER.indexOf(key)];
 }

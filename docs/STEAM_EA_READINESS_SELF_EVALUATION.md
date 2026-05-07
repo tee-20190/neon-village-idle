@@ -164,6 +164,15 @@ Ranked shipping blockers:
 
 Resolved top blocker: ambient cues now have explicit fallback asset IDs, manifest entries, active visual-state assets, Phaser one-shot burst rendering, reduced-motion and modal suppression, and status-dock cue classes. Tests prove cue asset coverage, cue transitions, suppression behavior, reduced-motion behavior, and the App-to-Phaser suppression prop. Balance sim still passes the first-run visible reaction density target.
 
+## Iteration 18: Archive And Condition Village Reactions
+
+Ranked shipping blockers:
+1. Signal Archive and Rainline Conditions were mechanically real but visually silent in the home scene.
+2. The old 0.7b outline only covered 4 archive records and 1 condition, while current content has 8 archive records and 4 conditions.
+3. The visual hash and transition keys did not expose archive filing, condition start, or condition mastery as first-class village events.
+
+Resolved top blocker: every current Signal Archive record and Rainline Condition now has a derived visual key, fallback asset, hash input, transition family, active asset, and HUD reaction count. Archive pins appear from filed records; active Rainline Conditions use temporary lighting; mastered conditions leave gate carvings. Tests prove all 8 archive records and 4 conditions map from authoritative sim state without save-only visual fields.
+
 ## Verification
 
 Passed:
@@ -180,6 +189,8 @@ Passed:
 - `npm.cmd run steam:achievements -- --format=csv` - CSV manifest export succeeds.
 - `npm.cmd test -- src\village\visualState.test.ts src\phaser\village\VillageVisualReactionController.test.ts` - Ambient cue visual state, manifest coverage, Phaser burst rendering, suppression, and reduced-motion tests pass.
 - `npm.cmd test -- src\App.test.tsx src\village\VillageScene.test.ts` - App shell and Phaser scene wiring pass, including ambient cue modal suppression.
+- `npm.cmd test -- src\village\visualState.test.ts src\phaser\village\VillageVisualReactionController.test.ts src\App.test.tsx` - Archive/condition visual derivation, manifest coverage, transition keys, and HUD count wiring pass.
+- `npm.cmd run balance:sim` - Visual state now reports `archives=8`, `completedConditions=4`, `unique=327`, `maxAssets=40`, and visible reaction density remains `target>=8 PASS`.
 - `npm.cmd test -- src/ui/PrestigePanel.test.ts` - Watershed ceremony uses in-app confirmation and avoids native confirm.
 - `npm.cmd run typecheck` in `/desktop` - Electron bridge, window-mode, and main-process types pass.
 - `npm.cmd run build` in `/desktop` - Forge packaged `win32 x64`; packaged resources included `dist` and did not include `steam_appid.txt` by default.

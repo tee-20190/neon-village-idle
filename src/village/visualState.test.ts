@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { ROUTE_ORDER } from "../sim/balance";
+import {
+  RAINLINE_CONDITION_ORDER,
+  ROUTE_ORDER,
+  SIGNAL_ARCHIVE_ORDER
+} from "../sim/balance";
 import {
   completeMajorExpedition,
   completeWatershed,
@@ -12,9 +16,20 @@ import {
   purchaseWatershedSeal
 } from "../sim/core";
 import { serializeGame } from "../sim/save";
-import type { GameState, VillageProjectId } from "../sim/types";
+import type {
+  GameState,
+  RainlineConditionId,
+  SignalArchiveRecordId,
+  VillageProjectId
+} from "../sim/types";
 import { VILLAGE_VISUAL_ASSET_MANIFEST } from "./visualAssetManifest";
-import { AMBIENT_CUE_ASSETS, BUILDING_VARIANT_ASSETS } from "./visualSelectors";
+import {
+  AMBIENT_CUE_ASSETS,
+  ARCHIVE_RECORD_ASSETS,
+  BUILDING_VARIANT_ASSETS,
+  CONDITION_ACTIVE_ASSETS,
+  CONDITION_COMPLETED_ASSETS
+} from "./visualSelectors";
 import {
   getVillageVisualState,
   getVillageVisualTransitionKeys
@@ -283,6 +298,91 @@ describe("village visual state", () => {
     expect(transitionKeys).toContain("ambientCue:gateRouteReady");
   });
 
+  it("derives Signal Archive visuals from filed records", () => {
+    const freshVisual = getVillageVisualState(createTestGameState());
+    const archivedVisual = getVillageVisualState(
+      withSignalArchiveForTest(createTestGameState(), {
+        purchasedRecordIds: ["rainline_markers", "dry_map_index"]
+      })
+    );
+    const transitionKeys = getVillageVisualTransitionKeys(
+      freshVisual,
+      archivedVisual
+    );
+
+    expect(Object.keys(archivedVisual.archives)).toHaveLength(
+      SIGNAL_ARCHIVE_ORDER.length
+    );
+    expect(archivedVisual.filedArchiveCount).toBe(2);
+    expect(archivedVisual.archives.archive01).toMatchObject({
+      filed: true,
+      recordId: "rainline_markers",
+      assetId: ARCHIVE_RECORD_ASSETS.archive01,
+      permanent: true
+    });
+    expect(archivedVisual.archives.archive02).toMatchObject({
+      filed: true,
+      recordId: "dry_map_index"
+    });
+    expect(archivedVisual.activeAssetIds).toEqual(
+      expect.arrayContaining([
+        ARCHIVE_RECORD_ASSETS.archive01,
+        ARCHIVE_RECORD_ASSETS.archive02
+      ])
+    );
+    expect(archivedVisual.hash).not.toBe(freshVisual.hash);
+    expect(transitionKeys).toContain("archive:archive01");
+    expect(transitionKeys).toContain("archive:archive02");
+  });
+
+  it("derives active and completed Rainline Condition visuals distinctly", () => {
+    const freshVisual = getVillageVisualState(createTestGameState());
+    const activeVisual = getVillageVisualState(
+      withSignalArchiveForTest(createTestGameState(), {
+        activeConditionId: "switchyard_blackout"
+      })
+    );
+    const completedVisual = getVillageVisualState(
+      withSignalArchiveForTest(createTestGameState(), {
+        completedConditionIds: ["switchyard_blackout"]
+      })
+    );
+
+    expect(Object.keys(activeVisual.conditions)).toHaveLength(
+      RAINLINE_CONDITION_ORDER.length
+    );
+    expect(activeVisual.activeConditionCount).toBe(1);
+    expect(activeVisual.completedConditionCount).toBe(0);
+    expect(activeVisual.conditions.condition01).toMatchObject({
+      active: true,
+      completed: false,
+      conditionId: "switchyard_blackout",
+      activeAssetId: CONDITION_ACTIVE_ASSETS.condition01
+    });
+    expect(activeVisual.activeAssetIds).toContain(
+      CONDITION_ACTIVE_ASSETS.condition01
+    );
+    expect(getVillageVisualTransitionKeys(freshVisual, activeVisual)).toContain(
+      "condition:condition01"
+    );
+
+    expect(completedVisual.activeConditionCount).toBe(0);
+    expect(completedVisual.completedConditionCount).toBe(1);
+    expect(completedVisual.conditions.condition01).toMatchObject({
+      active: false,
+      completed: true,
+      conditionId: "switchyard_blackout",
+      completedAssetId: CONDITION_COMPLETED_ASSETS.condition01
+    });
+    expect(completedVisual.activeAssetIds).toContain(
+      CONDITION_COMPLETED_ASSETS.condition01
+    );
+    expect(completedVisual.hash).not.toBe(activeVisual.hash);
+    expect(
+      getVillageVisualTransitionKeys(activeVisual, completedVisual)
+    ).toContain("condition:condition01");
+  });
+
   it("has a manifest entry for every VillageAssetId", () => {
     const assetIds: VillageAssetId[] = [
       ...Object.values(BUILDING_VARIANT_ASSETS).flat(),
@@ -298,7 +398,10 @@ describe("village visual state", () => {
       "gate_carving_seal_03_rainstar", "ambient_loop_major_expedition_homecoming_flags",
       "lighting_change_major_expedition_dawn_rim", "lighting_change_watershed_reset_blue_sheen",
       "building_overlay_memory_primer_glyphs", "particle_post_watershed_gold_motes",
-      ...Object.values(AMBIENT_CUE_ASSETS)
+      ...Object.values(AMBIENT_CUE_ASSETS),
+      ...Object.values(ARCHIVE_RECORD_ASSETS),
+      ...Object.values(CONDITION_ACTIVE_ASSETS),
+      ...Object.values(CONDITION_COMPLETED_ASSETS)
     ];
     for (const assetId of assetIds) {
       expect(VILLAGE_VISUAL_ASSET_MANIFEST[assetId]).toBeDefined();
@@ -313,6 +416,8 @@ describe("village visual state", () => {
     expect(save).not.toContain("activeAssetIds");
     expect(save).not.toContain("ambientCues");
     expect(save).not.toContain("ambientCue");
+    expect(save).not.toContain("filedArchiveCount");
+    expect(save).not.toContain("activeConditionCount");
     expect(save).not.toContain("villageVisual");
   });
 });
@@ -387,4 +492,33 @@ function completeWatershedResetForTest(state: GameState): GameState {
       }
     }
   });
+}
+
+function withSignalArchiveForTest(
+  state: GameState,
+  patch: {
+    readonly purchasedRecordIds?: readonly SignalArchiveRecordId[];
+    readonly activeConditionId?: RainlineConditionId | null;
+    readonly completedConditionIds?: readonly RainlineConditionId[];
+  }
+): GameState {
+  return {
+    ...state,
+    prestige: {
+      ...state.prestige,
+      signalArchive: {
+        ...state.prestige.signalArchive,
+        purchasedRecordIds: [
+          ...(patch.purchasedRecordIds ?? state.prestige.signalArchive.purchasedRecordIds)
+        ],
+        activeConditionId:
+          patch.activeConditionId === undefined
+            ? state.prestige.signalArchive.activeConditionId
+            : patch.activeConditionId,
+        completedConditionIds: [
+          ...(patch.completedConditionIds ?? state.prestige.signalArchive.completedConditionIds)
+        ]
+      }
+    }
+  };
 }

@@ -62,7 +62,23 @@ const entries = [
   ["ambient_loop_gate_route_ready_flicker", "ambient_loop", "new", "vector_glow", 490, 218, 1, 0.42],
   ["particle_crew_homecoming_pennant", "particle", "new", "vector_marker", 430, 438, 1, 0.64],
   ["particle_miri_objective_wave", "particle", "new", "vector_glow", 566, 330, 1, 0.44],
-  ["particle_project_board_ready_pulse", "particle", "new", "vector_glow", 736, 250, 1, 0.48]
+  ["particle_project_board_ready_pulse", "particle", "new", "vector_glow", 736, 250, 1, 0.48],
+  ["building_overlay_archive_pin_01", "building_overlay", "new", "vector_marker", 684, 236, 1, 0.68],
+  ["building_overlay_archive_pin_02", "building_overlay", "new", "vector_marker", 704, 250, 1, 0.68],
+  ["building_overlay_archive_pin_03", "building_overlay", "new", "vector_marker", 724, 236, 1, 0.68],
+  ["building_overlay_archive_pin_04", "building_overlay", "new", "vector_marker", 744, 250, 1, 0.68],
+  ["building_overlay_archive_pin_05", "building_overlay", "new", "vector_marker", 684, 278, 1, 0.62],
+  ["building_overlay_archive_pin_06", "building_overlay", "new", "vector_marker", 704, 292, 1, 0.62],
+  ["building_overlay_archive_pin_07", "building_overlay", "new", "vector_marker", 724, 278, 1, 0.62],
+  ["building_overlay_archive_pin_08", "building_overlay", "new", "vector_marker", 744, 292, 1, 0.62],
+  ["lighting_change_condition_active_01", "lighting_change", "new", "tint_only", 490, 346, 1, 0.16],
+  ["lighting_change_condition_active_02", "lighting_change", "new", "tint_only", 182, 326, 1, 0.14],
+  ["lighting_change_condition_active_03", "lighting_change", "new", "tint_only", 420, 410, 1, 0.16],
+  ["lighting_change_condition_active_04", "lighting_change", "new", "tint_only", 490, 218, 1, 0.14],
+  ["gate_carving_condition_complete_01", "gate_carving", "new", "vector_carving", 692, 438, 1, 0.86],
+  ["gate_carving_condition_complete_02", "gate_carving", "new", "vector_carving", 732, 438, 1, 0.86],
+  ["gate_carving_condition_complete_03", "gate_carving", "new", "vector_carving", 772, 438, 1, 0.86],
+  ["gate_carving_condition_complete_04", "gate_carving", "new", "vector_carving", 812, 438, 1, 0.86]
 ] as const;
 
 export const VILLAGE_VISUAL_ASSET_MANIFEST = Object.fromEntries(
