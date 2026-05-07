@@ -665,6 +665,10 @@ function normalizeSignalArchiveRecordId(
     case "dry_map_index":
     case "gate_timing_notes":
     case "switchyard_records":
+    case "condition_ledger":
+    case "ration_schedule":
+    case "floodplain_notches":
+    case "backup_beacon_protocol":
       return recordId;
     default:
       return null;

@@ -480,6 +480,14 @@ function getSignalArchiveRecordName(recordId: SignalArchiveRecordId): string {
       return "Gate Timing Notes";
     case "switchyard_records":
       return "Switchyard Records";
+    case "condition_ledger":
+      return "Condition Ledger";
+    case "ration_schedule":
+      return "Ration Schedule";
+    case "floodplain_notches":
+      return "Floodplain Notches";
+    case "backup_beacon_protocol":
+      return "Backup Beacon Protocol";
   }
 }
 

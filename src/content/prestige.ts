@@ -121,7 +121,7 @@ export const WATERSHED_CONFIG = {
   revealMajorExpeditions: 3,
   requiredMajorExpeditions: 10,
   markIcon: "≋",
-  generationMultiplierPerLifetimeMark: 0.12,
+  generationMultiplierPerLifetimeMark: 0.13,
   sealPrimerBonusPerLevel: 0.15
 } as const;
 

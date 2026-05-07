@@ -4,7 +4,10 @@ import {
   startExpedition
 } from "./expeditions";
 import { hasMemoryPrimerUpgrade } from "./majorExpedition";
-import { hasSignalArchiveRecord } from "./signalArchive";
+import {
+  getSignalArchiveAutomationSupplyTargetBonus,
+  hasSignalArchiveRecord
+} from "./signalArchive";
 import {
   cloneState,
   formatShort,
@@ -127,9 +130,10 @@ export function getAutomationSummary(state: GameState): string {
 }
 
 export function getAutomationMaxSupplyTarget(state: GameState): number {
-  return hasSignalArchiveRecord(state, "gate_timing_notes")
+  const baseTarget = hasSignalArchiveRecord(state, "gate_timing_notes")
     ? SIGNAL_ARCHIVE_AUTOMATION_SUPPLY_TARGET
     : MAX_AUTOMATION_SUPPLY_TARGET;
+  return baseTarget + getSignalArchiveAutomationSupplyTargetBonus(state);
 }
 
 export function normalizeAutomationSupplyTarget(

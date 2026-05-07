@@ -185,8 +185,31 @@ export function getSignalArchiveRouteMemoryBonus(state: GameState): number {
     Math.floor(
       getLifetimeRouteCompletionCount(state) /
         SIGNAL_ARCHIVE_EFFECTS.rainlineMarkersLifetimeClearsPerMemory
-    )
+    ) +
+    getConditionLedgerRouteMemoryBonus(state)
   );
+}
+
+export function getSignalArchiveAutomationSupplyTargetBonus(
+  state: GameState
+): number {
+  return hasSignalArchiveRecord(state, "ration_schedule")
+    ? SIGNAL_ARCHIVE_EFFECTS.rationScheduleSupplyTargetBonus
+    : 0;
+}
+
+export function getSignalArchiveRouteDataRewardMultiplier(
+  state: GameState
+): number {
+  return hasSignalArchiveRecord(state, "floodplain_notches")
+    ? SIGNAL_ARCHIVE_EFFECTS.floodplainNotchesRouteDataMultiplier
+    : 1;
+}
+
+export function getSignalArchiveExpeditionSpeedBonus(state: GameState): number {
+  return hasSignalArchiveRecord(state, "backup_beacon_protocol")
+    ? SIGNAL_ARCHIVE_EFFECTS.backupBeaconProtocolSpeedBonus
+    : 0;
 }
 
 export function getSignalArchiveReadinessLabel(state: GameState): string {
@@ -270,6 +293,14 @@ function getSignalArchiveRecordLockReason(
     return `Recover first-clear intel from ${routeName(missingIntel)}.`;
   }
 
+  const missingCondition = (record.requires.completedConditionIds ?? []).find(
+    (conditionId) =>
+      !state.prestige.signalArchive.completedConditionIds.includes(conditionId)
+  );
+  if (missingCondition) {
+    return `Master ${RAINLINE_CONDITIONS[missingCondition].name} first.`;
+  }
+
   for (const [routeId, required] of Object.entries(
     record.requires.lifetimeRouteCompletions ?? {}
   )) {
@@ -325,6 +356,15 @@ function getLifetimeRouteCompletionCount(state: GameState): number {
   return Object.values(state.prestige.lifetimeRouteCompletions).reduce(
     (sum, count) => sum + count,
     0
+  );
+}
+
+function getConditionLedgerRouteMemoryBonus(state: GameState): number {
+  if (!hasSignalArchiveRecord(state, "condition_ledger")) return 0;
+
+  return (
+    state.prestige.signalArchive.completedConditionIds.length *
+    SIGNAL_ARCHIVE_EFFECTS.conditionLedgerRouteMemoryPerCondition
   );
 }
 

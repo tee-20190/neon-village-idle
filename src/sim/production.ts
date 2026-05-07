@@ -17,7 +17,10 @@ import {
   getRememberedRowsBiomassMultiplier
 } from "./majorExpedition";
 import { isVillageProjectCompleted } from "./projects";
-import { hasActiveRainlineCondition } from "./signalArchive";
+import {
+  getSignalArchiveExpeditionSpeedBonus,
+  hasActiveRainlineCondition
+} from "./signalArchive";
 import {
   canAffordCosts,
   cloneState,
@@ -71,7 +74,8 @@ export function getRates(state: GameState) {
       1 +
       state.upgrades.village_routing_terminal * 0.12 +
       beaconSpeedBonus +
-      memoryPrimerSpeedBonus
+      memoryPrimerSpeedBonus +
+      getSignalArchiveExpeditionSpeedBonus(state)
   };
 }
 

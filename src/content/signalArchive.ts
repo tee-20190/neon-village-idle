@@ -9,7 +9,11 @@ export const SIGNAL_ARCHIVE_ORDER = [
   "rainline_markers",
   "dry_map_index",
   "gate_timing_notes",
-  "switchyard_records"
+  "switchyard_records",
+  "condition_ledger",
+  "ration_schedule",
+  "floodplain_notches",
+  "backup_beacon_protocol"
 ] as const satisfies SignalArchiveRecordId[];
 
 export const RAINLINE_CONDITION_ORDER = [
@@ -45,7 +49,11 @@ export const SIGNAL_ARCHIVE_EFFECTS = {
   floodSeasonDurationMultiplier: 1.25,
   floodSeasonRouteDataMultiplier: 1.25,
   floodSeasonRouteMemoryReward: 5,
-  noBeaconRunRouteMemoryReward: 4
+  noBeaconRunRouteMemoryReward: 4,
+  conditionLedgerRouteMemoryPerCondition: 1,
+  rationScheduleSupplyTargetBonus: 10,
+  floodplainNotchesRouteDataMultiplier: 1.1,
+  backupBeaconProtocolSpeedBonus: 0.05
 } as const;
 
 export const SIGNAL_ARCHIVE_RECORDS: Record<
@@ -123,6 +131,72 @@ export const SIGNAL_ARCHIVE_RECORDS: Record<
       recordId: "gate_timing_notes"
     },
     unlocksConditionId: "switchyard_blackout"
+  },
+  condition_ledger: {
+    id: "condition_ledger",
+    name: "Condition Ledger",
+    description:
+      "A dry table of constrained departures, mistakes survived, and routes that still paid out.",
+    effect:
+      "Major Expedition route-memory rewards gain value from mastered Rainline Conditions.",
+    cost: [
+      { resource: "routeMemory", amount: 3 },
+      { resource: "routeData", amount: 25 }
+    ],
+    requires: {
+      prestigeRuns: 1,
+      recordId: "switchyard_records",
+      completedConditionIds: ["switchyard_blackout"]
+    }
+  },
+  ration_schedule: {
+    id: "ration_schedule",
+    name: "Ration Schedule",
+    description:
+      "Thin Supplies notes rewritten into a calm Solder Nook packing table.",
+    effect:
+      "Solder Nook automation can hold a higher supply target for longer condition runs.",
+    cost: [
+      { resource: "routeMemory", amount: 2 },
+      { resource: "blueprints", amount: 2 }
+    ],
+    requires: {
+      prestigeRuns: 1,
+      recordId: "condition_ledger",
+      completedConditionIds: ["thin_supplies"]
+    }
+  },
+  floodplain_notches: {
+    id: "floodplain_notches",
+    name: "Floodplain Notches",
+    description:
+      "Scratch marks that turn high-water routes into better data instead of a longer complaint.",
+    effect: "All route-data rewards are 10% stronger.",
+    cost: [
+      { resource: "routeData", amount: 40 },
+      { resource: "blueprints", amount: 2 }
+    ],
+    requires: {
+      prestigeRuns: 1,
+      recordId: "condition_ledger",
+      completedConditionIds: ["flood_season"]
+    }
+  },
+  backup_beacon_protocol: {
+    id: "backup_beacon_protocol",
+    name: "Backup Beacon Protocol",
+    description:
+      "A route fallback for the nights when the Lantern Gate signal cuts out and everyone pretends that was planned.",
+    effect: "Expedition crews are 5% faster on future runs.",
+    cost: [
+      { resource: "routeMemory", amount: 2 },
+      { resource: "blueprints", amount: 2 }
+    ],
+    requires: {
+      prestigeRuns: 1,
+      recordId: "condition_ledger",
+      completedConditionIds: ["no_beacon_run"]
+    }
   }
 };
 

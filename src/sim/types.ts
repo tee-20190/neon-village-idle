@@ -39,7 +39,11 @@ export type SignalArchiveRecordId =
   | "rainline_markers"
   | "dry_map_index"
   | "gate_timing_notes"
-  | "switchyard_records";
+  | "switchyard_records"
+  | "condition_ledger"
+  | "ration_schedule"
+  | "floodplain_notches"
+  | "backup_beacon_protocol";
 
 export type RainlineConditionId =
   | "switchyard_blackout"
@@ -299,6 +303,7 @@ export interface SignalArchiveRecordDefinition {
     prestigeRuns?: number;
     routeIntel?: RouteId[];
     lifetimeRouteCompletions?: Partial<Record<RouteId, number>>;
+    completedConditionIds?: RainlineConditionId[];
     recordId?: SignalArchiveRecordId;
   };
   unlocksConditionId?: RainlineConditionId;

@@ -9,7 +9,8 @@ import {
   getRainlineConditionOldDoorLockReason,
   getRainlineConditionRouteDurationMultiplier,
   getRainlineConditionRouteRewardMultiplier,
-  getRainlineConditionSupplyCostMultiplier
+  getRainlineConditionSupplyCostMultiplier,
+  getSignalArchiveRouteDataRewardMultiplier
 } from "./signalArchive";
 import {
   canAfford,
@@ -305,7 +306,11 @@ function getAdjustedRouteRewardAmount(
   return getProjectAdjustedRouteRewardAmount(
     state,
     resource,
-    amount * getRainlineConditionRouteRewardMultiplier(state, resource)
+    amount *
+      getRainlineConditionRouteRewardMultiplier(state, resource) *
+      (resource === "routeData"
+        ? getSignalArchiveRouteDataRewardMultiplier(state)
+        : 1)
   );
 }
 

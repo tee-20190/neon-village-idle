@@ -287,7 +287,13 @@ describe("save and migration contracts", () => {
     ] as const;
     const purchasedRecordIds: SignalArchiveRecordId[] = [
       "rainline_markers",
-      "dry_map_index"
+      "dry_map_index",
+      "gate_timing_notes",
+      "switchyard_records",
+      "condition_ledger",
+      "ration_schedule",
+      "floodplain_notches",
+      "backup_beacon_protocol"
     ];
     const activeConditionId: RainlineConditionId = "flood_season";
     const completedConditionIds: RainlineConditionId[] = [
@@ -376,7 +382,7 @@ describe("save and migration contracts", () => {
       lastCompletedAtMs: 4_000
     });
     expect(loaded.prestige.signalArchive).toEqual({
-      purchasedRecordIds: ["rainline_markers", "dry_map_index"],
+      purchasedRecordIds,
       activeConditionId: "flood_season",
       completedConditionIds
     });

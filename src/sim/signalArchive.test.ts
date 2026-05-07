@@ -325,6 +325,105 @@ describe("Signal Archive and Rainline Conditions", () => {
       "no_beacon_run"
     );
   });
+
+  it("opens condition-backed records with persistent mechanical effects", () => {
+    const completedConditionIds = [
+      "switchyard_blackout",
+      "thin_supplies",
+      "flood_season",
+      "no_beacon_run"
+    ] as const;
+    const mastered = {
+      ...archiveReadyState([
+        "rainline_markers",
+        "dry_map_index",
+        "gate_timing_notes",
+        "switchyard_records"
+      ]),
+      resources: {
+        ...archiveReadyState(["rainline_markers"]).resources,
+        routeMemory: 30,
+        routeData: 260,
+        blueprints: 20
+      },
+      prestige: {
+        ...archiveReadyState(["rainline_markers"]).prestige,
+        signalArchive: {
+          purchasedRecordIds: [
+            "rainline_markers",
+            "dry_map_index",
+            "gate_timing_notes",
+            "switchyard_records"
+          ],
+          activeConditionId: null,
+          completedConditionIds: [...completedConditionIds]
+        }
+      }
+    } satisfies GameState;
+    const ledgerLocked = getSignalArchiveRecordStatus({
+      ...mastered,
+      prestige: {
+        ...mastered.prestige,
+        signalArchive: {
+          ...mastered.prestige.signalArchive,
+          completedConditionIds: []
+        }
+      }
+    }).find((record) => record.id === "condition_ledger");
+
+    expect(ledgerLocked?.lockReason).toContain("Master Switchyard Blackout");
+
+    const beforeLedgerReady = {
+      ...mastered,
+      resources: {
+        ...mastered.resources,
+        routeData: PRESTIGE_REQUIREMENTS.routeData
+      }
+    };
+    const withLedger = purchaseSignalArchiveRecord(
+      mastered,
+      "condition_ledger"
+    );
+    const afterLedgerReady = {
+      ...withLedger,
+      resources: {
+        ...withLedger.resources,
+        routeData: PRESTIGE_REQUIREMENTS.routeData
+      }
+    };
+
+    expect(getPrestigePreview(afterLedgerReady).routeMemoryGained).toBe(
+      getPrestigePreview(beforeLedgerReady).routeMemoryGained +
+        completedConditionIds.length
+    );
+
+    const withRation = purchaseSignalArchiveRecord(
+      withLedger,
+      "ration_schedule"
+    );
+    expect(getAutomationMaxSupplyTarget(withRation)).toBe(40);
+
+    const routeDataBefore = getRouteGuaranteedRewardPreview(
+      withLedger,
+      "neon_drain_switchyard"
+    ).routeData;
+    const withFloodplain = purchaseSignalArchiveRecord(
+      withLedger,
+      "floodplain_notches"
+    );
+    expect(
+      getRouteGuaranteedRewardPreview(withFloodplain, "neon_drain_switchyard")
+        .routeData
+    ).toBeGreaterThan(routeDataBefore ?? 0);
+
+    const withBackupBeacon = purchaseSignalArchiveRecord(
+      withLedger,
+      "backup_beacon_protocol"
+    );
+    expect(getRouteDurationMs(withBackupBeacon, "market_alley_ruins")).toBeLessThan(
+      getRouteDurationMs(withLedger, "market_alley_ruins")
+    );
+  });
 });
 
 function firstMajorExpeditionReady(): GameState {
