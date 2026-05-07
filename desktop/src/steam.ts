@@ -5,10 +5,11 @@ import type {
   DesktopRichPresenceResult,
   SteamOverlayDialog
 } from "./bridgeTypes";
+import { SPACEWAR_TEST_ACHIEVEMENT } from "./bridgeTypes";
 import {
-  SPACEWAR_APP_ID,
-  SPACEWAR_TEST_ACHIEVEMENT
-} from "./bridgeTypes";
+  applySteamAppIdEnv,
+  resolveSteamAppId
+} from "./steamConfig";
 
 type SteamClient = ReturnType<typeof steamworks.init>;
 
@@ -34,16 +35,26 @@ export function getSteamClient(): SteamClient | null {
   if (initError) return null;
 
   try {
-    process.env.SteamAppId = String(SPACEWAR_APP_ID);
-    process.env.SteamGameId = String(SPACEWAR_APP_ID);
-    steamClient = steamworks.init(SPACEWAR_APP_ID);
-    console.info(`[steam] Initialized steamworks.js for App ID ${SPACEWAR_APP_ID}.`);
+    const appIdResolution = resolveSteamAppId();
+    if (appIdResolution.error || appIdResolution.appId === null) {
+      initError = appIdResolution.error ?? "Steam App ID is unavailable.";
+      console.error(`[steam] ${initError}`);
+      return null;
+    }
+
+    if (appIdResolution.warning) {
+      console.warn(`[steam] ${appIdResolution.warning}`);
+    }
+
+    applySteamAppIdEnv(appIdResolution.appId);
+    steamClient = steamworks.init(appIdResolution.appId);
+    console.info(
+      `[steam] Initialized steamworks.js for App ID ${appIdResolution.appId} (${appIdResolution.source}).`
+    );
     return steamClient;
   } catch (error) {
     initError = error instanceof Error ? error.message : String(error);
-    console.error(
-      `[steam] steamworks.js init failed for App ID ${SPACEWAR_APP_ID}: ${initError}`
-    );
+    console.error(`[steam] steamworks.js init failed: ${initError}`);
     return null;
   }
 }

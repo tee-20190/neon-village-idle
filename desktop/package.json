@@ -8,6 +8,7 @@
     "build:web": "npm --prefix .. run build",
     "build": "npm run build:web && electron-forge package",
     "start": "npm run build:web && electron-forge start",
+    "test": "vitest run --config vitest.config.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
@@ -23,6 +24,7 @@
     "@types/node": "^22.10.2",
     "electron": "41.5.0",
     "typescript": "^5.7.2",
-    "vite": "^5.4.11"
+    "vite": "^5.4.11",
+    "vitest": "^2.1.9"
   }
 }

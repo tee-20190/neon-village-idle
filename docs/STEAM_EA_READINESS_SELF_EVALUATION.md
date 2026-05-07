@@ -92,13 +92,24 @@ Ranked shipping blockers:
 
 Resolved top blocker: local achievement unlocks now mirror to `window.neonVillageDesktop.steam.unlockAchievement` when the desktop bridge exists, use each achievement definition's `steamKey`, and no-op in browser builds. The controller also sets coarse Steam rich presence from real game state. Achievement unlocks attempt each key once per web session, and rich presence writes only when the status value changes.
 
+## Iteration 10: Production Steam App ID Configuration
+
+Ranked shipping blockers:
+1. The desktop Steamworks binding initialized directly against Spacewar App ID 480, making the production App ID path ambiguous.
+2. Invalid App ID env could have fallen back to test behavior instead of failing loudly.
+3. Forge packaged `steam_appid.txt` with Spacewar 480 by default.
+
+Resolved top blocker: desktop Steam initialization now resolves the App ID from `NV_STEAM_APP_ID`, Steam-provided `SteamAppId` / `SteamGameId`, or `STEAM_APP_ID`, falls back to Spacewar only when no App ID env exists, and rejects invalid env values. Forge also excludes `steam_appid.txt` by default so the Spacewar helper is not bundled into normal packages; `NV_PACKAGE_STEAM_APPID_TXT=1` opts into that file only for local package smoke.
+
 ## Verification
 
 Passed:
 - `npm.cmd test` - 36 files, 281 tests.
 - `npm.cmd run build` - TypeScript and Vite production build.
 - `npm.cmd run balance:sim` - Steam-relevant progression, finite-cap, prestige, and visible-reaction metrics pass.
+- `npm.cmd test` in `/desktop` - Steam App ID resolver and Forge resource tests pass.
 - `npm.cmd run typecheck` in `/desktop` - Electron bridge types pass.
+- `npm.cmd run build` in `/desktop` - Forge packaged `win32 x64`; packaged resources included `dist` and did not include `steam_appid.txt` by default.
 - Browser smoke at `http://127.0.0.1:5173/` - app loaded, achievement bridge stayed silent without a desktop API, no console errors.
 
 Non-blocking command issue:
@@ -107,7 +118,7 @@ Non-blocking command issue:
 ## Remaining Work For The Developer
 
 Codex cannot complete these without external accounts, assets, human playtest input, or platform access:
-- Steamworks setup: app registration, depot configuration, Steam Cloud, production achievement definitions, store page, release branch, review checklist.
+- Steamworks setup: app registration, real `NV_STEAM_APP_ID` value, depot configuration, Steam Cloud, production achievement definitions, store page, release branch, review checklist.
 - Store assets: capsules, trailer, screenshots, final logo/key art, and audio/visual asset acceptance.
 - Human playtesting: first-session comprehension, retention, cozy feel, accessibility comfort, and pacing validation on real players.
 - Desktop packaging and hardware QA: Windows device matrix, controller/Steam Deck decisions, installer/update behavior, crash-log policy.

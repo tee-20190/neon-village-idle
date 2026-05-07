@@ -6,9 +6,11 @@ This directory is an Electron Forge + Vite + TypeScript shell around the existin
 
 - `src/main.ts`: Electron main process, transparent bottom strip window, display/power event handling, IPC registration, and Steam update-policy note.
 - `src/preload.ts`: typed context bridge. The renderer receives only `window.neonVillageDesktop.save` and `window.neonVillageDesktop.steam`.
-- `src/steam.ts`: main-process-only `steamworks.js` 0.4.0 binding, initialized against App ID 480.
+- `src/steam.ts`: main-process-only `steamworks.js` 0.4.0 binding.
+- `src/steamConfig.ts`: Steam App ID resolver. Production should provide `NV_STEAM_APP_ID` or rely on Steam's `SteamAppId` / `SteamGameId` launch env. Missing env falls back to Spacewar App ID 480 for local development only; invalid env fails closed.
 - `src/saveStore.ts`: versioned desktop save file at `app.getPath("userData")/save.json`, using temp-file then rename atomic writes.
 - `../dist`: the packaged renderer payload. Forge copies it into packaged resources as `dist`.
+- `steam_appid.txt`: local development helper only. Forge does not package it by default. Set `NV_PACKAGE_STEAM_APPID_TXT=1` only for a local package smoke that intentionally uses Spacewar.
 
 ## Run
 
@@ -18,7 +20,7 @@ npm install
 npm run start
 ```
 
-Steam must be installed and running for the Spacewar App ID 480 Steam IPC checks to pass. The shell includes `steam_appid.txt` with `480` for local development.
+Steam must be installed and running for Steam IPC checks to pass. The shell includes `steam_appid.txt` with `480` for local development. Forge excludes that file unless `NV_PACKAGE_STEAM_APPID_TXT=1` is set. For production smoke, run with `NV_STEAM_APP_ID=<real app id>` or launch through Steam so the Steam-provided app id env is present.
 
 ## Smoke Hook
 

@@ -2,11 +2,12 @@ import type { ForgeConfig } from "@electron-forge/shared-types";
 import { MakerSquirrel } from "@electron-forge/maker-squirrel";
 import { MakerZIP } from "@electron-forge/maker-zip";
 import { VitePlugin } from "@electron-forge/plugin-vite";
+import { getForgeExtraResources } from "./src/forgeResources";
 
 const config: ForgeConfig = {
   packagerConfig: {
     asar: true,
-    extraResource: ["../dist", "steam_appid.txt"]
+    extraResource: getForgeExtraResources()
   },
   rebuildConfig: {},
   makers: [new MakerSquirrel({}), new MakerZIP({}, ["darwin"])],
