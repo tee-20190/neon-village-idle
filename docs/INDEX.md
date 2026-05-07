@@ -95,7 +95,8 @@ Read only for "why did we change direction?" archaeology. Do not act on. Each fi
 
 | Subfolder | Contents |
 |---|---|
-| [`archive/prompts/`](archive/prompts/) | Briefs sent to GPT 5.5 / Imagen / NotebookLM for research that's now baked into `workstreams/` and `research/` outputs. |
+| [`archive/prompts/`](archive/prompts/) | Briefs sent to other AIs. Mixed live + archived — the `*_CLAUDE_DESIGN_PROMPT.md` files and `artifacts/` subfolder are LIVE (awaiting codex wire-up), the rest are archived research briefs. Future cleanup: move live design prompts to a `docs/design/` folder; the archive label is misleading for active artifacts. |
+| [`archive/prompts/artifacts/`](archive/prompts/artifacts/) | Claude.ai design HTML artifacts awaiting codex wire-up. `title_screen_v1_patched.html`, `atlas_map_v1_raw.html`. Memory-locked at `project_title_screen_v1.md` and `project_atlas_map_v1.md`. |
 | [`archive/shipped-slices/`](archive/shipped-slices/) | Past slice prompts (0.6, 0.6.5, 0.6.6, 0.7, 0.9, 0.10, 0.11.1, 0.11.2, visual A) — Codex already executed these. Retained for spec-pattern reference when authoring new slices. |
 | [`archive/`](archive/) (top) | `QA_0.7_MAKE_HOME_REACT.md`, `WALKING_LAYER_AUDIT.md`, `STABILIZATION_STRESS_LOG.md` — point-in-time artifacts from earlier slices. |
 
@@ -109,8 +110,10 @@ Read only for "why did we change direction?" archaeology. Do not act on. Each fi
 | 2 | EA shipping-blocker hardening pass (Codex /goal, 8 iterations) | SHIPPED `4dfc6eb` |
 | 3 | Slice 0.7a (ambient cadence) | NEXT — see [`workstreams/RETENTION_PLAN_2026_05.md`](workstreams/RETENTION_PLAN_2026_05.md) |
 | 4 | Slice 0.7b (archive/condition visuals) | After 0.7a |
-| 5 | Greenline postcard + Miri lines | Visual/dialogue workstream — fallbacks already shipped |
+| 5 | Greenline postcard + Miri lines | Visual/dialogue workstream — fallbacks already shipped (postcard SHIPPED `b9c46ee`) |
 | 6 | Audio activation (Slice 0.8) | Locked but not started — see [`workstreams/AUDIO_WORKSTREAM_RESEARCH_2026_05.md`](workstreams/AUDIO_WORKSTREAM_RESEARCH_2026_05.md) |
+| 7 | Title screen v1 — Claude.ai artifact | SHIPPED 2026-05-06; awaiting codex wire-up to `src/ui/TitleScreen.tsx`. See [`archive/prompts/artifacts/title_screen_v1_patched.html`](archive/prompts/artifacts/title_screen_v1_patched.html). |
+| 8 | Atlas world map v1 — Claude.ai artifact | SHIPPED 2026-05-06; awaiting codex wire-up replacing AtlasPanel boxed layout. See [`archive/prompts/artifacts/atlas_map_v1_raw.html`](archive/prompts/artifacts/atlas_map_v1_raw.html). |
 
 **Dev-only blockers** (not Codex-doable): Steamworks setup, store assets, human playtest, desktop packaging, content approval. See last section of [`STEAM_EA_READINESS_SELF_EVALUATION.md`](STEAM_EA_READINESS_SELF_EVALUATION.md).
 

@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Neon Village</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;0,9..144,900;1,9..144,400;1,9..144,500&family=Caveat:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  /* ── Palette tokens ─────────────────────────────────────── */
+  :root{
+    --ink:        #080a12;
+    --ink-soft:   #10131f;
+    --panel:      #091118;
+    --panel-soft: #13202d;
+    --mint:       #84f7d5;
+    --sky:        #79d9ff;
+    --coral:      #ff8c8c;
+    --amber:      #ffca7a;
+    --violet:     #9aa2ff;
+    --text:       #ecfff8;
+    --text-mute:  rgba(236,255,248,0.68);
+
+    --logo-glow: 0 0 1px rgba(255,245,224,.55),
+                 0 1px 0 rgba(0,0,0,.55),
+                 0 2px 12px rgba(0,0,0,.6),
+                 0 0 28px rgba(255,202,122,.16);
+  }
+
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    background:var(--ink);
+    color:var(--text);
+    font-family:'Inter',ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+    -webkit-font-smoothing:antialiased;
+    overflow:hidden;
+  }
+
+  /* ── Stage ───────────────────────────────────────────────── */
+  .title-screen{
+    position:relative;
+    width:100vw;
+    height:100vh;
+    overflow:hidden;
+    isolation:isolate;
+  }
+
+  /* ── Background plate ────────────────────────────────────── */
+  /* codex: rewrite src to a Vite import URL — e.g. import plate from '../visuals/generated/capsule/cap_landscape_master_v1.png' */
+  [data-region="background-plate"]{
+    position:absolute;inset:0;z-index:0;
+  }
+  [data-region="background-plate"] img{
+    width:100%;height:100%;
+    object-fit:cover;
+    object-position:center 60%;
+    display:block;
+  }
+  /* Painted-plate fallback (visible until the real plate is wired up).
+     Approximates: dusk sky → distant amber bloom → village silhouette → wet plaza. */
+  [data-region="background-plate"] .painted-fallback{
+    position:absolute;inset:0;
+    background:
+      /* foreground wet cobblestone darken */
+      linear-gradient(180deg, transparent 60%, rgba(8,10,18,.35) 75%, rgba(8,10,18,.85) 100%),
+      /* warm amber bloom near horizon line */
+      radial-gradient(60% 32% at 50% 62%, rgba(255,202,122,.28) 0%, rgba(255,202,122,0) 70%),
+      /* mint lantern haze */
+      radial-gradient(40% 22% at 30% 58%, rgba(132,247,213,.14) 0%, rgba(132,247,213,0) 80%),
+      /* violet sky breaks */
+      radial-gradient(45% 28% at 78% 22%, rgba(154,162,255,.18) 0%, rgba(154,162,255,0) 70%),
+      radial-gradient(35% 22% at 18% 14%, rgba(154,162,255,.12) 0%, rgba(154,162,255,0) 70%),
+      /* distant cool sky tint */
+      radial-gradient(80% 50% at 50% 35%, rgba(121,217,255,.06) 0%, rgba(121,217,255,0) 70%),
+      /* sky vertical gradient */
+      linear-gradient(180deg, #080a12 0%, #0c1020 28%, #10131f 50%, #14182a 64%, #0e1220 78%, #080a12 100%);
+  }
+
+  /* very rough painted village silhouette band (CSS-only, NOT real plate) */
+  [data-region="background-plate"] .silhouette{
+    position:absolute;left:0;right:0;bottom:32%;height:18%;
+    background:
+      /* far rooftops fading into rain-fog */
+      linear-gradient(180deg, rgba(20,24,42,0) 0%, rgba(12,16,28,.55) 35%, rgba(8,10,18,.92) 100%);
+    pointer-events:none;
+  }
+
+  /* ── Vignette + ambient SVG layer ────────────────────────── */
+  [data-region="ambient-svg"]{
+    position:absolute;inset:0;z-index:1;pointer-events:none;
+  }
+  [data-region="ambient-svg"] svg.fill{
+    position:absolute;inset:0;width:100%;height:100%;
+    display:block;
+  }
+
+  /* Rain stroke */
+  .rain-stroke{
+    stroke:var(--mint);
+    stroke-width:1.2;
+    stroke-linecap:round;
+    opacity:.25;
+    transform-origin:center;
+    will-change:transform;
+    animation:rain-fall var(--rd, 2s) linear infinite;
+    animation-delay:var(--rdelay, 0s);
+  }
+  @keyframes rain-fall{
+    0%   { transform: translate(0, -8vh) skewX(-14deg); opacity:0; }
+    8%   { opacity:.28; }
+    92%  { opacity:.28; }
+    100% { transform: translate(-22vh, 110vh) skewX(-14deg); opacity:0; }
+  }
+
+  /* Lantern strings */
+  .lantern-cable{
+    stroke:rgba(132,247,213,.32);
+    stroke-width:1;
+    stroke-dasharray:4 6;
+    fill:none;
+  }
+  .lantern-cable.back{ stroke:rgba(132,247,213,.18); filter:blur(1.2px); }
+
+  .lantern-string{
+    transform-origin: 50% 0%;
+    animation: sway 6s ease-in-out infinite;
+  }
+  .lantern-string.back{ animation-duration: 7.4s; animation-direction:alternate; }
+  @keyframes sway{
+    0%,100% { transform: translateX(-2px) rotate(-.18deg); }
+    50%     { transform: translateX( 2px) rotate( .18deg); }
+  }
+
+  .bulb-core{ fill: var(--amber); }
+  .bulb-glow{ fill: var(--amber); }
+
+  .bulb{
+    transform-origin:center;
+    animation: bulb-flicker var(--bf, 4s) ease-in-out infinite;
+    animation-delay: var(--bfd, 0s);
+  }
+  @keyframes bulb-flicker{
+    0%,100% { opacity:.92; }
+    20%     { opacity:1;  }
+    55%     { opacity:.94;}
+    80%     { opacity:1;  }
+  }
+
+  /* Drone */
+  .drone{
+    animation: drone-drift 30s linear infinite;
+    transform-origin: center;
+  }
+  @keyframes drone-drift{
+    0%   { transform: translate(-6vw, 0); opacity:0; }
+    8%   { opacity:.85;}
+    50%  { transform: translate(58vw, -1.4vh); opacity:.85; }
+    92%  { opacity:.85; }
+    100% { transform: translate(112vw, 0); opacity:0; }
+  }
+
+  /* Puddle shimmer */
+  .puddle{
+    transform-origin:center;
+    animation: shimmer 6s ease-in-out infinite;
+  }
+  .puddle.b{ animation-duration: 7.2s; animation-delay: -1.4s; }
+  .puddle.c{ animation-duration: 5.6s; animation-delay: -3s; }
+  @keyframes shimmer{
+    0%,100%{ opacity:.55; transform: scaleX(1); }
+    50%    { opacity:.75; transform: scaleX(1.06); }
+  }
+
+  /* Foreground crate corner (lower-left silhouette) */
+  .fg-crate{ fill:#06080f; }
+  .fg-crate-trim{ stroke:rgba(132,247,213,.10); stroke-width:1; fill:none; }
+
+  /* ── Build version corner stamp ──────────────────────────── */
+  .build-stamp{
+    position:absolute;top:24px;right:32px;z-index:5;
+    font-family:'Caveat',cursive;
+    font-size:22px;
+    color:var(--mint);
+    opacity:.12;
+    letter-spacing:.04em;
+    transform:rotate(-2deg);
+    pointer-events:none;
+    user-select:none;
+  }
+
+  /* ── Logo zone ───────────────────────────────────────────── */
+  [data-region="logo"]{
+    position:absolute;
+    top:18%;
+    left:50%;
+    transform:translateX(-50%);
+    width:38%;
+    max-width:720px;
+    z-index:4;
+    text-align:center;
+    animation: logo-fade-in 1.2s ease both;
+  }
+  @keyframes logo-fade-in{
+    from{ opacity:0; transform:translate(-50%, -8px); }
+    to  { opacity:1; transform:translate(-50%, 0); }
+  }
+
+  [data-region="logo"] img{
+    width:100%;
+    height:auto;
+    display:block;
+    filter: drop-shadow(0 2px 8px rgba(0,0,0,.55))
+            drop-shadow(0 0 28px rgba(255,202,122,.12));
+  }
+
+  /* CSS-rendered logo fallback (visible until cap_logo.png is wired) */
+  .logo-fallback{
+    display:flex;flex-direction:column;align-items:center;
+    line-height:.92;
+  }
+  .logo-fallback .word{
+    font-family:'Fraunces', serif;
+    font-weight:900;
+    color:#fff5e0;
+    letter-spacing:.012em;
+    text-shadow: var(--logo-glow);
+    font-size: clamp(56px, 7.4vw, 132px);
+    display:inline-flex;
+  }
+  .logo-fallback .word span{ display:inline-block; }
+  .logo-fallback .l1{ transform: translateY(.5px) rotate(-.5deg); }
+  .logo-fallback .l2{ transform: translateY(-.4px) rotate(.4deg); }
+  .logo-fallback .l3{ transform: translateY(.3px) rotate(-.3deg); }
+  .logo-fallback .l4{ transform: translateY(-.4px) rotate(.5deg); }
+  .logo-fallback .l5{ transform: translateY(.4px) rotate(-.4deg); }
+  .logo-fallback .l6{ transform: translateY(-.3px) rotate(.2deg); }
+  .logo-fallback .l7{ transform: translateY(.4px) rotate(-.5deg); }
+
+  .logo-submark{
+    margin-top:14px;
+    width:64px;height:18px;
+    animation: submark-pulse 6s ease-in-out infinite;
+  }
+  @keyframes submark-pulse{
+    0%,100%{ filter: drop-shadow(0 0 4px rgba(132,247,213,.35)); }
+    50%    { filter: drop-shadow(0 0 14px rgba(132,247,213,.7)); }
+  }
+
+  /* ── Tagline ─────────────────────────────────────────────── */
+  [data-region="tagline"]{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:10px;
+    margin: 16px auto 0;
+    text-align:center;
+    width:100%;
+    opacity:0;
+    animation: tagline-in 1.2s ease 800ms forwards;
+  }
+  @keyframes tagline-in{
+    from{ opacity:0; transform: translateY(6px); }
+    to  { opacity:1; transform: translateY(0); }
+  }
+  .tagline-text{
+    font-family:'Fraunces', serif;
+    font-style:italic;
+    font-weight:400;
+    color: rgba(236,255,248,0.82);
+    letter-spacing: .035em;
+    font-size: 1.04rem;
+    line-height:1.3;
+    text-shadow: 0 1px 4px rgba(0,0,0,.55);
+    white-space:normal;
+    max-width: 560px;
+    padding: 0 12px;
+  }
+  .tagline-genre{
+    font-family:'Inter',ui-sans-serif,system-ui,sans-serif;
+    font-weight:500;
+    font-size: 0.66rem;
+    letter-spacing: .42em;
+    text-transform: uppercase;
+    color: rgba(132,247,213,0.62);
+    text-shadow: 0 1px 3px rgba(0,0,0,.6);
+    padding-left: .42em; /* visually centers tracked caps */
+  }
+
+  /* ── Menu ─────────────────────────────────────────────────── */
+  [data-region="menu"]{
+    position:absolute;
+    top:58%;
+    left:50%;
+    transform:translateX(-50%);
+    width:320px;
+    max-width:84vw;
+    z-index:4;
+    display:flex;
+    flex-direction:column;
+    align-items:stretch;
+  }
+
+  /* Subtle hand-painted ticket panel feel: faint paper-rain stained background */
+  [data-region="menu"]::before{
+    content:"";
+    position:absolute;
+    inset:-12px -18px;
+    background:
+      radial-gradient(80% 110% at 50% 40%, rgba(8,10,18,.55) 0%, rgba(8,10,18,.0) 75%);
+    z-index:-1;
+    pointer-events:none;
+  }
+
+  .menu-item{
+    appearance:none;
+    background:transparent;
+    border:0;
+    color:var(--text);
+    font-family:'Inter',ui-sans-serif,system-ui,sans-serif;
+    font-weight:500;
+    font-size:1.05rem;
+    letter-spacing:.02em;
+    min-height:48px;
+    padding:0 14px;
+    text-align:center;
+    cursor:pointer;
+    position:relative;
+    border-radius:2px;
+    transition: background-color .2s ease, color .12s ease;
+    text-shadow: 0 1px 4px rgba(0,0,0,.55);
+    opacity:0;
+    transform: translateY(6px);
+    animation: menu-in .6s ease forwards;
+  }
+  .menu-item:nth-of-type(1){ animation-delay: 1.6s; }
+  .menu-item:nth-of-type(2){ animation-delay: 1.7s; }
+  .menu-item:nth-of-type(3){ animation-delay: 1.8s; }
+  .menu-item:nth-of-type(4){ animation-delay: 1.9s; }
+  .menu-item:nth-of-type(5){ animation-delay: 2.0s; }
+  @keyframes menu-in{
+    to{ opacity:1; transform: translateY(0); }
+  }
+
+  /* hand-drawn underline that animates in on hover/focus */
+  .menu-item .underline{
+    position:absolute;
+    left:50%;
+    bottom:8px;
+    width:60%;
+    height:2px;
+    transform: translateX(-50%) scaleX(0);
+    transform-origin: left center;
+    background: linear-gradient(90deg, rgba(132,247,213,0), var(--mint) 12%, var(--mint) 88%, rgba(132,247,213,0));
+    border-radius:2px;
+    transition: transform .2s ease;
+    pointer-events:none;
+  }
+  .menu-item:hover{
+    background: rgba(132,247,213,0.06);
+  }
+  .menu-item:hover .underline,
+  .menu-item:focus-visible .underline{
+    transform: translateX(-50%) scaleX(1);
+  }
+  .menu-item:focus{ outline:none; }
+  .menu-item:focus-visible{
+    outline: 2px solid var(--mint);
+    outline-offset: 4px;
+  }
+  .menu-item:active{
+    color: var(--mint);
+    transition: color 80ms ease;
+  }
+
+  /* primary item — slightly larger, mint-accented persistent half-underline */
+  .menu-item.primary{
+    font-size:1.18rem;
+    font-weight:600;
+    letter-spacing: .025em;
+  }
+  .menu-item.primary .baseline{
+    position:absolute;
+    left:50%;
+    bottom:8px;
+    width:42%;
+    height:1.5px;
+    transform: translateX(-50%);
+    background: linear-gradient(90deg, rgba(132,247,213,0), rgba(132,247,213,.55) 30%, rgba(132,247,213,.55) 70%, rgba(132,247,213,0));
+    pointer-events:none;
+  }
+
+  /* disabled state */
+  .menu-item[aria-disabled="true"]{
+    color: rgba(236,255,248,0.32);
+    cursor: not-allowed;
+  }
+  .menu-item[aria-disabled="true"]:hover{
+    background:transparent;
+  }
+  .menu-item[aria-disabled="true"]:hover .underline,
+  .menu-item[aria-disabled="true"]:focus-visible .underline{
+    transform: translateX(-50%) scaleX(0);
+  }
+
+  /* divider rows */
+  .menu-divider{
+    display:flex;align-items:center;justify-content:center;
+    height:16px;
+    opacity:0;
+    animation: menu-in .6s ease forwards;
+  }
+  .menu-divider:nth-of-type(1){ animation-delay: 1.65s; }
+  .menu-divider:nth-of-type(2){ animation-delay: 1.75s; }
+  .menu-divider:nth-of-type(3){ animation-delay: 1.85s; }
+  .menu-divider:nth-of-type(4){ animation-delay: 1.95s; }
+  .menu-divider svg{ display:block; }
+  .map-icon{ filter: drop-shadow(0 0 4px rgba(132,247,213,.4)); }
+
+  /* ── Footer ──────────────────────────────────────────────── */
+  [data-region="footer"]{
+    position:absolute;left:0;right:0;bottom:0;
+    z-index:4;
+    padding: 20px 32px 22px;
+    display:flex;
+    align-items:flex-end;
+    justify-content:space-between;
+    gap:24px;
+    pointer-events:none;
+  }
+  .footer-hairline{
+    position:absolute;
+    left:8%;right:8%;
+    bottom:54px;
+    height:1px;
+    background: linear-gradient(90deg, rgba(132,247,213,0) 0%, rgba(132,247,213,.12) 50%, rgba(132,247,213,0) 100%);
+    pointer-events:none;
+  }
+  .footer-copy{
+    font-family:'Caveat',cursive;
+    color: var(--text);
+    opacity:.10;
+    font-size: 14px;
+    letter-spacing:.02em;
+    transform: rotate(-1deg);
+  }
+  .footer-hint{
+    font-family:'Inter',sans-serif;
+    font-style:italic;
+    font-size:0.78rem;
+    color: var(--text-mute);
+    opacity:.38;
+    animation: hint-pulse 3s ease-in-out infinite;
+    pointer-events:auto;
+    user-select:none;
+  }
+  @keyframes hint-pulse{
+    0%,100%{ opacity:.30; }
+    50%    { opacity:.55; }
+  }
+
+  /* ── Mobile breakpoint ───────────────────────────────────── */
+  @media (max-width: 768px){
+    [data-region="logo"]{ width:70%; top:11%; }
+    [data-region="menu"]{ width:84vw; top:60%; }
+    .tagline-text{ font-size:.94rem; padding:0 12px; }
+    .tagline-genre{ font-size:.58rem; letter-spacing:.34em; }
+    .build-stamp{ font-size:18px; right:18px; top:14px; }
+    .drone{ display:none; }
+    /* simplified rain handled in the SVG (script reduces strokes on small viewports) */
+  }
+
+  /* ── Short / non-mobile viewports (e.g. 1366×768 laptops) ─ */
+  @media (min-width: 769px) and (max-height: 820px){
+    [data-region="logo"]{ top:14%; }
+    [data-region="menu"]{ top:62%; }
+  }
+
+  /* ── Ultrawide ────────────────────────────────────────────── */
+  @media (min-width: 2560px){
+    [data-region="logo"]{ width:auto; max-width:720px; }
+    [data-region="background-plate"]{ padding: 0 6vw; }
+  }
+
+  /* ── Reduced motion ──────────────────────────────────────── */
+  @media (prefers-reduced-motion: reduce){
+    .rain-stroke,
+    .lantern-string,
+    .bulb,
+    .drone,
+    .puddle,
+    .footer-hint,
+    .logo-submark{
+      animation: none !important;
+    }
+    /* keep rain visible as a still pattern; freeze drone mid-frame */
+    .drone{ transform: translate(50vw, 0); opacity:.85; }
+    .lantern-string{ transform: translateX(0) rotate(0); }
+    .menu-item, .menu-divider{
+      animation: none !important;
+      opacity:1 !important;
+      transform: none !important;
+    }
+    [data-region="logo"]{
+      animation: none !important;
+      opacity:1 !important;
+      transform: translateX(-50%) !important;
+    }
+    [data-region="tagline"]{
+      animation: none !important;
+      opacity: 1 !important;
+      transform: none !important;
+    }
+  }
+</style>
+</head>
+<body>
+<main class="title-screen" data-region="root">
+
+  <!--
+    BACKGROUND PLATE
+    codex: rewrite the <img src> below to a Vite asset import, e.g.
+      import platePng from '../visuals/generated/capsule/cap_landscape_master_v1.png?url'
+    The painted-fallback / silhouette divs underneath are a stand-in until the asset exists.
+  -->
+  <section data-region="background-plate" aria-hidden="true">
+    <div class="painted-fallback"></div>
+    <div class="silhouette"></div>
+    <!-- codex: set data-src → src as a Vite import URL, e.g. img.src = platePng -->
+    <img alt="" data-src="visuals/generated/capsule/cap_landscape_master_v1.png" style="display:none" />
+  </section>
+
+  <!-- AMBIENT SVG LAYER (rain, lanterns, drone, puddles, vignette, foreground crate) -->
+  <section data-region="ambient-svg" aria-hidden="true">
+
+    <!-- Vignette + far-distance painterly band + rain plate (background-side) -->
+    <svg class="fill" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <radialGradient id="vignette" cx="50%" cy="55%" r="72%">
+          <stop offset="55%" stop-color="#080a12" stop-opacity="0"/>
+          <stop offset="100%" stop-color="#080a12" stop-opacity=".88"/>
+        </radialGradient>
+        <linearGradient id="rain-band" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stop-color="#84f7d5" stop-opacity="0"/>
+          <stop offset=".5" stop-color="#84f7d5" stop-opacity=".04"/>
+          <stop offset="1" stop-color="#84f7d5" stop-opacity="0"/>
+        </linearGradient>
+
+        <!-- Distant signal pylons -->
+        <symbol id="pylon" viewBox="0 0 20 200">
+          <line x1="10" y1="0" x2="10" y2="200" stroke="#3a3f5a" stroke-width="1"/>
+          <polygon points="2,200 18,200 14,80 6,80" fill="#2c3148"/>
+          <line x1="2" y1="120" x2="18" y2="120" stroke="#3a3f5a" stroke-width=".7"/>
+          <line x1="2" y1="150" x2="18" y2="150" stroke="#3a3f5a" stroke-width=".7"/>
+          <circle cx="10" cy="0" r="3" fill="#9aa2ff"/>
+          <circle cx="10" cy="0" r="9" fill="#9aa2ff" opacity=".25"/>
+        </symbol>
+      </defs>
+
+      <!-- distant rain-fog band -->
+      <rect x="0" y="540" width="1920" height="180" fill="url(#rain-band)"/>
+
+      <!-- distant signal pylons (violet rim) -->
+      <use href="#pylon" x="1480" y="380" width="20" height="200" opacity=".7"/>
+      <use href="#pylon" x="1560" y="420" width="14" height="160" opacity=".55"/>
+
+      <!-- distant drone speck (mint) -->
+      <g class="drone" transform="translate(0,0)">
+        <g transform="translate(140 360)">
+          <!-- asymmetric body -->
+          <circle cx="0" cy="0" r="2.4" fill="#caffe8"/>
+          <circle cx="0" cy="0" r="6" fill="#84f7d5" opacity=".35"/>
+          <circle cx="0" cy="0" r="14" fill="#84f7d5" opacity=".10"/>
+          <!-- taped antenna -->
+          <line x1="0" y1="-2.4" x2="3" y2="-7" stroke="#caffe8" stroke-width=".7" opacity=".75"/>
+          <circle cx="3" cy="-7" r=".8" fill="#caffe8" opacity=".7"/>
+        </g>
+      </g>
+
+      <!-- vignette -->
+      <rect width="1920" height="1080" fill="url(#vignette)"/>
+    </svg>
+
+    <!-- Rain layer -->
+    <svg class="fill" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" id="rain-svg" aria-hidden="true"></svg>
+
+    <!-- Lantern strings, foreground -->
+    <svg class="fill" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <radialGradient id="bulb-halo" cx="50%" cy="50%" r="50%">
+          <stop offset="0" stop-color="#ffca7a" stop-opacity=".95"/>
+          <stop offset=".35" stop-color="#ffca7a" stop-opacity=".45"/>
+          <stop offset=".7"  stop-color="#84f7d5" stop-opacity=".18"/>
+          <stop offset="1"   stop-color="#84f7d5" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="bulb-halo-soft" cx="50%" cy="50%" r="50%">
+          <stop offset="0" stop-color="#ffca7a" stop-opacity=".7"/>
+          <stop offset=".4" stop-color="#ffca7a" stop-opacity=".2"/>
+          <stop offset="1"   stop-color="#ffca7a" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+
+      <!-- Back string (softer, blurred) -->
+      <g class="lantern-string back">
+        <path class="lantern-cable back" d="M 0 200 Q 480 168 960 184 Q 1440 200 1920 168"/>
+        <g class="bulb" style="--bf:4.4s; --bfd:-1.1s">
+          <circle cx="320" cy="190" r="22" fill="url(#bulb-halo-soft)"/>
+          <circle cx="320" cy="190" r="3.2" class="bulb-core"/>
+        </g>
+        <g class="bulb" style="--bf:3.7s; --bfd:-2.4s">
+          <circle cx="700" cy="180" r="22" fill="url(#bulb-halo-soft)"/>
+          <circle cx="700" cy="180" r="3.2" class="bulb-core"/>
+        </g>
+        <g class="bulb" style="--bf:5.1s; --bfd:-.6s">
+          <circle cx="1240" cy="194" r="22" fill="url(#bulb-halo-soft)"/>
+          <circle cx="1240" cy="194" r="3.2" class="bulb-core"/>
+        </g>
+        <g class="bulb" style="--bf:4.1s; --bfd:-3.2s">
+          <circle cx="1640" cy="178" r="22" fill="url(#bulb-halo-soft)"/>
+          <circle cx="1640" cy="178" r="3.2" class="bulb-core"/>
+        </g>
+      </g>
+
+      <!-- Front string (sharper) -->
+      <g class="lantern-string">
+        <path class="lantern-cable" d="M -40 110 Q 420 80 920 102 Q 1420 124 1960 88"/>
+        <!-- bulbs with hanging stems -->
+        <g class="bulb" style="--bf:4.0s; --bfd:0s">
+          <line x1="220" y1="100" x2="220" y2="118" stroke="rgba(132,247,213,.4)" stroke-width=".8"/>
+          <circle cx="220" cy="130" r="38" fill="url(#bulb-halo)"/>
+          <circle cx="220" cy="130" r="4.5" class="bulb-core"/>
+        </g>
+        <g class="bulb" style="--bf:3.5s; --bfd:-1.4s">
+          <line x1="540" y1="92"  x2="540" y2="112" stroke="rgba(132,247,213,.4)" stroke-width=".8"/>
+          <circle cx="540" cy="124" r="40" fill="url(#bulb-halo)"/>
+          <circle cx="540" cy="124" r="4.6" class="bulb-core"/>
+        </g>
+        <g class="bulb" style="--bf:4.6s; --bfd:-2.2s">
+          <line x1="900" y1="96"  x2="900" y2="116" stroke="rgba(132,247,213,.4)" stroke-width=".8"/>
+          <circle cx="900" cy="128" r="42" fill="url(#bulb-halo)"/>
+          <circle cx="900" cy="128" r="4.8" class="bulb-core"/>
+        </g>
+        <g class="bulb" style="--bf:3.9s; --bfd:-.8s">
+          <line x1="1280" y1="106" x2="1280" y2="126" stroke="rgba(132,247,213,.4)" stroke-width=".8"/>
+          <circle cx="1280" cy="138" r="40" fill="url(#bulb-halo)"/>
+          <circle cx="1280" cy="138" r="4.6" class="bulb-core"/>
+        </g>
+        <g class="bulb" style="--bf:4.3s; --bfd:-3.0s">
+          <line x1="1620" y1="98"  x2="1620" y2="118" stroke="rgba(132,247,213,.4)" stroke-width=".8"/>
+          <circle cx="1620" cy="130" r="38" fill="url(#bulb-halo)"/>
+          <circle cx="1620" cy="130" r="4.4" class="bulb-core"/>
+        </g>
+      </g>
+    </svg>
+
+    <!-- Foreground crate corner + puddle reflections -->
+    <svg class="fill" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <radialGradient id="puddle-mint" cx="50%" cy="50%" r="50%">
+          <stop offset="0" stop-color="#84f7d5" stop-opacity=".55"/>
+          <stop offset=".6" stop-color="#84f7d5" stop-opacity=".15"/>
+          <stop offset="1" stop-color="#84f7d5" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="puddle-amber" cx="50%" cy="50%" r="50%">
+          <stop offset="0" stop-color="#ffca7a" stop-opacity=".45"/>
+          <stop offset=".6" stop-color="#ffca7a" stop-opacity=".12"/>
+          <stop offset="1" stop-color="#ffca7a" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+
+      <!-- amber smear bands -->
+      <rect x="640" y="740" width="640" height="3" fill="#ffca7a" opacity=".22"/>
+      <rect x="640" y="748" width="640" height="2" fill="#ffca7a" opacity=".14"/>
+      <rect x="640" y="756" width="640" height="1.6" fill="#ffca7a" opacity=".06"/>
+
+      <!-- puddles -->
+      <g class="puddle">
+        <ellipse cx="380" cy="930" rx="160" ry="9" fill="url(#puddle-mint)"/>
+        <ellipse cx="380" cy="930" rx="80" ry="5" fill="#84f7d5" opacity=".5"/>
+      </g>
+      <g class="puddle b">
+        <ellipse cx="940" cy="980" rx="220" ry="11" fill="url(#puddle-amber)"/>
+        <ellipse cx="940" cy="980" rx="110" ry="6" fill="#ffca7a" opacity=".3"/>
+      </g>
+      <g class="puddle c">
+        <ellipse cx="1480" cy="950" rx="170" ry="9" fill="url(#puddle-mint)"/>
+        <ellipse cx="1480" cy="950" rx="85" ry="5" fill="#84f7d5" opacity=".42"/>
+      </g>
+
+      <!-- foreground crate corner (lower-left silhouette) -->
+      <g>
+        <path class="fg-crate"
+              d="M -10 1080 L -10 880 L 240 850 L 320 870 L 320 1080 Z"/>
+        <!-- sealed seam tape lines -->
+        <line x1="-10" y1="900" x2="240" y2="870" stroke="#13202d" stroke-width="3" opacity=".9"/>
+        <line x1="-10" y1="940" x2="240" y2="912" stroke="#13202d" stroke-width="2" opacity=".7"/>
+        <line x1="-10" y1="980" x2="320" y2="956" stroke="#13202d" stroke-width="2" opacity=".55"/>
+        <!-- faint mint rim from lantern bounce -->
+        <path class="fg-crate-trim"
+              d="M -10 880 L 240 850 L 320 870"/>
+      </g>
+    </svg>
+
+  </section>
+
+  <!-- BUILD STAMP -->
+  <div class="build-stamp" aria-hidden="true">v0.13</div>
+
+  <!-- LOGO -->
+  <!--
+    codex: replace the <img> below with a Vite import URL of cap_logo.png (1280×720, transparent).
+    The .logo-fallback below renders an in-CSS approximation until the asset is wired up.
+  -->
+  <section data-region="logo">
+    <!-- codex: set data-src → src as a Vite import URL of cap_logo.png -->
+    <img alt="Neon Village" data-src="visuals/generated/capsule/cap_logo.png" style="display:none" />
+    <div class="logo-fallback" aria-hidden="true">
+      <div class="word">
+        <span class="l1">N</span><span class="l2">E</span><span class="l3">O</span><span class="l4">N</span>
+      </div>
+      <div class="word" style="margin-top:-2px">
+        <span class="l5">V</span><span class="l6">I</span><span class="l7">L</span><span class="l1">L</span><span class="l2">A</span><span class="l3">G</span><span class="l4">E</span>
+      </div>
+      <!-- mint lantern sub-mark -->
+      <svg class="logo-submark" viewBox="0 0 64 18" xmlns="http://www.w3.org/2000/svg">
+        <line x1="0" y1="6" x2="64" y2="6" stroke="rgba(132,247,213,.5)" stroke-width=".8" stroke-dasharray="3 4"/>
+        <circle cx="14" cy="11" r="2.4" fill="#84f7d5"/>
+        <circle cx="14" cy="11" r="5"   fill="#84f7d5" opacity=".3"/>
+        <circle cx="32" cy="12" r="2.4" fill="#84f7d5"/>
+        <circle cx="32" cy="12" r="5"   fill="#84f7d5" opacity=".3"/>
+        <circle cx="50" cy="11" r="2.4" fill="#84f7d5"/>
+        <circle cx="50" cy="11" r="5"   fill="#84f7d5" opacity=".3"/>
+      </svg>
+    </div>
+
+    <!-- TAGLINE flows directly below the logo per brief -->
+    <section data-region="tagline">
+      <div class="tagline-text">Beyond the rainline, the world keeps going.</div>
+      <div class="tagline-genre">An Expedition Idle</div>
+    </section>
+  </section>
+
+  <!-- (tagline now lives inside [data-region="logo"]) -->
+
+  <!-- MENU -->
+  <nav data-region="menu" aria-label="Main menu">
+    <button class="menu-item primary" type="button" data-action="new-village">
+      New Village
+      <span class="baseline" aria-hidden="true"></span>
+      <span class="underline" aria-hidden="true"></span>
+    </button>
+
+    <!-- decorative divider: paper map with pin -->
+    <div class="menu-divider" aria-hidden="true">
+      <svg class="map-icon" width="16" height="16" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+        <!-- folded paper map -->
+        <path d="M2 4 L7 2.5 L11 4 L14 2.5 L14 13 L11 11.5 L7 13 L2 11.5 Z"
+              fill="none" stroke="#84f7d5" stroke-opacity=".55" stroke-width="1" stroke-linejoin="round"/>
+        <line x1="7"  y1="2.5" x2="7"  y2="13" stroke="#84f7d5" stroke-opacity=".35" stroke-width=".6"/>
+        <line x1="11" y1="4"   x2="11" y2="11.5" stroke="#84f7d5" stroke-opacity=".35" stroke-width=".6"/>
+        <!-- pin -->
+        <circle cx="9" cy="7.2" r="1.2" fill="#ffca7a"/>
+        <line x1="9" y1="7.2" x2="9" y2="9.6" stroke="#ffca7a" stroke-width=".8"/>
+      </svg>
+    </div>
+
+    <button class="menu-item" type="button" data-action="continue" data-state="disabled" aria-disabled="true">
+      Continue
+      <span class="underline" aria-hidden="true"></span>
+    </button>
+
+    <!-- hairline divider -->
+    <div class="menu-divider" aria-hidden="true">
+      <svg width="240" height="2" viewBox="0 0 240 2" xmlns="http://www.w3.org/2000/svg">
+        <line x1="0" y1="1" x2="240" y2="1"
+              stroke="#84f7d5" stroke-opacity=".22" stroke-width="1"
+              stroke-dasharray="3 5"/>
+      </svg>
+    </div>
+
+    <button class="menu-item" type="button" data-action="settings">
+      Settings
+      <span class="underline" aria-hidden="true"></span>
+    </button>
+
+    <div class="menu-divider" aria-hidden="true">
+      <svg width="240" height="2" viewBox="0 0 240 2" xmlns="http://www.w3.org/2000/svg">
+        <line x1="0" y1="1" x2="240" y2="1"
+              stroke="#84f7d5" stroke-opacity=".22" stroke-width="1"
+              stroke-dasharray="3 5"/>
+      </svg>
+    </div>
+
+    <button class="menu-item" type="button" data-action="credits">
+      Credits
+      <span class="underline" aria-hidden="true"></span>
+    </button>
+
+    <div class="menu-divider" aria-hidden="true">
+      <svg width="240" height="2" viewBox="0 0 240 2" xmlns="http://www.w3.org/2000/svg">
+        <line x1="0" y1="1" x2="240" y2="1"
+              stroke="#84f7d5" stroke-opacity=".22" stroke-width="1"
+              stroke-dasharray="3 5"/>
+      </svg>
+    </div>
+
+    <!-- codex: render this button only on desktop (Electron). Hide on web/mobile builds. -->
+    <button class="menu-item" type="button" data-action="quit" data-platform="electron-only">
+      Quit
+      <span class="underline" aria-hidden="true"></span>
+    </button>
+  </nav>
+
+  <!-- FOOTER -->
+  <footer data-region="footer">
+    <div class="footer-hairline" aria-hidden="true"></div>
+    <div class="footer-copy">© 2026 [studio name placeholder]</div>
+    <div class="footer-hint" id="press-any">press any key to continue</div>
+  </footer>
+
+</main>
+
+<script>
+  // ── Build the rain layer (CSS-driven; JS only seeds positions/durations) ──
+  (function buildRain(){
+    const svg = document.getElementById('rain-svg');
+    if (!svg) return;
+    const isMobile = window.matchMedia('(max-width: 768px)').matches;
+    const count = isMobile ? 30 : 70;
+
+    const NS = 'http://www.w3.org/2000/svg';
+    const frag = document.createDocumentFragment();
+    for (let i=0;i<count;i++){
+      const x = Math.random()*2200 - 100;     // a little overshoot for skew
+      const len = 8 + Math.random()*4;        // 8-12px (in viewBox units this is ~px on 1920w)
+      const dur = (1.6 + Math.random()*0.8).toFixed(2) + 's';
+      const delay = (-Math.random()*2.4).toFixed(2) + 's';
+      const ln = document.createElementNS(NS,'line');
+      ln.setAttribute('class','rain-stroke');
+      ln.setAttribute('x1', x);
+      ln.setAttribute('y1', -20);
+      ln.setAttribute('x2', x - 2);          // slight horizontal so skew is visible
+      ln.setAttribute('y2', -20 + len);
+      ln.style.setProperty('--rd', dur);
+      ln.style.setProperty('--rdelay', delay);
+      frag.appendChild(ln);
+    }
+    svg.appendChild(frag);
+  })();
+
+  // ── press-any-key hint reactive: dim once user actually interacts ──
+  (function pressAnyKey(){
+    const hint = document.getElementById('press-any');
+    if (!hint) return;
+    let dismissed = false;
+    function dismiss(){
+      if (dismissed) return;
+      dismissed = true;
+      hint.style.transition = 'opacity .6s ease';
+      hint.style.animation = 'none';
+      hint.style.opacity = '0';
+    }
+    window.addEventListener('keydown', dismiss, { once:true, passive:true });
+    window.addEventListener('pointerdown', dismiss, { once:true, passive:true });
+  })();
+</script>
+</body>
+</html>
