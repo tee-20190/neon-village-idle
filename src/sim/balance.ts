@@ -1,3 +1,7 @@
+export {
+  ACHIEVEMENT_ORDER,
+  ACHIEVEMENTS
+} from "../content/achievements";
 export { BUILDING_ORDER, BUILDINGS } from "../content/buildings";
 export {
   ROUTE_ORDER,

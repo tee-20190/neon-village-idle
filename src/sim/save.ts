@@ -1,4 +1,5 @@
 import {
+  ACHIEVEMENT_ORDER,
   MEMORY_PRIMER_ORDER,
   RAINLINE_CONDITION_ORDER,
   PROJECT_ORDER,
@@ -10,6 +11,7 @@ import { clampResourceBag } from "./finiteCap";
 import { SAVE_VERSION } from "./saveVersion";
 import {
   applyOfflineProgress,
+  createInitialAchievementState,
   createEmptyRouteCompletions,
   createInitialAutomationState,
   createInitialBuildingStates,
@@ -21,6 +23,8 @@ import {
   createInitialGameState
 } from "./core";
 import type {
+  AchievementId,
+  AchievementState,
   BuildingId,
   BuildingState,
   ExpeditionState,
@@ -90,6 +94,7 @@ const WATERSHED_SEALS_SAVE_VERSION = 14;
 const WATERSHED_CEREMONY_SAVE_VERSION = 15;
 const ONBOARDING_ACTION_SAVE_VERSION = 17;
 const WORLD_ASCENSION_SAVE_VERSION = 18;
+const ACHIEVEMENTS_SAVE_VERSION = 19;
 
 const SAVE_MIGRATIONS: SaveMigration[] = [
   {
@@ -123,6 +128,10 @@ const SAVE_MIGRATIONS: SaveMigration[] = [
   {
     version: WORLD_ASCENSION_SAVE_VERSION,
     migrate: migrateWorldState
+  },
+  {
+    version: ACHIEVEMENTS_SAVE_VERSION,
+    migrate: migrateAchievementState
   }
 ];
 
@@ -287,6 +296,13 @@ function migrateWorldState(rawState: RawGameState): RawGameState {
   };
 }
 
+function migrateAchievementState(rawState: RawGameState): RawGameState {
+  return {
+    ...rawState,
+    achievements: rawState.achievements ?? createInitialAchievementState()
+  };
+}
+
 function normalizeGameState(rawState: RawGameState, now: number): GameState {
   const fresh = createInitialGameState(now);
   const legacyResources = rawState.resources as
@@ -323,6 +339,7 @@ function normalizeGameState(rawState: RawGameState, now: number): GameState {
     ),
     expedition: normalizeExpedition(rawState.expedition, totalElapsedMs, fresh),
     automation: normalizeAutomation(rawState.automation),
+    achievements: normalizeAchievements(rawState.achievements),
     prestige: normalizePrestige(
       rawState.prestige,
       legacyResources?.blueprints,
@@ -457,6 +474,22 @@ function normalizeAutomation(
     autoRepeatRouteId: normalizeRouteId(rawAutomation?.autoRepeatRouteId) ?? null,
     routinesOnboardingDismissed: Boolean(
       rawAutomation?.routinesOnboardingDismissed
+    )
+  };
+}
+
+function normalizeAchievements(
+  rawAchievements: Partial<AchievementState> | undefined
+): AchievementState {
+  const unlockedIds = new Set<AchievementId>();
+  for (const achievementId of rawAchievements?.unlockedIds ?? []) {
+    const normalized = normalizeAchievementId(achievementId);
+    if (normalized) unlockedIds.add(normalized);
+  }
+
+  return {
+    unlockedIds: ACHIEVEMENT_ORDER.filter((achievementId) =>
+      unlockedIds.has(achievementId)
     )
   };
 }
@@ -684,6 +717,28 @@ function normalizeRainlineConditionId(
     case "flood_season":
     case "no_beacon_run":
       return conditionId;
+    default:
+      return null;
+  }
+}
+
+function normalizeAchievementId(
+  achievementId: string | null | undefined
+): AchievementId | null {
+  switch (achievementId) {
+    case "first_crew_home":
+    case "first_project_built":
+    case "first_major_expedition":
+    case "route_memory_learned":
+    case "first_archive_record":
+    case "first_rainline_condition":
+    case "all_rainline_conditions":
+    case "first_watershed":
+    case "first_watershed_mark_spent":
+    case "all_routes_logged":
+    case "causeway_signal":
+    case "greenline_postcard":
+      return achievementId;
     default:
       return null;
   }

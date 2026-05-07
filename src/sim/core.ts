@@ -74,6 +74,10 @@ import type {
 
 export { getRunObjective } from "./objectives";
 export {
+  getAchievementStatuses,
+  syncAchievements
+} from "./achievements";
+export {
   canStartExpedition,
   getAvailableRoutes,
   getRouteChanceRewardPreview,
@@ -158,6 +162,7 @@ export {
 } from "./production";
 export {
   createEmptyRouteCompletions,
+  createInitialAchievementState,
   createInitialAutomationState,
   createInitialBuildingStates,
   createInitialGameState,

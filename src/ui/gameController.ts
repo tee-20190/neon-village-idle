@@ -25,6 +25,7 @@ import {
   purchaseWatershedUpgrade,
   pressWorkshopSmartPlan,
   resetWatershedGeneration,
+  syncAchievements,
   startRainlineCondition,
   talkToMiri,
   startExpedition
@@ -62,7 +63,9 @@ export type ActivePanel =
   | null;
 
 export function useGameController() {
-  const [game, setGame] = useState<GameState>(() => loadGameFromLocalStorage());
+  const [game, setGame] = useState<GameState>(() =>
+    syncAchievements(loadGameFromLocalStorage())
+  );
   const debouncedSave = useMemo(() => createDebouncedLocalStorageSave(), []);
   const [activePanel, setActivePanel] = useState<ActivePanel>(null);
   const [selectedRoute, setSelectedRoute] =
@@ -70,7 +73,7 @@ export function useGameController() {
 
   useEffect(() => {
     const timer = window.setInterval(() => {
-      setGame((current) => advanceGame(current, 1000));
+      setGame((current) => syncAchievements(advanceGame(current, 1000)));
     }, 1000);
 
     return () => window.clearInterval(timer);
@@ -92,7 +95,7 @@ export function useGameController() {
   }, [debouncedSave]);
 
   const mutate = useCallback((action: (state: GameState) => GameState) => {
-    setGame((current) => action(current));
+    setGame((current) => syncAchievements(action(current)));
   }, []);
 
   const openPanel = useCallback((panel: ActivePanel) => {
@@ -159,7 +162,7 @@ export function useGameController() {
   }, []);
 
   const load = useCallback(() => {
-    setGame(loadGameFromLocalStorage());
+    setGame(syncAchievements(loadGameFromLocalStorage()));
     setActivePanel(null);
   }, []);
 
@@ -174,11 +177,12 @@ export function useGameController() {
 
   const importSavePayload = useCallback((raw: string) => {
     const imported = parseImportedSavePayload(raw);
+    const synced = syncAchievements(imported);
     const next = {
-      ...imported,
+      ...synced,
       notifications: [
         "Save imported from file.",
-        ...imported.notifications
+        ...synced.notifications
       ].slice(0, 8)
     };
     debouncedSave.saveNow(next);
@@ -188,7 +192,7 @@ export function useGameController() {
   }, [debouncedSave]);
 
   const newGame = useCallback(() => {
-    const fresh = createInitialGameState();
+    const fresh = syncAchievements(createInitialGameState());
     debouncedSave.saveNow(fresh);
     setGame(fresh);
     setActivePanel(null);
@@ -240,8 +244,9 @@ export function useGameController() {
     completeWatershed: (
       onAfter?: (previous: GameState, next: GameState) => void
     ) => {
-      const next = completeWatershed(game);
-      if (next === game) return;
+      const completed = completeWatershed(game);
+      if (completed === game) return;
+      const next = syncAchievements(completed);
       setGame(next);
       onAfter?.(game, next);
     },

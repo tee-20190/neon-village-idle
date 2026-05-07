@@ -13,6 +13,7 @@ import {
   canBuyUpgrade,
   canCompleteVillageProject,
   canStartExpedition,
+  getAchievementStatuses,
   getMaxBiomassToPartsBatches,
   getMaxPartsToSuppliesBatches,
   getMajorExpeditionReadiness,
@@ -282,6 +283,10 @@ function App() {
     expeditionRoute,
     runObjective
   } = controller;
+  const achievementStatuses = getAchievementStatuses(game);
+  const unlockedAchievementCount = achievementStatuses.filter(
+    (achievement) => achievement.unlocked
+  ).length;
   const launchMajorExpeditionWithCeremony = () => {
     const routeMemoryReward =
       getMajorExpeditionReadiness(game).rewardPreview.find(
@@ -407,6 +412,29 @@ function App() {
                       {saveTransferMessage}
                     </p>
                   )}
+                  <section
+                    className="achievement-menu"
+                    aria-label="Achievements"
+                  >
+                    <div className="achievement-menu-heading">
+                      <span>Achievements</span>
+                      <strong>
+                        {unlockedAchievementCount}/{achievementStatuses.length}
+                      </strong>
+                    </div>
+                    <ul>
+                      {achievementStatuses.map((achievement) => (
+                        <li
+                          key={achievement.id}
+                          className={achievement.unlocked ? "unlocked" : ""}
+                        >
+                          <span>{achievement.unlocked ? "Filed" : "Locked"}</span>
+                          <strong>{achievement.name}</strong>
+                          <small>{achievement.description}</small>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
                   <label className="settings-toggle">
                     <input
                       type="checkbox"

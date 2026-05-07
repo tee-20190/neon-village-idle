@@ -51,6 +51,20 @@ export type RainlineConditionId =
   | "flood_season"
   | "no_beacon_run";
 
+export type AchievementId =
+  | "first_crew_home"
+  | "first_project_built"
+  | "first_major_expedition"
+  | "route_memory_learned"
+  | "first_archive_record"
+  | "first_rainline_condition"
+  | "all_rainline_conditions"
+  | "first_watershed"
+  | "first_watershed_mark_spent"
+  | "all_routes_logged"
+  | "causeway_signal"
+  | "greenline_postcard";
+
 export type RouteId =
   | "market_alley_ruins"
   | "flooded_server_farm"
@@ -184,6 +198,7 @@ export interface GameState {
   villageProjects: VillageProjectState;
   expedition: ExpeditionState;
   automation: AutomationState;
+  achievements: AchievementState;
   prestige: {
     runs: number;
     currentRunBlueprints: number;
@@ -243,6 +258,21 @@ export interface AutomationState {
   supplyTarget: number;
   autoRepeatRouteId: RouteId | null;
   routinesOnboardingDismissed: boolean;
+}
+
+export interface AchievementState {
+  unlockedIds: AchievementId[];
+}
+
+export interface AchievementDefinition {
+  id: AchievementId;
+  steamKey: string;
+  name: string;
+  description: string;
+}
+
+export interface AchievementStatus extends AchievementDefinition {
+  unlocked: boolean;
 }
 
 export interface OnboardingState {

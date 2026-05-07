@@ -91,4 +91,23 @@ describe("App atlas wiring", () => {
     expect(JSON.parse(window.localStorage.getItem(USER_SETTINGS_KEY) ?? "{}"))
       .toMatchObject({ reducedMotion: true });
   });
+
+  it("shows local achievement progress from the settings menu", async () => {
+    const savedAt = Date.now();
+    const state = {
+      ...createInitialGameState(0),
+      expeditionCount: 1
+    };
+    window.localStorage.setItem(STORAGE_KEY, serializeGame(state, savedAt));
+
+    render(<App />);
+
+    await screen.findByRole("button", { name: "Mock Rainline Atlas" });
+    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
+
+    const achievements = screen.getByLabelText("Achievements");
+    expect(achievements.textContent).toContain("1/12");
+    expect(achievements.textContent).toContain("Crew Home Dry");
+    expect(achievements.textContent).toContain("Filed");
+  });
 });

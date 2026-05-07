@@ -12,6 +12,7 @@ import { RESOURCE_HARD_CAPS } from "./finiteCap";
 import { getRoutineRowDescriptors } from "./automation";
 import { deserializeGame, serializeGame } from "./save";
 import type {
+  AchievementId,
   AutomationState,
   GameState,
   RainlineConditionId,
@@ -22,8 +23,8 @@ import type {
 } from "./types";
 
 describe("save and migration contracts", () => {
-  it("uses save version 18 for the ascension spine schema", () => {
-    expect(SAVE_VERSION).toBe(18);
+  it("uses save version 19 for the local achievement schema", () => {
+    expect(SAVE_VERSION).toBe(19);
   });
 
   it("creates initial world ascension state", () => {
@@ -34,28 +35,27 @@ describe("save and migration contracts", () => {
     });
   });
 
-  it("migrates v17 saves into v18 world ascension defaults", () => {
-    const { world: _world, ...legacyState } = createInitialGameState(1_000);
+  it("migrates v18 saves into v19 achievement defaults", () => {
+    const {
+      achievements: _achievements,
+      ...legacyState
+    } = createInitialGameState(1_000);
     const raw = JSON.stringify({
-      version: 17,
+      version: 18,
       lastSavedAt: 1_000,
       state: {
         ...legacyState,
-        version: 17
+        version: 18
       }
     });
 
     const loaded = deserializeGame(raw, 1_000);
 
     expect(loaded.version).toBe(SAVE_VERSION);
-    expect(loaded.world).toEqual({
-      worldTier: 0,
-      currentVillageId: "rainline-commons",
-      firstRouteId: null
-    });
+    expect(loaded.achievements).toEqual({ unlockedIds: [] });
   });
 
-  it("round-trips v18 world ascension state through save/load", () => {
+  it("round-trips v19 world and achievement state through save/load", () => {
     const state = {
       ...createInitialGameState(1_000),
       world: {
@@ -147,6 +147,7 @@ describe("save and migration contracts", () => {
       autoRepeatRouteId: null,
       routinesOnboardingDismissed: false
     });
+    expect(loaded.achievements).toEqual({ unlockedIds: [] });
   });
 
   it("old saves without Watershed normalize cleanly without free marks", () => {
@@ -301,6 +302,11 @@ describe("save and migration contracts", () => {
       "thin_supplies",
       "no_beacon_run"
     ];
+    const unlockedIds: AchievementId[] = [
+      "first_crew_home",
+      "first_project_built",
+      "first_major_expedition"
+    ];
     const state = {
       ...createInitialGameState(1_000),
       resources: {
@@ -314,6 +320,9 @@ describe("save and migration contracts", () => {
         supplyTarget: 4,
         autoRepeatRouteId: "market_alley_ruins" as RouteId,
         routinesOnboardingDismissed: true
+      },
+      achievements: {
+        unlockedIds
       },
       villageProjects: { completedProjectIds },
       prestige: {
@@ -393,6 +402,7 @@ describe("save and migration contracts", () => {
       autoRepeatRouteId: "market_alley_ruins",
       routinesOnboardingDismissed: true
     });
+    expect(loaded.achievements.unlockedIds).toEqual(unlockedIds);
     expect(getRouteIntelStatus(loaded, "market_alley_ruins").unlocked).toBe(
       true
     );

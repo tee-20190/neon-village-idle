@@ -1,4 +1,5 @@
 import {
+  ACHIEVEMENT_ORDER,
   BUILDING_ORDER,
   BUILDINGS,
   INITIAL_NOTIFICATIONS,
@@ -12,6 +13,8 @@ import { clampResourceBag } from "./finiteCap";
 import { SAVE_VERSION } from "./saveVersion";
 import { formatResourceAmount } from "../ui/format";
 import type {
+  AchievementId,
+  AchievementState,
   BuildingId,
   BuildingState,
   AutomationState,
@@ -104,6 +107,7 @@ export function createInitialGameState(now = Date.now()): GameState {
     villageProjects: createInitialVillageProjects(),
     expedition: createInitialExpeditionState(),
     automation: createInitialAutomationState(),
+    achievements: createInitialAchievementState(),
     prestige: {
       runs: 0,
       currentRunBlueprints: 0,
@@ -219,6 +223,7 @@ export function cloneState<TState extends GameState>(state: TState): TState {
       cost: { ...state.expedition.cost }
     },
     automation: cloneAutomationState(state.automation),
+    achievements: cloneAchievementState(state.achievements),
     prestige: {
       ...state.prestige,
       currentRunBlueprints: state.prestige.currentRunBlueprints,
@@ -272,6 +277,29 @@ export function cloneAutomationState(
         : null,
     routinesOnboardingDismissed: Boolean(
       automation?.routinesOnboardingDismissed
+    )
+  };
+}
+
+export function createInitialAchievementState(): AchievementState {
+  return {
+    unlockedIds: []
+  };
+}
+
+export function cloneAchievementState(
+  achievements: Partial<AchievementState> | undefined
+): AchievementState {
+  const unlockedIds = new Set<AchievementId>();
+  for (const achievementId of achievements?.unlockedIds ?? []) {
+    if (ACHIEVEMENT_ORDER.includes(achievementId)) {
+      unlockedIds.add(achievementId);
+    }
+  }
+
+  return {
+    unlockedIds: ACHIEVEMENT_ORDER.filter((achievementId) =>
+      unlockedIds.has(achievementId)
     )
   };
 }
