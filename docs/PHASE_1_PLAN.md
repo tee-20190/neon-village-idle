@@ -7,7 +7,7 @@ The 2026-05-05 companion-lane lock is **superseded** by the hybrid pivot. EA pri
 **Phase 1 slice impacts:**
 - **Slice 0.12 (Desktop hit-testing addon)** is **DEMOTED to post-EA** — no longer Phase 1 critical path. See §0.12 below for the demotion banner. Original technical body archived under [`docs/research/`](research/).
 - **Slice 0.13 (Ascension Spine)** SHIPPED 2026-05-06 (commit `6f1ccc3`). Replaced 0.12 as the next code-implementation target. Master spec at [`docs/slices/SLICE_0_13_ASCENSION_SPINE.md`](slices/SLICE_0_13_ASCENSION_SPINE.md).
-- **EA shipping-blocker hardening** expanded through 2026-05-06 (latest proof commit `5778d75`) via Codex `/goal` — 16 iterations, no code-side blocker remains. Self-eval at [`docs/STEAM_EA_READINESS_SELF_EVALUATION.md`](STEAM_EA_READINESS_SELF_EVALUATION.md).
+- **EA shipping-blocker hardening** expanded through 2026-05-07 via Codex `/goal` — 17 iterations, including completed ambient cue rendering/suppression. Self-eval at [`docs/STEAM_EA_READINESS_SELF_EVALUATION.md`](STEAM_EA_READINESS_SELF_EVALUATION.md).
 - **Slices 0.7 → 0.11** continue as written; world reactivity, audio, finite-cap, automation surface, and content-density wave 1 are all still on the EA path.
 
 ---
@@ -29,6 +29,8 @@ The next five slices should stay ruthless: one slice to make the world react, on
 Slice 0.7 makes the existing village visibly respond to the existing sim. Every current project completion, route unlock, Watershed Seal, Memory Primer, and prestige milestone gets a visible village reaction through `getVillageVisualState` in `src/village/visualState.ts`. The slice is deliberately not a content expansion. It is a proof-of-thesis slice: the village becomes the UI, not just decoration behind panels.
 
 The target implementation is a fully derived visual state object, deterministic hash, Phaser reaction layer, vector fallbacks for missing final art, a visual asset manifest, and tests that prove old-save backfill and Watershed reset behavior. Current-generation visuals clear when the sim resets; permanent meta-progression remains visible through seal carvings, primer glyphs, and first-Watershed ambience. The balance sim gains a visual-state hash tracker so future slices can detect whether progression is producing visible world changes.
+
+**0.7a status:** ambient reaction layer is implemented. Existing derived cues now have fallback visual assets, Phaser bursts, modal/reduced-motion suppression, StatusDock cue classes, focused tests, balance-sim proof, and browser smoke coverage. The next 0.7 continuation is **0.7b - archive/condition visual key binding**.
 
 Success is not "the art is final." Success is that the player can glance at the village and tell: I finished projects, opened routes, crossed prestige thresholds, and left marks that survived reset. This is the foundation for every future content wave.
 
@@ -124,7 +126,7 @@ Narrative direction: the village is learning how to survive the rainline, not co
 
 **STATUS: SHIPPED 2026-05-06** (commit `6f1ccc3`). Replaced 0.12 as the next code-implementation target. Save schema v17→v18, full-screen layout pass, diegetic atlas object, atlas panel UI, player-pick first-route carryover. Master spec at [`docs/slices/SLICE_0_13_ASCENSION_SPINE.md`](slices/SLICE_0_13_ASCENSION_SPINE.md). Sibling deliverables (Greenline postcard illustration, Miri atlas-reveal lines) ship via panel fallbacks until canonical assets land — see [`docs/slices/SLICE_0_13_PARALLEL_PROMPTS.md`](slices/SLICE_0_13_PARALLEL_PROMPTS.md).
 
-**Follow-on:** EA shipping-blocker hardening pass expanded through 2026-05-06 (latest proof commit `5778d75`) via Codex `/goal`. 16 iterations resolved. Verdict in [`docs/STEAM_EA_READINESS_SELF_EVALUATION.md`](STEAM_EA_READINESS_SELF_EVALUATION.md): no code-side shipping blocker remains; remaining EA work is dev-only (Steamworks setup, store assets, playtest, packaging, content approval).
+**Follow-on:** EA shipping-blocker hardening pass expanded through 2026-05-07 via Codex `/goal`. 17 iterations resolved, including ambient cue render/suppression completion. Verdict in [`docs/STEAM_EA_READINESS_SELF_EVALUATION.md`](STEAM_EA_READINESS_SELF_EVALUATION.md): no code-side shipping blocker remains; remaining EA work is dev-only (Steamworks setup, store assets, playtest, packaging, content approval).
 
 ---
 

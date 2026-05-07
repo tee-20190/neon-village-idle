@@ -14,7 +14,7 @@ import {
 import { serializeGame } from "../sim/save";
 import type { GameState, VillageProjectId } from "../sim/types";
 import { VILLAGE_VISUAL_ASSET_MANIFEST } from "./visualAssetManifest";
-import { BUILDING_VARIANT_ASSETS } from "./visualSelectors";
+import { AMBIENT_CUE_ASSETS, BUILDING_VARIANT_ASSETS } from "./visualSelectors";
 import {
   getVillageVisualState,
   getVillageVisualTransitionKeys
@@ -267,6 +267,18 @@ describe("village visual state", () => {
         "gateRouteReady"
       ])
     );
+    expect(readyVisual.ambience.cues.gateRouteReady).toMatchObject({
+      cueKey: "gateRouteReady",
+      assetId: AMBIENT_CUE_ASSETS.gateRouteReady,
+      sourceLabel: "Gate ready"
+    });
+    expect(readyVisual.activeAssetIds).toEqual(
+      expect.arrayContaining([
+        AMBIENT_CUE_ASSETS.greenhouseNearCap,
+        AMBIENT_CUE_ASSETS.workshopConversionReady,
+        AMBIENT_CUE_ASSETS.gateRouteReady
+      ])
+    );
     expect(transitionKeys).toContain("ambientCue:workshopConversionReady");
     expect(transitionKeys).toContain("ambientCue:gateRouteReady");
   });
@@ -285,7 +297,8 @@ describe("village visual state", () => {
       "gate_carving_seal_01_leafline", "gate_carving_seal_02_circuit",
       "gate_carving_seal_03_rainstar", "ambient_loop_major_expedition_homecoming_flags",
       "lighting_change_major_expedition_dawn_rim", "lighting_change_watershed_reset_blue_sheen",
-      "building_overlay_memory_primer_glyphs", "particle_post_watershed_gold_motes"
+      "building_overlay_memory_primer_glyphs", "particle_post_watershed_gold_motes",
+      ...Object.values(AMBIENT_CUE_ASSETS)
     ];
     for (const assetId of assetIds) {
       expect(VILLAGE_VISUAL_ASSET_MANIFEST[assetId]).toBeDefined();
@@ -298,6 +311,8 @@ describe("village visual state", () => {
     const save = serializeGame(state);
     expect(save).not.toContain("VillageVisualState");
     expect(save).not.toContain("activeAssetIds");
+    expect(save).not.toContain("ambientCues");
+    expect(save).not.toContain("ambientCue");
     expect(save).not.toContain("villageVisual");
   });
 });

@@ -2,7 +2,7 @@
 
 **Single entry point for the Neon Village docs tree.** Read this first; every other doc is reachable from here.
 
-Last updated: 2026-05-06 (post-reorganization).
+Last updated: 2026-05-07 (post-ambient-cue render completion).
 
 ---
 
@@ -67,7 +67,7 @@ Workstream locks that govern multiple slices. Read before opening any slice that
 | File | Slice gate | Locks |
 |---|---|---|
 | [`workstreams/AUDIO_WORKSTREAM_RESEARCH_2026_05.md`](workstreams/AUDIO_WORKSTREAM_RESEARCH_2026_05.md) | 0.8 | No VO ever. Contract-backed final masters (not consumer Ultra). 3-track MVP → 10-track 1.0. State-based crossfade. localStorage prefs. |
-| [`workstreams/RETENTION_PLAN_2026_05.md`](workstreams/RETENTION_PLAN_2026_05.md) | 0.7a/0.7b → 0.10 | Slice sequencing post-retention-teardown. Drove the 0.7 split. |
+| [`workstreams/RETENTION_PLAN_2026_05.md`](workstreams/RETENTION_PLAN_2026_05.md) | 0.7b → 0.10 | Slice sequencing post-retention-teardown. 0.7a ambient cue rendering/suppression is shipped; 0.7b archive/condition visual binding is next. |
 | [`workstreams/FINITE_CAP_CEILING_0.9.md`](workstreams/FINITE_CAP_CEILING_0.9.md) | 0.9 | Number-scale identity. BigNumber rejected for EA. Per-resource caps + headroom. |
 | [`workstreams/REMEMBERED_ROUTINES_0.10.md`](workstreams/REMEMBERED_ROUTINES_0.10.md) | 0.10 | Automation surface. Routine table, Watershed behavior, non-reset rules. |
 
@@ -108,8 +108,8 @@ Read only for "why did we change direction?" archaeology. Do not act on. Each fi
 |---|---|---|
 | 1 | Slice 0.13 — Ascension Spine | SHIPPED `6f1ccc3` |
 | 2 | EA shipping-blocker hardening pass (Codex /goal, 16 iterations) | SHIPPED through `5778d75` |
-| 3 | Slice 0.7a (ambient cadence) | NEXT — see [`workstreams/RETENTION_PLAN_2026_05.md`](workstreams/RETENTION_PLAN_2026_05.md) |
-| 4 | Slice 0.7b (archive/condition visuals) | After 0.7a |
+| 3 | Slice 0.7a (ambient cadence) | SHIPPED — cues render, suppress, and count in balance |
+| 4 | Slice 0.7b (archive/condition visuals) | NEXT — bind existing archive/condition content to home-scene reactions |
 | 5 | Greenline postcard + Miri lines | Visual/dialogue workstream — fallbacks already shipped (postcard SHIPPED `b9c46ee`) |
 | 6 | Audio activation (Slice 0.8) | Locked but not started — see [`workstreams/AUDIO_WORKSTREAM_RESEARCH_2026_05.md`](workstreams/AUDIO_WORKSTREAM_RESEARCH_2026_05.md) |
 | 7 | Title screen v1 — Claude.ai artifact | SHIPPED 2026-05-06; awaiting codex wire-up to `src/ui/TitleScreen.tsx`. See [`archive/prompts/artifacts/title_screen_v1_patched.html`](archive/prompts/artifacts/title_screen_v1_patched.html). |

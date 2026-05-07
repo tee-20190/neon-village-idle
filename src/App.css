@@ -658,6 +658,26 @@ button:not(:disabled):focus-visible {
   padding: 0;
 }
 
+.status-dock.ambient-cue-gateRouteReady .expedition-dock-card,
+.status-dock.ambient-cue-crewAlmostHome .expedition-dock-card {
+  border-color: rgba(255, 202, 122, 0.46);
+  box-shadow: 0 0 0 1px rgba(255, 202, 122, 0.18), 0 12px 36px rgba(255, 202, 122, 0.11);
+}
+
+.status-dock.ambient-cue-workshopConversionReady .village-reaction-badges,
+.status-dock.ambient-cue-projectBuildReady .village-reaction-badges,
+.status-dock.ambient-cue-greenhouseNearCap .village-reaction-badges {
+  border-color: rgba(132, 247, 213, 0.44);
+  box-shadow: 0 0 0 1px rgba(132, 247, 213, 0.14), 0 10px 26px rgba(132, 247, 213, 0.08);
+}
+
+.game-frame:not(.reduced-motion) .status-dock.ambient-cue-gateRouteReady .expedition-dock-card,
+.game-frame:not(.reduced-motion) .status-dock.ambient-cue-crewAlmostHome .expedition-dock-card,
+.game-frame:not(.reduced-motion) .status-dock.ambient-cue-workshopConversionReady .village-reaction-badges,
+.game-frame:not(.reduced-motion) .status-dock.ambient-cue-projectBuildReady .village-reaction-badges {
+  animation: ambient-cue-breathe 1.8s ease-in-out infinite;
+}
+
 .dock-route-art {
   position: relative;
   min-height: 92px;
@@ -666,6 +686,21 @@ button:not(:disabled):focus-visible {
   background-position: center;
   background-size: cover;
   filter: saturate(1.08) contrast(1.04);
+}
+
+.dock-route-art::before {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: radial-gradient(circle at 68% 34%, rgba(255, 202, 122, 0.28), transparent 46%);
+  content: "";
+  opacity: 0;
+  pointer-events: none;
+}
+
+.status-dock.ambient-cue-gateRouteReady .dock-route-art::before,
+.status-dock.ambient-cue-crewAlmostHome .dock-route-art::before {
+  opacity: 1;
 }
 
 .dock-route-video {
@@ -2518,6 +2553,17 @@ button:not(:disabled):focus-visible {
     box-shadow:
       0 0 0 1px rgba(132, 247, 213, 0.58),
       0 0 34px rgba(132, 247, 213, 0.2);
+  }
+}
+
+@keyframes ambient-cue-breathe {
+  0%,
+  100% {
+    filter: saturate(1) brightness(1);
+  }
+
+  50% {
+    filter: saturate(1.16) brightness(1.08);
   }
 }
 

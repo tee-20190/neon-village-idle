@@ -10,13 +10,16 @@ import { USER_SETTINGS_KEY } from "./ui/settings";
 vi.mock("./village/PhaserVillage", () => ({
   default: ({
     onOpenAtlas,
-    reducedMotion
+    reducedMotion,
+    ambientCuesSuppressed
   }: {
     onOpenAtlas: () => void;
     reducedMotion?: boolean;
+    ambientCuesSuppressed?: boolean;
   }) => (
     <button
       data-reduced-motion={reducedMotion ? "true" : "false"}
+      data-ambient-cues-suppressed={ambientCuesSuppressed ? "true" : "false"}
       onClick={onOpenAtlas}
     >
       Mock Rainline Atlas
@@ -109,5 +112,23 @@ describe("App atlas wiring", () => {
     expect(achievements.textContent).toContain("1/12");
     expect(achievements.textContent).toContain("Crew Home Dry");
     expect(achievements.textContent).toContain("Filed");
+  });
+
+  it("suppresses village ambient cue bursts while confirmation modals are open", async () => {
+    render(<App />);
+
+    const village = await screen.findByRole("button", {
+      name: "Mock Rainline Atlas"
+    });
+    expect(village.getAttribute("data-ambient-cues-suppressed")).toBe("false");
+
+    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: /New Game/ }));
+
+    expect(
+      screen
+        .getByRole("button", { name: "Mock Rainline Atlas" })
+        .getAttribute("data-ambient-cues-suppressed")
+    ).toBe("true");
   });
 });

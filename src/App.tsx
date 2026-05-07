@@ -335,6 +335,12 @@ function App() {
       return next;
     });
   };
+  const ambientCuesSuppressed = Boolean(
+    newGameConfirmOpen ||
+      game.offlineReport ||
+      majorExpeditionCeremony ||
+      firstRoutePickerOpen
+  );
 
   return (
     <main className="shell">
@@ -356,6 +362,7 @@ function App() {
             onTalkToNpc={controller.talkToMiri}
             onOpenAtlas={() => controller.openPanel("atlas")}
             reducedMotion={userSettings.reducedMotion}
+            ambientCuesSuppressed={ambientCuesSuppressed}
           />
         </Suspense>
 
@@ -1129,13 +1136,22 @@ function StatusDock({
   const dockArtUrl = expeditionRoute
     ? ROUTE_ART_URLS[expeditionRoute.id]
     : UI_ART_URLS.noExpedition;
+  const ambientCueClassNames = visualState.ambience.activeCueKeys.map(
+    (cueKey) => `ambient-cue-${cueKey}`
+  );
   return (
-    <aside className="status-dock">
+    <aside className={["status-dock", ...ambientCueClassNames].join(" ")}>
       <div
         className={[
           "dock-card",
           "expedition-dock-card",
-          expeditionRoute ? "active" : "idle"
+          expeditionRoute ? "active" : "idle",
+          visualState.ambience.cues.crewAlmostHome.active
+            ? "cue-crew-almost-home"
+            : "",
+          visualState.ambience.cues.gateRouteReady.active
+            ? "cue-gate-route-ready"
+            : ""
         ]
           .filter(Boolean)
           .join(" ")}

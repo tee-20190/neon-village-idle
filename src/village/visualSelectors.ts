@@ -13,6 +13,7 @@ import type {
 } from "../sim/types";
 import type {
   VillageAssetId,
+  VillageAmbientCueVisualKey,
   VillagePrimerVisualKey,
   VillageProjectVisualKey,
   VillageRouteVisualKey,
@@ -47,6 +48,27 @@ export const PRIMER_VISUAL_KEYS_BY_ORDER = [
   "primer02",
   "primer03"
 ] as const;
+
+export const AMBIENT_CUE_VISUAL_KEYS = [
+  "greenhouseNearCap",
+  "workshopConversionReady",
+  "gateRouteReady",
+  "crewAlmostHome",
+  "miriObjectiveChanged",
+  "projectBuildReady"
+] as const satisfies readonly VillageAmbientCueVisualKey[];
+
+export const AMBIENT_CUE_ASSETS: Record<
+  VillageAmbientCueVisualKey,
+  VillageAssetId
+> = {
+  greenhouseNearCap: "particle_greenhouse_overgrowth_glimmer",
+  workshopConversionReady: "particle_workshop_conversion_sparks",
+  gateRouteReady: "ambient_loop_gate_route_ready_flicker",
+  crewAlmostHome: "particle_crew_homecoming_pennant",
+  miriObjectiveChanged: "particle_miri_objective_wave",
+  projectBuildReady: "particle_project_board_ready_pulse"
+};
 
 export const BUILDING_VARIANT_ASSETS = {
   greenhouse: [

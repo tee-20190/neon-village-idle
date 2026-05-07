@@ -11,6 +11,7 @@ import { getRunObjective } from "../sim/objectives";
 import type { GameState } from "../sim/types";
 import { getVillageVisualHash, getVillageVisualStateHash as hashVisual } from "./visualHash";
 import {
+  AMBIENT_CUE_ASSETS,
   BUILDING_VARIANT_ASSETS,
   PRIMER_VISUAL_KEYS_BY_ORDER,
   PROJECT_ASSETS,
@@ -165,7 +166,8 @@ export function getVillageVisualState(state: GameState): VillageVisualState {
     ...prestigeAssets,
     ...(firstWatershedComplete && purchasedSealCount >= 1
       ? (["particle_post_watershed_gold_motes"] as const)
-      : [])
+      : []),
+    ...activeAmbientCueKeys.map((key) => ambientCues[key].assetId)
   ]);
   const lightingMode = getLightingMode(projects.beacon.completed, projects.skylights.completed, firstWatershedComplete);
   const visual: Omit<VillageVisualState, "hash" | "activeTransitionKeys"> = {
@@ -256,30 +258,40 @@ function getAmbientCueVisualState(
 
   return {
     greenhouseNearCap: cue(
+      "greenhouseNearCap",
       state.resources.biomass >= rates.biomassPerPart * 3 &&
         state.resources.parts < rates.partsPerSupply,
       "low",
       "Glowhouse reserve"
     ),
     workshopConversionReady: cue(
+      "workshopConversionReady",
       state.resources.biomass >= rates.biomassPerPart ||
         state.resources.parts >= rates.partsPerSupply,
       "medium",
       "Nook ready"
     ),
-    gateRouteReady: cue(routeReady, "high", "Gate ready"),
-    crewAlmostHome: cue(crewAlmostHome, "high", "Crew near home"),
-    miriObjectiveChanged: cue(false, "low", "Miri updates"),
-    projectBuildReady: cue(projectBuildReady, "high", "Board ready")
+    gateRouteReady: cue("gateRouteReady", routeReady, "high", "Gate ready"),
+    crewAlmostHome: cue("crewAlmostHome", crewAlmostHome, "high", "Crew near home"),
+    miriObjectiveChanged: cue("miriObjectiveChanged", false, "low", "Miri updates"),
+    projectBuildReady: cue("projectBuildReady", projectBuildReady, "high", "Board ready")
   };
 }
 
 function cue(
+  cueKey: VillageAmbientCueVisualKey,
   active: boolean,
   intensity: VillageAmbientCueVisualState["intensity"],
   label: string
 ): VillageAmbientCueVisualState {
-  return { active, intensity, label };
+  return {
+    cueKey,
+    active,
+    intensity,
+    assetId: AMBIENT_CUE_ASSETS[cueKey],
+    sourceLabel: label,
+    label
+  };
 }
 
 export function getVillageActiveAssetIds(state: GameState): readonly VillageAssetId[] {
@@ -292,7 +304,8 @@ export function describeVillageVisualState(state: GameState): string {
     visual.prestige.majorExpeditionCompleteThisWatershed,
     visual.prestige.firstWatershedComplete
   ).join("|") || "none";
-  return `projects=${visual.completedProjectCount} routes=${visual.unlockedRouteCount} seals=${visual.purchasedSealCount} primers=${visual.purchasedPrimerCount} prestige=${prestige} objective=${visual.objective.objectiveId}:${visual.objective.targetBuildingId ?? "none"} assets=${visual.activeAssetIds.length} hash=${visual.hash}`;
+  const ambientCues = visual.ambience.activeCueKeys.join("|") || "none";
+  return `projects=${visual.completedProjectCount} routes=${visual.unlockedRouteCount} seals=${visual.purchasedSealCount} primers=${visual.purchasedPrimerCount} prestige=${prestige} ambientCues=${ambientCues} objective=${visual.objective.objectiveId}:${visual.objective.targetBuildingId ?? "none"} assets=${visual.activeAssetIds.length} hash=${visual.hash}`;
 }
 
 export function describeVillageWalkingMoment(state: GameState): string {

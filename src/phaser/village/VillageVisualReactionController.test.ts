@@ -1,7 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import { VILLAGE_VISUAL_ASSET_MANIFEST } from "../../village/visualAssetManifest";
 import { BUILDING_SPRITES } from "../../village/VillageScene";
-import { BUILDING_VARIANT_ASSETS } from "../../village/visualSelectors";
+import {
+  AMBIENT_CUE_ASSETS,
+  BUILDING_VARIANT_ASSETS
+} from "../../village/visualSelectors";
 import { getVillageVisualTransitionKeys } from "../../village/visualState";
 import {
   createVillageVisualReactionController,
@@ -259,6 +262,66 @@ describe("VillageVisualReactionController contract", () => {
 
     expect(scene.add.createdImages).toEqual([]);
   });
+
+  it("draws a transient cue burst for ambient cue transitions", () => {
+    const scene = createMockScene();
+    const controller = createVillageVisualReactionController(scene as never, {
+      layerRootName: "village-visual-reactions",
+      reducedMotion: false
+    });
+    const cueLayer = scene.add.createdGraphics[1];
+
+    controller.applyVisualState(getVillageVisualState(createInitialGameState(0)));
+    controller.applyVisualState(getVillageVisualState(createAmbientCueReadyState()));
+
+    expect(
+      scene.tweens.add.mock.calls.some(([config]) => config.targets === cueLayer)
+    ).toBe(true);
+    expect(cueLayer.fillCircle).toHaveBeenCalled();
+    expect(cueLayer.strokeCircle).toHaveBeenCalled();
+  });
+
+  it("suppresses ambient cue bursts while modal surfaces are open", () => {
+    const scene = createMockScene();
+    const controller = createVillageVisualReactionController(scene as never, {
+      layerRootName: "village-visual-reactions",
+      reducedMotion: false
+    });
+    const cueLayer = scene.add.createdGraphics[1];
+
+    controller.applyVisualState(getVillageVisualState(createInitialGameState(0)));
+    controller.setAmbientCuesSuppressed(true);
+    controller.applyVisualState(getVillageVisualState(createAmbientCueReadyState()));
+
+    expect(
+      scene.tweens.add.mock.calls.some(([config]) => config.targets === cueLayer)
+    ).toBe(false);
+    expect(cueLayer.fillCircle).not.toHaveBeenCalled();
+  });
+
+  it("keeps ambient cues static under reduced motion", () => {
+    const scene = createMockScene();
+    const controller = createVillageVisualReactionController(scene as never, {
+      layerRootName: "village-visual-reactions",
+      reducedMotion: true
+    });
+    const cueLayer = scene.add.createdGraphics[1];
+
+    controller.applyVisualState(getVillageVisualState(createInitialGameState(0)));
+    controller.applyVisualState(getVillageVisualState(createAmbientCueReadyState()));
+
+    expect(scene.tweens.add).not.toHaveBeenCalled();
+    expect(cueLayer.fillCircle).not.toHaveBeenCalled();
+  });
+
+  it("keeps all ambient cue assets manifest-backed", () => {
+    for (const assetId of Object.values(AMBIENT_CUE_ASSETS)) {
+      expect(VILLAGE_VISUAL_ASSET_MANIFEST[assetId]).toMatchObject({
+        assetId,
+        path: "new"
+      });
+    }
+  });
 });
 
 function completeProjectForTest(
@@ -271,6 +334,18 @@ function completeProjectForTest(
       completedProjectIds: [
         ...new Set([...state.villageProjects.completedProjectIds, projectId])
       ]
+    }
+  };
+}
+
+function createAmbientCueReadyState(): GameState {
+  const state = createInitialGameState(0);
+  return {
+    ...state,
+    resources: {
+      ...state.resources,
+      biomass: 400,
+      supplies: 1
     }
   };
 }
@@ -366,6 +441,7 @@ function createMockGraphics() {
     fillTriangle: vi.fn().mockReturnThis(),
     lineBetween: vi.fn().mockReturnThis(),
     lineStyle: vi.fn().mockReturnThis(),
+    setAlpha: vi.fn().mockReturnThis(),
     setDepth: vi.fn().mockReturnThis(),
     strokeCircle: vi.fn().mockReturnThis(),
     strokeRoundedRect: vi.fn().mockReturnThis()

@@ -56,7 +56,13 @@ const entries = [
   ["lighting_change_major_expedition_dawn_rim", "lighting_change", "new", "tint_only", 480, 348, 1, 0.2],
   ["lighting_change_watershed_reset_blue_sheen", "lighting_change", "new", "tint_only", 480, 390, 1, 0.24],
   ["building_overlay_memory_primer_glyphs", "building_overlay", "visuals/generated/buildings/project_board_t3.png", "vector_carving", 744, 278, 1, 0.85],
-  ["particle_post_watershed_gold_motes", "particle", "new", "vector_particle", 540, 388, 1, 0.6]
+  ["particle_post_watershed_gold_motes", "particle", "new", "vector_particle", 540, 388, 1, 0.6],
+  ["particle_greenhouse_overgrowth_glimmer", "particle", "new", "vector_particle", 870, 260, 1, 0.58],
+  ["particle_workshop_conversion_sparks", "particle", "new", "vector_particle", 182, 268, 1, 0.62],
+  ["ambient_loop_gate_route_ready_flicker", "ambient_loop", "new", "vector_glow", 490, 218, 1, 0.42],
+  ["particle_crew_homecoming_pennant", "particle", "new", "vector_marker", 430, 438, 1, 0.64],
+  ["particle_miri_objective_wave", "particle", "new", "vector_glow", 566, 330, 1, 0.44],
+  ["particle_project_board_ready_pulse", "particle", "new", "vector_glow", 736, 250, 1, 0.48]
 ] as const;
 
 export const VILLAGE_VISUAL_ASSET_MANIFEST = Object.fromEntries(

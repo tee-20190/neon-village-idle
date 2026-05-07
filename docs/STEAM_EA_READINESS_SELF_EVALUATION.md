@@ -155,6 +155,15 @@ Ranked shipping blockers:
 
 Resolved top blocker: the canonical achievement definitions now build a validated Steam manifest with local ID, Steam API name, display name, description, and hidden flag. `npm.cmd run steam:achievements` exports JSON by default, with CSV and Markdown formats available for Steamworks setup. Tests prove the manifest follows `ACHIEVEMENT_ORDER`, keeps API names unique and uppercase, and rejects `ACH_WIN_ONE_GAME`.
 
+## Iteration 17: Ambient Cue Render Completion
+
+Ranked shipping blockers:
+1. Slice 0.7a's sim-side ambient cue state existed, but the Phaser renderer did not draw transient cue bursts.
+2. Modal ceremonies, offline reports, and new-game confirmation had no way to suppress non-blocking ambient bursts.
+3. The status dock counted active cues without visually reflecting which village surface wanted attention.
+
+Resolved top blocker: ambient cues now have explicit fallback asset IDs, manifest entries, active visual-state assets, Phaser one-shot burst rendering, reduced-motion and modal suppression, and status-dock cue classes. Tests prove cue asset coverage, cue transitions, suppression behavior, reduced-motion behavior, and the App-to-Phaser suppression prop. Balance sim still passes the first-run visible reaction density target.
+
 ## Verification
 
 Passed:
@@ -169,11 +178,14 @@ Passed:
 - `npm.cmd test -- src/content/steamAchievementManifest.test.ts src/sim/achievements.test.ts` - Achievement criteria and Steam manifest validation pass.
 - `npm.cmd run steam:achievements` - JSON manifest export succeeds.
 - `npm.cmd run steam:achievements -- --format=csv` - CSV manifest export succeeds.
+- `npm.cmd test -- src\village\visualState.test.ts src\phaser\village\VillageVisualReactionController.test.ts` - Ambient cue visual state, manifest coverage, Phaser burst rendering, suppression, and reduced-motion tests pass.
+- `npm.cmd test -- src\App.test.tsx src\village\VillageScene.test.ts` - App shell and Phaser scene wiring pass, including ambient cue modal suppression.
 - `npm.cmd test -- src/ui/PrestigePanel.test.ts` - Watershed ceremony uses in-app confirmation and avoids native confirm.
 - `npm.cmd run typecheck` in `/desktop` - Electron bridge, window-mode, and main-process types pass.
 - `npm.cmd run build` in `/desktop` - Forge packaged `win32 x64`; packaged resources included `dist` and did not include `steam_appid.txt` by default.
 - `NV_DESKTOP_SMOKE=1 npm.cmd run start` in `/desktop` - Default Steam game window launched, desktop save wrote, rich presence set, explicit Spacewar test achievement unlocked, and Friends overlay IPC returned OK.
 - Browser smoke at `http://127.0.0.1:5173/` - app loaded, achievement bridge stayed silent without a desktop API, no console errors.
+- Browser smoke via terminal Playwright at `http://127.0.0.1:5173/` - app loaded, snapshot showed the core HUD/objective/status dock, screenshot saved to `output/playwright/neon-cue-smoke.png`, and zero console errors were reported.
 
 Non-blocking command issue:
 - `npm.cmd test -- --runInBand` is not a supported Vitest flag in this repo. The normal suite was run and passed.

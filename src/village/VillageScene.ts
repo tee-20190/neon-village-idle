@@ -89,6 +89,7 @@ interface VillageSceneOptions {
   readonly mode?: VillageSceneMode;
   readonly onOpenAtlas?: () => void;
   readonly reducedMotion?: boolean;
+  readonly ambientCuesSuppressed?: boolean;
 }
 
 const BUILDING_ORDER = [
@@ -144,6 +145,7 @@ export class VillageScene extends Phaser.Scene {
   private atlasContainer?: Phaser.GameObjects.Container;
   private atlasZone?: Phaser.GameObjects.Zone;
   private atlasTooltip?: Phaser.GameObjects.Text;
+  private ambientCuesSuppressed = false;
 
   constructor(
     private readonly onVisitBuilding: (buildingId: BuildingId) => void,
@@ -154,6 +156,7 @@ export class VillageScene extends Phaser.Scene {
     this.mode = options.mode ?? "full";
     this.onOpenAtlas = options.onOpenAtlas ?? (() => {});
     this.reducedMotion = options.reducedMotion ?? false;
+    this.ambientCuesSuppressed = options.ambientCuesSuppressed ?? false;
   }
 
   preload() {
@@ -186,6 +189,7 @@ export class VillageScene extends Phaser.Scene {
       layerRootName: "village-visual-reactions",
       reducedMotion: this.reducedMotion
     });
+    this.reactionController.setAmbientCuesSuppressed(this.ambientCuesSuppressed);
     this.createNpc();
     if (this.isWalkableMode()) {
       this.createPlayer();
@@ -253,6 +257,11 @@ export class VillageScene extends Phaser.Scene {
     if (this.reactiveVisuals && this.time) {
       this.updateReactiveVisuals(this.time.now);
     }
+  }
+
+  setAmbientCuesSuppressed(suppressed: boolean) {
+    this.ambientCuesSuppressed = suppressed;
+    this.reactionController?.setAmbientCuesSuppressed(suppressed);
   }
 
   private createBuildings() {

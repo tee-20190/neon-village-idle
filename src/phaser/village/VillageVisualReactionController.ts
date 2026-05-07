@@ -6,6 +6,8 @@ import {
 import { getVillageVisualTransitionKeys } from "../../village/visualState";
 import type {
   VillageAssetId,
+  VillageAmbientCueVisualKey,
+  VillageAmbientCueVisualState,
   VillageTransitionKey,
   VillageVisualState
 } from "../../village/visualTypes";
@@ -17,6 +19,7 @@ import {
 export interface VillageVisualReactionController {
   readonly currentHash: string | null;
   applyVisualState(next: VillageVisualState): void;
+  setAmbientCuesSuppressed(suppressed: boolean): void;
   destroy(): void;
 }
 
@@ -124,8 +127,10 @@ class PhaserVillageVisualReactionController
   private imageLayer: Phaser.GameObjects.Container;
   private images = new Map<VillageAssetId, Phaser.GameObjects.Image>();
   private graphics: Phaser.GameObjects.Graphics;
+  private cueLayer: Phaser.GameObjects.Graphics;
   private debugLabel: Phaser.GameObjects.Text;
   private previous: VillageVisualState | null = null;
+  private ambientCuesSuppressed = false;
 
   constructor(
     private readonly scene: Scene,
@@ -140,6 +145,7 @@ class PhaserVillageVisualReactionController
       .setName("village-visual-reactions:images")
       .setDepth(7);
     this.graphics = scene.add.graphics().setDepth(8);
+    this.cueLayer = scene.add.graphics().setDepth(9).setAlpha(0);
     this.debugLabel = scene.add
       .text(12, 516, "", {
         fontFamily: "monospace",
@@ -151,7 +157,7 @@ class PhaserVillageVisualReactionController
       })
       .setDepth(30)
       .setAlpha(0);
-    this.root.add([this.imageLayer, this.graphics, this.debugLabel]);
+    this.root.add([this.imageLayer, this.graphics, this.cueLayer, this.debugLabel]);
 
     const registrations = registerManifestTextures(
       scene,
@@ -181,6 +187,7 @@ class PhaserVillageVisualReactionController
       : [];
     this.previous = next;
     this.draw(next, transitionKeys);
+    this.playAmbientCueBursts(next, transitionKeys);
     this.debugLabel.setText(`village ${next.hash}`);
     if (changed && !this.options.reducedMotion) {
       this.scene.tweens.add({
@@ -189,6 +196,13 @@ class PhaserVillageVisualReactionController
         duration: 420,
         ease: "Sine.easeOut"
       });
+    }
+  }
+
+  setAmbientCuesSuppressed(suppressed: boolean): void {
+    this.ambientCuesSuppressed = suppressed;
+    if (suppressed) {
+      this.cueLayer.clear().setAlpha(0);
     }
   }
 
@@ -223,14 +237,61 @@ class PhaserVillageVisualReactionController
     this.graphics.fillStyle(color, alpha).fillRect(0, 0, VILLAGE_SCENE_WIDTH, VILLAGE_SCENE_HEIGHT);
   }
 
-  private drawAsset(assetId: VillageAssetId, isNew: boolean): void {
+  private playAmbientCueBursts(
+    visual: VillageVisualState,
+    transitionKeys: readonly VillageTransitionKey[]
+  ): void {
+    if (this.options.reducedMotion || this.ambientCuesSuppressed) return;
+
+    const cueKeys = transitionKeys
+      .map(getAmbientCueKeyFromTransition)
+      .filter((key): key is VillageAmbientCueVisualKey => key !== null);
+    if (cueKeys.length === 0) return;
+
+    const cues = cueKeys.map((key) => visual.ambience.cues[key]);
+    const duration = Math.max(...cues.map(getCueBurstDurationMs));
+    this.cueLayer.clear().setAlpha(1);
+    for (const cue of cues) {
+      this.drawCueBurst(cue);
+    }
+    this.scene.tweens.add({
+      targets: this.cueLayer,
+      alpha: { from: 1, to: 0 },
+      duration,
+      ease: "Sine.easeOut",
+      onComplete: () => {
+        this.cueLayer.clear();
+      }
+    });
+  }
+
+  private drawCueBurst(cue: VillageAmbientCueVisualState): void {
+    const entry = VILLAGE_VISUAL_ASSET_MANIFEST[cue.assetId];
+    const alphaMultiplier =
+      cue.intensity === "high" ? 1.42 : cue.intensity === "medium" ? 1.18 : 0.92;
+    const ringColor =
+      cue.intensity === "high" ? 0xffca7a : cue.intensity === "medium" ? 0x84f7d5 : 0x79d9ff;
+
+    this.drawAsset(cue.assetId, true, this.cueLayer, alphaMultiplier);
+    this.cueLayer
+      .lineStyle(3, ringColor, 0.34 * alphaMultiplier)
+      .strokeCircle(entry.anchor.x, entry.anchor.y, cue.intensity === "high" ? 34 : 24);
+  }
+
+  private drawAsset(
+    assetId: VillageAssetId,
+    isNew: boolean,
+    graphics: Phaser.GameObjects.Graphics = this.graphics,
+    alphaMultiplier = 1
+  ): void {
     const entry = VILLAGE_VISUAL_ASSET_MANIFEST[assetId];
     if (entry.assetKind === "building_variant") return;
 
-    const alpha = isNew && !this.options.reducedMotion
+    const baseAlpha = isNew && !this.options.reducedMotion
       ? Math.min(1, entry.alpha + 0.12)
       : entry.alpha;
-    if (shouldRenderManifestImage(entry)) {
+    const alpha = Math.min(1, baseAlpha * alphaMultiplier);
+    if (graphics === this.graphics && shouldRenderManifestImage(entry)) {
       const key = getVillageManifestTextureKey(assetId);
       if (this.scene.textures.exists(key)) {
         let img = this.images.get(assetId);
@@ -251,50 +312,88 @@ class PhaserVillageVisualReactionController
     }
     switch (entry.fallback) {
       case "vector_marker":
-        this.drawMarker(entry.anchor.x, entry.anchor.y, alpha);
+        this.drawMarker(graphics, entry.anchor.x, entry.anchor.y, alpha);
         break;
       case "vector_carving":
-        this.drawCarving(entry.anchor.x, entry.anchor.y, alpha);
+        this.drawCarving(graphics, entry.anchor.x, entry.anchor.y, alpha);
         break;
       case "vector_particle":
-        this.drawParticle(entry.anchor.x, entry.anchor.y, alpha);
+        this.drawParticle(graphics, entry.anchor.x, entry.anchor.y, alpha);
         break;
       case "tint_only":
-        this.drawTint(entry.anchor.x, entry.anchor.y, alpha);
+        this.drawTint(graphics, entry.anchor.x, entry.anchor.y, alpha);
         break;
       case "vector_glow":
-        this.drawGlow(entry.anchor.x, entry.anchor.y, alpha);
+        this.drawGlow(graphics, entry.anchor.x, entry.anchor.y, alpha);
         break;
     }
   }
 
-  private drawGlow(x: number, y: number, alpha: number): void {
-    this.graphics.fillStyle(0xffca7a, alpha * 0.16).fillCircle(x, y, 42);
-    this.graphics.lineStyle(4, 0xffca7a, alpha * 0.72).strokeCircle(x, y, 18);
-    this.graphics.fillStyle(0x84f7d5, alpha * 0.68).fillCircle(x, y, 4);
+  private drawGlow(
+    graphics: Phaser.GameObjects.Graphics,
+    x: number,
+    y: number,
+    alpha: number
+  ): void {
+    graphics.fillStyle(0xffca7a, alpha * 0.16).fillCircle(x, y, 42);
+    graphics.lineStyle(4, 0xffca7a, alpha * 0.72).strokeCircle(x, y, 18);
+    graphics.fillStyle(0x84f7d5, alpha * 0.68).fillCircle(x, y, 4);
   }
 
-  private drawMarker(x: number, y: number, alpha: number): void {
-    this.graphics.lineStyle(4, 0x84f7d5, alpha).lineBetween(x, y + 6, x, y + 22);
-    this.graphics.fillStyle(0x79d9ff, alpha * 0.2).fillCircle(x, y, 14);
-    this.graphics.fillStyle(0xffca7a, alpha).fillTriangle(x, y - 12, x + 12, y - 4, x, y + 6);
+  private drawMarker(
+    graphics: Phaser.GameObjects.Graphics,
+    x: number,
+    y: number,
+    alpha: number
+  ): void {
+    graphics.lineStyle(4, 0x84f7d5, alpha).lineBetween(x, y + 6, x, y + 22);
+    graphics.fillStyle(0x79d9ff, alpha * 0.2).fillCircle(x, y, 14);
+    graphics.fillStyle(0xffca7a, alpha).fillTriangle(x, y - 12, x + 12, y - 4, x, y + 6);
   }
 
-  private drawCarving(x: number, y: number, alpha: number): void {
-    this.graphics.lineStyle(4, 0x9aa2ff, alpha).strokeRoundedRect(x - 14, y - 14, 26, 26, 6);
-    this.graphics.lineStyle(4, 0xffca7a, alpha).lineBetween(x - 8, y + 6, x, y - 8);
-    this.graphics.lineBetween(x, y - 8, x + 8, y + 6);
+  private drawCarving(
+    graphics: Phaser.GameObjects.Graphics,
+    x: number,
+    y: number,
+    alpha: number
+  ): void {
+    graphics.lineStyle(4, 0x9aa2ff, alpha).strokeRoundedRect(x - 14, y - 14, 26, 26, 6);
+    graphics.lineStyle(4, 0xffca7a, alpha).lineBetween(x - 8, y + 6, x, y - 8);
+    graphics.lineBetween(x, y - 8, x + 8, y + 6);
   }
 
-  private drawParticle(x: number, y: number, alpha: number): void {
+  private drawParticle(
+    graphics: Phaser.GameObjects.Graphics,
+    x: number,
+    y: number,
+    alpha: number
+  ): void {
     for (let i = 0; i < 5; i += 1) {
       const offset = i * 10 - 20;
-      this.graphics.fillStyle(i % 2 === 0 ? 0xffca7a : 0x84f7d5, alpha * 0.8);
-      this.graphics.fillCircle(x + offset, y + ((i % 3) - 1) * 8, 4);
+      graphics.fillStyle(i % 2 === 0 ? 0xffca7a : 0x84f7d5, alpha * 0.8);
+      graphics.fillCircle(x + offset, y + ((i % 3) - 1) * 8, 4);
     }
   }
 
-  private drawTint(x: number, y: number, alpha: number): void {
-    this.graphics.fillStyle(0x79d9ff, alpha * 0.55).fillEllipse(x, y, 210, 46);
+  private drawTint(
+    graphics: Phaser.GameObjects.Graphics,
+    x: number,
+    y: number,
+    alpha: number
+  ): void {
+    graphics.fillStyle(0x79d9ff, alpha * 0.55).fillEllipse(x, y, 210, 46);
   }
+}
+
+function getAmbientCueKeyFromTransition(
+  transitionKey: VillageTransitionKey
+): VillageAmbientCueVisualKey | null {
+  if (!transitionKey.startsWith("ambientCue:")) return null;
+  return transitionKey.slice("ambientCue:".length) as VillageAmbientCueVisualKey;
+}
+
+function getCueBurstDurationMs(cue: VillageAmbientCueVisualState): number {
+  if (cue.intensity === "high") return 900;
+  if (cue.intensity === "medium") return 720;
+  return 560;
 }

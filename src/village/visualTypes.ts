@@ -93,7 +93,13 @@ export type VillageAssetId =
   | "lighting_change_major_expedition_dawn_rim"
   | "lighting_change_watershed_reset_blue_sheen"
   | "building_overlay_memory_primer_glyphs"
-  | "particle_post_watershed_gold_motes";
+  | "particle_post_watershed_gold_motes"
+  | "particle_greenhouse_overgrowth_glimmer"
+  | "particle_workshop_conversion_sparks"
+  | "ambient_loop_gate_route_ready_flicker"
+  | "particle_crew_homecoming_pennant"
+  | "particle_miri_objective_wave"
+  | "particle_project_board_ready_pulse";
 
 export type VillageTransitionKey =
   | `project:${VillageProjectVisualKey}`
@@ -147,8 +153,11 @@ export interface VillageAmbientVisualState {
 }
 
 export interface VillageAmbientCueVisualState {
+  readonly cueKey: VillageAmbientCueVisualKey;
   readonly active: boolean;
   readonly intensity: VillageAmbientCueIntensity;
+  readonly assetId: VillageAssetId;
+  readonly sourceLabel: string;
   readonly label: string;
 }
 
