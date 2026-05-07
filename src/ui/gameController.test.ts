@@ -163,6 +163,31 @@ describe("objective target routing", () => {
     expect(result.current.game.expedition.routeId).toBe("flooded_server_farm");
   });
 
+  it("fires expedition lifecycle callbacks for departure and completion", () => {
+    vi.useFakeTimers();
+    const onExpeditionStarted = vi.fn();
+    const onExpeditionCompleted = vi.fn();
+    saveGameToLocalStorage(makeMarketExpeditionReady());
+
+    const { result } = renderHook(() =>
+      useGameController({ onExpeditionStarted, onExpeditionCompleted })
+    );
+
+    act(() => {
+      result.current.startSelectedExpedition();
+    });
+
+    expect(onExpeditionStarted).toHaveBeenCalledTimes(1);
+    expect(onExpeditionCompleted).not.toHaveBeenCalled();
+
+    const durationMs = result.current.game.expedition.durationMs;
+    act(() => {
+      vi.advanceTimersByTime(durationMs + 1000);
+    });
+
+    expect(onExpeditionCompleted).toHaveBeenCalledTimes(1);
+  });
+
   it("presses parts directly when the objective has enough biomass", () => {
     vi.useFakeTimers();
     saveGameToLocalStorage(makeMarketPartsReady());
@@ -660,6 +685,24 @@ function makeBoardVisitedAfterMarket(): GameState {
   const afterMarket = advanceGame(running, running.expedition.durationMs);
 
   return withOnboardingActions(markBuildingVisited(afterMarket, "project_board"));
+}
+
+function makeMarketExpeditionReady(): GameState {
+  const visited = withOnboardingActions(markBuildingVisited(
+    markBuildingVisited(
+      markBuildingVisited(createInitialGameState(), "greenhouse"),
+      "workshop"
+    ),
+    "expedition_gate"
+  ), ["greenhouse", "workshop", "expedition_gate"]);
+
+  return {
+    ...visited,
+    resources: {
+      ...visited.resources,
+      supplies: 1
+    }
+  };
 }
 
 function makeMarketPartsReady(): GameState {

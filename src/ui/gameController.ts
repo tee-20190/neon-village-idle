@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BUILDINGS, ROUTES } from "../sim/balance";
 import {
   advanceGame,
@@ -66,7 +66,14 @@ export type ActivePanel =
   | "atlas"
   | null;
 
-export function useGameController() {
+export interface GameControllerCallbacks {
+  readonly onExpeditionStarted?: () => void;
+  readonly onExpeditionCompleted?: () => void;
+}
+
+export function useGameController(callbacks: GameControllerCallbacks = {}) {
+  const callbacksRef = useRef(callbacks);
+  callbacksRef.current = callbacks;
   const [game, setGame] = useState<GameState>(() =>
     syncAchievements(loadGameFromLocalStorage())
   );
@@ -75,13 +82,33 @@ export function useGameController() {
   const [selectedRoute, setSelectedRoute] =
     useState<RouteId>("market_alley_ruins");
 
+  const notifyExpeditionLifecycle = useCallback(
+    (previous: GameState, next: GameState) => {
+      if (!previous.expedition.active && next.expedition.active) {
+        callbacksRef.current.onExpeditionStarted?.();
+      }
+      if (
+        previous.expedition.active &&
+        !next.expedition.active &&
+        previous.expedition.routeId
+      ) {
+        callbacksRef.current.onExpeditionCompleted?.();
+      }
+    },
+    []
+  );
+
   useEffect(() => {
     const timer = window.setInterval(() => {
-      setGame((current) => syncAchievements(advanceGame(current, 1000)));
+      setGame((current) => {
+        const next = syncAchievements(advanceGame(current, 1000));
+        notifyExpeditionLifecycle(current, next);
+        return next;
+      });
     }, 1000);
 
     return () => window.clearInterval(timer);
-  }, []);
+  }, [notifyExpeditionLifecycle]);
 
   useEffect(() => {
     debouncedSave.schedule(game);
@@ -107,8 +134,12 @@ export function useGameController() {
   }, [debouncedSave]);
 
   const mutate = useCallback((action: (state: GameState) => GameState) => {
-    setGame((current) => syncAchievements(action(current)));
-  }, []);
+    setGame((current) => {
+      const next = syncAchievements(action(current));
+      notifyExpeditionLifecycle(current, next);
+      return next;
+    });
+  }, [notifyExpeditionLifecycle]);
 
   const openPanel = useCallback((panel: ActivePanel) => {
     setActivePanel(panel);

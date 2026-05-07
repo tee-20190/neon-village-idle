@@ -331,23 +331,50 @@
   background: rgba(236, 255, 248, 0.06);
 }
 
+.settings-slider {
+  display: grid;
+  gap: 8px;
+  min-height: 58px;
+  padding: 8px 10px;
+  border-radius: 8px;
+}
+
+.settings-slider:hover {
+  background: rgba(236, 255, 248, 0.06);
+}
+
 .settings-toggle span {
   display: grid;
   gap: 3px;
   min-width: 0;
 }
 
-.settings-toggle strong {
+.settings-slider span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-width: 0;
+}
+
+.settings-toggle strong,
+.settings-slider strong {
   color: #fff7ec;
   font-size: 0.78rem;
   text-transform: uppercase;
 }
 
-.settings-toggle small {
+.settings-toggle small,
+.settings-slider small {
   color: rgba(236, 255, 248, 0.62);
   font-size: 0.72rem;
   font-weight: 800;
   line-height: 1.25;
+}
+
+.settings-slider input {
+  width: 100%;
+  accent-color: var(--mint);
 }
 
 .save-cluster button,

@@ -1,5 +1,5 @@
 import "./App.css";
-import { lazy, Suspense, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { ChangeEvent, JSX, RefObject } from "react";
 import {
   BUILDING_ORDER,
@@ -47,6 +47,7 @@ import { AtlasPanel } from "./ui/AtlasPanel";
 import { FirstRoutePicker } from "./ui/FirstRoutePicker";
 import { shouldPromptForFirstRouteAfterWatershed } from "./ui/firstRoutePrompt";
 import type { VillageVisualState } from "./village/visualTypes";
+import { getVillageVisualTransitionKeys } from "./village/visualState";
 import { FEATURE_FLAGS } from "./config/featureFlags";
 import {
   formatChanceRewards,
@@ -66,9 +67,25 @@ import CreditsModal from "./ui/CreditsModal";
 import TitleScreen from "./ui/TitleScreen";
 import {
   loadUserSettings,
+  normalizeUserSettings,
   saveUserSettings,
   type UserSettings
 } from "./ui/settings";
+import {
+  destroyAudioEngine,
+  initAudioEngine,
+  playSting,
+  setAudioEnabled,
+  setMasterVolume,
+  setMusicVolume,
+  setSfxVolume
+} from "./audio/AudioEngine";
+import { update as updateAmbientLoops } from "./audio/ambientLoopPlayer";
+import { update as updateMusicController } from "./audio/musicController";
+import {
+  setStingsSuppressed,
+  updateStings
+} from "./audio/stingPlayer";
 import {
   getMajorExpeditionPlanCopy,
   PrestigePanel
@@ -262,7 +279,10 @@ function downloadTextFile(
 }
 
 function App() {
-  const controller = useGameController();
+  const controller = useGameController({
+    onExpeditionStarted: () => playAudioSting("sfx_expedition_depart"),
+    onExpeditionCompleted: () => playAudioSting("sfx_expedition_return")
+  });
   const [titleScreenVisible, setTitleScreenVisible] = useState<boolean>(
     FEATURE_FLAGS.enableTitleScreen
   );
@@ -279,6 +299,7 @@ function App() {
     useState<MajorExpeditionCeremonyState | null>(null);
   const [firstRoutePickerOpen, setFirstRoutePickerOpen] = useState(false);
   const importSaveInputRef = useRef<HTMLInputElement>(null);
+  const audioVisualStateRef = useRef<VillageVisualState | null>(null);
   const {
     game,
     activePanel,
@@ -335,9 +356,46 @@ function App() {
       event.currentTarget.value = "";
     }
   };
+  useEffect(() => {
+    if (!FEATURE_FLAGS.enableAudioEngine) return;
+    initAudioEngine();
+    return () => {
+      destroyAudioEngine();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!FEATURE_FLAGS.enableAudioEngine) return;
+    applyAudioSettings(userSettings);
+  }, [userSettings]);
+
+  useEffect(() => {
+    const previousVisualState = audioVisualStateRef.current;
+    const activeTransitionKeys = previousVisualState
+      ? getVillageVisualTransitionKeys(previousVisualState, villageVisualState)
+      : [];
+    audioVisualStateRef.current = villageVisualState;
+
+    if (import.meta.env.MODE === "test" || !FEATURE_FLAGS.enableAudioEngine) {
+      return;
+    }
+
+    const visualStateForAudio =
+      activeTransitionKeys.length > 0
+        ? { ...villageVisualState, activeTransitionKeys }
+        : villageVisualState;
+    if (FEATURE_FLAGS.enableCueStings) {
+      updateStings(activeTransitionKeys);
+    }
+    if (FEATURE_FLAGS.enableAmbientLoops) {
+      updateAmbientLoops(visualStateForAudio.ambience.activeAmbientLoops);
+      updateMusicController(visualStateForAudio, game);
+    }
+  }, [game, villageVisualState]);
+
   const updateUserSettings = (patch: Partial<UserSettings>) => {
     setUserSettings((current) => {
-      const next = { ...current, ...patch };
+      const next = normalizeUserSettings({ ...current, ...patch });
       saveUserSettings(next);
       return next;
     });
@@ -360,6 +418,17 @@ function App() {
       majorExpeditionCeremony ||
       firstRoutePickerOpen
   );
+
+  useEffect(() => {
+    if (
+      import.meta.env.MODE === "test" ||
+      !FEATURE_FLAGS.enableAudioEngine ||
+      !FEATURE_FLAGS.enableCueStings
+    ) {
+      return;
+    }
+    setStingsSuppressed(ambientCuesSuppressed);
+  }, [ambientCuesSuppressed]);
 
   if (titleScreenVisible) {
     return (
@@ -730,6 +799,83 @@ function SettingsPopover({
           <small>Play the gate loop during departures</small>
         </span>
       </label>
+      {FEATURE_FLAGS.enableAudioEngine && (
+        <>
+          <label className="settings-toggle">
+            <input
+              aria-label="Audio"
+              type="checkbox"
+              checked={userSettings.audioEnabled}
+              onChange={(event) =>
+                onUpdateUserSettings({
+                  audioEnabled: event.currentTarget.checked
+                })
+              }
+            />
+            <span>
+              <strong>Audio</strong>
+              <small>Music, ambience, and route stings</small>
+            </span>
+          </label>
+          <label className="settings-slider">
+            <span>
+              <strong>Master</strong>
+              <small>{userSettings.masterVolume}</small>
+            </span>
+            <input
+              aria-label="Master"
+              type="range"
+              min="0"
+              max="100"
+              step="1"
+              value={userSettings.masterVolume}
+              onChange={(event) =>
+                onUpdateUserSettings({
+                  masterVolume: Number(event.currentTarget.value)
+                })
+              }
+            />
+          </label>
+          <label className="settings-slider">
+            <span>
+              <strong>Music</strong>
+              <small>{userSettings.musicVolume}</small>
+            </span>
+            <input
+              aria-label="Music"
+              type="range"
+              min="0"
+              max="100"
+              step="1"
+              value={userSettings.musicVolume}
+              onChange={(event) =>
+                onUpdateUserSettings({
+                  musicVolume: Number(event.currentTarget.value)
+                })
+              }
+            />
+          </label>
+          <label className="settings-slider">
+            <span>
+              <strong>SFX</strong>
+              <small>{userSettings.sfxVolume}</small>
+            </span>
+            <input
+              aria-label="SFX"
+              type="range"
+              min="0"
+              max="100"
+              step="1"
+              value={userSettings.sfxVolume}
+              onChange={(event) =>
+                onUpdateUserSettings({
+                  sfxVolume: Number(event.currentTarget.value)
+                })
+              }
+            />
+          </label>
+        </>
+      )}
       <button
         className="danger-action"
         role="menuitem"
@@ -740,6 +886,24 @@ function SettingsPopover({
       </button>
     </div>
   );
+}
+
+function applyAudioSettings(settings: UserSettings): void {
+  setAudioEnabled(settings.audioEnabled);
+  setMasterVolume(settings.masterVolume);
+  setMusicVolume(settings.musicVolume);
+  setSfxVolume(settings.sfxVolume);
+}
+
+function playAudioSting(stingId: string): void {
+  if (
+    import.meta.env.MODE === "test" ||
+    !FEATURE_FLAGS.enableAudioEngine ||
+    !FEATURE_FLAGS.enableCueStings
+  ) {
+    return;
+  }
+  playSting(stingId);
 }
 
 function MajorExpeditionCeremonyModal({

@@ -7,6 +7,36 @@ import { serializeGame } from "./sim/save";
 import { STORAGE_BACKUP_KEY, STORAGE_KEY } from "./ui/localStorageSave";
 import { USER_SETTINGS_KEY } from "./ui/settings";
 
+const audioEngineMocks = vi.hoisted(() => ({
+  initAudioEngine: vi.fn(),
+  setAudioEnabled: vi.fn(),
+  setMasterVolume: vi.fn(),
+  setMusicVolume: vi.fn(),
+  setSfxVolume: vi.fn(),
+  playAmbientLoop: vi.fn(),
+  stopAmbientLoop: vi.fn(),
+  playMusicLoop: vi.fn(),
+  stopMusic: vi.fn(),
+  playSting: vi.fn(),
+  getAudioState: vi.fn(() => ({ audioEnabled: true })),
+  destroyAudioEngine: vi.fn()
+}));
+
+vi.mock("./audio/AudioEngine", () => ({
+  initAudioEngine: audioEngineMocks.initAudioEngine,
+  setAudioEnabled: audioEngineMocks.setAudioEnabled,
+  setMasterVolume: audioEngineMocks.setMasterVolume,
+  setMusicVolume: audioEngineMocks.setMusicVolume,
+  setSfxVolume: audioEngineMocks.setSfxVolume,
+  playAmbientLoop: audioEngineMocks.playAmbientLoop,
+  stopAmbientLoop: audioEngineMocks.stopAmbientLoop,
+  playMusicLoop: audioEngineMocks.playMusicLoop,
+  stopMusic: audioEngineMocks.stopMusic,
+  playSting: audioEngineMocks.playSting,
+  getAudioState: audioEngineMocks.getAudioState,
+  destroyAudioEngine: audioEngineMocks.destroyAudioEngine
+}));
+
 vi.mock("./village/PhaserVillage", () => ({
   default: ({
     onOpenAtlas,
@@ -29,6 +59,7 @@ vi.mock("./village/PhaserVillage", () => ({
 
 afterEach(() => {
   cleanup();
+  vi.clearAllMocks();
   window.localStorage.removeItem(STORAGE_KEY);
   window.localStorage.removeItem(STORAGE_BACKUP_KEY);
   window.localStorage.removeItem(USER_SETTINGS_KEY);
@@ -111,6 +142,48 @@ describe("App atlas wiring", () => {
     ).toBe("true");
     expect(JSON.parse(window.localStorage.getItem(USER_SETTINGS_KEY) ?? "{}"))
       .toMatchObject({ reducedMotion: true });
+  });
+
+  it("renders audio controls in settings and wires them to the audio engine", async () => {
+    render(<App />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Settings" }));
+
+    const audioToggle = screen.getByLabelText("Audio");
+    fireEvent.click(audioToggle);
+
+    expect(audioEngineMocks.setAudioEnabled).toHaveBeenCalledWith(false);
+
+    const masterSlider = screen.getByLabelText("Master");
+    fireEvent.change(masterSlider, { target: { value: "42" } });
+
+    expect(audioEngineMocks.setMasterVolume).toHaveBeenCalledWith(42);
+    expect(JSON.parse(window.localStorage.getItem(USER_SETTINGS_KEY) ?? "{}"))
+      .toMatchObject({ audioEnabled: false, masterVolume: 42 });
+  });
+
+  it("loads persisted audio settings into the engine and settings UI", async () => {
+    window.localStorage.setItem(
+      USER_SETTINGS_KEY,
+      JSON.stringify({
+        reducedMotion: false,
+        ceremonyVideo: true,
+        audioEnabled: false,
+        masterVolume: 42,
+        musicVolume: 33,
+        sfxVolume: 91
+      })
+    );
+
+    render(<App />);
+
+    expect(audioEngineMocks.setAudioEnabled).toHaveBeenCalledWith(false);
+    expect(audioEngineMocks.setMasterVolume).toHaveBeenCalledWith(42);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Settings" }));
+
+    expect(screen.getByLabelText("Audio").getAttribute("checked")).toBeNull();
+    expect(screen.getByLabelText("Master").getAttribute("value")).toBe("42");
   });
 
   it("shows local achievement progress from the settings menu", async () => {
