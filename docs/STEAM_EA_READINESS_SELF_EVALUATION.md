@@ -83,19 +83,19 @@ Ranked shipping blockers:
 
 Resolved top blocker: passive short-away reports are suppressed below 60 seconds unless an expedition completes, a project becomes affordable, or a resource caps.
 
-## Iteration 9: Local Achievement To Desktop Steam Bridge
+## Iteration 9: Local Achievement And Presence To Desktop Steam Bridge
 
 Ranked shipping blockers:
 1. Local achievements had Steam-style keys but no runtime path to the existing Electron Steam IPC.
 2. Browser builds needed to stay silent when the desktop preload API was absent.
-3. Failed Steam unlocks risked noisy retry loops because the React controller ticks once per second.
+3. Failed Steam unlocks and rich-presence writes risked noisy retry loops because the React controller ticks once per second.
 
-Resolved top blocker: local achievement unlocks now mirror to `window.neonVillageDesktop.steam.unlockAchievement` when the desktop bridge exists, use each achievement definition's `steamKey`, no-op in browser builds, and attempt each key only once per web session.
+Resolved top blocker: local achievement unlocks now mirror to `window.neonVillageDesktop.steam.unlockAchievement` when the desktop bridge exists, use each achievement definition's `steamKey`, and no-op in browser builds. The controller also sets coarse Steam rich presence from real game state. Achievement unlocks attempt each key once per web session, and rich presence writes only when the status value changes.
 
 ## Verification
 
 Passed:
-- `npm.cmd test` - 36 files, 280 tests.
+- `npm.cmd test` - 36 files, 281 tests.
 - `npm.cmd run build` - TypeScript and Vite production build.
 - `npm.cmd run balance:sim` - Steam-relevant progression, finite-cap, prestige, and visible-reaction metrics pass.
 - `npm.cmd run typecheck` in `/desktop` - Electron bridge types pass.

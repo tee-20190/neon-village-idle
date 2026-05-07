@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   syncDesktopAchievementUnlocks,
+  syncDesktopRichPresence,
   type NeonVillageDesktopApi
 } from "./desktopBridge";
 
@@ -70,6 +71,41 @@ describe("desktop bridge achievement sync", () => {
 
     expect(unlockAchievement).toHaveBeenCalledTimes(1);
     expect(warn).toHaveBeenCalledTimes(1);
+  });
+
+  it("sets desktop rich presence only when the value changes", async () => {
+    const setRichPresence = vi.fn().mockResolvedValue({
+      ok: true,
+      key: "status",
+      value: "Starting Rainline Commons"
+    });
+    setDesktopApi({
+      save: {
+        readPayload: () => null,
+        writePayload: vi.fn()
+      },
+      steam: {
+        unlockAchievement: vi.fn(),
+        setRichPresence
+      }
+    });
+
+    syncDesktopRichPresence("status", "Starting Rainline Commons");
+    syncDesktopRichPresence("status", "Starting Rainline Commons");
+    syncDesktopRichPresence("status", "Turning route finds into civic projects");
+    await Promise.resolve();
+
+    expect(setRichPresence).toHaveBeenCalledTimes(2);
+    expect(setRichPresence).toHaveBeenNthCalledWith(
+      1,
+      "status",
+      "Starting Rainline Commons"
+    );
+    expect(setRichPresence).toHaveBeenNthCalledWith(
+      2,
+      "status",
+      "Turning route finds into civic projects"
+    );
   });
 });
 

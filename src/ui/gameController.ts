@@ -46,7 +46,10 @@ import type {
   WatershedUpgradeId
 } from "../sim/types";
 import { getVillageVisualState } from "../village/visualState";
-import { syncDesktopAchievementUnlocks } from "./desktopBridge";
+import {
+  syncDesktopAchievementUnlocks,
+  syncDesktopRichPresence
+} from "./desktopBridge";
 import {
   createSaveExport,
   createDebouncedLocalStorageSave,
@@ -87,6 +90,10 @@ export function useGameController() {
   useEffect(() => {
     syncDesktopAchievementUnlocks(game.achievements.unlockedIds);
   }, [game.achievements.unlockedIds]);
+
+  useEffect(() => {
+    syncDesktopRichPresence("status", getDesktopRichPresenceStatus(game));
+  }, [game]);
 
   useEffect(() => {
     const flushPendingSave = () => debouncedSave.flush();
@@ -303,6 +310,27 @@ function withVisitNotificationIfNeeded(
 
 function getQuickAccessUnlockNotification(buildingId: BuildingId): string {
   return `Quick access unlocked: ${BUILDINGS[buildingId].displayName} is now on the bottom bar. Map tracks visited buildings.`;
+}
+
+function getDesktopRichPresenceStatus(game: GameState): string {
+  const activeRouteId = game.expedition.active ? game.expedition.routeId : null;
+  if (activeRouteId) {
+    return `Crew beyond the rainline: ${ROUTES[activeRouteId].name}`;
+  }
+
+  if (game.prestige.watershed.generation > 0) {
+    return `Watershed ${game.prestige.watershed.generation}: rebuilding Rainline Commons`;
+  }
+
+  if (game.prestige.runs > 0) {
+    return `Route memory run ${game.prestige.runs + 1}`;
+  }
+
+  if (game.villageProjects.completedProjectIds.length > 0) {
+    return "Turning route finds into civic projects";
+  }
+
+  return "Starting Rainline Commons";
 }
 
 function isBuildingPanel(panel: ActivePanel | undefined): panel is BuildingId {

@@ -15,6 +15,13 @@ export interface DesktopAchievementResult {
   readonly error?: string;
 }
 
+export interface DesktopRichPresenceResult {
+  readonly ok: boolean;
+  readonly key: string;
+  readonly value: string;
+  readonly error?: string;
+}
+
 export interface NeonVillageDesktopApi {
   readonly save: {
     readPayload: () => string | null;
@@ -24,6 +31,10 @@ export interface NeonVillageDesktopApi {
     unlockAchievement: (
       achievementId: string
     ) => Promise<DesktopAchievementResult>;
+    setRichPresence?: (
+      key: string,
+      value: string
+    ) => Promise<DesktopRichPresenceResult>;
   };
 }
 
@@ -34,9 +45,33 @@ declare global {
 }
 
 const attemptedDesktopAchievementKeys = new Set<string>();
+const attemptedDesktopRichPresence = new Map<string, string>();
 
 export function readDesktopSavePayload(): string | null {
   return window.neonVillageDesktop?.save.readPayload() ?? null;
+}
+
+export function syncDesktopRichPresence(key: string, value: string): void {
+  const setRichPresence = window.neonVillageDesktop?.steam?.setRichPresence;
+  if (!setRichPresence) return;
+  if (attemptedDesktopRichPresence.get(key) === value) return;
+
+  attemptedDesktopRichPresence.set(key, value);
+  void setRichPresence(key, value)
+    .then((result) => {
+      if (!result.ok) {
+        console.warn(
+          "[steam-rich-presence] Failed to set desktop rich presence.",
+          result.error
+        );
+      }
+    })
+    .catch((error: unknown) => {
+      console.warn(
+        "[steam-rich-presence] Failed to set desktop rich presence.",
+        error instanceof Error ? error.message : String(error)
+      );
+    });
 }
 
 export function mirrorDesktopSavePayload(payload: string): void {
