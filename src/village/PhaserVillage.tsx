@@ -10,23 +10,30 @@ import {
 } from "./sceneDimensions";
 import type { BuildingId } from "../sim/types";
 import type { VillageVisualState } from "./visualState";
+import type { HubZoneId } from "./hubZones";
 
 export default function PhaserVillage({
   visualState,
   onVisitBuilding,
   onTalkToNpc,
   onOpenAtlas = () => {},
+  onEnterZone = () => {},
+  currentZoneId = "commons-plaza",
   mode = "full",
   reducedMotion = false,
-  ambientCuesSuppressed = false
+  ambientCuesSuppressed = false,
+  legacyHub = false
 }: {
   visualState: VillageVisualState;
   onVisitBuilding: (buildingId: BuildingId) => void;
   onTalkToNpc: () => void;
   onOpenAtlas?: () => void;
+  onEnterZone?: (zoneId: HubZoneId) => void;
+  currentZoneId?: HubZoneId;
   mode?: VillageSceneMode;
   reducedMotion?: boolean;
   ambientCuesSuppressed?: boolean;
+  legacyHub?: boolean;
 }) {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const gameRef = useRef<Phaser.Game | null>(null);
@@ -35,11 +42,13 @@ export default function PhaserVillage({
   const visitRef = useRef(onVisitBuilding);
   const talkRef = useRef(onTalkToNpc);
   const atlasRef = useRef(onOpenAtlas);
+  const enterZoneRef = useRef(onEnterZone);
   const domBackdropActive =
     FEATURE_FLAGS.enableRainlinePlateV1 && !plateMisaligned;
   visitRef.current = onVisitBuilding;
   talkRef.current = onTalkToNpc;
   atlasRef.current = onOpenAtlas;
+  enterZoneRef.current = onEnterZone;
 
   useEffect(() => {
     if (!mountRef.current || gameRef.current) return;
@@ -50,9 +59,12 @@ export default function PhaserVillage({
       {
         mode,
         onOpenAtlas: () => atlasRef.current(),
+        onEnterZone: (zoneId) => enterZoneRef.current(zoneId),
+        currentZoneId,
         reducedMotion,
         ambientCuesSuppressed,
-        domBackdropActive
+        domBackdropActive,
+        legacyHub
       }
     );
     sceneRef.current = scene;
@@ -94,7 +106,7 @@ export default function PhaserVillage({
       gameRef.current = null;
       sceneRef.current = null;
     };
-  }, [mode, reducedMotion]);
+  }, [mode, reducedMotion, legacyHub]);
 
   useEffect(() => {
     sceneRef.current?.setDomBackdropActive?.(domBackdropActive);
@@ -105,6 +117,10 @@ export default function PhaserVillage({
   }, [visualState]);
 
   useEffect(() => {
+    sceneRef.current?.setCurrentZoneId?.(currentZoneId);
+  }, [currentZoneId]);
+
+  useEffect(() => {
     sceneRef.current?.setAmbientCuesSuppressed(ambientCuesSuppressed);
   }, [ambientCuesSuppressed]);
 
@@ -112,6 +128,8 @@ export default function PhaserVillage({
     <div
       className="village-canvas"
       data-objective-building={visualState.objective.targetBuildingId ?? "none"}
+      data-current-zone={currentZoneId}
+      data-legacy-hub={legacyHub ? "true" : "false"}
     >
       <div className="village-stage">
         {FEATURE_FLAGS.enableRainlinePlateV1 ? (

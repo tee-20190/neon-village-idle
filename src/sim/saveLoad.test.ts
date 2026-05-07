@@ -70,6 +70,72 @@ describe("save and migration contracts", () => {
     expect(loaded.world).toEqual(state.world);
   });
 
+  it("persists the current hub zone through save/load", () => {
+    const state = {
+      ...createInitialGameState(1_000),
+      currentZoneId: "project-board-archive" as const
+    };
+
+    const loaded = deserializeGame(serializeGame(state, 2_000), 2_000);
+
+    expect(loaded.currentZoneId).toBe("project-board-archive");
+  });
+
+  it("defaults old saves without currentZoneId to commons-plaza", () => {
+    const {
+      currentZoneId: _currentZoneId,
+      ...legacyState
+    } = createInitialGameState(1_000);
+    const raw = JSON.stringify({
+      version: SAVE_VERSION,
+      lastSavedAt: 1_000,
+      state: legacyState
+    });
+
+    const loaded = deserializeGame(raw, 1_000);
+
+    expect(loaded.currentZoneId).toBe("commons-plaza");
+  });
+
+  it("prevents pre-Watershed saves from respawning at the Rainline Dock", () => {
+    const raw = JSON.stringify({
+      version: SAVE_VERSION,
+      lastSavedAt: 1_000,
+      state: {
+        ...createInitialGameState(1_000),
+        currentZoneId: "rainline-dock"
+      }
+    });
+
+    const loaded = deserializeGame(raw, 1_000);
+
+    expect(loaded.currentZoneId).toBe("commons-plaza");
+  });
+
+  it("allows Rainline Dock respawn after first Watershed completion", () => {
+    const state = createInitialGameState(1_000);
+    const raw = JSON.stringify({
+      version: SAVE_VERSION,
+      lastSavedAt: 1_000,
+      state: {
+        ...state,
+        currentZoneId: "rainline-dock",
+        prestige: {
+          ...state.prestige,
+          watershed: {
+            ...state.prestige.watershed,
+            generation: 1,
+            lifetimeMarks: 1
+          }
+        }
+      }
+    });
+
+    const loaded = deserializeGame(raw, 1_000);
+
+    expect(loaded.currentZoneId).toBe("rainline-dock");
+  });
+
   it("normalizes malformed world ascension fields", () => {
     const state = {
       ...createInitialGameState(1_000),

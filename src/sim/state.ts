@@ -98,6 +98,7 @@ export function createInitialGameState(now = Date.now()): GameState {
     totalElapsedMs: 0,
     rngSeed: 424242,
     expeditionCount: 0,
+    currentZoneId: "commons-plaza",
     resources: createInitialResources(),
     upgrades: createInitialUpgrades(),
     buildings: createInitialBuildingStates(),
@@ -212,6 +213,7 @@ export function cloneState<TState extends GameState>(state: TState): TState {
   return {
     ...state,
     resources: { ...state.resources },
+    currentZoneId: state.currentZoneId,
     upgrades: { ...state.upgrades },
     buildings: cloneBuildings(state.buildings),
     onboarding: cloneOnboardingState(state.onboarding),

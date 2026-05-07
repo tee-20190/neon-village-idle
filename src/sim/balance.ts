@@ -60,6 +60,6 @@ export { SAVE_VERSION } from "./saveVersion";
 
 export const INITIAL_NOTIFICATIONS = [
   "Rainline Commons is awake. Start by visiting the glowing buildings.",
-  "Walk with WASD or arrows. Press E, click, or tap a hotspot to open it.",
+  "Walk with WASD or arrows. Click a building to step inside. Press E or click an object to interact.",
   "Visited buildings unlock the bottom quickbar and the Map shortcut."
 ];

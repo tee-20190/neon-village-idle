@@ -1,4 +1,5 @@
 import type { SaveVersion } from "./saveVersion";
+import type { HubZoneId } from "../village/hubZones";
 
 export type ResourceId =
   | "biomass"
@@ -189,6 +190,7 @@ export interface GameState {
   totalElapsedMs: number;
   rngSeed: number;
   expeditionCount: number;
+  currentZoneId: HubZoneId;
   resources: ResourceBag;
   upgrades: Record<UpgradeId, number>;
   buildings: Record<BuildingId, BuildingState>;

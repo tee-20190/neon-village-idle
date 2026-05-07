@@ -48,6 +48,10 @@ import { FirstRoutePicker } from "./ui/FirstRoutePicker";
 import { shouldPromptForFirstRouteAfterWatershed } from "./ui/firstRoutePrompt";
 import type { VillageVisualState } from "./village/visualTypes";
 import { getVillageVisualTransitionKeys } from "./village/visualState";
+import {
+  getHubZoneForBuilding,
+  type HubZoneId
+} from "./village/hubZones";
 import { FEATURE_FLAGS } from "./config/featureFlags";
 import {
   formatChanceRewards,
@@ -256,6 +260,15 @@ function getProjectBoardBadgeCount(game: GameState): number {
   );
 }
 
+function isLegacyHubFallbackEnabled(): boolean {
+  if (!import.meta.env.DEV) return false;
+  const params = new URLSearchParams(window.location.search);
+  return (
+    params.get("legacyHub") === "1" ||
+    window.localStorage.getItem("NEON_VILLAGE_LEGACY_HUB") === "1"
+  );
+}
+
 function getRouteArtStyle(routeId: RouteId) {
   return {
     backgroundImage: `url(${ROUTE_ART_URLS[routeId]})`
@@ -315,6 +328,7 @@ function App() {
   const unlockedAchievementCount = achievementStatuses.filter(
     (achievement) => achievement.unlocked
   ).length;
+  const legacyHubEnabled = isLegacyHubFallbackEnabled();
   const launchMajorExpeditionWithCeremony = () => {
     const routeMemoryReward =
       getMajorExpeditionReadiness(game).rewardPreview.find(
@@ -493,8 +507,11 @@ function App() {
             onVisitBuilding={controller.visitBuilding}
             onTalkToNpc={controller.talkToMiri}
             onOpenAtlas={() => controller.openPanel("atlas")}
+            onEnterZone={controller.enterHubZone}
+            currentZoneId={game.currentZoneId}
             reducedMotion={userSettings.reducedMotion}
             ambientCuesSuppressed={ambientCuesSuppressed}
+            legacyHub={legacyHubEnabled}
           />
         </Suspense>
 
@@ -552,7 +569,10 @@ function App() {
         <Quickbar
           game={game}
           activePanel={activePanel}
+          currentZoneId={game.currentZoneId}
+          legacyHub={legacyHubEnabled}
           onOpen={controller.openPanel}
+          onEnterZone={controller.enterHubZone}
         />
 
         <StatusDock
@@ -630,7 +650,9 @@ function App() {
             {activePanel === "map" && (
               <MapPanel
                 game={game}
+                legacyHub={legacyHubEnabled}
                 onOpen={controller.openPanel}
+                onEnterZone={controller.enterHubZone}
               />
             )}
 
@@ -1310,11 +1332,17 @@ export function Metric({
 function Quickbar({
   game,
   activePanel,
-  onOpen
+  currentZoneId,
+  legacyHub,
+  onOpen,
+  onEnterZone
 }: {
   game: GameState;
   activePanel: ActivePanel;
+  currentZoneId: HubZoneId;
+  legacyHub: boolean;
   onOpen: (panel: PanelId | "map") => void;
+  onEnterZone: (zoneId: HubZoneId) => void;
 }) {
   const quickbarIds = getQuickbarBuildingIds(game);
   const projectBoardBadgeCount = getProjectBoardBadgeCount(game);
@@ -1327,14 +1355,19 @@ function Quickbar({
         <button
           key={id}
           className={[
-            activePanel === id ? "active" : "",
+            (legacyHub && activePanel === id) ||
+            (!legacyHub && currentZoneId === getHubZoneForBuilding(id))
+              ? "active"
+              : "",
             id === "project_board" && projectBoardBadgeCount > 0
               ? "has-badge"
               : ""
           ]
             .filter(Boolean)
             .join(" ")}
-          onClick={() => onOpen(id)}
+          onClick={() =>
+            legacyHub ? onOpen(id) : onEnterZone(getHubZoneForBuilding(id))
+          }
           title={BUILDINGS[id].displayName}
         >
           <span className="quickbar-icon" aria-hidden="true">
@@ -2086,10 +2119,14 @@ function ExpeditionStateCard({ game }: { game: GameState }) {
 
 function MapPanel({
   game,
-  onOpen
+  legacyHub,
+  onOpen,
+  onEnterZone
 }: {
   game: GameState;
+  legacyHub: boolean;
   onOpen: (panel: PanelId) => void;
+  onEnterZone: (zoneId: HubZoneId) => void;
 }) {
   const visitedIds = BUILDING_ORDER.filter(
     (buildingId) => game.buildings[buildingId].visited
@@ -2115,7 +2152,9 @@ function MapPanel({
                 ? "has-badge"
                 : ""
             }
-            onClick={() => onOpen(id)}
+            onClick={() =>
+              legacyHub ? onOpen(id) : onEnterZone(getHubZoneForBuilding(id))
+            }
           >
             <strong>{BUILDINGS[id].displayName}</strong>
             <span>{BUILDINGS[id].description}</span>

@@ -9,6 +9,7 @@ import {
 } from "./balance";
 import { clampResourceBag } from "./finiteCap";
 import { SAVE_VERSION } from "./saveVersion";
+import type { HubZoneId } from "../village/hubZones";
 import {
   applyOfflineProgress,
   createInitialAchievementState,
@@ -321,12 +322,18 @@ function normalizeGameState(rawState: RawGameState, now: number): GameState {
   } = legacyState;
 
   const totalElapsedMs = rawState.totalElapsedMs ?? fresh.totalElapsedMs;
+  const prestige = normalizePrestige(
+    rawState.prestige,
+    legacyResources?.blueprints,
+    fresh.prestige
+  );
 
   return {
     ...fresh,
     ...rawStateWithoutLegacyBuildingShape,
     version: SAVE_VERSION,
     totalElapsedMs,
+    currentZoneId: normalizeCurrentZoneId(rawState.currentZoneId, prestige),
     resources: normalizeResources(legacyResources, fresh.resources),
     upgrades: normalizeUpgrades(rawState.upgrades, fresh.upgrades),
     buildings: normalizeBuildingStates(legacyState),
@@ -340,16 +347,39 @@ function normalizeGameState(rawState: RawGameState, now: number): GameState {
     expedition: normalizeExpedition(rawState.expedition, totalElapsedMs, fresh),
     automation: normalizeAutomation(rawState.automation),
     achievements: normalizeAchievements(rawState.achievements),
-    prestige: normalizePrestige(
-      rawState.prestige,
-      legacyResources?.blueprints,
-      fresh.prestige
-    ),
+    prestige,
     notifications: (rawState.notifications ?? fresh.notifications).map(
       normalizeNotification
     ),
     offlineReport: null
   };
+}
+
+function normalizeCurrentZoneId(
+  rawZoneId: unknown,
+  prestige: GameState["prestige"]
+): HubZoneId {
+  const zoneId = normalizeHubZoneId(rawZoneId);
+  const firstWatershedComplete =
+    prestige.watershed.lifetimeMarks > 0 || prestige.watershed.generation > 0;
+  if (zoneId === "rainline-dock" && !firstWatershedComplete) {
+    return "commons-plaza";
+  }
+  return zoneId;
+}
+
+function normalizeHubZoneId(value: unknown): HubZoneId {
+  switch (value) {
+    case "commons-plaza":
+    case "solder-nook-interior":
+    case "glowhouse-interior":
+    case "project-board-archive":
+    case "lantern-gate-plaza":
+    case "rainline-dock":
+      return value;
+    default:
+      return "commons-plaza";
+  }
 }
 
 function normalizeWorldState(

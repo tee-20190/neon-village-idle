@@ -45,6 +45,7 @@ import type {
   WatershedSealId,
   WatershedUpgradeId
 } from "../sim/types";
+import type { HubZoneId } from "../village/hubZones";
 import { getVillageVisualState } from "../village/visualState";
 import {
   syncDesktopAchievementUnlocks,
@@ -204,6 +205,18 @@ export function useGameController(callbacks: GameControllerCallbacks = {}) {
     setActivePanel(BUILDINGS[buildingId].panelId);
   }, []);
 
+  const enterHubZone = useCallback((zoneId: HubZoneId) => {
+    setGame((current) =>
+      current.currentZoneId === zoneId
+        ? current
+        : {
+            ...current,
+            currentZoneId: zoneId
+          }
+    );
+    setActivePanel(null);
+  }, []);
+
   const load = useCallback(() => {
     setGame(syncAchievements(loadGameFromLocalStorage()));
     setActivePanel(null);
@@ -262,6 +275,7 @@ export function useGameController(callbacks: GameControllerCallbacks = {}) {
     expeditionRoute,
     runObjective,
     openPanel,
+    enterHubZone,
     activateObjective,
     selectRoute: setSelectedRoute,
     visitBuilding,

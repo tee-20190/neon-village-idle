@@ -18,7 +18,14 @@ import {
   shouldShowRainlineAtlas
 } from "./VillageScene";
 import { createInitialGameState } from "../sim/state";
+import { deserializeGame, serializeGame } from "../sim/save";
 import { getVillageVisualState } from "./visualState";
+import {
+  HUB_BUILDING_TARGET_ZONE_IDS,
+  HUB_ZONE_REGISTRY,
+  getPanelTriggerForBuilding,
+  type HubZoneId
+} from "./hubZones";
 
 vi.mock("phaser", () => ({
   default: {
@@ -64,9 +71,10 @@ describe("VillageScene layout contract", () => {
     expect(image.mock.calls.length).toBeGreaterThan(1);
   });
 
-  it("keeps the raster backdrop available while allowing the DOM plate to hide it", () => {
+  it("keeps the legacy raster backdrop available while allowing the DOM plate to hide it", () => {
     const scene = new VillageScene(vi.fn(), vi.fn(), {
-      domBackdropActive: true
+      domBackdropActive: true,
+      legacyHub: true
     });
     const setBackgroundColor = vi.fn();
     const setVisible = vi.fn();
@@ -104,11 +112,15 @@ describe("VillageScene layout contract", () => {
     }
   });
 
-  it("wires each painted hit zone pointerdown to the matching building visit", () => {
+  it("routes plaza painted hit-zone clicks into zones instead of opening panels", () => {
     const onVisitBuilding = vi.fn();
+    const onEnterZone = vi.fn();
     const scene = new VillageScene(onVisitBuilding, vi.fn(), {
-      reducedMotion: true
+      reducedMotion: true,
+      onEnterZone
     });
+    const enterZone = vi.fn();
+    (scene as unknown as { enterZone: typeof enterZone }).enterZone = enterZone;
     const zones: Array<{
       handlers: Record<string, () => void>;
       setName: ReturnType<typeof vi.fn>;
@@ -145,11 +157,12 @@ describe("VillageScene layout contract", () => {
       mockZone.handlers.pointerdown();
     }
 
-    expect(onVisitBuilding.mock.calls.map(([buildingId]) => buildingId)).toEqual([
-      "greenhouse",
-      "workshop",
-      "project_board",
-      "expedition_gate"
+    expect(onVisitBuilding).not.toHaveBeenCalled();
+    expect(enterZone.mock.calls.map(([zoneId]) => zoneId)).toEqual([
+      HUB_BUILDING_TARGET_ZONE_IDS.greenhouse,
+      HUB_BUILDING_TARGET_ZONE_IDS.workshop,
+      HUB_BUILDING_TARGET_ZONE_IDS.project_board,
+      HUB_BUILDING_TARGET_ZONE_IDS.expedition_gate
     ]);
     for (const mockZone of zones) {
       expect(mockZone.setInteractive).toHaveBeenCalledWith({
@@ -246,7 +259,165 @@ describe("VillageScene layout contract", () => {
     expect(source).toContain(".setInteractive({ useHandCursor: true })");
     expect(source).toContain("openRainlineAtlas");
   });
+
+  it("opens each existing building panel from its in-zone trigger object", () => {
+    const onVisitBuilding = vi.fn();
+    const scene = new VillageScene(onVisitBuilding, vi.fn(), {
+      reducedMotion: true
+    });
+    const zones: MockZone[] = [];
+    (scene as unknown as { add: ReturnType<typeof createMockAdd> }).add =
+      createMockAdd(zones);
+
+    for (const zoneId of [
+      "glowhouse-interior",
+      "solder-nook-interior",
+      "project-board-archive",
+      "lantern-gate-plaza"
+    ] as const satisfies readonly HubZoneId[]) {
+      (scene as unknown as {
+        createZonePanelTriggers: (triggers: readonly unknown[]) => void;
+      }).createZonePanelTriggers(HUB_ZONE_REGISTRY[zoneId].panelTriggers);
+    }
+
+    for (const mockZone of zones) {
+      mockZone.handlers.pointerdown();
+    }
+
+    expect(onVisitBuilding.mock.calls.map(([buildingId]) => buildingId)).toEqual([
+      "greenhouse",
+      "workshop",
+      "project_board",
+      "expedition_gate"
+    ]);
+    expect(
+      getPanelTriggerForBuilding("commons-plaza", "greenhouse")
+    ).toBeUndefined();
+  });
+
+  it("transitions immediately when reduced motion is enabled", () => {
+    const onEnterZone = vi.fn();
+    const flash = vi.fn();
+    const setPosition = vi.fn();
+    const buildActiveZone = vi.fn();
+    const scene = new VillageScene(vi.fn(), vi.fn(), {
+      reducedMotion: true,
+      onEnterZone
+    });
+    (scene as unknown as { buildActiveZone: typeof buildActiveZone })
+      .buildActiveZone = buildActiveZone;
+    (scene as unknown as { player: { setPosition: typeof setPosition } })
+      .player = { setPosition };
+    (scene as unknown as { cameras: { main: { flash: typeof flash } } })
+      .cameras = { main: { flash } };
+
+    scene.enterZone("glowhouse-interior");
+
+    expect(onEnterZone).toHaveBeenCalledWith("glowhouse-interior");
+    expect(buildActiveZone).toHaveBeenCalledTimes(1);
+    expect(setPosition).toHaveBeenCalledWith(
+      HUB_ZONE_REGISTRY["glowhouse-interior"].defaultSpawnPoint.x,
+      HUB_ZONE_REGISTRY["glowhouse-interior"].defaultSpawnPoint.y
+    );
+    expect(flash).not.toHaveBeenCalled();
+  });
+
+  it("constructs the scene at the last saved currentZoneId after reload", () => {
+    const saved = {
+      ...createInitialGameState(1_000),
+      currentZoneId: "solder-nook-interior" as const
+    };
+    const loaded = deserializeGame(serializeGame(saved, 2_000), 2_000);
+    const scene = new VillageScene(vi.fn(), vi.fn(), {
+      currentZoneId: loaded.currentZoneId
+    });
+
+    expect((scene as unknown as { currentZoneId: HubZoneId }).currentZoneId)
+      .toBe("solder-nook-interior");
+  });
+
+  it("loads old saves without currentZoneId into commons-plaza", () => {
+    const {
+      currentZoneId: _currentZoneId,
+      ...legacyState
+    } = createInitialGameState(1_000);
+
+    const loaded = deserializeGame(
+      JSON.stringify({
+        version: 19,
+        lastSavedAt: 1_000,
+        state: legacyState
+      }),
+      1_000
+    );
+
+    expect(loaded.currentZoneId).toBe("commons-plaza");
+  });
+
+  it("defensively keeps pre-Watershed saves out of the Rainline Dock", () => {
+    const loaded = deserializeGame(
+      JSON.stringify({
+        version: 19,
+        lastSavedAt: 1_000,
+        state: {
+          ...createInitialGameState(1_000),
+          currentZoneId: "rainline-dock"
+        }
+      }),
+      1_000
+    );
+
+    expect(loaded.currentZoneId).toBe("commons-plaza");
+  });
 });
+
+interface MockZone {
+  handlers: Record<string, () => void>;
+}
+
+function createMockAdd(zones: MockZone[]) {
+  return {
+    container: vi.fn(() => chain({ add: vi.fn() })),
+    graphics: vi.fn(() => chain({})),
+    text: vi.fn(() => chain({})),
+    zone: vi.fn(() => {
+      const mockZone = chain({
+        handlers: {} as Record<string, () => void>,
+        on: vi.fn(function on(eventName: string, handler: () => void) {
+          mockZone.handlers[eventName] = handler;
+          return mockZone;
+        })
+      });
+      zones.push(mockZone);
+      return mockZone;
+    })
+  };
+}
+
+function chain<T extends object>(target: T): T & Record<string, ReturnType<typeof vi.fn>> {
+  const methods = [
+    "setName",
+    "setDepth",
+    "setInteractive",
+    "setOrigin",
+    "setAlpha",
+    "fillStyle",
+    "fillRoundedRect",
+    "lineStyle",
+    "strokeRoundedRect",
+    "fillRect",
+    "fillCircle",
+    "fillTriangle",
+    "add"
+  ];
+  for (const method of methods) {
+    if (method in target) continue;
+    (target as Record<string, ReturnType<typeof vi.fn>>)[method] = vi.fn(
+      () => target
+    );
+  }
+  return target as T & Record<string, ReturnType<typeof vi.fn>>;
+}
 
 function expectRect(
   rect: { x: number; y: number; width: number; height: number },

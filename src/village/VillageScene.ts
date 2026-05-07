@@ -16,6 +16,15 @@ import {
 } from "./sceneDimensions";
 import { getVillageVisualState } from "./visualState";
 import type { VillageVisualState } from "./visualTypes";
+import {
+  DEFAULT_HUB_ZONE_ID,
+  HUB_ZONE_REGISTRY,
+  getHubZoneTransitionsFrom,
+  isHubZoneId,
+  type HubZoneId,
+  type HubZonePanelTrigger,
+  type HubZoneTransitionTrigger
+} from "./hubZones";
 
 export const HUB_BACKDROP_TEXTURE_KEY = "hub_backdrop";
 export const HUB_BACKDROP_URL = new URL(
@@ -77,6 +86,21 @@ interface BuildingZone {
   zone: Phaser.GameObjects.Zone;
 }
 
+interface PanelTriggerZone {
+  trigger: HubZonePanelTrigger;
+  x: number;
+  y: number;
+  zone: Phaser.GameObjects.Zone;
+}
+
+interface TransitionZone {
+  trigger: HubZoneTransitionTrigger;
+  x: number;
+  y: number;
+  zone: Phaser.GameObjects.Zone;
+  locked: boolean;
+}
+
 interface BuildingRenderDefinition {
   id: BuildingId;
   x: number;
@@ -88,9 +112,12 @@ interface BuildingRenderDefinition {
 interface VillageSceneOptions {
   readonly mode?: VillageSceneMode;
   readonly onOpenAtlas?: () => void;
+  readonly onEnterZone?: (zoneId: HubZoneId) => void;
+  readonly currentZoneId?: HubZoneId;
   readonly reducedMotion?: boolean;
   readonly ambientCuesSuppressed?: boolean;
   readonly domBackdropActive?: boolean;
+  readonly legacyHub?: boolean;
 }
 
 const BUILDING_ORDER = [
@@ -129,20 +156,29 @@ export class VillageScene extends Phaser.Scene {
   private cursors?: Phaser.Types.Input.Keyboard.CursorKeys;
   private keys?: Record<string, Phaser.Input.Keyboard.Key>;
   private buildings: BuildingZone[] = [];
-  private prompt!: Phaser.GameObjects.Text;
-  private npcBubble!: Phaser.GameObjects.Text;
+  private panelTriggers: PanelTriggerZone[] = [];
+  private transitionTriggers: TransitionZone[] = [];
+  private zoneObjects: Phaser.GameObjects.GameObject[] = [];
+  private prompt?: Phaser.GameObjects.Text;
+  private npcBubble?: Phaser.GameObjects.Text;
   private rain!: Phaser.GameObjects.Group;
   private reactiveVisuals!: Phaser.GameObjects.Graphics;
   private reactionController: VillageVisualReactionController | null = null;
   private blockers!: Phaser.Physics.Arcade.StaticGroup;
   private visualState = DEFAULT_VISUAL_STATE;
   private nearestBuilding: BuildingZone | null = null;
+  private nearestPanelTrigger: PanelTriggerZone | null = null;
+  private nearestTransitionTrigger: TransitionZone | null = null;
   private nearNpc = false;
+  private npcInteractionAnchor: { x: number; y: number; label: string } | null = null;
   private reducedMotion = false;
   private droneProp?: Phaser.GameObjects.Container;
   private droneBaseY = 0;
   private readonly mode: VillageSceneMode;
   private readonly onOpenAtlas: () => void;
+  private readonly onEnterZone: (zoneId: HubZoneId) => void;
+  private readonly legacyHub: boolean;
+  private currentZoneId: HubZoneId;
   private atlasContainer?: Phaser.GameObjects.Container;
   private atlasZone?: Phaser.GameObjects.Zone;
   private atlasTooltip?: Phaser.GameObjects.Text;
@@ -158,6 +194,9 @@ export class VillageScene extends Phaser.Scene {
     super("VillageScene");
     this.mode = options.mode ?? "full";
     this.onOpenAtlas = options.onOpenAtlas ?? (() => {});
+    this.onEnterZone = options.onEnterZone ?? (() => {});
+    this.currentZoneId = options.currentZoneId ?? DEFAULT_HUB_ZONE_ID;
+    this.legacyHub = options.legacyHub ?? false;
     this.reducedMotion = options.reducedMotion ?? false;
     this.ambientCuesSuppressed = options.ambientCuesSuppressed ?? false;
     this.domBackdropActive = options.domBackdropActive ?? false;
@@ -186,16 +225,13 @@ export class VillageScene extends Phaser.Scene {
       .setDepth(-100);
     this.updateBackdropVisibility();
 
-    this.createBuildings();
-    this.createProps();
-    this.createRainlineAtlas();
     this.reactiveVisuals = this.add.graphics().setDepth(6);
     this.reactionController = createVillageVisualReactionController(this, {
       layerRootName: "village-visual-reactions",
       reducedMotion: this.reducedMotion
     });
     this.reactionController.setAmbientCuesSuppressed(this.ambientCuesSuppressed);
-    this.createNpc();
+    this.buildActiveZone();
     if (this.isWalkableMode()) {
       this.createPlayer();
     }
@@ -246,11 +282,33 @@ export class VillageScene extends Phaser.Scene {
     }
 
     if (
+      this.nearestPanelTrigger &&
+      this.keys &&
+      Phaser.Input.Keyboard.JustDown(this.keys.E)
+    ) {
+      this.visitBuilding(this.nearestPanelTrigger.trigger.opensPanelFor);
+      return;
+    }
+
+    if (
+      this.nearestTransitionTrigger &&
+      this.keys &&
+      Phaser.Input.Keyboard.JustDown(this.keys.E)
+    ) {
+      this.enterZoneFromTransition(this.nearestTransitionTrigger.trigger);
+      return;
+    }
+
+    if (
       this.nearestBuilding &&
       this.keys &&
       Phaser.Input.Keyboard.JustDown(this.keys.E)
     ) {
-      this.visitBuilding(this.nearestBuilding);
+      if (this.legacyHub) {
+        this.visitBuilding(this.nearestBuilding);
+      } else {
+        this.enterZoneFromBuilding(this.nearestBuilding);
+      }
     }
   }
 
@@ -259,9 +317,15 @@ export class VillageScene extends Phaser.Scene {
     this.reactionController?.applyVisualState(state);
     this.npcBubble?.setText(getVisualMiriLine(state));
     this.updateRainlineAtlasVisibility();
+    this.updateTransitionLockStates();
     if (this.reactiveVisuals && this.time) {
       this.updateReactiveVisuals(this.time.now);
     }
+  }
+
+  setCurrentZoneId(zoneId: HubZoneId) {
+    if (this.legacyHub || this.currentZoneId === zoneId) return;
+    this.enterZone(zoneId, { persist: false });
   }
 
   setAmbientCuesSuppressed(suppressed: boolean) {
@@ -278,7 +342,91 @@ export class VillageScene extends Phaser.Scene {
     this.cameras?.main?.setBackgroundColor(
       this.domBackdropActive ? "rgba(0, 0, 0, 0)" : "#070b12"
     );
-    this.backdropImage?.setVisible(!this.domBackdropActive);
+    this.backdropImage?.setVisible(this.legacyHub && !this.domBackdropActive);
+  }
+
+  private buildActiveZone() {
+    this.teardownActiveZone();
+
+    if (this.legacyHub) {
+      this.createBuildings();
+      this.createProps();
+      this.createRainlineAtlas();
+      this.createNpc();
+      return;
+    }
+
+    const zone = HUB_ZONE_REGISTRY[this.currentZoneId];
+    this.renderFallbackPlate(zone);
+    if (this.currentZoneId === "commons-plaza") {
+      this.createBuildings();
+      this.createProps();
+    }
+    this.createZonePanelTriggers(zone.panelTriggers);
+    this.createZoneTransitionTriggers(zone.transitions);
+    if (this.currentZoneId === "rainline-dock") {
+      this.createRainlineAtlas();
+    }
+    this.createNpc();
+    this.reactionController?.applyVisualState(this.visualState);
+  }
+
+  private teardownActiveZone() {
+    for (const object of this.zoneObjects) {
+      object.destroy();
+    }
+    this.zoneObjects = [];
+    this.buildings = [];
+    this.panelTriggers = [];
+    this.transitionTriggers = [];
+    this.nearestBuilding = null;
+    this.nearestPanelTrigger = null;
+    this.nearestTransitionTrigger = null;
+    this.nearNpc = false;
+    this.npcInteractionAnchor = null;
+    this.droneProp = undefined;
+    this.atlasContainer = undefined;
+    this.atlasZone = undefined;
+    this.atlasTooltip = undefined;
+    this.blockers?.clear(true, true);
+  }
+
+  private trackZoneObject<T extends Phaser.GameObjects.GameObject>(
+    object: T
+  ): T {
+    this.zoneObjects.push(object);
+    return object;
+  }
+
+  private renderFallbackPlate(zone: (typeof HUB_ZONE_REGISTRY)[HubZoneId]) {
+    const graphics = this.trackZoneObject(this.add.graphics().setDepth(-120));
+    const baseColor = hexColorToNumber(zone.fallbackPlateColor);
+    graphics.fillStyle(baseColor, 1);
+    graphics.fillRect(0, 0, VILLAGE_SCENE_WIDTH, VILLAGE_SCENE_HEIGHT);
+    graphics.fillStyle(0x79d9ff, 0.08);
+    graphics.fillRect(0, 0, VILLAGE_SCENE_WIDTH, VILLAGE_SCENE_HEIGHT * 0.44);
+    graphics.fillStyle(0xffca7a, 0.07);
+    graphics.fillRect(0, VILLAGE_SCENE_HEIGHT * 0.62, VILLAGE_SCENE_WIDTH, 90);
+    graphics.lineStyle(2, 0x84f7d5, 0.14);
+    for (let x = 80; x < VILLAGE_SCENE_WIDTH; x += 120) {
+      graphics.lineBetween(x, 80, x - 52, VILLAGE_SCENE_HEIGHT - 28);
+    }
+    graphics.lineStyle(2, 0xecfff8, 0.16);
+    graphics.strokeRect(24, 24, VILLAGE_SCENE_WIDTH - 48, VILLAGE_SCENE_HEIGHT - 48);
+
+    this.trackZoneObject(
+      this.add
+        .text(28, VILLAGE_SCENE_HEIGHT - 28, `DEV ${zone.displayName}`, {
+          fontFamily: "ui-monospace, SFMono-Regular, Consolas, monospace",
+          fontSize: "13px",
+          color: "#ecfff8",
+          backgroundColor: "rgba(7, 11, 18, 0.62)",
+          padding: { x: 8, y: 4 },
+          resolution: 2
+        })
+        .setOrigin(0, 1)
+        .setDepth(-80)
+    );
   }
 
   private createBuildings() {
@@ -292,9 +440,131 @@ export class VillageScene extends Phaser.Scene {
       building.zone
         .setName(`painted-hit-zone:${buildingId}`)
         .setInteractive({ useHandCursor: true })
-        .on("pointerdown", () => this.visitBuilding(building));
+        .on("pointerdown", () =>
+          this.legacyHub
+            ? this.visitBuilding(building)
+            : this.enterZoneFromBuilding(building)
+        );
+      this.trackZoneObject(building.zone);
       this.buildings.push(building);
     }
+  }
+
+  private createZonePanelTriggers(
+    triggers: readonly HubZonePanelTrigger[]
+  ) {
+    for (const trigger of triggers) {
+      const { x, y } = trigger.anchor;
+      const container = this.trackZoneObject(
+        this.add.container(x, y).setDepth(8).setName(`panel-trigger:${trigger.opensPanelFor}`)
+      );
+      const body = this.add.graphics();
+      body
+        .fillStyle(0x07111e, 0.82)
+        .fillRoundedRect(-62, -28, 124, 56, 8)
+        .lineStyle(3, 0x84f7d5, 0.68)
+        .strokeRoundedRect(-62, -28, 124, 56, 8);
+      body.fillStyle(0xffca7a, 0.78).fillRect(-34, -4, 68, 8);
+      body.fillStyle(0x79d9ff, 0.56).fillCircle(-42, -6, 5);
+      body.fillStyle(0x84f7d5, 0.64).fillCircle(42, 6, 5);
+      const label = this.add
+        .text(0, 40, trigger.label, {
+          fontFamily: "Inter, Segoe UI, sans-serif",
+          fontSize: "15px",
+          color: "#ecfff8",
+          backgroundColor: "rgba(7, 11, 18, 0.72)",
+          padding: { x: 8, y: 4 },
+          resolution: 2
+        })
+        .setOrigin(0.5, 0);
+      container.add([body, label]);
+
+      const zone = this.trackZoneObject(
+        this.add
+          .zone(x, y, 150, 100)
+          .setName(`panel-trigger-hit-zone:${trigger.opensPanelFor}`)
+          .setDepth(12)
+          .setInteractive({ useHandCursor: true })
+          .on("pointerdown", () => this.visitBuilding(trigger.opensPanelFor))
+      );
+      this.panelTriggers.push({ trigger, x, y, zone });
+    }
+  }
+
+  private createZoneTransitionTriggers(
+    triggers: readonly HubZoneTransitionTrigger[]
+  ) {
+    for (const trigger of triggers) {
+      if (trigger.triggerKind === "building_hit_zone") continue;
+      const anchor = this.getTransitionAnchor(trigger);
+      const locked = !this.isTransitionUnlockedForVisualState(trigger);
+      const container = this.trackZoneObject(
+        this.add
+          .container(anchor.x, anchor.y)
+          .setDepth(7)
+          .setName(`transition-trigger:${trigger.fromZone}->${trigger.toZone}`)
+      );
+      const body = this.add.graphics();
+      const color = locked ? 0x4b5568 : 0xffca7a;
+      body
+        .fillStyle(0x07111e, 0.72)
+        .fillRoundedRect(-58, -20, 116, 40, 8)
+        .lineStyle(3, color, locked ? 0.34 : 0.72)
+        .strokeRoundedRect(-58, -20, 116, 40, 8);
+      body.fillStyle(color, locked ? 0.28 : 0.82).fillTriangle(0, -8, -10, 8, 10, 8);
+      const label = this.add
+        .text(0, 30, locked ? "Locked path" : this.getTransitionLabel(trigger), {
+          fontFamily: "Inter, Segoe UI, sans-serif",
+          fontSize: "14px",
+          color: "#ecfff8",
+          backgroundColor: "rgba(7, 11, 18, 0.72)",
+          padding: { x: 8, y: 4 },
+          resolution: 2
+        })
+        .setOrigin(0.5, 0);
+      container.add([body, label]);
+
+      const zone = this.trackZoneObject(
+        this.add
+          .zone(anchor.x, anchor.y, 150, 92)
+          .setName(`transition-hit-zone:${trigger.fromZone}->${trigger.toZone}`)
+          .setDepth(12)
+          .setInteractive({ useHandCursor: true })
+          .on("pointerdown", () => this.enterZoneFromTransition(trigger))
+      );
+      this.transitionTriggers.push({
+        trigger,
+        x: anchor.x,
+        y: anchor.y,
+        zone,
+        locked
+      });
+    }
+  }
+
+  private getTransitionAnchor(trigger: HubZoneTransitionTrigger): {
+    x: number;
+    y: number;
+  } {
+    if (trigger.fromZone === "lantern-gate-plaza" && trigger.toZone === "rainline-dock") {
+      return { x: 858, y: 390 };
+    }
+    if (trigger.fromZone === "rainline-dock") {
+      return { x: 92, y: 402 };
+    }
+    return {
+      x: HUB_ZONE_REGISTRY[trigger.fromZone].defaultSpawnPoint.x,
+      y: Math.min(
+        VILLAGE_SCENE_HEIGHT - 62,
+        HUB_ZONE_REGISTRY[trigger.fromZone].defaultSpawnPoint.y + 54
+      )
+    };
+  }
+
+  private getTransitionLabel(trigger: HubZoneTransitionTrigger): string {
+    if (trigger.toZone === "commons-plaza") return "Exit to Commons";
+    if (trigger.toZone === "lantern-gate-plaza") return "Back to Gate";
+    return HUB_ZONE_REGISTRY[trigger.toZone].displayName;
   }
 
   private updateReactiveVisuals(time: number) {
@@ -455,10 +725,10 @@ export class VillageScene extends Phaser.Scene {
 
   private createRainlineAtlas() {
     const { x, y, width, height } = RAINLINE_ATLAS_OBJECT;
-    const atlas = this.add
+    const atlas = this.trackZoneObject(this.add
       .container(x, y)
       .setDepth(9)
-      .setName("rainline-atlas-object");
+      .setName("rainline-atlas-object"));
     const body = this.add.graphics();
     body
       .fillStyle(0x07111e, 0.84)
@@ -485,16 +755,16 @@ export class VillageScene extends Phaser.Scene {
       .setAlpha(0.9);
     atlas.add([body, label]);
 
-    this.atlasZone = this.add
+    this.atlasZone = this.trackZoneObject(this.add
       .zone(x, y, width + 16, height + 12)
       .setName("rainline-atlas-hit-zone")
       .setDepth(11)
       .setInteractive({ useHandCursor: true })
       .on("pointerover", () => this.showRainlineAtlasTooltip(true))
       .on("pointerout", () => this.showRainlineAtlasTooltip(false))
-      .on("pointerdown", () => this.openRainlineAtlas());
+      .on("pointerdown", () => this.openRainlineAtlas()));
 
-    this.atlasTooltip = this.add
+    this.atlasTooltip = this.trackZoneObject(this.add
       .text(x, y - height / 2 - 12, "Rainline Atlas", {
         fontFamily: "Inter, Segoe UI, sans-serif",
         fontSize: "16px",
@@ -505,7 +775,7 @@ export class VillageScene extends Phaser.Scene {
       })
       .setOrigin(0.5, 1)
       .setDepth(21)
-      .setAlpha(0);
+      .setAlpha(0));
 
     this.atlasContainer = atlas;
     this.updateRainlineAtlasVisibility();
@@ -533,14 +803,14 @@ export class VillageScene extends Phaser.Scene {
   }
 
   private drawDroneDock(x: number, y: number) {
-    const pad = this.add.graphics().setDepth(4);
+    const pad = this.trackZoneObject(this.add.graphics().setDepth(4));
     pad.fillStyle(0x07111e, 0.62).fillRoundedRect(x - 46, y - 14, 92, 28, 8);
     pad.lineStyle(3, 0x79d9ff, 0.42).strokeRoundedRect(x - 46, y - 14, 92, 28, 8);
     pad.fillStyle(0xffca7a, 0.42).fillRect(x - 30, y - 4, 22, 8);
     pad.fillStyle(0x84f7d5, 0.38).fillRect(x + 12, y - 4, 22, 8);
     this.addBlocker(x, y, 82, 26);
 
-    const drone = this.add.container(x + 18, y - 28).setDepth(6);
+    const drone = this.trackZoneObject(this.add.container(x + 18, y - 28).setDepth(6));
     const body = this.add.graphics();
     body.fillStyle(0x101827, 0.96).fillRoundedRect(-14, -6, 28, 12, 6);
     body.lineStyle(2, 0x84f7d5, 0.72).strokeRoundedRect(-14, -6, 28, 12, 6);
@@ -556,7 +826,7 @@ export class VillageScene extends Phaser.Scene {
   }
 
   private drawSteamGrate(x: number, y: number) {
-    const grate = this.add.graphics().setDepth(4);
+    const grate = this.trackZoneObject(this.add.graphics().setDepth(4));
     grate.fillStyle(0x07111e, 0.58).fillEllipse(x, y + 14, 86, 22);
     grate.lineStyle(3, 0x79d9ff, 0.28).strokeEllipse(x, y + 14, 74, 16);
     grate.lineStyle(3, 0x79d9ff, 0.22);
@@ -574,20 +844,27 @@ export class VillageScene extends Phaser.Scene {
   }
 
   private createNpc() {
-    const { x, y } = MIRI_NPC_ANCHOR;
-    const npc = this.add.graphics().setDepth(5);
+    const anchor = this.legacyHub
+      ? { anchor: MIRI_NPC_ANCHOR, npcId: "miri" as const, priority: 10 }
+      : HUB_ZONE_REGISTRY[this.currentZoneId].npcAnchors
+          .filter((candidate) => candidate.npcId === "miri")
+          .sort((left, right) => right.priority - left.priority)[0];
+    if (!anchor || anchor.npcId !== "miri") return;
+
+    const { x, y } = anchor.anchor;
+    const npc = this.trackZoneObject(this.add.graphics().setDepth(5));
     npc.fillStyle(0x9aa2ff, 0.22).fillCircle(x, y - 4, 18);
     npc.fillStyle(0xffca7a, 1).fillRect(x - 8, y - 12, 16, 22);
     npc.fillStyle(0x10131f, 1).fillRect(x - 4, y - 6, 4, 4);
     npc.fillRect(x + 4, y - 6, 4, 4);
     npc.fillStyle(0x84f7d5, 0.8).fillRect(x - 8, y - 16, 18, 4);
-    this.add
+    this.trackZoneObject(this.add
       .zone(x, y, 64, 72)
       .setDepth(8)
       .setInteractive({ useHandCursor: true })
-      .on("pointerdown", () => this.talkToNpc());
+      .on("pointerdown", () => this.talkToNpc()));
 
-    this.add
+    this.trackZoneObject(this.add
       .text(x, y + 24, "Miri", {
         fontFamily: "Inter, Segoe UI, sans-serif",
         fontSize: "16px",
@@ -595,9 +872,9 @@ export class VillageScene extends Phaser.Scene {
         resolution: 2
       })
       .setOrigin(0.5)
-      .setDepth(7);
+      .setDepth(7));
 
-    this.npcBubble = this.add
+    this.npcBubble = this.trackZoneObject(this.add
       .text(x + 84, y - 12, getVisualMiriLine(this.visualState), {
         fontFamily: "Inter, Segoe UI, sans-serif",
         fontSize: "15px",
@@ -608,7 +885,8 @@ export class VillageScene extends Phaser.Scene {
         resolution: 2
       })
       .setDepth(7)
-      .setAlpha(this.isWalkableMode() ? 0.88 : 0);
+      .setAlpha(this.isWalkableMode() ? 0.88 : 0));
+    this.npcInteractionAnchor = { x, y, label: "Miri" };
   }
 
   private createPlayer() {
@@ -653,7 +931,10 @@ export class VillageScene extends Phaser.Scene {
     ctx.fill();
     texture!.refresh();
 
-    this.player = this.physics.add.sprite(PLAYER_SPAWN.x, PLAYER_SPAWN.y, "player-avatar");
+    const spawn = this.legacyHub
+      ? PLAYER_SPAWN
+      : HUB_ZONE_REGISTRY[this.currentZoneId].defaultSpawnPoint;
+    this.player = this.physics.add.sprite(spawn.x, spawn.y, "player-avatar");
     this.player.setSize(36, 48).setOffset(14, 20);
     this.player.setDepth(10);
     this.player.setCollideWorldBounds(true);
@@ -713,21 +994,85 @@ export class VillageScene extends Phaser.Scene {
       }
     }
 
-    const npcDistance = Phaser.Math.Distance.Between(
-      this.player.x,
-      this.player.y,
-      MIRI_NPC_ANCHOR.x,
-      MIRI_NPC_ANCHOR.y
+    let nearestPanel: PanelTriggerZone | null = null;
+    let nearestPanelDistance = Number.POSITIVE_INFINITY;
+    for (const panelTrigger of this.panelTriggers) {
+      const distance = Phaser.Math.Distance.Between(
+        this.player.x,
+        this.player.y,
+        panelTrigger.x,
+        panelTrigger.y
+      );
+      if (distance < nearestPanelDistance) {
+        nearestPanel = panelTrigger;
+        nearestPanelDistance = distance;
+      }
+    }
+
+    let nearestTransition: TransitionZone | null = null;
+    let nearestTransitionDistance = Number.POSITIVE_INFINITY;
+    for (const transitionTrigger of this.transitionTriggers) {
+      const distance = Phaser.Math.Distance.Between(
+        this.player.x,
+        this.player.y,
+        transitionTrigger.x,
+        transitionTrigger.y
+      );
+      if (distance < nearestTransitionDistance) {
+        nearestTransition = transitionTrigger;
+        nearestTransitionDistance = distance;
+      }
+    }
+
+    const npcDistance = this.npcInteractionAnchor
+      ? Phaser.Math.Distance.Between(
+          this.player.x,
+          this.player.y,
+          this.npcInteractionAnchor.x,
+          this.npcInteractionAnchor.y
+        )
+      : Number.POSITIVE_INFINITY;
+    const nearestInteractiveDistance = Math.min(
+      nearestDistance,
+      nearestPanelDistance,
+      nearestTransitionDistance
     );
-    this.nearNpc = npcDistance < 76 && npcDistance <= nearestDistance;
+    this.nearNpc = npcDistance < 76 && npcDistance <= nearestInteractiveDistance;
     this.nearestBuilding = nearestDistance < 132 ? nearest : null;
+    this.nearestPanelTrigger =
+      nearestPanelDistance < 132 ? nearestPanel : null;
+    this.nearestTransitionTrigger =
+      nearestTransitionDistance < 132 ? nearestTransition : null;
     if (this.nearNpc) {
       this.nearestBuilding = null;
+      this.nearestPanelTrigger = null;
+      this.nearestTransitionTrigger = null;
       this.prompt.setText("E: Talk to Miri");
+    } else if (this.nearestPanelTrigger) {
+      this.nearestBuilding = null;
+      this.nearestTransitionTrigger = null;
+      this.prompt.setText(this.nearestPanelTrigger.trigger.interactionPrompt);
+    } else if (this.nearestTransitionTrigger) {
+      this.nearestBuilding = null;
+      this.prompt.setText(
+        this.nearestTransitionTrigger.locked
+          ? "Path locked until the first Watershed"
+          : `E / click: ${this.getTransitionLabel(
+              this.nearestTransitionTrigger.trigger
+            )}`
+      );
     } else if (this.nearestBuilding) {
-      this.prompt.setText(`E / click: ${this.nearestBuilding.name}`);
+      this.prompt.setText(
+        this.legacyHub
+          ? `E / click: ${this.nearestBuilding.name}`
+          : `E / click: Enter ${this.nearestBuilding.name}`
+      );
     } else {
-      this.prompt.setText("WASD/arrows - visit buildings for quick access.");
+      this.prompt.setText(
+        this.legacyHub
+          ? "WASD/arrows - visit buildings for quick access."
+          : `${HUB_ZONE_REGISTRY[this.currentZoneId].displayName} - click objects or exits.`
+      );
     }
   }
 
@@ -747,8 +1092,46 @@ export class VillageScene extends Phaser.Scene {
     });
   }
 
-  private visitBuilding(building: BuildingZone) {
-    this.onVisitBuilding(building.id);
+  enterZoneFromBuilding(building: BuildingZone) {
+    const transition = getHubZoneTransitionsFrom("commons-plaza").find(
+      (candidate) =>
+        candidate.triggerKind === "building_hit_zone" &&
+        candidate.sourceBuildingId === building.id
+    );
+    if (!transition) return;
+    this.enterZone(transition.toZone);
+  }
+
+  private enterZoneFromTransition(trigger: HubZoneTransitionTrigger) {
+    if (!this.isTransitionUnlockedForVisualState(trigger)) {
+      if (!this.reducedMotion) {
+        this.cameras.main.flash(90, 255, 202, 122, false);
+      }
+      return;
+    }
+    this.enterZone(trigger.toZone);
+  }
+
+  enterZone(
+    zoneId: HubZoneId,
+    options: { persist?: boolean } = { persist: true }
+  ) {
+    if (!isHubZoneId(zoneId)) return;
+    this.currentZoneId = zoneId;
+    if (options.persist !== false) {
+      this.onEnterZone(zoneId);
+    }
+    this.buildActiveZone();
+    const spawn = HUB_ZONE_REGISTRY[zoneId].defaultSpawnPoint;
+    this.player?.setPosition(spawn.x, spawn.y);
+    if (!this.reducedMotion) {
+      this.cameras.main.flash(90, 132, 247, 213, false);
+    }
+  }
+
+  visitBuilding(building: BuildingZone | BuildingId) {
+    const buildingId = typeof building === "string" ? building : building.id;
+    this.onVisitBuilding(buildingId);
     if (!this.reducedMotion) {
       this.cameras.main.flash(120, 132, 247, 213, false);
     }
@@ -756,9 +1139,28 @@ export class VillageScene extends Phaser.Scene {
 
   private talkToNpc() {
     this.onTalkToNpc();
-    this.npcBubble.setText(getVisualMiriLine(this.visualState));
+    this.npcBubble?.setText(getVisualMiriLine(this.visualState));
     if (!this.reducedMotion) {
       this.cameras.main.flash(90, 255, 202, 122, false);
+    }
+  }
+
+  private isTransitionUnlockedForVisualState(
+    trigger: HubZoneTransitionTrigger
+  ): boolean {
+    switch (trigger.gating?.kind ?? "always") {
+      case "always":
+        return true;
+      case "first_watershed_complete":
+        return this.visualState.prestige.firstWatershedComplete;
+    }
+  }
+
+  private updateTransitionLockStates() {
+    for (const transition of this.transitionTriggers) {
+      transition.locked = !this.isTransitionUnlockedForVisualState(
+        transition.trigger
+      );
     }
   }
 
@@ -807,4 +1209,10 @@ function getVisualMiriLine(visualState: VillageVisualState): string {
     return "Miri: The Archive glyphs are subtle, but they are permanent until the sim says otherwise.";
   }
   return "Miri: I can fix anything here except the rain's attitude.";
+}
+
+function hexColorToNumber(hex: string): number {
+  const normalized = hex.replace("#", "");
+  const parsed = Number.parseInt(normalized, 16);
+  return Number.isFinite(parsed) ? parsed : 0x16202a;
 }
