@@ -146,10 +146,19 @@ Ranked shipping blockers:
 
 Resolved top blocker: the desktop shell now defaults to a normal resizable/maximized Steam game window with taskbar presence, standard chrome, fullscreen support, and no always-on-top behavior. The legacy strip remains available only through explicit companion-mode env flags, and pure unit tests cover both window modes.
 
+## Iteration 16: Steam Achievement Manifest Export
+
+Ranked shipping blockers:
+1. Achievement definitions existed in code and mirrored to Steam IPC, but there was no repo-owned export for Steamworks portal entry.
+2. Steam API names could drift from local achievement IDs without a validation gate.
+3. The local Spacewar smoke achievement key needed an explicit guard so it never entered the production manifest.
+
+Resolved top blocker: the canonical achievement definitions now build a validated Steam manifest with local ID, Steam API name, display name, description, and hidden flag. `npm.cmd run steam:achievements` exports JSON by default, with CSV and Markdown formats available for Steamworks setup. Tests prove the manifest follows `ACHIEVEMENT_ORDER`, keeps API names unique and uppercase, and rejects `ACH_WIN_ONE_GAME`.
+
 ## Verification
 
 Passed:
-- `npm.cmd test` - 36 files, 282 tests.
+- `npm.cmd test` - 37 files, 286 tests.
 - `npm.cmd run build` - TypeScript and Vite production build.
 - `npm.cmd run balance:sim` - Steam-relevant progression, finite-cap, prestige, and visible-reaction metrics pass.
 - `npm.cmd test` in `/desktop` - Steam App ID resolver and Forge resource tests pass.
@@ -157,6 +166,9 @@ Passed:
 - `npm.cmd test` in `/desktop` - Missing Steam achievement IDs fail closed before Steam initialization; explicit achievement IDs unlock through the provided key.
 - `npm.cmd test` in `/desktop` - Renderer navigation guard allows only the bundled index file and blocks external/other-file navigation.
 - `npm.cmd test` in `/desktop` - Default desktop mode is the Steam game window; companion strip is explicit opt-in.
+- `npm.cmd test -- src/content/steamAchievementManifest.test.ts src/sim/achievements.test.ts` - Achievement criteria and Steam manifest validation pass.
+- `npm.cmd run steam:achievements` - JSON manifest export succeeds.
+- `npm.cmd run steam:achievements -- --format=csv` - CSV manifest export succeeds.
 - `npm.cmd test -- src/ui/PrestigePanel.test.ts` - Watershed ceremony uses in-app confirmation and avoids native confirm.
 - `npm.cmd run typecheck` in `/desktop` - Electron bridge, window-mode, and main-process types pass.
 - `npm.cmd run build` in `/desktop` - Forge packaged `win32 x64`; packaged resources included `dist` and did not include `steam_appid.txt` by default.

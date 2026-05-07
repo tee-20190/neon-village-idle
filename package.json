@@ -9,7 +9,8 @@
     "preview": "vite preview --host 127.0.0.1",
     "test": "vitest run",
     "balance:sim": "vite-node scripts/balance-sim.ts",
-    "balance:sim:forced-upgrades": "vite-node scripts/balance-sim.ts --forced-upgrades"
+    "balance:sim:forced-upgrades": "vite-node scripts/balance-sim.ts --forced-upgrades",
+    "steam:achievements": "vite-node scripts/export-steam-achievements.ts"
   },
   "dependencies": {
     "@vitejs/plugin-react": "^4.3.4",
