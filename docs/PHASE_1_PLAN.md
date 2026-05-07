@@ -33,17 +33,27 @@ Success is not "the art is final." Success is that the player can glance at the 
 
 ---
 
-## 0.8 — Audio first pass: Rainline gets a voice
+## 0.8 — Audio first pass: Rainline gets sound
 
 **Target effort: 1.0–2.0 AI-multiplied solo-dev weeks.**
 
-Slice 0.8 adds the first audio identity pass: ambient bed, roughly 15 SFX, and music slots for major moments. This should come after world reactivity because audio should reinforce visible state rather than mask a static world. The goal is not a full soundtrack; it is a coherent sonic language that makes idle watching more comforting and major milestones more memorable.
+Slice 0.8 adds the first audio identity pass — music, SFX, and ambient bed — after world reactivity. Audio reinforces visible state rather than masking a static world. The goal is a coherent sonic language, not a full soundtrack.
 
-Implementation should add an audio manifest, loader integration, volume categories, mute controls if not already present, and event hooks for existing milestones. Categories should be: `ambient`, `ui`, `village`, `expedition`, `prestige`, and `music`. The ambient bed should include rain, distant transformer hum, soft interior warmth, and occasional village texture. SFX targets should include button confirm, disabled action, project complete, route unlock, expedition depart, expedition return, Major Expedition reset, Watershed reset, seal purchase, primer purchase, archive record unlock, condition change, building tier pulse, panel open, and save/export confirmation.
+**Locked decisions (per `docs/AUDIO_WORKSTREAM_RESEARCH_2026_05.md`, accepted 2026-05-06):**
 
-Tooling plan: Suno or Lyria for short loopable music sketches and major-moment stingers; ElevenLabs SFX or equivalent generated Foley for UI and environment sounds; manual Audacity/Reaper cleanup for loop points and loudness normalization. Files should land under a stable structure such as `audio/generated/0.8/ambient`, `audio/generated/0.8/sfx`, and `audio/generated/0.8/music`. The code should use manifests and fallback silence so missing final audio never blocks tests.
+- **V1 — No VO ever.** Neon Village ships text-led permanently. Miri's voice lives entirely in `src/content/npcDialogue.ts`. Synthesized voice does not enter the EA build. If post-1.0 experimentation ever happens, clips key to existing `dialogueId` so unvoiced lines fall back to text non-destructively (`audio/voice/miri/<dialogueId>.wav`).
+- **F2 — Contract-backed final shipping masters.** Prototype freely in consumer Google AI Studio / AI Ultra. Final masters that ship to Steam come from a contract-backed and indemnified service path (Vertex AI when Lyria/voice are available there; otherwise royalty-cleared library) until consumer-tool commercial-use parity is verified by account-specific Google ToS capture.
+- **Audio prefs live in `localStorage`, not `GameState`.** Save state stays sim-pure; volume, mute, music/SFX/ambient sliders are device-level client preferences.
 
-Acceptance is a village that sounds rainy, warm, and lightly electrical; major progression should have emotional punctuation without becoming loud or arcade-like. No new progression mechanics ship in this slice.
+**Music scope.** 3-track MVP at first playable EA build (`music_hub_rainline_base`, `music_gate_route_planning`, `music_watershed_atlas_reveal`); 10-track 1.0 target. Full inventory, tonal lock, and paste-ready Lyria prompt template live in `docs/AUDIO_WORKSTREAM_RESEARCH_2026_05.md` sections C and E. Tonal lock summary: 62–86 BPM, D/E/G/A modal centers, felt piano + muted electric piano + low-passed pad + filtered rain + transformer hum; forbidden: supersaws, trap hats, dubstep, chiptune, lofi-girl-at-cafe, vinyl-crackle, orchestral hero swells, lyric vocals. Music controller is **state-based crossfade (S1)**, not adaptive layered scoring; three states are hub baseline, planning/active route, ceremony foreground.
+
+**SFX scope.** Roughly 14 earcons keyed to existing milestones — project complete, expedition depart, expedition return, route first-clear, Major Expedition launch, Watershed completion, seal purchase, primer purchase, archive record unlock, condition change, panel open/close, building hover/select, atlas open, and atlas Greenline reveal stinger. Sparse civic feedback language, not Foley theater.
+
+**Implementation.** Add `src/village/audioAssetManifest.ts` mirroring the visual asset manifest pattern with a category union (`music | ambient | ui | village | expedition | prestige`), `loop`, `baseVolumeDb`, and optional `duckMusicDb`. Loader uses fallback silence so missing audio never blocks tests. Event hooks subscribe to existing sim-state changes — do not invent a parallel event bus. Files land under `audio/music/`, `audio/sfx/`, and `audio/ambient/`. Lyria authoring is two-pass: texture/harmonic language first, loop discipline second; manual post pass (trim, loop point, tail, loudness normalization) is permanent because Lyria is a sketch/render tool, not a loop-finishing tool.
+
+**Eval.** Binary checklist, fail-any-reject philosophy mirroring the visual pipeline. Eight checks per the research doc section G: tonal-lock conformance, loop seam, mix headroom, diorama fit, state fit, memory-over-novelty, no-demo-reel, asset utility.
+
+Acceptance is a village that sounds rainy, warm, and lightly electrical; major progression has emotional punctuation without becoming loud or arcade-like. No new progression mechanics ship in this slice.
 
 ---
 
