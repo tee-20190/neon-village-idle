@@ -101,6 +101,15 @@ Ranked shipping blockers:
 
 Resolved top blocker: desktop Steam initialization now resolves the App ID from `NV_STEAM_APP_ID`, Steam-provided `SteamAppId` / `SteamGameId`, or `STEAM_APP_ID`, falls back to Spacewar only when no App ID env exists, and rejects invalid env values. Forge also excludes `steam_appid.txt` by default so the Spacewar helper is not bundled into normal packages; `NV_PACKAGE_STEAM_APPID_TXT=1` opts into that file only for local package smoke.
 
+## Iteration 11: Desktop Save Backup Recovery
+
+Ranked shipping blockers:
+1. The Steam desktop save store had one primary `save.json` file while the browser save path already had backup recovery.
+2. A corrupt desktop save could fall through to a fresh/web fallback after renderer storage was cleared.
+3. Desktop save-store behavior had no direct unit coverage.
+
+Resolved top blocker: desktop saves now keep the previous valid primary as `save.backup.json`, recover from a missing or corrupt primary by reading the backup, and restore the primary file when backup recovery succeeds. The backup writer refuses to replace a valid backup with a malformed primary.
+
 ## Verification
 
 Passed:
@@ -108,6 +117,7 @@ Passed:
 - `npm.cmd run build` - TypeScript and Vite production build.
 - `npm.cmd run balance:sim` - Steam-relevant progression, finite-cap, prestige, and visible-reaction metrics pass.
 - `npm.cmd test` in `/desktop` - Steam App ID resolver and Forge resource tests pass.
+- `npm.cmd test` in `/desktop` - Desktop save backup creation, corrupt-primary recovery, and backup-preservation tests pass.
 - `npm.cmd run typecheck` in `/desktop` - Electron bridge types pass.
 - `npm.cmd run build` in `/desktop` - Forge packaged `win32 x64`; packaged resources included `dist` and did not include `steam_appid.txt` by default.
 - Browser smoke at `http://127.0.0.1:5173/` - app loaded, achievement bridge stayed silent without a desktop API, no console errors.
