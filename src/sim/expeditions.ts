@@ -7,6 +7,8 @@ import {
 import { randomFromSeed } from "./rng";
 import {
   getRainlineConditionOldDoorLockReason,
+  getRainlineConditionRouteDurationMultiplier,
+  getRainlineConditionRouteRewardMultiplier,
   getRainlineConditionSupplyCostMultiplier
 } from "./signalArchive";
 import {
@@ -55,7 +57,9 @@ export function getRouteCost(
 
 export function getRouteDurationMs(state: GameState, routeId: RouteId): number {
   return Math.ceil(
-    ROUTES[routeId].durationMs / getRates(state).expeditionSpeedMultiplier
+    (ROUTES[routeId].durationMs *
+      getRainlineConditionRouteDurationMultiplier(state)) /
+      getRates(state).expeditionSpeedMultiplier
   );
 }
 
@@ -66,7 +70,14 @@ export function getRouteGuaranteedRewardPreview(
   const multiplier = getRates(state).expeditionMultiplier;
   return Object.fromEntries(
     Object.entries(ROUTES[routeId].guaranteedRewards).map(
-      ([resource, amount]) => [resource, (amount ?? 0) * multiplier]
+      ([resource, amount]) => [
+        resource,
+        getAdjustedRouteRewardAmount(
+          state,
+          resource as ResourceId,
+          (amount ?? 0) * multiplier
+        )
+      ]
     )
   ) as Partial<Record<ResourceId, number>>;
 }
@@ -78,7 +89,11 @@ export function getRouteChanceRewardPreview(
   const multiplier = getRates(state).expeditionMultiplier;
   return ROUTES[routeId].chanceRewards.map((reward) => ({
     ...reward,
-    amount: reward.amount * multiplier
+    amount: getAdjustedRouteRewardAmount(
+      state,
+      reward.resource,
+      reward.amount * multiplier
+    )
   }));
 }
 
@@ -200,7 +215,7 @@ export function finishExpedition(
     const resourceId = resource as ResourceId;
     addReward(
       resourceId,
-      getProjectAdjustedRouteRewardAmount(
+      getAdjustedRouteRewardAmount(
         state,
         resourceId,
         (amount ?? 0) * multiplier
@@ -214,7 +229,7 @@ export function finishExpedition(
     if (roll.value <= reward.chance) {
       addReward(
         reward.resource,
-        getProjectAdjustedRouteRewardAmount(
+        getAdjustedRouteRewardAmount(
           state,
           reward.resource,
           reward.amount * multiplier
@@ -280,6 +295,18 @@ export function finishExpedition(
     ...next.notifications
   ].slice(0, 8);
   return roundState(next);
+}
+
+function getAdjustedRouteRewardAmount(
+  state: GameState,
+  resource: ResourceId,
+  amount: number
+): number {
+  return getProjectAdjustedRouteRewardAmount(
+    state,
+    resource,
+    amount * getRainlineConditionRouteRewardMultiplier(state, resource)
+  );
 }
 
 function nextSeedForExpedition(state: GameState): number {

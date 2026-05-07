@@ -14,7 +14,8 @@ export const SIGNAL_ARCHIVE_ORDER = [
 
 export const RAINLINE_CONDITION_ORDER = [
   "switchyard_blackout",
-  "thin_supplies"
+  "thin_supplies",
+  "flood_season"
 ] as const satisfies RainlineConditionId[];
 
 export const SIGNAL_ARCHIVE_COPY = {
@@ -39,7 +40,10 @@ export const SIGNAL_ARCHIVE_EFFECTS = {
   switchyardBlackoutRequiredSwitchyardClears: 3,
   switchyardBlackoutRouteMemoryReward: 3,
   thinSuppliesSupplyMultiplier: 1.5,
-  thinSuppliesRouteMemoryReward: 4
+  thinSuppliesRouteMemoryReward: 4,
+  floodSeasonDurationMultiplier: 1.25,
+  floodSeasonRouteDataMultiplier: 1.25,
+  floodSeasonRouteMemoryReward: 5
 } as const;
 
 export const SIGNAL_ARCHIVE_RECORDS: Record<
@@ -154,6 +158,23 @@ export const RAINLINE_CONDITIONS: Record<
       {
         resource: "routeMemory",
         amount: SIGNAL_ARCHIVE_EFFECTS.thinSuppliesRouteMemoryReward
+      }
+    ],
+    requiresRecordId: "switchyard_records"
+  },
+  flood_season: {
+    id: "flood_season",
+    name: "Flood Season",
+    description:
+      "Depart while the old canals are swollen and make the longer route math worth it.",
+    constraint:
+      "Every route takes 25% longer this run, but route-data rewards are 25% higher.",
+    reward:
+      "The returning Major Expedition adds route memory and files the flood pattern as mastered.",
+    rewardPreview: [
+      {
+        resource: "routeMemory",
+        amount: SIGNAL_ARCHIVE_EFFECTS.floodSeasonRouteMemoryReward
       }
     ],
     requiresRecordId: "switchyard_records"

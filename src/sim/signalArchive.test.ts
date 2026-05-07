@@ -3,9 +3,12 @@ import {
   canCompleteMajorExpedition,
   createEmptyRouteCompletions,
   createInitialGameState,
+  advanceGame,
   getAutomationMaxSupplyTarget,
   getPrestigePreview,
   getRainlineConditionStatus,
+  getRouteDurationMs,
+  getRouteGuaranteedRewardPreview,
   getRouteCost,
   getRouteLockReason,
   getSignalArchiveRecordStatus,
@@ -223,6 +226,63 @@ describe("Signal Archive and Rainline Conditions", () => {
     expect(returned.prestige.signalArchive.activeConditionId).toBe(null);
     expect(returned.prestige.signalArchive.completedConditionIds).toContain(
       "thin_supplies"
+    );
+  });
+
+  it("runs Flood Season by slowing routes and increasing route-data rewards", () => {
+    const base = archiveReadyState([
+      "rainline_markers",
+      "dry_map_index",
+      "gate_timing_notes",
+      "switchyard_records"
+    ]);
+    const conditioned = startRainlineCondition(base, "flood_season");
+    const routeId = "canal_relay_rooftops";
+    const basePreview = getRouteGuaranteedRewardPreview(base, routeId);
+    const conditionedPreview = getRouteGuaranteedRewardPreview(
+      conditioned,
+      routeId
+    );
+
+    expect(getRouteDurationMs(conditioned, routeId)).toBeGreaterThan(
+      getRouteDurationMs(base, routeId)
+    );
+    expect(conditionedPreview.scrap).toBeCloseTo(basePreview.scrap ?? 0);
+    expect(conditionedPreview.routeData).toBeCloseTo(
+      (basePreview.routeData ?? 0) * 1.25
+    );
+
+    const supplied = {
+      ...conditioned,
+      resources: {
+        ...conditioned.resources,
+        supplies: getRouteCost(conditioned, routeId).supplies ?? 0
+      }
+    };
+    const dispatched = startExpedition(supplied, routeId);
+    const returnedRoute = advanceGame(
+      dispatched,
+      dispatched.expedition.durationMs
+    );
+
+    expect(
+      returnedRoute.resources.routeData - supplied.resources.routeData
+    ).toBeCloseTo(conditionedPreview.routeData ?? 0);
+
+    const readyToReturn = {
+      ...conditioned,
+      resources: {
+        ...conditioned.resources,
+        routeData: PRESTIGE_REQUIREMENTS.routeData
+      }
+    };
+    const beforeReward = getPrestigePreview(readyToReturn).routeMemoryGained;
+    const returned = completeMajorExpedition(readyToReturn);
+
+    expect(returned.resources.routeMemory).toBeGreaterThan(beforeReward);
+    expect(returned.prestige.signalArchive.activeConditionId).toBe(null);
+    expect(returned.prestige.signalArchive.completedConditionIds).toContain(
+      "flood_season"
     );
   });
 });

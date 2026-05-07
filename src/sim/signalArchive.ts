@@ -19,6 +19,7 @@ import type {
   GameState,
   RainlineConditionId,
   RainlineConditionStatus,
+  ResourceId,
   RouteId,
   SignalArchiveRecordId,
   SignalArchiveRecordStatus
@@ -216,6 +217,24 @@ export function getRainlineConditionSupplyCostMultiplier(
 ): number {
   return hasActiveRainlineCondition(state, "thin_supplies")
     ? SIGNAL_ARCHIVE_EFFECTS.thinSuppliesSupplyMultiplier
+    : 1;
+}
+
+export function getRainlineConditionRouteDurationMultiplier(
+  state: GameState
+): number {
+  return hasActiveRainlineCondition(state, "flood_season")
+    ? SIGNAL_ARCHIVE_EFFECTS.floodSeasonDurationMultiplier
+    : 1;
+}
+
+export function getRainlineConditionRouteRewardMultiplier(
+  state: GameState,
+  resource: ResourceId
+): number {
+  return resource === "routeData" &&
+    hasActiveRainlineCondition(state, "flood_season")
+    ? SIGNAL_ARCHIVE_EFFECTS.floodSeasonRouteDataMultiplier
     : 1;
 }
 
