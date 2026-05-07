@@ -15,7 +15,8 @@ export const SIGNAL_ARCHIVE_ORDER = [
 export const RAINLINE_CONDITION_ORDER = [
   "switchyard_blackout",
   "thin_supplies",
-  "flood_season"
+  "flood_season",
+  "no_beacon_run"
 ] as const satisfies RainlineConditionId[];
 
 export const SIGNAL_ARCHIVE_COPY = {
@@ -43,7 +44,8 @@ export const SIGNAL_ARCHIVE_EFFECTS = {
   thinSuppliesRouteMemoryReward: 4,
   floodSeasonDurationMultiplier: 1.25,
   floodSeasonRouteDataMultiplier: 1.25,
-  floodSeasonRouteMemoryReward: 5
+  floodSeasonRouteMemoryReward: 5,
+  noBeaconRunRouteMemoryReward: 4
 } as const;
 
 export const SIGNAL_ARCHIVE_RECORDS: Record<
@@ -175,6 +177,23 @@ export const RAINLINE_CONDITIONS: Record<
       {
         resource: "routeMemory",
         amount: SIGNAL_ARCHIVE_EFFECTS.floodSeasonRouteMemoryReward
+      }
+    ],
+    requiresRecordId: "switchyard_records"
+  },
+  no_beacon_run: {
+    id: "no_beacon_run",
+    name: "No Beacon Run",
+    description:
+      "Launch without the Lantern Gate beacon and see whether the route plan still holds when the village loses its cleanest signal.",
+    constraint:
+      "The Rig Lantern Gate Beacon project does not shorten route timers for this run.",
+    reward:
+      "The returning Major Expedition adds route memory and files the backup departure plan as mastered.",
+    rewardPreview: [
+      {
+        resource: "routeMemory",
+        amount: SIGNAL_ARCHIVE_EFFECTS.noBeaconRunRouteMemoryReward
       }
     ],
     requiresRecordId: "switchyard_records"

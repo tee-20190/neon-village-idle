@@ -17,6 +17,7 @@ import {
   getRememberedRowsBiomassMultiplier
 } from "./majorExpedition";
 import { isVillageProjectCompleted } from "./projects";
+import { hasActiveRainlineCondition } from "./signalArchive";
 import {
   canAffordCosts,
   cloneState,
@@ -45,7 +46,7 @@ export function getRates(state: GameState) {
   const beaconSpeedBonus = isVillageProjectCompleted(
     state,
     "rig-lantern-gate-beacon"
-  )
+  ) && !hasActiveRainlineCondition(state, "no_beacon_run")
     ? LANTERN_GATE_BEACON_SPEED_BONUS
     : 0;
   const greenhouseBiomassPerSecond =

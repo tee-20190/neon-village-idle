@@ -44,7 +44,8 @@ export type SignalArchiveRecordId =
 export type RainlineConditionId =
   | "switchyard_blackout"
   | "thin_supplies"
-  | "flood_season";
+  | "flood_season"
+  | "no_beacon_run";
 
 export type RouteId =
   | "market_alley_ruins"

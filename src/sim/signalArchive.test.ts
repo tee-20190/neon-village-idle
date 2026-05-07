@@ -285,6 +285,46 @@ describe("Signal Archive and Rainline Conditions", () => {
       "flood_season"
     );
   });
+
+  it("runs No Beacon Run by suppressing the Lantern Gate beacon speed bonus", () => {
+    const base = archiveReadyState([
+      "rainline_markers",
+      "dry_map_index",
+      "gate_timing_notes",
+      "switchyard_records"
+    ]);
+    const withBeacon = {
+      ...base,
+      villageProjects: {
+        completedProjectIds: ["rig-lantern-gate-beacon" as const]
+      }
+    };
+    const conditioned = startRainlineCondition(withBeacon, "no_beacon_run");
+    const routeId = "market_alley_ruins";
+
+    expect(getRouteDurationMs(withBeacon, routeId)).toBeLessThan(
+      getRouteDurationMs(base, routeId)
+    );
+    expect(getRouteDurationMs(conditioned, routeId)).toBe(
+      getRouteDurationMs(base, routeId)
+    );
+
+    const readyToReturn = {
+      ...conditioned,
+      resources: {
+        ...conditioned.resources,
+        routeData: PRESTIGE_REQUIREMENTS.routeData
+      }
+    };
+    const beforeReward = getPrestigePreview(readyToReturn).routeMemoryGained;
+    const returned = completeMajorExpedition(readyToReturn);
+
+    expect(returned.resources.routeMemory).toBeGreaterThan(beforeReward);
+    expect(returned.prestige.signalArchive.activeConditionId).toBe(null);
+    expect(returned.prestige.signalArchive.completedConditionIds).toContain(
+      "no_beacon_run"
+    );
+  });
 });
 
 function firstMajorExpeditionReady(): GameState {
