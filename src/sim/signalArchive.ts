@@ -211,6 +211,14 @@ export function getRainlineConditionOldDoorLockReason(
   )} more Neon Drain Switchyard clears before Old Arcology Door.`;
 }
 
+export function getRainlineConditionSupplyCostMultiplier(
+  state: GameState
+): number {
+  return hasActiveRainlineCondition(state, "thin_supplies")
+    ? SIGNAL_ARCHIVE_EFFECTS.thinSuppliesSupplyMultiplier
+    : 1;
+}
+
 export function isRainlineConditionRunSatisfied(state: GameState): boolean {
   if (!hasActiveRainlineCondition(state, "switchyard_blackout")) return true;
 

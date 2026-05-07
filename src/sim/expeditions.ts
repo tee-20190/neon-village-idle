@@ -5,7 +5,10 @@ import {
   isVillageProjectCompleted
 } from "./projects";
 import { randomFromSeed } from "./rng";
-import { getRainlineConditionOldDoorLockReason } from "./signalArchive";
+import {
+  getRainlineConditionOldDoorLockReason,
+  getRainlineConditionSupplyCostMultiplier
+} from "./signalArchive";
 import {
   canAfford,
   cloneState,
@@ -27,12 +30,27 @@ export function canStartExpedition(
   state: GameState,
   routeId: RouteId
 ): boolean {
-  const route = ROUTES[routeId];
   return (
     !state.expedition.active &&
     isRouteUnlocked(state, routeId) &&
-    canAfford(state.resources, route.cost)
+    canAfford(state.resources, getRouteCost(state, routeId))
   );
+}
+
+export function getRouteCost(
+  state: GameState,
+  routeId: RouteId
+): Partial<Record<ResourceId, number>> {
+  const baseCost = ROUTES[routeId].cost;
+  const supplyCost = baseCost.supplies ?? 0;
+  if (supplyCost <= 0) return { ...baseCost };
+
+  return {
+    ...baseCost,
+    supplies: Math.ceil(
+      supplyCost * getRainlineConditionSupplyCostMultiplier(state)
+    )
+  };
 }
 
 export function getRouteDurationMs(state: GameState, routeId: RouteId): number {
@@ -125,7 +143,8 @@ export function startExpedition(state: GameState, routeId: RouteId): GameState {
 
   const next = cloneState(state);
   markFirstOnboardingAction(next, "expedition_gate");
-  spendResources(next.resources, route.cost);
+  const routeCost = getRouteCost(next, routeId);
+  spendResources(next.resources, routeCost);
   const seed = nextSeedForExpedition(next);
   const durationMs = getRouteDurationMs(next, routeId);
 
@@ -136,7 +155,7 @@ export function startExpedition(state: GameState, routeId: RouteId): GameState {
     remainingMs: durationMs,
     durationMs,
     expectedCompletionAtMs: next.totalElapsedMs + durationMs,
-    cost: { ...route.cost },
+    cost: routeCost,
     seed
   };
   next.rngSeed = seed;

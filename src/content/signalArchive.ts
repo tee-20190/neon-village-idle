@@ -13,7 +13,8 @@ export const SIGNAL_ARCHIVE_ORDER = [
 ] as const satisfies SignalArchiveRecordId[];
 
 export const RAINLINE_CONDITION_ORDER = [
-  "switchyard_blackout"
+  "switchyard_blackout",
+  "thin_supplies"
 ] as const satisfies RainlineConditionId[];
 
 export const SIGNAL_ARCHIVE_COPY = {
@@ -36,7 +37,9 @@ export const SIGNAL_ARCHIVE_EFFECTS = {
   rainlineMarkersLifetimeClearsPerMemory: 20,
   gateTimingSupplyTargetBonus: 10,
   switchyardBlackoutRequiredSwitchyardClears: 3,
-  switchyardBlackoutRouteMemoryReward: 3
+  switchyardBlackoutRouteMemoryReward: 3,
+  thinSuppliesSupplyMultiplier: 1.5,
+  thinSuppliesRouteMemoryReward: 4
 } as const;
 
 export const SIGNAL_ARCHIVE_RECORDS: Record<
@@ -134,6 +137,23 @@ export const RAINLINE_CONDITIONS: Record<
       {
         resource: "routeMemory",
         amount: SIGNAL_ARCHIVE_EFFECTS.switchyardBlackoutRouteMemoryReward
+      }
+    ],
+    requiresRecordId: "switchyard_records"
+  },
+  thin_supplies: {
+    id: "thin_supplies",
+    name: "Thin Supplies",
+    description:
+      "Send a whole run with lighter packs and prove the commons can plan around scarcity instead of waiting for perfect stockpiles.",
+    constraint:
+      "Every route costs 50% more supplies for this run. The Major Expedition can still launch through any normal readiness path.",
+    reward:
+      "The returning Major Expedition adds route memory and files the ration plan as mastered.",
+    rewardPreview: [
+      {
+        resource: "routeMemory",
+        amount: SIGNAL_ARCHIVE_EFFECTS.thinSuppliesRouteMemoryReward
       }
     ],
     requiresRecordId: "switchyard_records"

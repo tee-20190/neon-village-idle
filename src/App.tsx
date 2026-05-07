@@ -19,6 +19,7 @@ import {
   getQuickbarBuildingIds,
   getRates,
   getRouteChanceRewardPreview,
+  getRouteCost,
   getRouteDurationMs,
   getRouteGuaranteedRewardPreview,
   getRouteIntelStatus,
@@ -1500,6 +1501,7 @@ export function ExpeditionPanel({
   onOpenPrestige: () => void;
 }) {
   const route = ROUTES[selectedRoute];
+  const selectedRouteCost = getRouteCost(game, selectedRoute);
   const availableRouteSet = new Set(availableRoutes);
   const visibleRouteIds = ROUTE_ORDER;
   const majorExpeditionReadiness = getMajorExpeditionReadiness(game);
@@ -1542,7 +1544,7 @@ export function ExpeditionPanel({
             {selectedRouteLockReason
               ? selectedRouteLockReason
               : `${formatTimer(selectedRouteDurationMs)} / ${formatCostObject(
-                  route.cost
+                  selectedRouteCost
                 )}`}
           </small>
         </div>
@@ -1669,7 +1671,7 @@ export function ExpeditionPanel({
             : selectedRouteLockReason
               ? `Locked: ${selectedRouteLockReason}`
               : `Dispatch ${route.name} for ${formatCostObject(
-                  route.cost
+                  selectedRouteCost
                 )} - ${formatTimer(selectedRouteDurationMs)}`}
         </button>
         <button

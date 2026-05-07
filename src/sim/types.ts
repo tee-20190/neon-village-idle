@@ -41,7 +41,7 @@ export type SignalArchiveRecordId =
   | "gate_timing_notes"
   | "switchyard_records";
 
-export type RainlineConditionId = "switchyard_blackout";
+export type RainlineConditionId = "switchyard_blackout" | "thin_supplies";
 
 export type RouteId =
   | "market_alley_ruins"

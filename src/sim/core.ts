@@ -11,6 +11,7 @@ import {
 import {
   canStartExpedition,
   finishExpedition,
+  getRouteCost,
   startExpedition
 } from "./expeditions";
 import {
@@ -76,6 +77,7 @@ export {
   canStartExpedition,
   getAvailableRoutes,
   getRouteChanceRewardPreview,
+  getRouteCost,
   getRouteDurationMs,
   getRouteGuaranteedRewardPreview,
   getRouteIntelStatus,
@@ -427,7 +429,10 @@ export function getWorkshopSmartPressPlan(state: GameState): {
   const routeId = objective.targetRouteId;
   if (routeId) {
     const suppliesNeeded = Math.ceil(
-      Math.max(0, (ROUTES[routeId].cost.supplies ?? 0) - state.resources.supplies)
+      Math.max(
+        0,
+        (getRouteCost(state, routeId).supplies ?? 0) - state.resources.supplies
+      )
     );
     const partsNeeded = Math.ceil(
       Math.max(0, suppliesNeeded * rates.partsPerSupply - state.resources.parts)
@@ -727,7 +732,10 @@ function getUsefulSupplyBatchCount(
 
 function getRouteSuppliesNeeded(state: GameState, routeId: RouteId): number {
   return Math.ceil(
-    Math.max(0, (ROUTES[routeId].cost.supplies ?? 0) - state.resources.supplies)
+    Math.max(
+      0,
+      (getRouteCost(state, routeId).supplies ?? 0) - state.resources.supplies
+    )
   );
 }
 

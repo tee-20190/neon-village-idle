@@ -6,13 +6,15 @@ import {
   getAutomationMaxSupplyTarget,
   getPrestigePreview,
   getRainlineConditionStatus,
+  getRouteCost,
   getRouteLockReason,
   getSignalArchiveRecordStatus,
   purchaseSignalArchiveRecord,
+  startExpedition,
   startRainlineCondition,
   completeMajorExpedition
 } from "./core";
-import { PRESTIGE_REQUIREMENTS } from "./balance";
+import { PRESTIGE_REQUIREMENTS, ROUTES } from "./balance";
 import type { GameState, RouteId } from "./types";
 
 describe("Signal Archive and Rainline Conditions", () => {
@@ -159,6 +161,68 @@ describe("Signal Archive and Rainline Conditions", () => {
     expect(returned.prestige.signalArchive.activeConditionId).toBe(null);
     expect(returned.prestige.signalArchive.completedConditionIds).toContain(
       "switchyard_blackout"
+    );
+  });
+
+  it("runs Thin Supplies by increasing route costs and paying a condition reward", () => {
+    const conditioned = startRainlineCondition(
+      archiveReadyState([
+        "rainline_markers",
+        "dry_map_index",
+        "gate_timing_notes",
+        "switchyard_records"
+      ]),
+      "thin_supplies"
+    );
+    const baseSupplies = ROUTES.market_alley_ruins.cost.supplies ?? 0;
+    const conditionedSupplies =
+      getRouteCost(conditioned, "market_alley_ruins").supplies ?? 0;
+
+    expect(conditioned.prestige.signalArchive.activeConditionId).toBe(
+      "thin_supplies"
+    );
+    expect(conditionedSupplies).toBe(Math.ceil(baseSupplies * 1.5));
+    expect(
+      startExpedition(
+        {
+          ...conditioned,
+          resources: {
+            ...conditioned.resources,
+            supplies: baseSupplies
+          }
+        },
+        "market_alley_ruins"
+      ).expedition.active
+    ).toBe(false);
+
+    const dispatched = startExpedition(
+      {
+        ...conditioned,
+        resources: {
+          ...conditioned.resources,
+          supplies: conditionedSupplies
+        }
+      },
+      "market_alley_ruins"
+    );
+    expect(dispatched.expedition.active).toBe(true);
+    expect(dispatched.expedition.cost.supplies).toBe(conditionedSupplies);
+    expect(dispatched.resources.supplies).toBe(0);
+
+    const readyToReturn = {
+      ...conditioned,
+      resources: {
+        ...conditioned.resources,
+        routeData: PRESTIGE_REQUIREMENTS.routeData
+      }
+    };
+    const beforeReward = getPrestigePreview(readyToReturn).routeMemoryGained;
+    const returned = completeMajorExpedition(readyToReturn);
+
+    expect(returned.resources.routeMemory).toBeGreaterThan(beforeReward);
+    expect(returned.prestige.signalArchive.activeConditionId).toBe(null);
+    expect(returned.prestige.signalArchive.completedConditionIds).toContain(
+      "thin_supplies"
     );
   });
 });

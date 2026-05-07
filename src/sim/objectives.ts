@@ -10,6 +10,7 @@ import {
 } from "./balance";
 import {
   canStartExpedition,
+  getRouteCost,
   isRouteUnlocked
 } from "./expeditions";
 import {
@@ -699,7 +700,7 @@ function getProjectRouteSupplyObjective(
   const project = PROJECTS[projectId];
   const route = ROUTES[routeId];
   const rates = getRates(state);
-  const requiredSupplies = route.cost.supplies ?? 0;
+  const requiredSupplies = getRouteCost(state, routeId).supplies ?? 0;
   const suppliesNeeded = Math.ceil(
     Math.max(0, requiredSupplies - state.resources.supplies)
   );
@@ -771,7 +772,9 @@ function getSupplyObjective(
 ): RunObjective {
   const route = routeId ? ROUTES[routeId] : null;
   const rates = getRates(state);
-  const requiredSupplies = route ? route.cost.supplies ?? 0 : 1;
+  const requiredSupplies = routeId
+    ? getRouteCost(state, routeId).supplies ?? 0
+    : 1;
   const suppliesNeeded = Math.ceil(
     Math.max(0, requiredSupplies - state.resources.supplies)
   );
@@ -869,7 +872,7 @@ function getRouteSupplyProgress(
 
   return {
     current: state.resources.supplies,
-    required: ROUTES[routeId].cost.supplies ?? 0,
+    required: getRouteCost(state, routeId).supplies ?? 0,
     label: `Supplies for ${
       routeId === "market_alley_ruins" ? "Market Alley" : ROUTES[routeId].name
     }`
