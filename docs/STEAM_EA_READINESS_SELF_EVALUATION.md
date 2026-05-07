@@ -128,6 +128,15 @@ Ranked shipping blockers:
 
 Resolved top blocker: Steam achievement unlocks now fail closed when no achievement ID is provided, returning `Achievement ID is required.` before Steam App ID resolution or initialization. The desktop smoke hook now passes `ACH_WIN_ONE_GAME` explicitly, keeping Spacewar usage confined to the local smoke path.
 
+## Iteration 14: Desktop Renderer Navigation Guard
+
+Ranked shipping blockers:
+1. The Electron shell did not explicitly block renderer window-open attempts.
+2. The shell did not have a top-level navigation allowlist, so an accidental link or compromised renderer surface could leave the bundled game page.
+3. There was no test proving the packaged renderer URL boundary.
+
+Resolved top blocker: the desktop main process now denies renderer window-open attempts and prevents top-level navigation unless the target is the bundled `dist/index.html` file URL. The pure navigation guard test covers the allowed bundled renderer URL, hash-only navigation, external protocols, and other local files.
+
 ## Verification
 
 Passed:
@@ -137,6 +146,7 @@ Passed:
 - `npm.cmd test` in `/desktop` - Steam App ID resolver and Forge resource tests pass.
 - `npm.cmd test` in `/desktop` - Desktop save backup creation, corrupt-primary recovery, and backup-preservation tests pass.
 - `npm.cmd test` in `/desktop` - Missing Steam achievement IDs fail closed before Steam initialization; explicit achievement IDs unlock through the provided key.
+- `npm.cmd test` in `/desktop` - Renderer navigation guard allows only the bundled index file and blocks external/other-file navigation.
 - `npm.cmd test -- src/ui/PrestigePanel.test.ts` - Watershed ceremony uses in-app confirmation and avoids native confirm.
 - `npm.cmd run typecheck` in `/desktop` - Electron bridge types pass.
 - `npm.cmd run build` in `/desktop` - Forge packaged `win32 x64`; packaged resources included `dist` and did not include `steam_appid.txt` by default.

@@ -8,6 +8,7 @@ This directory is an Electron Forge + Vite + TypeScript shell around the existin
 - `src/preload.ts`: typed context bridge. The renderer receives only `window.neonVillageDesktop.save` and `window.neonVillageDesktop.steam`.
 - `src/steam.ts`: main-process-only `steamworks.js` 0.4.0 binding.
 - `src/steamConfig.ts`: Steam App ID resolver. Production should provide `NV_STEAM_APP_ID` or rely on Steam's `SteamAppId` / `SteamGameId` launch env. Missing env falls back to Spacewar App ID 480 for local development only; invalid env fails closed.
+- `src/navigationGuard.ts`: renderer navigation allowlist. The desktop shell allows only the bundled `dist/index.html` top-level URL and blocks renderer window-open attempts.
 - `src/saveStore.ts`: versioned desktop save file at `app.getPath("userData")/save.json`, using temp-file then rename atomic writes plus `save.backup.json` recovery.
 - `../dist`: the packaged renderer payload. Forge copies it into packaged resources as `dist`.
 - `steam_appid.txt`: local development helper only. Forge does not package it by default. Set `NV_PACKAGE_STEAM_APPID_TXT=1` only for a local package smoke that intentionally uses Spacewar.

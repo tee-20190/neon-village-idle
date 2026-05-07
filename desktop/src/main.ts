@@ -14,6 +14,7 @@ import {
   readDesktopSavePayloadSync,
   writeDesktopSavePayload
 } from "./saveStore";
+import { isAllowedRendererNavigation } from "./navigationGuard";
 
 const STRIP_HEIGHT_PX = 150;
 let stripWindow: BrowserWindow | null = null;
@@ -60,6 +61,7 @@ function createStripWindow(): void {
   stripWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
 
   syncStripToPrimary("create");
+  installRendererSecurityGuards(stripWindow);
   installSmokeHook(stripWindow);
   void loadRenderer(stripWindow);
 }
@@ -135,6 +137,20 @@ function installDisplayHandlers(): void {
   powerMonitor.on("resume", () => {
     console.info("[power] resume");
     scheduleStripSync("power-resume");
+  });
+}
+
+function installRendererSecurityGuards(window: BrowserWindow): void {
+  window.webContents.setWindowOpenHandler(({ url }) => {
+    console.warn(`[security] Blocked renderer window open to ${url}.`);
+    return { action: "deny" };
+  });
+
+  window.webContents.on("will-navigate", (event, url) => {
+    if (isAllowedRendererNavigation(url, getWebIndexPath())) return;
+
+    event.preventDefault();
+    console.warn(`[security] Blocked renderer navigation to ${url}.`);
   });
 }
 
