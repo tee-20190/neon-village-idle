@@ -88,6 +88,7 @@ interface BuildingRenderDefinition {
 interface VillageSceneOptions {
   readonly mode?: VillageSceneMode;
   readonly onOpenAtlas?: () => void;
+  readonly reducedMotion?: boolean;
 }
 
 const BUILDING_ORDER = [
@@ -152,6 +153,7 @@ export class VillageScene extends Phaser.Scene {
     super("VillageScene");
     this.mode = options.mode ?? "full";
     this.onOpenAtlas = options.onOpenAtlas ?? (() => {});
+    this.reducedMotion = options.reducedMotion ?? false;
   }
 
   preload() {
@@ -164,7 +166,8 @@ export class VillageScene extends Phaser.Scene {
   }
 
   create() {
-    this.reducedMotion = getVillageReducedMotionPreference();
+    this.reducedMotion =
+      this.reducedMotion || getVillageReducedMotionPreference();
     this.cameras.main.setBackgroundColor("#070b12");
     this.physics.world.setBounds(0, 0, VILLAGE_SCENE_WIDTH, VILLAGE_SCENE_HEIGHT);
     this.blockers = this.physics.add.staticGroup();

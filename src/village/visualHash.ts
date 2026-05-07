@@ -6,6 +6,7 @@ export interface VillageVisualHashPayload {
   readonly seals: readonly string[];
   readonly primers: readonly string[];
   readonly prestige: readonly string[];
+  readonly ambientCues: readonly string[];
   readonly objective: readonly string[];
   readonly assets: readonly string[];
 }
@@ -38,6 +39,7 @@ export function getVillageVisualStateHash(
       .filter(([key, value]) => key !== "assetIds" && value === true)
       .map(([key]) => key)
       .sort(),
+    ambientCues: [...visualState.ambience.activeCueKeys].sort(),
     objective: [
       visualState.objective.objectiveId,
       visualState.objective.targetBuildingId ?? "none",

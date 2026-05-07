@@ -465,21 +465,33 @@ export function applyOfflineProgress(
   elapsedMs: number
 ): GameState {
   const affordableBefore = getAffordableProjectCount(state);
-  const next = advanceGame(state, elapsedMs, { capOffline: true });
-  if (elapsedMs <= 0) return next;
   const appliedMs = Math.min(elapsedMs, OFFLINE_CAP_MS);
+  const next = advanceOfflineProgress(state, appliedMs);
+  if (elapsedMs <= 0) return next;
   if (appliedMs < 1000) return next;
   const capped = elapsedMs > OFFLINE_CAP_MS;
   const gains = summarizeResourceGains(state.resources, next.resources);
   const gainSummary =
     gains.length > 0 ? `gained ${gains.join(", ")}` : "gained no resources";
-  const expeditionsCompleted =
-    state.expedition.active && !next.expedition.active ? 1 : 0;
+  const expeditionsCompleted = Math.max(
+    0,
+    countRouteCompletions(next) - countRouteCompletions(state)
+  );
   const projectsBecameAffordable = Math.max(
     0,
     getAffordableProjectCount(next) - affordableBefore
   );
   const resourcesCappedTo = getOfflineCappedResources(state, next);
+  if (
+    !shouldShowOfflineReport({
+      appliedMs,
+      expeditionsCompleted,
+      projectsBecameAffordable,
+      resourcesCappedTo
+    })
+  ) {
+    return next;
+  }
   const summary = getOfflineReportSummary({
     elapsedMs: appliedMs,
     capped,
@@ -506,6 +518,61 @@ export function applyOfflineProgress(
       ...next.notifications
     ].slice(0, 8)
   };
+}
+
+const OFFLINE_STEP_MS = 10_000;
+const OFFLINE_REPORT_MIN_MS = 60_000;
+
+function advanceOfflineProgress(state: GameState, elapsedMs: number): GameState {
+  if (elapsedMs <= 0) return advanceGame(state, elapsedMs, { capOffline: true });
+
+  let next = state;
+  let remainingMs = elapsedMs;
+  while (remainingMs > 0) {
+    const segmentMs = Math.min(
+      remainingMs,
+      OFFLINE_STEP_MS,
+      getMsUntilExpeditionReturn(next)
+    );
+    next = advanceGame(next, segmentMs);
+    remainingMs -= segmentMs;
+  }
+  return next;
+}
+
+function getMsUntilExpeditionReturn(state: GameState): number {
+  if (!state.expedition.active) return OFFLINE_STEP_MS;
+  const expectedRemainingMs =
+    state.expedition.expectedCompletionAtMs > 0
+      ? state.expedition.expectedCompletionAtMs - state.totalElapsedMs
+      : state.expedition.remainingMs;
+  return Math.max(1, expectedRemainingMs);
+}
+
+function countRouteCompletions(state: GameState): number {
+  return Object.values(state.prestige.lifetimeRouteCompletions).reduce(
+    (total, completions) => total + completions,
+    0
+  );
+}
+
+function shouldShowOfflineReport({
+  appliedMs,
+  expeditionsCompleted,
+  projectsBecameAffordable,
+  resourcesCappedTo
+}: {
+  appliedMs: number;
+  expeditionsCompleted: number;
+  projectsBecameAffordable: number;
+  resourcesCappedTo: Partial<Record<ResourceId, number>>;
+}): boolean {
+  return (
+    appliedMs >= OFFLINE_REPORT_MIN_MS ||
+    expeditionsCompleted > 0 ||
+    projectsBecameAffordable > 0 ||
+    Object.keys(resourcesCappedTo).length > 0
+  );
 }
 
 function getOfflineCappedResources(
@@ -539,7 +606,11 @@ function getOfflineReportSummary({
 }): string {
   const parts: string[] = [];
   if (expeditionsCompleted > 0) {
-    parts.push(`+${expeditionsCompleted} expedition returned`);
+    parts.push(
+      `+${expeditionsCompleted} expedition${
+        expeditionsCompleted === 1 ? "" : "s"
+      } returned`
+    );
   }
   if (biomassGained > 0) {
     parts.push(`+${formatResourceAmount("biomass", biomassGained)} biomass`);

@@ -160,6 +160,18 @@ describe("simulation deterministic contract", () => {
     expect(loaded.resources.biomass).toBeCloseTo(75, 3);
   });
 
+  it("suppresses blocking reports for short passive offline production", () => {
+    const state = createInitialGameState();
+
+    const loaded = applyOfflineProgress(state, 25_000);
+
+    expect(loaded.resources.biomass).toBeGreaterThan(state.resources.biomass);
+    expect(loaded.offlineReport).toBeNull();
+    expect(
+      loaded.notifications.some((note) => note.startsWith("While you were away"))
+    ).toBe(false);
+  });
+
   it("offline progress completes expeditions", () => {
     const running = startExpedition(
       {

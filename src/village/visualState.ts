@@ -1,4 +1,12 @@
-import { getMiriDialogue, isVillageProjectCompleted } from "../sim/core";
+import {
+  canCompleteVillageProject,
+  canStartExpedition,
+  getAvailableRoutes,
+  getMiriDialogue,
+  getRates,
+  isVillageProjectCompleted
+} from "../sim/core";
+import { PROJECT_ORDER } from "../sim/balance";
 import { getRunObjective } from "../sim/objectives";
 import type { GameState } from "../sim/types";
 import { getVillageVisualHash, getVillageVisualStateHash as hashVisual } from "./visualHash";
@@ -16,6 +24,8 @@ import {
 } from "./visualSelectors";
 import type {
   VillageAssetId,
+  VillageAmbientCueVisualKey,
+  VillageAmbientCueVisualState,
   VillageLightingMode,
   VillagePrestigeVisualKey,
   VillageObjectiveVisualState,
@@ -127,6 +137,10 @@ export function getVillageVisualState(state: GameState): VillageVisualState {
   const purchasedSealCount = Object.values(seals).filter((seal) => seal.purchased).length;
   const purchasedPrimerCount = Object.values(primers).filter((primer) => primer.purchased).length;
   const objective = getObjectiveVisualState(state);
+  const ambientCues = getAmbientCueVisualState(state);
+  const activeAmbientCueKeys = Object.entries(ambientCues)
+    .filter(([, cue]) => cue.active)
+    .map(([key]) => key as VillageAmbientCueVisualKey);
   const buildingVariantAssetIds: VillageAssetId[] = [
     BUILDING_VARIANT_ASSETS.greenhouse[0],
     projects.archiveDeparturePlans.completed
@@ -164,7 +178,9 @@ export function getVillageVisualState(state: GameState): VillageVisualState {
     ambience: {
       lightingMode,
       activeParticles: activeAssetIds.filter((assetId) => assetId.startsWith("particle_")),
-      activeAmbientLoops: activeAssetIds.filter((assetId) => assetId.startsWith("ambient_loop_"))
+      activeAmbientLoops: activeAssetIds.filter((assetId) => assetId.startsWith("ambient_loop_")),
+      activeCueKeys: activeAmbientCueKeys,
+      cues: ambientCues
     },
     objective,
     activeAssetIds,
@@ -179,6 +195,7 @@ export function getVillageVisualState(state: GameState): VillageVisualState {
     seals: Object.entries(seals).filter(([, seal]) => seal.purchased).sort(([, left], [, right]) => left.sealIndex - right.sealIndex).map(([key]) => key),
     primers: Object.entries(primers).filter(([, primer]) => primer.purchased).sort(([, left], [, right]) => left.primerIndex - right.primerIndex).map(([key]) => key),
     prestige: getPrestigeKeys(majorExpeditionCompleteThisWatershed, firstWatershedComplete),
+    ambientCues: activeAmbientCueKeys,
     objective: [
       objective.objectiveId,
       objective.targetBuildingId ?? "none",
@@ -206,10 +223,63 @@ export function getVillageVisualTransitionKeys(before: VillageVisualState, after
   for (const key of getPrestigeKeys(after.prestige.majorExpeditionCompleteThisWatershed, after.prestige.firstWatershedComplete)) {
     if (!before.prestige[key]) keys.push(`prestige:${key}`);
   }
+  for (const key of Object.keys(after.ambience.cues) as VillageAmbientCueVisualKey[]) {
+    if (!before.ambience.cues[key].active && after.ambience.cues[key].active) {
+      keys.push(`ambientCue:${key}`);
+    }
+  }
+  if (
+    before.objective.objectiveId !== after.objective.objectiveId ||
+    before.objective.targetBuildingId !== after.objective.targetBuildingId
+  ) {
+    keys.push("ambientCue:miriObjectiveChanged");
+  }
   for (const assetId of after.activeAssetIds) {
     if (!before.activeAssetIds.includes(assetId)) keys.push(`asset:${assetId}`);
   }
   return keys;
+}
+
+function getAmbientCueVisualState(
+  state: GameState
+): Readonly<Record<VillageAmbientCueVisualKey, VillageAmbientCueVisualState>> {
+  const rates = getRates(state);
+  const routeReady =
+    !state.expedition.active &&
+    getAvailableRoutes(state).some((routeId) => canStartExpedition(state, routeId));
+  const crewAlmostHome =
+    state.expedition.active &&
+    state.expedition.remainingMs <= Math.max(10_000, state.expedition.durationMs * 0.18);
+  const projectBuildReady = PROJECT_ORDER.some((projectId) =>
+    canCompleteVillageProject(state, projectId)
+  );
+
+  return {
+    greenhouseNearCap: cue(
+      state.resources.biomass >= rates.biomassPerPart * 3 &&
+        state.resources.parts < rates.partsPerSupply,
+      "low",
+      "Glowhouse reserve"
+    ),
+    workshopConversionReady: cue(
+      state.resources.biomass >= rates.biomassPerPart ||
+        state.resources.parts >= rates.partsPerSupply,
+      "medium",
+      "Nook ready"
+    ),
+    gateRouteReady: cue(routeReady, "high", "Gate ready"),
+    crewAlmostHome: cue(crewAlmostHome, "high", "Crew near home"),
+    miriObjectiveChanged: cue(false, "low", "Miri updates"),
+    projectBuildReady: cue(projectBuildReady, "high", "Board ready")
+  };
+}
+
+function cue(
+  active: boolean,
+  intensity: VillageAmbientCueVisualState["intensity"],
+  label: string
+): VillageAmbientCueVisualState {
+  return { active, intensity, label };
 }
 
 export function getVillageActiveAssetIds(state: GameState): readonly VillageAssetId[] {

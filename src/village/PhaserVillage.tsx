@@ -14,13 +14,15 @@ export default function PhaserVillage({
   onVisitBuilding,
   onTalkToNpc,
   onOpenAtlas = () => {},
-  mode = "full"
+  mode = "full",
+  reducedMotion = false
 }: {
   visualState: VillageVisualState;
   onVisitBuilding: (buildingId: BuildingId) => void;
   onTalkToNpc: () => void;
   onOpenAtlas?: () => void;
   mode?: VillageSceneMode;
+  reducedMotion?: boolean;
 }) {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const gameRef = useRef<Phaser.Game | null>(null);
@@ -40,7 +42,8 @@ export default function PhaserVillage({
       () => talkRef.current(),
       {
         mode,
-        onOpenAtlas: () => atlasRef.current()
+        onOpenAtlas: () => atlasRef.current(),
+        reducedMotion
       }
     );
     sceneRef.current = scene;
@@ -81,7 +84,7 @@ export default function PhaserVillage({
       gameRef.current = null;
       sceneRef.current = null;
     };
-  }, []);
+  }, [mode, reducedMotion]);
 
   useEffect(() => {
     sceneRef.current?.setVisualState(visualState);

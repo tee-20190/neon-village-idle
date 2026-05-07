@@ -78,4 +78,34 @@ describe("FirstRoutePicker", () => {
     fireEvent.click(screen.getByRole("button", { name: /choose later/i }));
     expect(onSkip).toHaveBeenCalledTimes(1);
   });
+
+  it("traps keyboard focus and treats Escape as choosing later", () => {
+    const onSkip = vi.fn();
+    const game = withLifetimeClears(createInitialGameState(0), {
+      market_alley_ruins: 1
+    });
+
+    render(
+      <FirstRoutePicker
+        game={game}
+        onConfirm={vi.fn()}
+        onSkip={onSkip}
+      />
+    );
+
+    const dialog = screen.getByRole("dialog");
+    const buttons = screen.getAllByRole("button");
+    expect(document.activeElement).toBe(buttons[0]);
+
+    buttons[buttons.length - 1].focus();
+    fireEvent.keyDown(dialog, { key: "Tab" });
+    expect(document.activeElement).toBe(buttons[0]);
+
+    buttons[0].focus();
+    fireEvent.keyDown(dialog, { key: "Tab", shiftKey: true });
+    expect(document.activeElement).toBe(buttons[buttons.length - 1]);
+
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    expect(onSkip).toHaveBeenCalledTimes(1);
+  });
 });

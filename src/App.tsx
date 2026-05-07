@@ -1,6 +1,6 @@
 import "./App.css";
-import { lazy, Suspense, useState } from "react";
-import type { JSX } from "react";
+import { lazy, Suspense, useRef, useState } from "react";
+import type { ChangeEvent, JSX } from "react";
 import {
   BUILDING_ORDER,
   BUILDINGS,
@@ -60,6 +60,11 @@ import {
 } from "./ui/format";
 import { useGameController } from "./ui/gameController";
 import {
+  loadUserSettings,
+  saveUserSettings,
+  type UserSettings
+} from "./ui/settings";
+import {
   getMajorExpeditionPlanCopy,
   PrestigePanel
 } from "./ui/PrestigePanel";
@@ -68,6 +73,7 @@ import {
   RememberedRoutinesPanel,
   RoutineRow
 } from "./ui/RememberedRoutinesPanel";
+import { useDialogFocus } from "./ui/useDialogFocus";
 
 const PhaserVillage = lazy(() => import("./village/PhaserVillage"));
 
@@ -234,13 +240,36 @@ function getRouteArtStyle(routeId: RouteId) {
   };
 }
 
+function downloadTextFile(
+  filename: string,
+  payload: string,
+  mimeType: string
+): void {
+  const blob = new Blob([payload], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
 function App() {
   const controller = useGameController();
   const [newGameConfirmOpen, setNewGameConfirmOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [saveTransferMessage, setSaveTransferMessage] = useState<string | null>(
+    null
+  );
+  const [userSettings, setUserSettings] = useState<UserSettings>(() =>
+    loadUserSettings()
+  );
   const [majorExpeditionCeremony, setMajorExpeditionCeremony] =
     useState<MajorExpeditionCeremonyState | null>(null);
   const [firstRoutePickerOpen, setFirstRoutePickerOpen] = useState(false);
+  const importSaveInputRef = useRef<HTMLInputElement>(null);
   const {
     game,
     activePanel,
@@ -270,6 +299,36 @@ function App() {
       }
     });
   };
+  const exportSaveFile = () => {
+    const saveExport = controller.exportSave();
+    downloadTextFile(
+      saveExport.filename,
+      saveExport.payload,
+      saveExport.mimeType
+    );
+    setSaveTransferMessage("Save file exported.");
+  };
+  const importSaveFile = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.currentTarget.files?.[0];
+    if (!file) return;
+
+    try {
+      controller.importSavePayload(await file.text());
+      setSaveTransferMessage("Save imported from file.");
+      setSettingsOpen(false);
+    } catch {
+      setSaveTransferMessage("Import failed. Choose a Neon Village save file.");
+    } finally {
+      event.currentTarget.value = "";
+    }
+  };
+  const updateUserSettings = (patch: Partial<UserSettings>) => {
+    setUserSettings((current) => {
+      const next = { ...current, ...patch };
+      saveUserSettings(next);
+      return next;
+    });
+  };
 
   return (
     <main className="shell">
@@ -277,7 +336,8 @@ function App() {
         className={[
           "game-frame",
           activePanel ? "panel-open" : "",
-          settingsOpen ? "settings-open" : ""
+          settingsOpen ? "settings-open" : "",
+          userSettings.reducedMotion ? "reduced-motion" : ""
         ]
           .filter(Boolean)
           .join(" ")}
@@ -289,6 +349,7 @@ function App() {
             onVisitBuilding={controller.visitBuilding}
             onTalkToNpc={controller.talkToMiri}
             onOpenAtlas={() => controller.openPanel("atlas")}
+            reducedMotion={userSettings.reducedMotion}
           />
         </Suspense>
 
@@ -318,6 +379,63 @@ function App() {
               </button>
               {settingsOpen && (
                 <div className="settings-popover" role="menu">
+                  <button
+                    role="menuitem"
+                    onClick={exportSaveFile}
+                  >
+                    <span className="menu-label">Export Save</span>
+                    <span className="menu-detail">Download a backup file</span>
+                  </button>
+                  <button
+                    role="menuitem"
+                    onClick={() => importSaveInputRef.current?.click()}
+                  >
+                    <span className="menu-label">Import Save</span>
+                    <span className="menu-detail">Restore from a backup file</span>
+                  </button>
+                  <input
+                    ref={importSaveInputRef}
+                    className="visually-hidden"
+                    type="file"
+                    accept=".json,application/json"
+                    aria-label="Import save file"
+                    onChange={importSaveFile}
+                  />
+                  {saveTransferMessage && (
+                    <p className="settings-message" role="status">
+                      {saveTransferMessage}
+                    </p>
+                  )}
+                  <label className="settings-toggle">
+                    <input
+                      type="checkbox"
+                      checked={userSettings.reducedMotion}
+                      onChange={(event) =>
+                        updateUserSettings({
+                          reducedMotion: event.currentTarget.checked
+                        })
+                      }
+                    />
+                    <span>
+                      <strong>Reduced Motion</strong>
+                      <small>Hold still effects and village pulses</small>
+                    </span>
+                  </label>
+                  <label className="settings-toggle">
+                    <input
+                      type="checkbox"
+                      checked={userSettings.ceremonyVideo}
+                      onChange={(event) =>
+                        updateUserSettings({
+                          ceremonyVideo: event.currentTarget.checked
+                        })
+                      }
+                    />
+                    <span>
+                      <strong>Ceremony Video</strong>
+                      <small>Play the gate loop during departures</small>
+                    </span>
+                  </label>
                   <button
                     className="danger-action"
                     role="menuitem"
@@ -473,6 +591,9 @@ function App() {
         {majorExpeditionCeremony && (
           <MajorExpeditionCeremonyModal
             ceremony={majorExpeditionCeremony}
+            playVideo={
+              userSettings.ceremonyVideo && !userSettings.reducedMotion
+            }
             onDismiss={() => setMajorExpeditionCeremony(null)}
           />
         )}
@@ -494,11 +615,15 @@ function App() {
 
 function MajorExpeditionCeremonyModal({
   ceremony,
+  playVideo,
   onDismiss
 }: {
   ceremony: MajorExpeditionCeremonyState;
+  playVideo: boolean;
   onDismiss: () => void;
 }) {
+  const dialogRef = useRef<HTMLElement | null>(null);
+  useDialogFocus(dialogRef, onDismiss);
   const isFirstLaunch = ceremony.kind === "first-launch";
   const title = isFirstLaunch
     ? "The first crew crosses the rainline"
@@ -514,17 +639,19 @@ function MajorExpeditionCeremonyModal({
   return (
     <div className="major-ceremony-scrim" role="presentation">
       <section
+        ref={dialogRef}
         className="major-ceremony-modal"
         role="dialog"
         aria-modal="true"
         aria-labelledby="major-ceremony-title"
+        tabIndex={-1}
       >
         <span
           className="major-ceremony-art"
           style={{ backgroundImage: `url(${imageUrl})` }}
           aria-hidden="true"
         />
-        {videoUrl && (
+        {videoUrl && playVideo && (
           <video
             className="major-ceremony-video"
             autoPlay
@@ -566,13 +693,17 @@ function OfflineReportModal({
   summary: string;
   onDismiss: () => void;
 }) {
+  const dialogRef = useRef<HTMLElement | null>(null);
+  useDialogFocus(dialogRef, onDismiss);
   return (
     <div className="modal-scrim" role="presentation">
       <section
+        ref={dialogRef}
         className="confirmation-modal offline-report-modal"
         role="dialog"
         aria-modal="true"
         aria-labelledby="offline-report-title"
+        tabIndex={-1}
       >
         <div className="eyebrow">While you were away</div>
         <h2 id="offline-report-title">Commons catchup</h2>
@@ -594,13 +725,17 @@ function NewGameConfirmationModal({
   onCancel: () => void;
   onConfirm: () => void;
 }) {
+  const dialogRef = useRef<HTMLElement | null>(null);
+  useDialogFocus(dialogRef, onCancel);
   return (
     <div className="modal-scrim" role="presentation">
       <section
+        ref={dialogRef}
         className="confirmation-modal"
         role="dialog"
         aria-modal="true"
         aria-labelledby="new-game-confirm-title"
+        tabIndex={-1}
       >
         <div className="eyebrow">New Game</div>
         <h2 id="new-game-confirm-title">Wake the village from the beginning?</h2>
@@ -1041,6 +1176,7 @@ export function VillageReactionBadges({
     visualState.prestige.majorExpeditionCompleteThisWatershed ||
     visualState.prestige.firstWatershedComplete;
   const hasVisibleReaction =
+    visualState.ambience.activeCueKeys.length > 0 ||
     visualState.completedProjectCount > 0 ||
     visualState.unlockedRouteCount > 1 ||
     visualState.purchasedSealCount > 0 ||
@@ -1053,7 +1189,8 @@ export function VillageReactionBadges({
     ["Routes", visualState.unlockedRouteCount],
     ["Seals", visualState.purchasedSealCount],
     ["Primers", visualState.purchasedPrimerCount],
-    ["Prestige", prestigeActive ? "ON" : "OFF"]
+    ["Prestige", prestigeActive ? "ON" : "OFF"],
+    ["Cues", visualState.ambience.activeCueKeys.length]
   ] as const;
 
   return (

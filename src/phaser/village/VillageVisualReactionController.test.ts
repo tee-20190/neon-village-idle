@@ -298,7 +298,9 @@ function createVisualStateForAssets(
     ambience: {
       lightingMode: "baselineRain",
       activeParticles: [],
-      activeAmbientLoops: []
+      activeAmbientLoops: [],
+      activeCueKeys: [],
+      cues: getVillageVisualState(createInitialGameState(0)).ambience.cues
     }
   };
 }

@@ -39,6 +39,7 @@ import { formatDurationCompact } from "./timeFormat";
 import { RESOURCE_LABELS, formatResourceAmount } from "../ui/format";
 import {
   describeVillageVisualState,
+  getVillageVisualTransitionKeys,
   getVillageVisualState
 } from "../village/visualState";
 import type {
@@ -70,6 +71,7 @@ const POST_WATERSHED_CYCLE_LIMIT_MS = 6 * HOUR;
 const WATERSHED_MIN_MS = 3 * HOUR;
 const WATERSHED_MAX_MS = 20 * HOUR;
 const WATERSHED_SEARCH_LIMIT_MS = 30 * HOUR;
+const FIRST_RUN_REACTION_EVENTS_PER_HOUR_TARGET = 8;
 
 const FORCE_UPGRADE_ORDER: UpgradeId[] = [
   "better_grow_lights",
@@ -325,6 +327,9 @@ export interface VillageVisualSimReport {
   readonly finalHash: string;
   readonly hashChangeCount: number;
   readonly uniqueHashCount: number;
+  readonly firstRunVisibleReactionEventCount: number;
+  readonly firstRunVisibleReactionEventsPerHour: number;
+  readonly passesFirstRunReactionDensityTarget: boolean;
   readonly maxActiveAssetCount: number;
   readonly firstChangeAtSeconds: number | null;
   readonly finalDescription: string;
@@ -521,8 +526,11 @@ export function createVillageVisualSimTracker(): {
 } {
   let initialHash: string | null = null;
   let previousHash: string | null = null;
+  let previousVisual: ReturnType<typeof getVillageVisualState> | null = null;
   let finalHash = "";
   let hashChangeCount = 0;
+  let firstRunVisibleReactionEventCount = 0;
+  let firstRunObservedSeconds = 0;
   let firstChangeAtSeconds: number | null = null;
   let maxActiveAssetCount = 0;
   let finalDescription = "";
@@ -532,28 +540,62 @@ export function createVillageVisualSimTracker(): {
     observe(state, elapsedSeconds) {
       const visual = getVillageVisualState(state);
       initialHash ??= visual.hash;
+      const transitionKeys =
+        previousHash !== null && previousVisual
+          ? getVillageVisualTransitionKeys(previousVisual, visual)
+          : [];
+      if (state.prestige.runs === 0) {
+        firstRunObservedSeconds = Math.max(
+          firstRunObservedSeconds,
+          elapsedSeconds
+        );
+        firstRunVisibleReactionEventCount += countVisibleReactionEvents(
+          transitionKeys
+        );
+      }
       if (previousHash !== null && previousHash !== visual.hash) {
         hashChangeCount += 1;
         firstChangeAtSeconds ??= elapsedSeconds;
       }
       previousHash = visual.hash;
+      previousVisual = visual;
       finalHash = visual.hash;
       uniqueHashes.add(visual.hash);
       maxActiveAssetCount = Math.max(maxActiveAssetCount, visual.activeAssetIds.length);
       finalDescription = describeVillageVisualState(state);
     },
     report() {
+      const observedHours = Math.max(firstRunObservedSeconds / 3600, 1 / 3600);
+      const firstRunVisibleReactionEventsPerHour =
+        firstRunVisibleReactionEventCount / observedHours;
       return {
         initialHash: initialHash ?? finalHash,
         finalHash,
         hashChangeCount,
         uniqueHashCount: uniqueHashes.size,
+        firstRunVisibleReactionEventCount,
+        firstRunVisibleReactionEventsPerHour,
+        passesFirstRunReactionDensityTarget:
+          firstRunVisibleReactionEventsPerHour >=
+          FIRST_RUN_REACTION_EVENTS_PER_HOUR_TARGET,
         maxActiveAssetCount,
         firstChangeAtSeconds,
         finalDescription
       };
     }
   };
+}
+
+function countVisibleReactionEvents(
+  transitionKeys: readonly string[]
+): number {
+  const ambientCueEvents = new Set(
+    transitionKeys.filter((key) => key.startsWith("ambientCue:"))
+  );
+  const hasNonAmbientSemanticEvent = transitionKeys.some(
+    (key) => !key.startsWith("asset:") && !key.startsWith("ambientCue:")
+  );
+  return ambientCueEvents.size + (hasNonAmbientSemanticEvent ? 1 : 0);
 }
 
 export function comparePostPrestigeRecovery(
@@ -1831,7 +1873,7 @@ function villageVisualSummary(report: VillageVisualSimReport): string {
     report.firstChangeAtSeconds === null
       ? "--"
       : formatDurationCompact(report.firstChangeAtSeconds);
-  return `Village visual state: hashChanges=${report.hashChangeCount} unique=${report.uniqueHashCount} maxAssets=${report.maxActiveAssetCount} firstChange=${firstChange} final="${report.finalDescription}"`;
+  return `Village visual state: hashChanges=${report.hashChangeCount} unique=${report.uniqueHashCount} firstRunVisibleEvents=${report.firstRunVisibleReactionEventCount} firstRunEventsPerHour=${fmt(report.firstRunVisibleReactionEventsPerHour)} target>=${FIRST_RUN_REACTION_EVENTS_PER_HOUR_TARGET} ${report.passesFirstRunReactionDensityTarget ? "PASS" : "FAIL"} maxAssets=${report.maxActiveAssetCount} firstChange=${firstChange} final="${report.finalDescription}"`;
 }
 
 function finiteCapSummary(report: FiniteCapSimReport): string {

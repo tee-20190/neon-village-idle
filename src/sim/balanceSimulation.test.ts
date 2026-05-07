@@ -50,6 +50,9 @@ describe("balance simulation script", () => {
     expect(formatBalanceSimulationReport(result)).toContain(
       "Village visual state:"
     );
+    expect(formatBalanceSimulationReport(result)).toContain(
+      "firstRunEventsPerHour"
+    );
     expect(result.villageVisualState.uniqueHashCount).toBeGreaterThanOrEqual(1);
   });
 
@@ -163,6 +166,12 @@ describe("balance simulation script", () => {
     ]);
     expect(result.postWatershedCycle.passes).toBe(true);
     expect(result.villageVisualState.hashChangeCount).toBeGreaterThan(0);
+    expect(
+      result.villageVisualState.firstRunVisibleReactionEventsPerHour
+    ).toBeGreaterThanOrEqual(8);
+    expect(
+      result.villageVisualState.passesFirstRunReactionDensityTarget
+    ).toBe(true);
     expect(result.finiteCapReport.anyResourceHitCap).toBe(false);
     expect(result.finiteCapReport.worstHeadroomFraction).toBeGreaterThan(0);
     for (const entry of Object.values(result.finiteCapReport.perResource)) {

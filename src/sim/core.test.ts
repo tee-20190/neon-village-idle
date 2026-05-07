@@ -44,6 +44,7 @@ import {
   isVillageProjectCompleted,
   markBuildingVisited,
   pressGlowhouseBiomass,
+  setAutomationConfig,
   talkToMiri,
   startExpedition
 } from "./core";
@@ -1613,6 +1614,36 @@ describe("simulation core", () => {
       "Recovered intel: Stall-sign service arrows prove Flooded Server Farm has a dry approach; next, run it for scrap and Board-ready route data."
     ]);
     expect(offlineCompleted.notifications[0]).toContain("While you were away");
+  });
+
+  it("chains earned auto-repeat expeditions during offline progress", () => {
+    const earnedRoutineState = {
+      ...createInitialGameState(1000),
+      resources: {
+        ...createInitialGameState().resources,
+        supplies: 10
+      },
+      prestige: {
+        ...createInitialGameState().prestige,
+        memoryPrimer: {
+          purchasedUpgradeIds: ["lantern_recall" as const]
+        }
+      }
+    };
+    const configured = setAutomationConfig(earnedRoutineState, {
+      autoRepeatRouteId: "market_alley_ruins"
+    });
+    const running = startExpedition(configured, "market_alley_ruins");
+    const loaded = applyOfflineProgress(
+      running,
+      getRouteDurationMs(running, "market_alley_ruins") * 3 + 1000
+    );
+
+    expect(
+      loaded.prestige.lifetimeRouteCompletions.market_alley_ruins
+    ).toBeGreaterThanOrEqual(3);
+    expect(loaded.offlineReport?.expeditionsCompleted).toBeGreaterThanOrEqual(3);
+    expect(loaded.offlineReport?.summary).toContain("expeditions returned");
   });
 
   it("migrates legacy upgrade ids when loading old saves", () => {

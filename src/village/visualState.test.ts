@@ -239,6 +239,38 @@ describe("village visual state", () => {
     expect(transitionKeys).toContain("asset:building_overlay_skylights_roof_glow");
   });
 
+  it("derives ambient cue keys for ready work and objective changes", () => {
+    const fresh = createTestGameState();
+    const freshVisual = getVillageVisualState(fresh);
+    const visitedGlowhouse = markPanelViewed(
+      markBuildingVisited(fresh, "greenhouse"),
+      "greenhouse"
+    );
+    const ready = {
+      ...visitedGlowhouse,
+      resources: {
+        ...visitedGlowhouse.resources,
+        biomass: 400,
+        supplies: 1
+      }
+    };
+    const readyVisual = getVillageVisualState(ready);
+    const transitionKeys = getVillageVisualTransitionKeys(
+      freshVisual,
+      readyVisual
+    );
+
+    expect(readyVisual.ambience.activeCueKeys).toEqual(
+      expect.arrayContaining([
+        "greenhouseNearCap",
+        "workshopConversionReady",
+        "gateRouteReady"
+      ])
+    );
+    expect(transitionKeys).toContain("ambientCue:workshopConversionReady");
+    expect(transitionKeys).toContain("ambientCue:gateRouteReady");
+  });
+
   it("has a manifest entry for every VillageAssetId", () => {
     const assetIds: VillageAssetId[] = [
       ...Object.values(BUILDING_VARIANT_ASSETS).flat(),

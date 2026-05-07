@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import {
   getFirstRouteChoiceOptions,
   type FirstRouteChoiceSort
 } from "../sim/core";
 import type { GameState, RouteId } from "../sim/types";
+import { useDialogFocus } from "./useDialogFocus";
 
 export function FirstRoutePicker({
   game,
@@ -15,6 +16,7 @@ export function FirstRoutePicker({
   onConfirm: (routeId: RouteId) => void;
   onSkip: () => void;
 }) {
+  const dialogRef = useRef<HTMLElement | null>(null);
   const [sort, setSort] = useState<FirstRouteChoiceSort>("name");
   const options = useMemo(
     () => getFirstRouteChoiceOptions(game, sort),
@@ -33,14 +35,17 @@ export function FirstRoutePicker({
     }
     setSelectedRouteId(options[0]?.routeId ?? null);
   }, [options, selectedRouteId]);
+  useDialogFocus(dialogRef, onSkip);
 
   return (
     <div className="modal-scrim" role="presentation">
       <section
+        ref={dialogRef}
         className="confirmation-modal first-route-picker"
         role="dialog"
         aria-modal="true"
         aria-labelledby="first-route-picker-title"
+        tabIndex={-1}
       >
         <div className="eyebrow">Rainline Atlas</div>
         <h2 id="first-route-picker-title">Pick your first route</h2>

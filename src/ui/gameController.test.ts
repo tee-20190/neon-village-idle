@@ -18,7 +18,9 @@ import type { GameState } from "../sim/types";
 import { ExpeditionPanel, ResourceStrip, WorkshopPanel } from "../App";
 import { ProjectBoardPanel } from "./ProjectBoardPanel";
 import {
+  createSaveExport,
   saveGameToLocalStorage,
+  STORAGE_BACKUP_KEY,
   STORAGE_KEY
 } from "./localStorageSave";
 import { useGameController } from "./gameController";
@@ -32,6 +34,7 @@ afterEach(() => {
   cleanup();
   vi.useRealTimers();
   window.localStorage.removeItem(STORAGE_KEY);
+  window.localStorage.removeItem(STORAGE_BACKUP_KEY);
 });
 
 describe("objective target routing", () => {
@@ -542,6 +545,39 @@ describe("objective target routing", () => {
 
     const payload = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "{}");
     expect(payload.state.buildings.greenhouse.visited).toBe(true);
+  });
+
+  it("imports a portable save payload and rejects invalid payloads without mutation", () => {
+    vi.useFakeTimers();
+    saveGameToLocalStorage(createInitialGameState());
+    const importedState = {
+      ...createInitialGameState(),
+      resources: {
+        ...createInitialGameState().resources,
+        biomass: 88
+      }
+    };
+    const saveExport = createSaveExport(importedState);
+    const { result } = renderHook(() => useGameController());
+
+    act(() => {
+      result.current.importSavePayload(saveExport.payload);
+    });
+
+    expect(result.current.game.resources.biomass).toBe(88);
+    expect(result.current.game.notifications[0]).toBe("Save imported from file.");
+    expect(
+      JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "{}").state.resources
+        .biomass
+    ).toBe(88);
+
+    const before = result.current.game;
+    expect(() => {
+      act(() => {
+        result.current.importSavePayload("[]");
+      });
+    }).toThrow("Import file is not a Neon Village save.");
+    expect(result.current.game).toBe(before);
   });
 });
 

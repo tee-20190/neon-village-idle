@@ -46,8 +46,10 @@ import type {
 } from "../sim/types";
 import { getVillageVisualState } from "../village/visualState";
 import {
+  createSaveExport,
   createDebouncedLocalStorageSave,
   loadGameFromLocalStorage,
+  parseImportedSavePayload,
   saveGameToLocalStorage
 } from "./localStorageSave";
 
@@ -165,6 +167,26 @@ export function useGameController() {
     debouncedSave.saveNow(game);
   }, [debouncedSave, game]);
 
+  const exportSave = useCallback(() => {
+    debouncedSave.saveNow(game);
+    return createSaveExport(game);
+  }, [debouncedSave, game]);
+
+  const importSavePayload = useCallback((raw: string) => {
+    const imported = parseImportedSavePayload(raw);
+    const next = {
+      ...imported,
+      notifications: [
+        "Save imported from file.",
+        ...imported.notifications
+      ].slice(0, 8)
+    };
+    debouncedSave.saveNow(next);
+    setGame(next);
+    setActivePanel(null);
+    setSelectedRoute("market_alley_ruins");
+  }, [debouncedSave]);
+
   const newGame = useCallback(() => {
     const fresh = createInitialGameState();
     debouncedSave.saveNow(fresh);
@@ -238,6 +260,8 @@ export function useGameController() {
       mutate((state) => startRainlineCondition(state, conditionId)),
     dismissOfflineReport: () => mutate(dismissOfflineReport),
     save,
+    exportSave,
+    importSavePayload,
     load,
     newGame
   };

@@ -30,6 +30,16 @@ export type VillagePrestigeVisualKey =
   | "majorExpeditionCompleteThisWatershed"
   | "firstWatershedComplete";
 
+export type VillageAmbientCueVisualKey =
+  | "greenhouseNearCap"
+  | "workshopConversionReady"
+  | "gateRouteReady"
+  | "crewAlmostHome"
+  | "miriObjectiveChanged"
+  | "projectBuildReady";
+
+export type VillageAmbientCueIntensity = "low" | "medium" | "high";
+
 export type VillageLightingMode =
   | "baselineRain"
   | "skylightWarmth"
@@ -91,6 +101,7 @@ export type VillageTransitionKey =
   | `seal:${VillageSealVisualKey}`
   | `primer:${VillagePrimerVisualKey}`
   | `prestige:${VillagePrestigeVisualKey}`
+  | `ambientCue:${VillageAmbientCueVisualKey}`
   | `asset:${VillageAssetId}`;
 
 export interface VillageProjectVisualState {
@@ -131,6 +142,14 @@ export interface VillageAmbientVisualState {
   readonly lightingMode: VillageLightingMode;
   readonly activeParticles: readonly VillageAssetId[];
   readonly activeAmbientLoops: readonly VillageAssetId[];
+  readonly activeCueKeys: readonly VillageAmbientCueVisualKey[];
+  readonly cues: Readonly<Record<VillageAmbientCueVisualKey, VillageAmbientCueVisualState>>;
+}
+
+export interface VillageAmbientCueVisualState {
+  readonly active: boolean;
+  readonly intensity: VillageAmbientCueIntensity;
+  readonly label: string;
 }
 
 export interface VillageObjectiveVisualState {

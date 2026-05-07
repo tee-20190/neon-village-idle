@@ -3,9 +3,13 @@ import { SAVE_VERSION } from "../sim/balance";
 import { createInitialGameState } from "../sim/core";
 import {
   createDebouncedLocalStorageSave,
+  createSaveExport,
   LOCAL_STORAGE_SAVE_DEBOUNCE_MS,
   loadGameFromLocalStorage,
+  parseImportedSavePayload,
+  SAVE_EXPORT_MIME_TYPE,
   saveGameToLocalStorage,
+  STORAGE_BACKUP_KEY,
   STORAGE_KEY
 } from "./localStorageSave";
 
@@ -86,5 +90,62 @@ describe("localStorage save adapter", () => {
 
     const payload = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "{}");
     expect(payload.state.resources.biomass).toBe(7);
+  });
+
+  it("creates a portable save export with a stable file contract", () => {
+    const state = {
+      ...createInitialGameState(1000),
+      resources: {
+        ...createInitialGameState(1000).resources,
+        biomass: 12
+      }
+    };
+
+    const saveExport = createSaveExport(
+      state,
+      new Date("2026-05-06T20:00:00.000Z")
+    );
+
+    expect(saveExport.filename).toBe("neon-village-save-2026-05-06-20-00-00.json");
+    expect(saveExport.mimeType).toBe(SAVE_EXPORT_MIME_TYPE);
+    expect(parseImportedSavePayload(saveExport.payload).resources.biomass).toBe(12);
+  });
+
+  it("rejects invalid import payloads instead of replacing the save with a new game", () => {
+    expect(() => parseImportedSavePayload("[]")).toThrow(
+      "Import file is not a Neon Village save."
+    );
+    expect(() => parseImportedSavePayload("{")).toThrow();
+  });
+
+  it("recovers from the local backup slot when the primary save is corrupted", () => {
+    const first = {
+      ...createInitialGameState(1000),
+      resources: {
+        ...createInitialGameState(1000).resources,
+        biomass: 21
+      }
+    };
+    const second = {
+      ...createInitialGameState(1000),
+      resources: {
+        ...createInitialGameState(1000).resources,
+        biomass: 99
+      }
+    };
+
+    saveGameToLocalStorage(first);
+    saveGameToLocalStorage(second);
+    expect(window.localStorage.getItem(STORAGE_BACKUP_KEY)).not.toBeNull();
+
+    window.localStorage.setItem(STORAGE_KEY, "{");
+
+    const recovered = loadGameFromLocalStorage();
+
+    expect(recovered.resources.biomass).toBe(21);
+    expect(recovered.notifications[0]).toBe("Recovered from local backup save.");
+    expect(window.localStorage.getItem(STORAGE_KEY)).toBe(
+      window.localStorage.getItem(STORAGE_BACKUP_KEY)
+    );
   });
 });

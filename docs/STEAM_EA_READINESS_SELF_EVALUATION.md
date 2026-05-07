@@ -1,0 +1,106 @@
+# Steam EA Readiness Self-Evaluation
+
+Scope: code-side hardening toward the mid-2027 Steam Early Access target in `docs/STEAM_VISION.md` and `docs/PHASE_1_PLAN.md`.
+
+Out-of-scope guardrails preserved:
+- Full-screen primary game lane stays locked.
+- Locked palette and visual direction stay unchanged.
+- The three-tier ascension spine stays unchanged.
+- No visual or audio assets were generated or requested.
+- Demoted Slice 0.12 remains demoted.
+
+Verdict: no code-side shipping blocker found in this pass remains unresolved. The game is not Steam-shipped; the remaining blockers are production, asset, platform, and external validation work that Codex cannot complete alone.
+
+## Iteration 1: Offline Catch-Up Integrity
+
+Ranked shipping blockers:
+1. Long offline windows collapsed into one expedition cycle, making auto-repeat return behavior materially wrong.
+2. Offline report copy could understate what happened while away.
+3. Regression coverage did not prove chained offline route completions.
+
+Resolved top blocker: offline progress now advances in deterministic 10-second segments, handles route-return boundaries, and reports completed expedition chains instead of a single coarse tick.
+
+## Iteration 2: Player-Controlled Save Portability
+
+Ranked shipping blockers:
+1. No export/import path existed before Steam Cloud, leaving players unable to back up or move saves.
+2. Invalid imports risked confusing or destructive recovery behavior.
+3. Settings UI had no visible save-transfer feedback.
+
+Resolved top blocker: the settings menu now supports JSON save export/import with strict payload validation and player-facing success/error messages.
+
+## Iteration 3: Settings And Motion Safety
+
+Ranked shipping blockers:
+1. Reduced-motion was only OS-driven and not a persistent in-game setting.
+2. Ceremony video playback could not be disabled independently.
+3. Phaser/react motion state was split and not test-covered.
+
+Resolved top blocker: persistent user settings now control reduced motion and ceremony video playback, flow into React and Phaser, and survive reloads.
+
+## Iteration 4: Dialog Keyboard Containment
+
+Ranked shipping blockers:
+1. Modal dialogs did not trap focus, so keyboard users could tab into the obscured app.
+2. Escape behavior was inconsistent across blocking surfaces.
+3. First-route selection lacked focused accessibility regression tests.
+
+Resolved top blocker: shared dialog focus handling now traps Tab/Shift+Tab, focuses the active dialog, and supports Escape dismissal where the surface is cancellable.
+
+## Iteration 5: Render Crash Recovery
+
+Ranked shipping blockers:
+1. A React render error could blank the whole game without recovery copy.
+2. There was no retry path for transient UI crashes.
+3. Crash handling had no regression test.
+
+Resolved top blocker: the app root now has an error boundary with retry/reload actions and save-preservation copy.
+
+## Iteration 6: Local Save Corruption Recovery
+
+Ranked shipping blockers:
+1. A corrupted primary local save fell through to a fresh game even when a recent valid state had existed.
+2. No backup slot protected against bad writes or partial browser storage corruption.
+3. Save-load tests did not cover backup restoration.
+
+Resolved top blocker: saving now maintains a previous-save backup, loading falls back to that backup, restores the primary slot, and reports the recovery.
+
+## Iteration 7: First-Run Visible Reaction Density
+
+Ranked shipping blockers:
+1. The village could fail the target of at least 8 visible first-run reactions per hour because only major visual changes counted.
+2. "Reacting village" proof was not represented in the balance simulator.
+3. The HUD reaction badge did not expose ambient cue count.
+
+Resolved top blocker: ambient cue visual state now exposes near-cap, conversion-ready, route-ready, crew-return, objective-change, and project-ready cues. The balance simulator reports `firstRunVisibleEvents=361`, `firstRunEventsPerHour=207`, `target>=8 PASS`.
+
+## Iteration 8: Short-Away Offline Report Pacing
+
+Ranked shipping blockers:
+1. Browser smoke exposed a "While you were away" modal after about 25 seconds, creating noisy return pacing.
+2. Passive short-away biomass gains were presented as if they were meaningful offline milestones.
+3. No regression test covered short passive offline intervals.
+
+Resolved top blocker: passive short-away reports are suppressed below 60 seconds unless an expedition completes, a project becomes affordable, or a resource caps.
+
+## Verification
+
+Passed:
+- `npm.cmd test` - 34 files, 268 tests.
+- `npm.cmd run build` - TypeScript and Vite production build.
+- `npm.cmd run balance:sim` - Steam-relevant progression, finite-cap, prestige, and visible-reaction metrics pass.
+- Browser Use smoke at `http://127.0.0.1:5173/` - app loaded, no short-away modal after reload, no console errors.
+
+Non-blocking command issue:
+- `npm.cmd test -- --runInBand` is not a supported Vitest flag in this repo. The normal suite was run and passed.
+
+## Remaining Work For The Developer
+
+Codex cannot complete these without external accounts, assets, human playtest input, or platform access:
+- Steamworks setup: app registration, depot configuration, Steam Cloud, achievements, store page, release branch, review checklist.
+- Store assets: capsules, trailer, screenshots, final logo/key art, and audio/visual asset acceptance.
+- Human playtesting: first-session comprehension, retention, cozy feel, accessibility comfort, and pacing validation on real players.
+- Desktop packaging and hardware QA: Windows device matrix, controller/Steam Deck decisions, installer/update behavior, crash-log policy.
+- Content approval: enough final routes, projects, Miri lines, archive entries, audio cues, and world reactions to support the EA promise.
+
+Recommended next step: run the next EA-readiness pass against actual desktop packaging and Steamworks-adjacent requirements once those assets/accounts are available.

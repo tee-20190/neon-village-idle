@@ -4,17 +4,31 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
 import { createInitialGameState } from "./sim/state";
 import { serializeGame } from "./sim/save";
-import { STORAGE_KEY } from "./ui/localStorageSave";
+import { STORAGE_BACKUP_KEY, STORAGE_KEY } from "./ui/localStorageSave";
+import { USER_SETTINGS_KEY } from "./ui/settings";
 
 vi.mock("./village/PhaserVillage", () => ({
-  default: ({ onOpenAtlas }: { onOpenAtlas: () => void }) => (
-    <button onClick={onOpenAtlas}>Mock Rainline Atlas</button>
+  default: ({
+    onOpenAtlas,
+    reducedMotion
+  }: {
+    onOpenAtlas: () => void;
+    reducedMotion?: boolean;
+  }) => (
+    <button
+      data-reduced-motion={reducedMotion ? "true" : "false"}
+      onClick={onOpenAtlas}
+    >
+      Mock Rainline Atlas
+    </button>
   )
 }));
 
 afterEach(() => {
   cleanup();
   window.localStorage.removeItem(STORAGE_KEY);
+  window.localStorage.removeItem(STORAGE_BACKUP_KEY);
+  window.localStorage.removeItem(USER_SETTINGS_KEY);
 });
 
 describe("App atlas wiring", () => {
@@ -55,5 +69,26 @@ describe("App atlas wiring", () => {
     fireEvent.click(screen.getByRole("button", { name: "Close panel" }));
 
     expect(screen.queryByText("Tier 0 - Rainline Commons")).toBeNull();
+  });
+
+  it("persists reduced-motion settings and passes them to the village renderer", async () => {
+    render(<App />);
+
+    expect(
+      (await screen.findByRole("button", {
+        name: "Mock Rainline Atlas"
+      })).getAttribute("data-reduced-motion")
+    ).toBe("false");
+
+    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
+    fireEvent.click(screen.getByLabelText(/Reduced Motion/));
+
+    expect(
+      screen
+        .getByRole("button", { name: "Mock Rainline Atlas" })
+        .getAttribute("data-reduced-motion")
+    ).toBe("true");
+    expect(JSON.parse(window.localStorage.getItem(USER_SETTINGS_KEY) ?? "{}"))
+      .toMatchObject({ reducedMotion: true });
   });
 });

@@ -40,3 +40,59 @@ input {
 button {
   border: 0;
 }
+
+.app-error-shell {
+  display: grid;
+  min-height: 100%;
+  place-items: center;
+  padding: 20px;
+  background:
+    radial-gradient(circle at 24% 18%, rgba(132, 247, 213, 0.13), transparent 28%),
+    linear-gradient(180deg, #080a12 0%, #111728 100%);
+}
+
+.app-error-panel {
+  display: grid;
+  width: min(520px, 100%);
+  gap: 14px;
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.38);
+}
+
+.app-error-eyebrow {
+  color: var(--mint);
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.app-error-panel h1,
+.app-error-panel p {
+  margin: 0;
+}
+
+.app-error-panel p {
+  color: rgba(236, 255, 248, 0.72);
+  line-height: 1.45;
+}
+
+.app-error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.app-error-actions button {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: #ecfff8;
+  background: rgba(132, 247, 213, 0.12);
+  cursor: pointer;
+  font-weight: 900;
+}
