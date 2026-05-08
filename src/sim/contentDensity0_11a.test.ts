@@ -180,7 +180,7 @@ describe("Slice 0.11a routes and projects density", () => {
 
 describe("Slice 0.11a archive, conditions, and Miri density", () => {
   it("adds six archive records and two Rainline Conditions in stable order", () => {
-    expect(SIGNAL_ARCHIVE_ORDER.slice(8)).toEqual([
+    expect(SIGNAL_ARCHIVE_ORDER.slice(8, 14)).toEqual([
       "causeway_branch_index",
       "mirror_lane_bracing_notes",
       "stormglass_departure_slots",
@@ -188,7 +188,7 @@ describe("Slice 0.11a archive, conditions, and Miri density", () => {
       "blackout_market_ledgers",
       "pumpworks_pressure_map"
     ]);
-    expect(RAINLINE_CONDITION_ORDER.slice(4)).toEqual([
+    expect(RAINLINE_CONDITION_ORDER.slice(4, 6)).toEqual([
       "mirror_lane_echoes",
       "pumpworks_backwash"
     ]);
@@ -323,7 +323,9 @@ describe("Slice 0.11a visual reactions and balance report", () => {
       targets: [],
       prestigeSearchLimitMs: 5 * 60 * 1000
     });
-    const deltas = result.villageVisualState.contentHashDeltas;
+    const deltas = result.villageVisualState.contentHashDeltas.filter(
+      (delta) => delta.contentType === "route" || delta.contentType === "project"
+    );
 
     expect(deltas).toHaveLength(
       SLICE_0_11A_ROUTE_IDS.length + SLICE_0_11A_PROJECT_IDS.length

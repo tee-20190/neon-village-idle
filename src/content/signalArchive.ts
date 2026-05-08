@@ -19,7 +19,20 @@ export const SIGNAL_ARCHIVE_ORDER = [
   "stormglass_departure_slots",
   "aqueduct_signal_rubrics",
   "blackout_market_ledgers",
-  "pumpworks_pressure_map"
+  "pumpworks_pressure_map",
+  "primer_glyph_rubbing",
+  "seal_carving_index",
+  "glowhouse_seed_rainbook",
+  "dockhand_return_notches",
+  "archive_margin_stampbook"
+] as const satisfies SignalArchiveRecordId[];
+
+export const SLICE_0_11B_SIGNAL_ARCHIVE_RECORD_IDS = [
+  "primer_glyph_rubbing",
+  "seal_carving_index",
+  "glowhouse_seed_rainbook",
+  "dockhand_return_notches",
+  "archive_margin_stampbook"
 ] as const satisfies SignalArchiveRecordId[];
 
 export const RAINLINE_CONDITION_ORDER = [
@@ -28,7 +41,14 @@ export const RAINLINE_CONDITION_ORDER = [
   "flood_season",
   "no_beacon_run",
   "mirror_lane_echoes",
-  "pumpworks_backwash"
+  "pumpworks_backwash",
+  "primer_fog",
+  "seal_weight"
+] as const satisfies RainlineConditionId[];
+
+export const SLICE_0_11B_RAINLINE_CONDITION_IDS = [
+  "primer_fog",
+  "seal_weight"
 ] as const satisfies RainlineConditionId[];
 
 export const SIGNAL_ARCHIVE_COPY = {
@@ -66,7 +86,12 @@ export const SIGNAL_ARCHIVE_EFFECTS = {
   mirrorLaneEchoesRouteMemoryReward: 3,
   pumpworksBackwashDurationMultiplier: 1.12,
   pumpworksBackwashRouteDataMultiplier: 1.12,
-  pumpworksBackwashRouteMemoryReward: 5
+  pumpworksBackwashRouteMemoryReward: 5,
+  primerFogDurationMultiplier: 1.04,
+  primerFogRouteDataMultiplier: 1.04,
+  primerFogRouteMemoryReward: 4,
+  sealWeightSupplyMultiplier: 1.06,
+  sealWeightRouteMemoryReward: 4
 } as const;
 
 export const SIGNAL_ARCHIVE_RECORDS: Record<
@@ -323,6 +348,96 @@ export const SIGNAL_ARCHIVE_RECORDS: Record<
       }
     },
     unlocksConditionId: "pumpworks_backwash"
+  },
+  primer_glyph_rubbing: {
+    id: "primer_glyph_rubbing",
+    name: "Primer Glyph Rubbing",
+    description:
+      "A dry copy of the first route-memory glyphs, kept beside the Board so new primer marks do not become decoration only.",
+    effect:
+      "Opens the primer-density archive chain and gives future companion tables a stable primer source.",
+    cost: [
+      { resource: "routeMemory", amount: 2 },
+      { resource: "routeData", amount: 30 }
+    ],
+    requires: {
+      prestigeRuns: 1,
+      recordId: "condition_ledger",
+      memoryPrimers: ["remembered_rows"]
+    }
+  },
+  seal_carving_index: {
+    id: "seal_carving_index",
+    name: "Seal Carving Index",
+    description:
+      "Lantern Gate carvings copied by notch order so Watershed marks can be read after the rain resets the labels.",
+    effect:
+      "Links Watershed seal purchases into the Signal Archive without adding a new panel.",
+    cost: [
+      { resource: "routeMemory", amount: 2 },
+      { resource: "blueprints", amount: 2 }
+    ],
+    requires: {
+      prestigeRuns: 1,
+      recordId: "primer_glyph_rubbing",
+      watershedSeals: ["rows_under_glass"]
+    }
+  },
+  glowhouse_seed_rainbook: {
+    id: "glowhouse_seed_rainbook",
+    name: "Glowhouse Seed Rainbook",
+    description:
+      "Seed-cache marks sorted by skylight leak, tray row, and which memory survived the last ceremony.",
+    effect:
+      "Unlocks Primer Fog, a light route-timing condition tied to primer density.",
+    cost: [
+      { resource: "routeMemory", amount: 2 },
+      { resource: "routeData", amount: 36 }
+    ],
+    requires: {
+      prestigeRuns: 1,
+      recordId: "seal_carving_index",
+      memoryPrimers: ["skylight_seed_cache"]
+    },
+    unlocksConditionId: "primer_fog"
+  },
+  dockhand_return_notches: {
+    id: "dockhand_return_notches",
+    name: "Dockhand Return Notches",
+    description:
+      "Return-line notches from the gate and dock, rewritten so crews stop arguing about which last step was dry.",
+    effect:
+      "Adds dockhand return cadence to the primer-density archive chain.",
+    cost: [
+      { resource: "routeMemory", amount: 2 },
+      { resource: "routeData", amount: 40 },
+      { resource: "blueprints", amount: 1 }
+    ],
+    requires: {
+      prestigeRuns: 1,
+      recordId: "glowhouse_seed_rainbook",
+      memoryPrimers: ["dockhand_return_drill"]
+    }
+  },
+  archive_margin_stampbook: {
+    id: "archive_margin_stampbook",
+    name: "Archive Margin Stampbook",
+    description:
+      "A stamped ledger of the margin codes that actually changed a departure, not every pretty note Miri liked.",
+    effect:
+      "Unlocks Seal Weight, a supply-pressure condition for seal-heavy planning.",
+    cost: [
+      { resource: "routeMemory", amount: 3 },
+      { resource: "routeData", amount: 44 },
+      { resource: "blueprints", amount: 2 }
+    ],
+    requires: {
+      prestigeRuns: 1,
+      recordId: "dockhand_return_notches",
+      memoryPrimers: ["archive_margin_codes"],
+      watershedSeals: ["archive_margin_stamp"]
+    },
+    unlocksConditionId: "seal_weight"
   }
 };
 
@@ -431,5 +546,39 @@ export const RAINLINE_CONDITIONS: Record<
       }
     ],
     requiresRecordId: "pumpworks_pressure_map"
+  },
+  primer_fog: {
+    id: "primer_fog",
+    name: "Primer Fog",
+    description:
+      "Depart while old memory marks blur under the glass and prove the route notes can still find their shape.",
+    constraint:
+      "Every route takes 4% longer this run, but route-data rewards are 4% higher.",
+    reward:
+      "The returning Major Expedition adds route memory and files the primer-fog pattern as mastered.",
+    rewardPreview: [
+      {
+        resource: "routeMemory",
+        amount: SIGNAL_ARCHIVE_EFFECTS.primerFogRouteMemoryReward
+      }
+    ],
+    requiresRecordId: "glowhouse_seed_rainbook"
+  },
+  seal_weight: {
+    id: "seal_weight",
+    name: "Seal Weight",
+    description:
+      "Carry heavier gate-seal copies through a whole run and decide which permanent marks are worth the extra packing.",
+    constraint:
+      "Every route costs 6% more supplies for this run while crews carry the seal rubbings.",
+    reward:
+      "The returning Major Expedition adds route memory and files the seal-weight pattern as mastered.",
+    rewardPreview: [
+      {
+        resource: "routeMemory",
+        amount: SIGNAL_ARCHIVE_EFFECTS.sealWeightRouteMemoryReward
+      }
+    ],
+    requiresRecordId: "archive_margin_stampbook"
   }
 };

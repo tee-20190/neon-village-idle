@@ -10,11 +10,16 @@ import {
 import {
   getRouteDurationMs,
   getMajorExpeditionReadiness,
+  getArchiveMarginCodesRouteMemoryBonus,
+  getDockhandReturnDrillSpeedBonus,
   getMemoryPrimerUpgradeStatus,
   getRainlineConditionStatus,
+  getRainlinePostcardRoutineRouteDataMultiplier,
   getRates,
   getSalvageHabitsScrapFloor,
   getSignalArchiveRecordStatus,
+  getSkylightSeedCacheBiomassMultiplier,
+  getSolderLabelHabitPartsFloor,
   getWatershedGenerationMultiplier,
   getWatershedReadiness,
   getWatershedSealStatuses,
@@ -135,6 +140,32 @@ function getMemoryPrimerVisibleEffect(
         "scrap",
         getSalvageHabitsScrapFloor(projectedGame)
       )} scrap.`;
+    case "skylight_seed_cache":
+      return `Visible value: biomass ${formatRate(
+        getRates(game).biomassPerSecond,
+        1
+      )} -> ${formatRate(getRates(projectedGame).biomassPerSecond, 1)}.`;
+    case "dockhand_return_drill":
+      return `Visible value: route crew speed +${(
+        getDockhandReturnDrillSpeedBonus(projectedGame) * 100
+      ).toFixed(1)}%.`;
+    case "solder_label_habit":
+      return `Visible value: starting recovery ${formatResourceAmount(
+        "parts",
+        game.resources.parts
+      )} parts -> at least ${formatResourceAmount(
+        "parts",
+        getSolderLabelHabitPartsFloor(projectedGame)
+      )} parts.`;
+    case "archive_margin_codes":
+      return `Visible value: Major Expedition reward +${formatResourceAmount(
+        "routeMemory",
+        getArchiveMarginCodesRouteMemoryBonus(projectedGame)
+      )} route memory.`;
+    case "rainline_postcard_routine":
+      return `Visible value: route data rewards x${getRainlinePostcardRoutineRouteDataMultiplier(
+        projectedGame
+      ).toFixed(2)}.`;
   }
 }
 

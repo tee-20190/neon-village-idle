@@ -6,7 +6,7 @@ import {
   getRates,
   isVillageProjectCompleted
 } from "../sim/core";
-import { PROJECT_ORDER } from "../sim/balance";
+import { MEMORY_PRIMER_ORDER, PROJECT_ORDER, WATERSHED_ORDER } from "../sim/balance";
 import { getRunObjective } from "../sim/objectives";
 import type { GameState } from "../sim/types";
 import { getVillageVisualHash, getVillageVisualStateHash as hashVisual } from "./visualHash";
@@ -18,6 +18,7 @@ import {
   CONDITION_ACTIVE_ASSETS,
   CONDITION_COMPLETED_ASSETS,
   CONDITION_VISUAL_KEYS_BY_ORDER,
+  PRIMER_GLYPH_ASSETS,
   PRIMER_VISUAL_KEYS_BY_ORDER,
   PROJECT_ASSETS,
   PROJECT_VISUAL_KEYS,
@@ -100,12 +101,12 @@ export function getVillageVisualState(state: GameState): VillageVisualState {
   ) as VillageVisualState["routes"];
   const seals = Object.fromEntries(
     SEAL_VISUAL_KEYS_BY_ORDER.map((key, index) => {
-      const sealIds = ["rows_under_glass", "gate_afterimage", "dry_salvage_ledger"] as const;
+      const sealId = WATERSHED_ORDER[index];
       return [
         key,
         {
-          purchased: (state.prestige.watershed.sealLevels[sealIds[index]] ?? 0) > 0,
-          sealIndex: (index + 1) as 1 | 2 | 3,
+          purchased: Boolean(sealId && (state.prestige.watershed.sealLevels[sealId] ?? 0) > 0),
+          sealIndex: (index + 1) as 1 | 2 | 3 | 4 | 5 | 6,
           carvingAssetId: SEAL_CARVING_ASSETS[key],
           permanent: true
         }
@@ -114,13 +115,16 @@ export function getVillageVisualState(state: GameState): VillageVisualState {
   ) as VillageVisualState["seals"];
   const primers = Object.fromEntries(
     PRIMER_VISUAL_KEYS_BY_ORDER.map((key, index) => {
-      const primerIds = ["remembered_rows", "lantern_recall", "salvage_habits"] as const;
+      const primerId = MEMORY_PRIMER_ORDER[index];
       return [
         key,
         {
-          purchased: state.prestige.memoryPrimer.purchasedUpgradeIds.includes(primerIds[index]),
-          primerIndex: (index + 1) as 1 | 2 | 3,
-          glyphAssetId: "building_overlay_memory_primer_glyphs",
+          purchased: Boolean(
+            primerId &&
+              state.prestige.memoryPrimer.purchasedUpgradeIds.includes(primerId)
+          ),
+          primerIndex: (index + 1) as 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8,
+          glyphAssetId: PRIMER_GLYPH_ASSETS[key],
           permanent: true
         }
       ];
@@ -211,7 +215,7 @@ export function getVillageVisualState(state: GameState): VillageVisualState {
       : []),
     ...Object.values(routes).filter((route) => route.unlocked).map((route) => route.markerAssetId),
     ...Object.values(seals).filter((seal) => seal.purchased).map((seal) => seal.carvingAssetId),
-    ...(purchasedPrimerCount > 0 ? (["building_overlay_memory_primer_glyphs"] as const) : []),
+    ...Object.values(primers).filter((primer) => primer.purchased).map((primer) => primer.glyphAssetId),
     ...Object.values(archives).filter((archive) => archive.filed).map((archive) => archive.assetId),
     ...Object.values(conditions).filter((condition) => condition.active).map((condition) => condition.activeAssetId),
     ...Object.values(conditions).filter((condition) => condition.completed).map((condition) => condition.completedAssetId),

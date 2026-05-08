@@ -69,13 +69,31 @@ export const MAJOR_EXPEDITION_COPY = {
 export const MEMORY_PRIMER_ORDER = [
   "remembered_rows",
   "lantern_recall",
-  "salvage_habits"
+  "salvage_habits",
+  "skylight_seed_cache",
+  "dockhand_return_drill",
+  "solder_label_habit",
+  "archive_margin_codes",
+  "rainline_postcard_routine"
+] as const satisfies RouteMemoryUpgradeId[];
+
+export const SLICE_0_11B_MEMORY_PRIMER_IDS = [
+  "skylight_seed_cache",
+  "dockhand_return_drill",
+  "solder_label_habit",
+  "archive_margin_codes",
+  "rainline_postcard_routine"
 ] as const satisfies RouteMemoryUpgradeId[];
 
 export const MEMORY_PRIMER_EFFECTS = {
   rememberedRowsBiomassMultiplier: 1.45,
   lanternRecallSpeedBonus: 0.75,
-  salvageHabitsScrap: 70
+  salvageHabitsScrap: 70,
+  skylightSeedCacheBiomassMultiplier: 1.02,
+  dockhandReturnDrillSpeedBonus: 0.02,
+  solderLabelHabitParts: 8,
+  archiveMarginCodesRouteMemory: 1,
+  rainlinePostcardRoutineRouteDataMultiplier: 1.02
 } as const;
 
 export const MEMORY_PRIMER_COPY = {
@@ -114,6 +132,50 @@ export const MEMORY_PRIMER_UPGRADES: Record<
       "The crew starts each return cycle with a practiced scrap cache big enough to change the first board choice.",
     effect: `Each run starts with ${MEMORY_PRIMER_EFFECTS.salvageHabitsScrap} scrap and Solder Nook can keep supplies packed to a target.`,
     cost: { resource: "routeMemory", amount: 1 }
+  },
+  skylight_seed_cache: {
+    id: "skylight_seed_cache",
+    name: "Skylight Seed Cache",
+    description:
+      "Glowhouse crews keep dry seed trays labeled by the skylight pattern that woke them fastest.",
+    effect:
+      "Biomass production is 2% stronger on future runs, before Watershed seal scaling.",
+    cost: { resource: "routeMemory", amount: 2 }
+  },
+  dockhand_return_drill: {
+    id: "dockhand_return_drill",
+    name: "Dockhand Return Drill",
+    description:
+      "Gate and dock crews rehearse the last dry return steps until the route feels less improvised.",
+    effect:
+      "Expedition crews are 2% faster on future runs, before Watershed seal scaling.",
+    cost: { resource: "routeMemory", amount: 2 }
+  },
+  solder_label_habit: {
+    id: "solder_label_habit",
+    name: "Solder Label Habit",
+    description:
+      "Solder Nook stores the first useful parts bins under waterproof labels instead of memory.",
+    effect: `Each run starts with ${MEMORY_PRIMER_EFFECTS.solderLabelHabitParts} parts.`,
+    cost: { resource: "routeMemory", amount: 2 }
+  },
+  archive_margin_codes: {
+    id: "archive_margin_codes",
+    name: "Archive Margin Codes",
+    description:
+      "Project Board margin marks turn old route notes into a steadier departure reward.",
+    effect:
+      "Major Expedition route-memory rewards gain 1 route memory.",
+    cost: { resource: "routeMemory", amount: 2 }
+  },
+  rainline_postcard_routine: {
+    id: "rainline_postcard_routine",
+    name: "Rainline Postcard Routine",
+    description:
+      "Crews copy the useful half of each postcard before the rain turns it into atmosphere.",
+    effect:
+      "Route-data rewards are 2% stronger on future runs.",
+    cost: { resource: "routeMemory", amount: 2 }
   }
 };
 
@@ -148,7 +210,16 @@ export const WATERSHED_COPY = {
 export const WATERSHED_SEAL_ORDER = [
   "rows_under_glass",
   "gate_afterimage",
-  "dry_salvage_ledger"
+  "dry_salvage_ledger",
+  "seed_cache_vellum",
+  "dock_return_knot",
+  "archive_margin_stamp"
+] as const satisfies WatershedSealId[];
+
+export const SLICE_0_11B_WATERSHED_SEAL_IDS = [
+  "seed_cache_vellum",
+  "dock_return_knot",
+  "archive_margin_stamp"
 ] as const satisfies WatershedSealId[];
 
 export const WATERSHED_ORDER = WATERSHED_SEAL_ORDER;
@@ -183,6 +254,33 @@ export const WATERSHED_SEALS: Record<
       "A waterproof scrap list survives in the drawer nobody admits to checking.",
     effect:
       "Strengthens Salvage Habits by 15% per seal level, after the generation multiplier."
+  },
+  seed_cache_vellum: {
+    id: "seed_cache_vellum",
+    name: "Seed Cache Vellum",
+    primerId: "skylight_seed_cache",
+    description:
+      "A vellum strip under the Glowhouse shelf keeps the seed-cache marks legible after every ceremony.",
+    effect:
+      "Strengthens Skylight Seed Cache by 15% per seal level, after the generation multiplier."
+  },
+  dock_return_knot: {
+    id: "dock_return_knot",
+    name: "Dock Return Knot",
+    primerId: "dockhand_return_drill",
+    description:
+      "A return-line knot hangs at the gate so dockhands keep the last dry steps after the rain resets the rest.",
+    effect:
+      "Strengthens Dockhand Return Drill by 15% per seal level, after the generation multiplier."
+  },
+  archive_margin_stamp: {
+    id: "archive_margin_stamp",
+    name: "Archive Margin Stamp",
+    primerId: "archive_margin_codes",
+    description:
+      "A small stamp beside the Board margins preserves which notes kept the next departure honest.",
+    effect:
+      "Strengthens Archive Margin Codes by 15% per seal level, after the generation multiplier."
   }
 };
 

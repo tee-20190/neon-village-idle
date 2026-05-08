@@ -49,6 +49,7 @@ import {
   talkToMiri,
   startExpedition
 } from "./core";
+import { createInitialWatershedSealLevels } from "./state";
 import { deserializeGame, serializeGame } from "./save";
 import type { GameState, ResourceId, RouteId, VillageProjectId } from "./types";
 
@@ -85,11 +86,7 @@ describe("simulation core", () => {
         marks: 0,
         lifetimeMarks: 0,
         majorExpeditionsThisGeneration: 0,
-        sealLevels: {
-          rows_under_glass: 0,
-          gate_afterimage: 0,
-          dry_salvage_ledger: 0
-        },
+        sealLevels: createInitialWatershedSealLevels(),
         lastCompletedAtMs: null
       },
       signalArchive: {

@@ -307,6 +307,24 @@ export function getLanternRecallSpeedBonus(state: GameState): number {
     : 0;
 }
 
+export function getSkylightSeedCacheBiomassMultiplier(
+  state: GameState
+): number {
+  if (!hasMemoryPrimerUpgrade(state, "skylight_seed_cache")) return 1;
+  return (
+    1 +
+    (MEMORY_PRIMER_EFFECTS.skylightSeedCacheBiomassMultiplier - 1) *
+      getBoundedSlice011BPrimerScale(state, "skylight_seed_cache")
+  );
+}
+
+export function getDockhandReturnDrillSpeedBonus(state: GameState): number {
+  return hasMemoryPrimerUpgrade(state, "dockhand_return_drill")
+    ? MEMORY_PRIMER_EFFECTS.dockhandReturnDrillSpeedBonus *
+        getBoundedSlice011BPrimerScale(state, "dockhand_return_drill")
+    : 0;
+}
+
 export function getSalvageHabitsScrapFloor(state: GameState): number {
   return hasMemoryPrimerUpgrade(state, "salvage_habits")
     ? Math.ceil(
@@ -314,6 +332,40 @@ export function getSalvageHabitsScrapFloor(state: GameState): number {
           getWatershedPrimerEffectMultiplierForUpgrade(state, "salvage_habits")
       )
     : 0;
+}
+
+export function getSolderLabelHabitPartsFloor(state: GameState): number {
+  return hasMemoryPrimerUpgrade(state, "solder_label_habit")
+    ? Math.ceil(
+        MEMORY_PRIMER_EFFECTS.solderLabelHabitParts *
+          getBoundedSlice011BPrimerScale(state, "solder_label_habit")
+      )
+    : 0;
+}
+
+export function getArchiveMarginCodesRouteMemoryBonus(
+  state: GameState
+): number {
+  return hasMemoryPrimerUpgrade(state, "archive_margin_codes")
+    ? Math.max(
+        1,
+        Math.floor(
+          MEMORY_PRIMER_EFFECTS.archiveMarginCodesRouteMemory *
+            getBoundedSlice011BPrimerScale(state, "archive_margin_codes")
+        )
+      )
+    : 0;
+}
+
+export function getRainlinePostcardRoutineRouteDataMultiplier(
+  state: GameState
+): number {
+  if (!hasMemoryPrimerUpgrade(state, "rainline_postcard_routine")) return 1;
+  return (
+    1 +
+    (MEMORY_PRIMER_EFFECTS.rainlinePostcardRoutineRouteDataMultiplier - 1) *
+      getBoundedSlice011BPrimerScale(state, "rainline_postcard_routine")
+  );
 }
 
 export function getMajorExpeditionReadiness(
@@ -444,6 +496,7 @@ export function calculateRouteMemoryReward(state: GameState): number {
       arcologyDoorCompletions / reward.oldArcologyDoorCompletionsPerMemory
     ) +
     archiveBonus +
+    getArchiveMarginCodesRouteMemoryBonus(state) +
     getSignalArchiveRouteMemoryBonus(state);
 
   return Math.max(
@@ -570,6 +623,11 @@ function applyMemoryPrimerRunStart(state: GameState): void {
   if (scrapFloor > 0) {
     state.resources.scrap = Math.max(state.resources.scrap, scrapFloor);
   }
+
+  const partsFloor = getSolderLabelHabitPartsFloor(state);
+  if (partsFloor > 0) {
+    state.resources.parts = Math.max(state.resources.parts, partsFloor);
+  }
 }
 
 function getMemoryPrimerVisibleEffectNotification(
@@ -586,6 +644,19 @@ function getMemoryPrimerVisibleEffectNotification(
         "scrap",
         getSalvageHabitsScrapFloor(state)
       )} scrap, and Solder Nook can auto-pack supplies.`;
+    case "skylight_seed_cache":
+      return "Visible now: Glowhouse seed trays keep a small growth advantage after each return.";
+    case "dockhand_return_drill":
+      return "Visible now: Lantern Gate crews keep a modest route-timer advantage after each return.";
+    case "solder_label_habit":
+      return `Visible now: future runs recover to at least ${formatResourceAmount(
+        "parts",
+        getSolderLabelHabitPartsFloor(state)
+      )} parts.`;
+    case "archive_margin_codes":
+      return "Visible now: Major Expedition route-memory rewards keep a small archive-margin bonus.";
+    case "rainline_postcard_routine":
+      return "Visible now: route-data returns keep a small postcard-planning bonus.";
   }
 }
 
@@ -671,6 +742,77 @@ function getCompoundedMemoryPrimerEffectText(
           }
         })
       )} scrap and Solder Nook can keep supplies packed to a target.`;
+    case "skylight_seed_cache":
+      return `Biomass production is ${formatShort(
+        (getSkylightSeedCacheBiomassMultiplier({
+          ...state,
+          prestige: {
+            ...state.prestige,
+            memoryPrimer: completeMemoryPrimerUpgrade(
+              state.prestige.memoryPrimer,
+              "skylight_seed_cache"
+            )
+          }
+        }) -
+          1) *
+          100
+      )}% stronger on future runs.`;
+    case "dockhand_return_drill":
+      return `Expedition crews are ${formatShort(
+        getDockhandReturnDrillSpeedBonus({
+          ...state,
+          prestige: {
+            ...state.prestige,
+            memoryPrimer: completeMemoryPrimerUpgrade(
+              state.prestige.memoryPrimer,
+              "dockhand_return_drill"
+            )
+          }
+        }) * 100
+      )}% faster on future runs.`;
+    case "solder_label_habit":
+      return `Each run starts with ${formatResourceAmount(
+        "parts",
+        getSolderLabelHabitPartsFloor({
+          ...state,
+          prestige: {
+            ...state.prestige,
+            memoryPrimer: completeMemoryPrimerUpgrade(
+              state.prestige.memoryPrimer,
+              "solder_label_habit"
+            )
+          }
+        })
+      )} parts.`;
+    case "archive_margin_codes":
+      return `Major Expedition route-memory rewards gain ${formatResourceAmount(
+        "routeMemory",
+        getArchiveMarginCodesRouteMemoryBonus({
+          ...state,
+          prestige: {
+            ...state.prestige,
+            memoryPrimer: completeMemoryPrimerUpgrade(
+              state.prestige.memoryPrimer,
+              "archive_margin_codes"
+            )
+          }
+        })
+      )}.`;
+    case "rainline_postcard_routine":
+      return `Route-data rewards are ${formatShort(
+        (getRainlinePostcardRoutineRouteDataMultiplier({
+          ...state,
+          prestige: {
+            ...state.prestige,
+            memoryPrimer: completeMemoryPrimerUpgrade(
+              state.prestige.memoryPrimer,
+              "rainline_postcard_routine"
+            )
+          }
+        }) -
+          1) *
+          100
+      )}% stronger on future runs.`;
   }
 }
 
@@ -711,6 +853,13 @@ function getWatershedPrimerEffectMultiplierForUpgrade(
   upgradeId: RouteMemoryUpgradeId
 ): number {
   return getPrimerWatershedScale(state, upgradeId);
+}
+
+function getBoundedSlice011BPrimerScale(
+  state: GameState,
+  upgradeId: RouteMemoryUpgradeId
+): number {
+  return Math.min(2.25, getWatershedPrimerEffectMultiplierForUpgrade(state, upgradeId));
 }
 
 export function getWatershedSealLevel(

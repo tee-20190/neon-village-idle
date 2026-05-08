@@ -1,9 +1,11 @@
 import {
   RAINLINE_CONDITIONS,
   RAINLINE_CONDITION_ORDER,
+  MEMORY_PRIMER_UPGRADES,
   SIGNAL_ARCHIVE_EFFECTS,
   SIGNAL_ARCHIVE_ORDER,
-  SIGNAL_ARCHIVE_RECORDS
+  SIGNAL_ARCHIVE_RECORDS,
+  WATERSHED_SEALS
 } from "./balance";
 import {
   canAffordCosts,
@@ -242,6 +244,10 @@ export function getRainlineConditionSupplyCostMultiplier(
     return SIGNAL_ARCHIVE_EFFECTS.mirrorLaneEchoesSupplyMultiplier;
   }
 
+  if (hasActiveRainlineCondition(state, "seal_weight")) {
+    return SIGNAL_ARCHIVE_EFFECTS.sealWeightSupplyMultiplier;
+  }
+
   return hasActiveRainlineCondition(state, "thin_supplies")
     ? SIGNAL_ARCHIVE_EFFECTS.thinSuppliesSupplyMultiplier
     : 1;
@@ -252,6 +258,10 @@ export function getRainlineConditionRouteDurationMultiplier(
 ): number {
   if (hasActiveRainlineCondition(state, "pumpworks_backwash")) {
     return SIGNAL_ARCHIVE_EFFECTS.pumpworksBackwashDurationMultiplier;
+  }
+
+  if (hasActiveRainlineCondition(state, "primer_fog")) {
+    return SIGNAL_ARCHIVE_EFFECTS.primerFogDurationMultiplier;
   }
 
   return hasActiveRainlineCondition(state, "flood_season")
@@ -269,6 +279,8 @@ export function getRainlineConditionRouteRewardMultiplier(
     : resource === "routeData" &&
         hasActiveRainlineCondition(state, "pumpworks_backwash")
       ? SIGNAL_ARCHIVE_EFFECTS.pumpworksBackwashRouteDataMultiplier
+      : resource === "routeData" && hasActiveRainlineCondition(state, "primer_fog")
+        ? SIGNAL_ARCHIVE_EFFECTS.primerFogRouteDataMultiplier
       : 1;
 }
 
@@ -310,6 +322,21 @@ function getSignalArchiveRecordLockReason(
   );
   if (missingCondition) {
     return `Master ${RAINLINE_CONDITIONS[missingCondition].name} first.`;
+  }
+
+  const missingPrimer = (record.requires.memoryPrimers ?? []).find(
+    (upgradeId) =>
+      !state.prestige.memoryPrimer.purchasedUpgradeIds.includes(upgradeId)
+  );
+  if (missingPrimer) {
+    return `Learn ${MEMORY_PRIMER_UPGRADES[missingPrimer].name} first.`;
+  }
+
+  const missingSeal = (record.requires.watershedSeals ?? []).find(
+    (sealId) => (state.prestige.watershed.sealLevels[sealId] ?? 0) <= 0
+  );
+  if (missingSeal) {
+    return `Set ${WATERSHED_SEALS[missingSeal].name} first.`;
   }
 
   for (const [routeId, required] of Object.entries(

@@ -5,7 +5,8 @@ import {
   PROJECT_ORDER,
   ROUTES,
   SIGNAL_ARCHIVE_ORDER,
-  WATERSHED_CONFIG
+  WATERSHED_CONFIG,
+  WATERSHED_ORDER
 } from "./balance";
 import { clampResourceBag } from "./finiteCap";
 import { SAVE_VERSION } from "./saveVersion";
@@ -805,11 +806,9 @@ function normalizeWatershed(
 function normalizeWatershedSealLevels(
   raw: Partial<Record<WatershedSealId, number>> | undefined
 ): Record<WatershedSealId, number> {
-  return {
-    rows_under_glass: Math.max(0, raw?.rows_under_glass ?? 0),
-    gate_afterimage: Math.max(0, raw?.gate_afterimage ?? 0),
-    dry_salvage_ledger: Math.max(0, raw?.dry_salvage_ledger ?? 0)
-  };
+  return Object.fromEntries(
+    WATERSHED_ORDER.map((sealId) => [sealId, Math.max(0, raw?.[sealId] ?? 0)])
+  ) as Record<WatershedSealId, number>;
 }
 
 function normalizeSignalArchive(
@@ -865,6 +864,11 @@ function normalizeSignalArchiveRecordId(
     case "aqueduct_signal_rubrics":
     case "blackout_market_ledgers":
     case "pumpworks_pressure_map":
+    case "primer_glyph_rubbing":
+    case "seal_carving_index":
+    case "glowhouse_seed_rainbook":
+    case "dockhand_return_notches":
+    case "archive_margin_stampbook":
       return recordId;
     default:
       return null;
@@ -881,6 +885,8 @@ function normalizeRainlineConditionId(
     case "no_beacon_run":
     case "mirror_lane_echoes":
     case "pumpworks_backwash":
+    case "primer_fog":
+    case "seal_weight":
       return conditionId;
     default:
       return null;
@@ -916,6 +922,11 @@ function normalizeRouteMemoryUpgradeId(
     case "remembered_rows":
     case "lantern_recall":
     case "salvage_habits":
+    case "skylight_seed_cache":
+    case "dockhand_return_drill":
+    case "solder_label_habit":
+    case "archive_margin_codes":
+    case "rainline_postcard_routine":
       return upgradeId;
     default:
       return null;

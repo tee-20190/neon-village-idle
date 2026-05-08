@@ -27,6 +27,8 @@ import {
   ROUTES,
   SLICE_0_11A_PROJECT_IDS,
   SLICE_0_11A_ROUTE_IDS,
+  SLICE_0_11B_MEMORY_PRIMER_IDS,
+  SLICE_0_11B_WATERSHED_SEAL_IDS,
   SIGNAL_ARCHIVE_RECORDS,
   UPGRADE_DEFS,
   WATERSHED_CONFIG,
@@ -138,12 +140,12 @@ const POST_PRESTIGE_RECOVERY_SCENARIOS: Array<{
   },
   {
     id: "all_primers",
-    label: "All three primers",
+    label: "All affordable primers",
     purchasedUpgradeIds: [...MEMORY_PRIMER_ORDER]
   },
   {
     id: "all_primers_automation",
-    label: "All three primers + Solder Nook automation",
+    label: "All affordable primers + Solder Nook automation",
     purchasedUpgradeIds: [...MEMORY_PRIMER_ORDER],
     automation: {
       autoPressParts: true,
@@ -350,8 +352,12 @@ export interface DropModifierCeilingReport {
 }
 
 export interface VillageVisualContentHashDelta {
-  readonly contentType: "route" | "project";
-  readonly contentId: RouteId | VillageProjectId;
+  readonly contentType: "route" | "project" | "primer" | "seal";
+  readonly contentId:
+    | RouteId
+    | VillageProjectId
+    | RouteMemoryUpgradeId
+    | WatershedSealId;
   readonly beforeHash: string;
   readonly afterHash: string;
   readonly changed: boolean;
@@ -485,7 +491,11 @@ export function runBalanceSimulation(
 export function runForcedUpgradeBalanceSimulation(
   options: Omit<RunOptions, "forceUpgrades"> = {}
 ): BalanceSimulationResult {
-  return runBalanceSimulation({ ...options, forceUpgrades: true });
+  const targets =
+    options.targets && options.targets.length > 0
+      ? options.targets
+      : [{ label: "2 hours", elapsedMs: 2 * HOUR }];
+  return runBalanceSimulation({ ...options, targets, forceUpgrades: true });
 }
 
 export function formatBalanceSimulationReport(
@@ -598,7 +608,7 @@ export function createVillageVisualSimTracker(): {
         finalHash,
         hashChangeCount,
         uniqueHashCount: uniqueHashes.size,
-        contentHashDeltas: createSlice011AContentHashDeltas(),
+        contentHashDeltas: createVillageVisualContentHashDeltas(),
         firstRunVisibleReactionEventCount,
         firstRunVisibleReactionEventsPerHour,
         passesFirstRunReactionDensityTarget:
@@ -624,7 +634,7 @@ function countVisibleReactionEvents(
   return ambientCueEvents.size + (hasNonAmbientSemanticEvent ? 1 : 0);
 }
 
-function createSlice011AContentHashDeltas(): VillageVisualContentHashDelta[] {
+function createVillageVisualContentHashDeltas(): VillageVisualContentHashDelta[] {
   let state = createInitialGameState(0);
   const deltas: VillageVisualContentHashDelta[] = [];
 
@@ -649,6 +659,34 @@ function createSlice011AContentHashDeltas(): VillageVisualContentHashDelta[] {
     deltas.push({
       contentType: "project",
       contentId: projectId,
+      beforeHash: before.hash,
+      afterHash: after.hash,
+      changed: before.hash !== after.hash,
+      transitionKeys: getVillageVisualTransitionKeys(before, after)
+    });
+  }
+
+  for (const upgradeId of SLICE_0_11B_MEMORY_PRIMER_IDS) {
+    const before = getVillageVisualState(state);
+    state = withMemoryPrimerVisualContent(state, upgradeId);
+    const after = getVillageVisualState(state);
+    deltas.push({
+      contentType: "primer",
+      contentId: upgradeId,
+      beforeHash: before.hash,
+      afterHash: after.hash,
+      changed: before.hash !== after.hash,
+      transitionKeys: getVillageVisualTransitionKeys(before, after)
+    });
+  }
+
+  for (const sealId of SLICE_0_11B_WATERSHED_SEAL_IDS) {
+    const before = getVillageVisualState(state);
+    state = withWatershedSealVisualContent(state, sealId);
+    const after = getVillageVisualState(state);
+    deltas.push({
+      contentType: "seal",
+      contentId: sealId,
       beforeHash: before.hash,
       afterHash: after.hash,
       changed: before.hash !== after.hash,
@@ -689,6 +727,38 @@ function withProjectVisualContent(
       )
     }
   };
+}
+
+function withMemoryPrimerVisualContent(
+  state: GameState,
+  upgradeId: RouteMemoryUpgradeId
+): GameState {
+  const purchasedUpgradeIds = new Set(
+    state.prestige.memoryPrimer.purchasedUpgradeIds
+  );
+  purchasedUpgradeIds.add(upgradeId);
+  const next = cloneState(state);
+  next.prestige.memoryPrimer = {
+    purchasedUpgradeIds: MEMORY_PRIMER_ORDER.filter((id) =>
+      purchasedUpgradeIds.has(id)
+    )
+  };
+  return next;
+}
+
+function withWatershedSealVisualContent(
+  state: GameState,
+  sealId: WatershedSealId
+): GameState {
+  const next = cloneState(state);
+  next.prestige.watershed = {
+    ...next.prestige.watershed,
+    sealLevels: {
+      ...next.prestige.watershed.sealLevels,
+      [sealId]: Math.max(1, next.prestige.watershed.sealLevels[sealId] ?? 0)
+    }
+  };
+  return next;
 }
 
 export function comparePostPrestigeRecovery(

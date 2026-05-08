@@ -2,7 +2,7 @@
 
 **Single entry point for the Neon Village docs tree.** Read this first; every other doc is reachable from here.
 
-Last updated: 2026-05-08 (Hub-M2 shipped; resume from Hub-M3).
+Last updated: 2026-05-08 (Slice 0.11b shipped; resume from Slice 0.11c).
 
 ---
 
@@ -62,6 +62,8 @@ Codex `/goal` targets. Each spec is rigorously written: acceptance criteria, in/
 | [`SLICE_HUB_M3_ZONE_VISUAL_REACTIVITY_BINDING.md`](SLICE_HUB_M3_ZONE_VISUAL_REACTIVITY_BINDING.md) | SHIPPED 2026-05-08 | Hub Model C M3. Zone-scoped visual asset coverage, reaction filtering, and high-risk surface tests. |
 | [`SLICE_HUB_M4_NPC_ANCHORS_DOCK_ATLAS_POSTCARDS.md`](SLICE_HUB_M4_NPC_ANCHORS_DOCK_ATLAS_POSTCARDS.md) | SHIPPED 2026-05-08 | Hub Model C M4. Derived NPC recognition, Sister dock gate, and text-only postcard ledger/rack contracts. |
 | [`SLICE_HUB_M5_POLISH_PERF_AUDIO_COHABITATION.md`](SLICE_HUB_M5_POLISH_PERF_AUDIO_COHABITATION.md) | SHIPPED 2026-05-08 | Hub Model C M5. Zone lifecycle diagnostics, audio cohabitation contract, and store screenshot candidate metadata. |
+| [`slices/SLICE_0_11A_ROUTES_PROJECTS_DENSITY.md`](slices/SLICE_0_11A_ROUTES_PROJECTS_DENSITY.md) | SHIPPED 2026-05-08 | Routes/projects density wave: five routes, five projects, archive/condition support, Miri lines, text-only reactions. |
+| [`slices/SLICE_0_11B_PRIMERS_SEALS_DENSITY.md`](slices/SLICE_0_11B_PRIMERS_SEALS_DENSITY.md) | SHIPPED 2026-05-08 | Primers/seals density wave: five primers, three seals, archive/condition support, companion placeholder weights, Miri lines, text-only reactions. |
 
 **To add a new slice:** write the spec as `slices/SLICE_X_Y_NAME.md` mirroring the 0.13 spec's section structure. Then paste the `/goal` directive from the spec's top into Codex.
 
@@ -111,7 +113,7 @@ Read only for "why did we change direction?" archaeology. Do not act on. Each fi
 
 ## Current critical path (2026-05-07)
 
-**RESUME FROM:** Slice 0.11b - Primers + Seals Density. Author `docs/slices/SLICE_0_11B_PRIMERS_SEALS_DENSITY.md` if missing, then implement the remaining 0.11b contract from `docs/PHASE_1_PLAN.md` and `docs/HYBRID_ROADMAP_2026_05_07.md`: Memory Primer density, Watershed Seal density, companion-discovery placeholder weights where applicable, Signal Archive / Rainline Condition support, exactly fifty tagged Miri/state-reactive lines, text-only visual-state reactions, focused tests, full suite, build, balance sim, and browser boot.
+**RESUME FROM:** Slice 0.11c - Conditions + Remainder Density. Author `docs/slices/SLICE_0_11C_CONDITIONS_REMAINDER_DENSITY.md` if missing, then implement the remaining 0.11c contract from `docs/PHASE_1_PLAN.md` and `docs/HYBRID_ROADMAP_2026_05_07.md`: final Phase 1 density wave, condition/remainder support, text-only visual-state reactions, focused tests, full suite, build, balance sim, and browser boot.
 
 | # | Item | Status |
 |---|---|---|
@@ -127,6 +129,7 @@ Read only for "why did we change direction?" archaeology. Do not act on. Each fi
 | 10 | Slice 0.14 — Drops Sim Foundation | /goal-READY 2026-05-07; first hybrid slice. See [`slices/SLICE_0_14_DROPS_SIM_FOUNDATION.md`](slices/SLICE_0_14_DROPS_SIM_FOUNDATION.md). Runs parallel with hub M3–M5. |
 | 11 | 5 flagship Claude.ai design prompts | One per week pacing: Dispatch Locker → Companion Habitat → Atlas Evidence/Dock → Reveal/Frame Styleboard → Sister Anchor Scenelet. |
 | 12 | Slice 0.11a - Routes + Projects Density | SHIPPED 2026-05-08 - added five routes, five projects, six archive records, two Rainline Conditions, 50 tagged Miri lines, route drop hooks, text-only visual-state markers, cap/balance assertions, and browser boot proof. See [`slices/SLICE_0_11A_ROUTES_PROJECTS_DENSITY.md`](slices/SLICE_0_11A_ROUTES_PROJECTS_DENSITY.md). |
+| 13 | Slice 0.11b - Primers + Seals Density | SHIPPED 2026-05-08 - added five Memory Primers, three Watershed Seals, five Signal Archive records, two Rainline Conditions, companion placeholder weights, 50 tagged Miri lines, text-only visual-state markers, cap/balance assertions, and browser boot proof. See [`slices/SLICE_0_11B_PRIMERS_SEALS_DENSITY.md`](slices/SLICE_0_11B_PRIMERS_SEALS_DENSITY.md). |
 
 **Dev-only blockers** (not Codex-doable): Steamworks setup, store assets, human playtest, desktop packaging, content approval. See last section of [`STEAM_EA_READINESS_SELF_EVALUATION.md`](STEAM_EA_READINESS_SELF_EVALUATION.md).
 

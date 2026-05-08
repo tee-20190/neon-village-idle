@@ -491,7 +491,10 @@ function getNextWatershedUpgradeId(
   const priority: WatershedUpgradeId[] = [
     "gate_afterimage",
     "rows_under_glass",
-    "dry_salvage_ledger"
+    "dry_salvage_ledger",
+    "seed_cache_vellum",
+    "dock_return_knot",
+    "archive_margin_stamp"
   ];
   return (
     priority.find(
@@ -539,6 +542,16 @@ function getSignalArchiveRecordName(recordId: SignalArchiveRecordId): string {
       return "Blackout Market Ledgers";
     case "pumpworks_pressure_map":
       return "Pumpworks Pressure Map";
+    case "primer_glyph_rubbing":
+      return "Primer Glyph Rubbing";
+    case "seal_carving_index":
+      return "Seal Carving Index";
+    case "glowhouse_seed_rainbook":
+      return "Glowhouse Seed Rainbook";
+    case "dockhand_return_notches":
+      return "Dockhand Return Notches";
+    case "archive_margin_stampbook":
+      return "Archive Margin Stampbook";
   }
 }
 

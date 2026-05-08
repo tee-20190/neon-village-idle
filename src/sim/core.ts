@@ -106,13 +106,18 @@ export {
   calculateWatershedMarkReward,
   completeWatershed,
   completeMajorExpedition,
+  getArchiveMarginCodesRouteMemoryBonus,
+  getDockhandReturnDrillSpeedBonus,
   getLanternRecallSpeedBonus,
   getMajorExpeditionReadiness,
   getMemoryPrimerUpgradeStatus,
   getPrimerWatershedScale,
   getPrestigePreview,
+  getRainlinePostcardRoutineRouteDataMultiplier,
   getRememberedRowsBiomassMultiplier,
   getSalvageHabitsScrapFloor,
+  getSkylightSeedCacheBiomassMultiplier,
+  getSolderLabelHabitPartsFloor,
   getWatershedGenerationMultiplier,
   getWatershedReadiness,
   getWatershedSealCost,
@@ -790,6 +795,10 @@ function isMiriDialogueConditionMet(
         state.prestige.runs >= (condition.min ?? Number.NEGATIVE_INFINITY) &&
         state.prestige.runs <= (condition.max ?? Number.POSITIVE_INFINITY)
       );
+    case "memory_primer":
+      return state.prestige.memoryPrimer.purchasedUpgradeIds.includes(
+        condition.upgradeId
+      );
     case "project_affordable":
       return canCompleteVillageProject(state, condition.projectId);
     case "project_available":
@@ -827,6 +836,8 @@ function isMiriDialogueConditionMet(
       return state.prestige.signalArchive.purchasedRecordIds.includes(
         condition.recordId
       );
+    case "watershed_seal":
+      return (state.prestige.watershed.sealLevels[condition.sealId] ?? 0) > 0;
     case "watershed_ready":
       return getWatershedReadiness(state).isReady;
     case "watershed_completed":

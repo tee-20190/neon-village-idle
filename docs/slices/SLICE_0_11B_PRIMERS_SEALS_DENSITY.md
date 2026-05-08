@@ -1,6 +1,6 @@
 # Slice 0.11b - Primers + Seals Density
 
-**Status:** /goal-ready master spec. Created 2026-05-08.
+**Status:** SHIPPED 2026-05-08. Created 2026-05-08.
 **Position in critical path:** Second revised content-density wave from the 2026-05-07 hybrid roadmap, after Slice 0.11a and before Slice 0.11c.
 **Reference docs:** `docs/HYBRID_ROADMAP_2026_05_07.md` (strategic lock), `docs/PHASE_1_PLAN.md` (sequencer), `docs/RAINLINE_HUB_C_MODEL_GAMEPLAN.md` (hub spatial/readability contract), `docs/INDEX.md` (live status).
 **Execution model:** Codex `/goal` bundled run. Mirrors the 0.13/0.14 structure with objective, sub-tasks, explicit acceptance criteria, iteration floor, in/out scope, forbidden stops, verification rigor, and self-evaluation.
@@ -72,11 +72,11 @@ The floor is the complete acceptance criteria set across S1-S8. `/goal` must con
 
 | RouteMemoryUpgradeId | Name | Cost | Sim intent | Companion placeholder |
 |---|---|---:|---|---|
-| `skylight_seed_cache` | Skylight Seed Cache | 2 route memory | Future runs keep a small biomass/greenhouse memory advantage. | Glowhouse discovery affinity. |
-| `dockhand_return_drill` | Dockhand Return Drill | 2 route memory | Future route crews keep a modest return-cadence speed advantage. | Dock/plaza discovery affinity. |
+| `skylight_seed_cache` | Skylight Seed Cache | 2 route memory | Future runs keep a small 2% biomass/greenhouse memory advantage. | Glowhouse discovery affinity. |
+| `dockhand_return_drill` | Dockhand Return Drill | 2 route memory | Future route crews keep a modest 2% return-cadence speed advantage. | Dock/plaza discovery affinity. |
 | `solder_label_habit` | Solder Label Habit | 2 route memory | Future runs start with a small parts floor for early packing. | Solder Nook discovery affinity. |
 | `archive_margin_codes` | Archive Margin Codes | 2 route memory | Major Expedition route-memory rewards gain a small flat planning bonus. | Archive discovery affinity. |
-| `rainline_postcard_routine` | Rainline Postcard Routine | 2 route memory | Route-data returns gain a small planning bonus. | Rainline Dock discovery affinity. |
+| `rainline_postcard_routine` | Rainline Postcard Routine | 2 route memory | Route-data returns gain a small 2% planning bonus. | Rainline Dock discovery affinity. |
 
 The existing three primers remain first in `MEMORY_PRIMER_ORDER`; these five append in the order above. Existing automation unlocks stay tied to the original three primers.
 
@@ -106,8 +106,8 @@ Records should use existing Signal Archive mechanics. If a record needs a primer
 
 Add two conditions:
 
-- `primer_fog`
-- `seal_weight`
+- `primer_fog` - +4% route duration and route data while active.
+- `seal_weight` - +6% supply costs while active.
 
 Conditions must use the current condition system, include bounded effects, unlock from the new records, and be visible to objectives/UI without a new panel.
 
@@ -119,89 +119,89 @@ Conditions must use the current condition system, include bounded effects, unloc
 
 **Acceptance criteria:**
 
-- [ ] `RouteMemoryUpgradeId` includes the five new primer IDs.
-- [ ] `MEMORY_PRIMER_ORDER` appends the five new primers after the original three.
-- [ ] `MEMORY_PRIMER_UPGRADES` includes complete definitions for all five: name, description, effect, and existing-resource cost.
-- [ ] New primer effects are deterministic, bounded, and test-covered.
-- [ ] Existing primer automation unlocks remain tied only to `remembered_rows`, `salvage_habits`, and `lantern_recall`.
-- [ ] Memory-primer purchase flow, objective targeting, and save normalization include all eight primers without a save migration.
-- [ ] Tests prove original-primer behavior still works and new-primer behavior applies.
+- [x] `RouteMemoryUpgradeId` includes the five new primer IDs.
+- [x] `MEMORY_PRIMER_ORDER` appends the five new primers after the original three.
+- [x] `MEMORY_PRIMER_UPGRADES` includes complete definitions for all five: name, description, effect, and existing-resource cost.
+- [x] New primer effects are deterministic, bounded, and test-covered.
+- [x] Existing primer automation unlocks remain tied only to `remembered_rows`, `salvage_habits`, and `lantern_recall`.
+- [x] Memory-primer purchase flow, objective targeting, and save normalization include all eight primers without a save migration.
+- [x] Tests prove original-primer behavior still works and new-primer behavior applies.
 
 ### S2. Watershed Seals
 
 **Acceptance criteria:**
 
-- [ ] `WatershedSealId` includes the three new seal IDs.
-- [ ] `WATERSHED_SEAL_ORDER` appends the three new seals after the original three.
-- [ ] `WATERSHED_SEALS` includes complete definitions for all three and pairs each with the intended primer.
-- [ ] `getPrimerWatershedScale` strengthens paired new primers through lifetime marks and the paired seal.
-- [ ] `getNextWatershedUpgradeId` can recommend new seals after the original priority set.
-- [ ] Watershed reset preserves seal levels and clears primer purchases exactly as before.
-- [ ] Tests prove original three seals still work and new seal scaling applies.
+- [x] `WatershedSealId` includes the three new seal IDs.
+- [x] `WATERSHED_SEAL_ORDER` appends the three new seals after the original three.
+- [x] `WATERSHED_SEALS` includes complete definitions for all three and pairs each with the intended primer.
+- [x] `getPrimerWatershedScale` strengthens paired new primers through lifetime marks and the paired seal.
+- [x] `getNextWatershedUpgradeId` can recommend new seals after the original priority set.
+- [x] Watershed reset preserves seal levels and clears primer purchases exactly as before.
+- [x] Tests prove original three seals still work and new seal scaling applies.
 
 ### S3. Archive records and Rainline Conditions
 
 **Acceptance criteria:**
 
-- [ ] `SignalArchiveRecordId`/order/data includes five new records.
-- [ ] `RainlineConditionId`/order/data includes two new conditions.
-- [ ] New record prerequisites are deterministic and can include primer/seal requirements through an additive `requires` extension.
-- [ ] New conditions have bounded effects connected to existing route cost, route duration, route reward, or Major Expedition reward paths.
-- [ ] Tests cover record order, condition order, lock reasons, purchase/start behavior, serialization normalization, and UI-readable copy.
-- [ ] No new panel or save namespace is introduced.
+- [x] `SignalArchiveRecordId`/order/data includes five new records.
+- [x] `RainlineConditionId`/order/data includes two new conditions.
+- [x] New record prerequisites are deterministic and can include primer/seal requirements through an additive `requires` extension.
+- [x] New conditions have bounded effects connected to existing route cost, route duration, route reward, or Major Expedition reward paths.
+- [x] Tests cover record order, condition order, lock reasons, purchase/start behavior, serialization normalization, and UI-readable copy.
+- [x] No new panel or save namespace is introduced.
 
 ### S4. Companion-discovery placeholder weights
 
 **Acceptance criteria:**
 
-- [ ] A typed data table records companion-discovery placeholder weights for all five new primers and both new conditions.
-- [ ] Placeholder weights are data-only; they do not create companion state, save fields, RNG, UI, or reveal cards.
-- [ ] Weights are bounded and grouped by future habitat/affinity label so 0.18/0.19 can consume them without renaming IDs.
-- [ ] Tests prove every 0.11b primer and condition that claims a placeholder has exactly one placeholder weight entry.
+- [x] A typed data table records companion-discovery placeholder weights for all five new primers and both new conditions.
+- [x] Placeholder weights are data-only; they do not create companion state, save fields, RNG, UI, or reveal cards.
+- [x] Weights are bounded and grouped by future habitat/affinity label so 0.18/0.19 can consume them without renaming IDs.
+- [x] Tests prove every 0.11b primer and condition that claims a placeholder has exactly one placeholder weight entry.
 
 ### S5. Miri/state-reactive lines
 
 **Acceptance criteria:**
 
-- [ ] Exactly fifty new 0.11b lines are added.
-- [ ] Lines are grouped or tagged so tests can count 0.11b additions without brittle copy matching every sentence.
-- [ ] Lines cover primers, seals, archive records, conditions, and paired primer/seal state-reactive beats.
-- [ ] At least one test proves a paired seal purchase changes the eligible line pool.
-- [ ] Existing Miri selection tests continue to pass.
+- [x] Exactly fifty new 0.11b lines are added.
+- [x] Lines are grouped or tagged so tests can count 0.11b additions without brittle copy matching every sentence.
+- [x] Lines cover primers, seals, archive records, conditions, and paired primer/seal state-reactive beats.
+- [x] At least one test proves a paired seal purchase changes the eligible line pool.
+- [x] Existing Miri selection tests continue to pass.
 
 ### S6. Village reaction and visual-state hash deltas
 
 **Acceptance criteria:**
 
-- [ ] Every new primer and seal contributes to derived village visual state.
-- [ ] Every new archive record and condition has manifest fallback coverage.
-- [ ] The implementation is text-only: labels, simple marker IDs, generic glyph overlays, or existing fallback entries only.
-- [ ] No generated image, sprite, audio, or CSS-art dependency is introduced.
-- [ ] Tests prove manifest/transition coverage for all new primer/seal/archive/condition markers.
-- [ ] Balance sim or a companion report records visual-state hash deltas for all five primers and three seals.
+- [x] Every new primer and seal contributes to derived village visual state.
+- [x] Every new archive record and condition has manifest fallback coverage.
+- [x] The implementation is text-only: labels, simple marker IDs, generic glyph overlays, or existing fallback entries only.
+- [x] No generated image, sprite, audio, or CSS-art dependency is introduced.
+- [x] Tests prove manifest/transition coverage for all new primer/seal/archive/condition markers.
+- [x] Balance sim or a companion report records visual-state hash deltas for all five primers and three seals.
 
 ### S7. Balance simulator and cap discipline
 
 **Acceptance criteria:**
 
-- [ ] Existing first Major Expedition and first Watershed windows remain within tested bounds.
-- [ ] `finiteCapReport.anyResourceHitCap` remains false in the representative sim.
-- [ ] Drops aggregate modifier ceiling remains at or below +49%.
-- [ ] Drop table and drop cap assertions do not regress.
-- [ ] New primer/seal effects do not create runaway first-return or post-Watershed recovery.
-- [ ] `npm.cmd run balance:sim` passes and prints/records 0.11b visual-state hash delta evidence.
+- [x] Existing first Major Expedition and first Watershed windows remain within tested bounds.
+- [x] `finiteCapReport.anyResourceHitCap` remains false in the representative sim.
+- [x] Drops aggregate modifier ceiling remains at or below +49%.
+- [x] Drop table and drop cap assertions do not regress.
+- [x] New primer/seal effects do not create runaway first-return or post-Watershed recovery.
+- [x] `npm.cmd run balance:sim` passes and prints/records 0.11b visual-state hash delta evidence.
 
 ### S8. Verification and self-evaluation
 
 **Acceptance criteria:**
 
-- [ ] Targeted tests for 0.11b pass.
-- [ ] Full `npm.cmd run test` passes.
-- [ ] `npm.cmd run build` passes.
-- [ ] `npm.cmd run balance:sim` passes.
-- [ ] Dev server boots and browser check shows no console errors.
-- [ ] `docs/INDEX.md` is updated with shipped 0.11b status and `RESUME FROM` points to Slice 0.11c.
-- [ ] Self-evaluation block below is filled before declaring done.
+- [x] Targeted tests for 0.11b pass.
+- [x] Full `npm.cmd run test` passes.
+- [x] `npm.cmd run build` passes.
+- [x] `npm.cmd run balance:sim` passes.
+- [x] Dev server boots and browser check shows no console errors.
+- [x] `docs/INDEX.md` is updated with shipped 0.11b status and `RESUME FROM` points to Slice 0.11c.
+- [x] Self-evaluation block below is filled before declaring done.
 
 ---
 
@@ -225,20 +225,20 @@ Fill this before declaring Slice 0.11b done:
 
 ```
 Slice 0.11b self-evaluation
-- Memory Primers added:
-- Watershed Seals added:
-- Archive records added:
-- Rainline Conditions added:
-- Companion placeholder weights:
-- Miri/state-reactive lines added:
-- Save version unchanged:
-- Visual-state hash delta evidence:
-- Aggregate modifier ceiling observed:
-- Targeted tests:
-- Full test suite:
-- Build:
-- Balance sim:
-- Browser boot:
-- Known risks:
-- Next slice:
+- Memory Primers added: 5 - `skylight_seed_cache`, `dockhand_return_drill`, `solder_label_habit`, `archive_margin_codes`, `rainline_postcard_routine`.
+- Watershed Seals added: 3 - `seed_cache_vellum`, `dock_return_knot`, `archive_margin_stamp`.
+- Archive records added: 5 - `primer_glyph_rubbing`, `seal_carving_index`, `glowhouse_seed_rainbook`, `dockhand_return_notches`, `archive_margin_stampbook`.
+- Rainline Conditions added: 2 - `primer_fog`, `seal_weight`.
+- Companion placeholder weights: 7 typed data-only entries covering all 0.11b primers and conditions.
+- Miri/state-reactive lines added: 50 tagged `slice-0-11b-*` lines, split 25 primary / 25 panel.
+- Save version unchanged: yes, `SAVE_VERSION` remains 20.
+- Visual-state hash delta evidence: balance sim reports `contentDeltas=18/18`; 0.11b tests cover primer/seal/archive/condition markers and transitions.
+- Aggregate modifier ceiling observed: +0% observed / +49% cap, PASS.
+- Targeted tests: `npm.cmd run test -- src/sim/contentDensity0_11b.test.ts src/sim/memoryPrimer.test.ts src/sim/watershed.test.ts src/sim/signalArchive.test.ts src/village/visualState.test.ts src/village/hubZoneAssetCoverage.test.ts src/sim/balanceSimulation.test.ts` PASS, 7 files / 51 tests.
+- Full test suite: `npm.cmd run test` PASS, 57 files / 420 tests.
+- Build: `npm.cmd run build` PASS.
+- Balance sim: `npm.cmd run balance:sim` PASS.
+- Browser boot: in-app browser opened `http://127.0.0.1:5173/`, title screen present, console errors 0.
+- Known risks: visual surfaces are intentionally text-only placeholder contracts; 0.11c remains the next content-density wave.
+- Next slice: Slice 0.11c - Conditions + Remainder Density.
 ```

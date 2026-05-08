@@ -27,12 +27,20 @@ export type UpgradeId =
 export type RouteMemoryUpgradeId =
   | "remembered_rows"
   | "lantern_recall"
-  | "salvage_habits";
+  | "salvage_habits"
+  | "skylight_seed_cache"
+  | "dockhand_return_drill"
+  | "solder_label_habit"
+  | "archive_margin_codes"
+  | "rainline_postcard_routine";
 
 export type WatershedSealId =
   | "rows_under_glass"
   | "gate_afterimage"
-  | "dry_salvage_ledger";
+  | "dry_salvage_ledger"
+  | "seed_cache_vellum"
+  | "dock_return_knot"
+  | "archive_margin_stamp";
 
 export type WatershedUpgradeId = WatershedSealId;
 
@@ -50,7 +58,12 @@ export type SignalArchiveRecordId =
   | "stormglass_departure_slots"
   | "aqueduct_signal_rubrics"
   | "blackout_market_ledgers"
-  | "pumpworks_pressure_map";
+  | "pumpworks_pressure_map"
+  | "primer_glyph_rubbing"
+  | "seal_carving_index"
+  | "glowhouse_seed_rainbook"
+  | "dockhand_return_notches"
+  | "archive_margin_stampbook";
 
 export type RainlineConditionId =
   | "switchyard_blackout"
@@ -58,7 +71,9 @@ export type RainlineConditionId =
   | "flood_season"
   | "no_beacon_run"
   | "mirror_lane_echoes"
-  | "pumpworks_backwash";
+  | "pumpworks_backwash"
+  | "primer_fog"
+  | "seal_weight";
 
 export type AchievementId =
   | "first_crew_home"
@@ -399,6 +414,8 @@ export interface SignalArchiveRecordDefinition {
     routeIntel?: RouteId[];
     lifetimeRouteCompletions?: Partial<Record<RouteId, number>>;
     completedConditionIds?: RainlineConditionId[];
+    memoryPrimers?: RouteMemoryUpgradeId[];
+    watershedSeals?: WatershedSealId[];
     recordId?: SignalArchiveRecordId;
   };
   unlocksConditionId?: RainlineConditionId;

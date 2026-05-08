@@ -56,13 +56,21 @@ export const ROUTE_VISUAL_KEYS_BY_ORDER = [
 export const SEAL_VISUAL_KEYS_BY_ORDER = [
   "seal01",
   "seal02",
-  "seal03"
+  "seal03",
+  "seal04",
+  "seal05",
+  "seal06"
 ] as const;
 
 export const PRIMER_VISUAL_KEYS_BY_ORDER = [
   "primer01",
   "primer02",
-  "primer03"
+  "primer03",
+  "primer04",
+  "primer05",
+  "primer06",
+  "primer07",
+  "primer08"
 ] as const;
 
 export const AMBIENT_CUE_VISUAL_KEYS = [
@@ -100,7 +108,12 @@ export const ARCHIVE_VISUAL_KEYS_BY_ORDER = [
   "archive11",
   "archive12",
   "archive13",
-  "archive14"
+  "archive14",
+  "archive15",
+  "archive16",
+  "archive17",
+  "archive18",
+  "archive19"
 ] as const satisfies readonly VillageArchiveVisualKey[];
 
 export const CONDITION_VISUAL_KEYS_BY_ORDER = [
@@ -109,7 +122,9 @@ export const CONDITION_VISUAL_KEYS_BY_ORDER = [
   "condition03",
   "condition04",
   "condition05",
-  "condition06"
+  "condition06",
+  "condition07",
+  "condition08"
 ] as const satisfies readonly VillageConditionVisualKey[];
 
 export const ARCHIVE_RECORD_ASSETS: Record<
@@ -129,7 +144,12 @@ export const ARCHIVE_RECORD_ASSETS: Record<
   archive11: "building_overlay_archive_pin_11",
   archive12: "building_overlay_archive_pin_12",
   archive13: "building_overlay_archive_pin_13",
-  archive14: "building_overlay_archive_pin_14"
+  archive14: "building_overlay_archive_pin_14",
+  archive15: "building_overlay_archive_pin_15",
+  archive16: "building_overlay_archive_pin_16",
+  archive17: "building_overlay_archive_pin_17",
+  archive18: "building_overlay_archive_pin_18",
+  archive19: "building_overlay_archive_pin_19"
 };
 
 export const CONDITION_ACTIVE_ASSETS: Record<
@@ -141,7 +161,9 @@ export const CONDITION_ACTIVE_ASSETS: Record<
   condition03: "lighting_change_condition_active_03",
   condition04: "lighting_change_condition_active_04",
   condition05: "lighting_change_condition_active_05",
-  condition06: "lighting_change_condition_active_06"
+  condition06: "lighting_change_condition_active_06",
+  condition07: "lighting_change_condition_active_07",
+  condition08: "lighting_change_condition_active_08"
 };
 
 export const CONDITION_COMPLETED_ASSETS: Record<
@@ -153,7 +175,9 @@ export const CONDITION_COMPLETED_ASSETS: Record<
   condition03: "gate_carving_condition_complete_03",
   condition04: "gate_carving_condition_complete_04",
   condition05: "gate_carving_condition_complete_05",
-  condition06: "gate_carving_condition_complete_06"
+  condition06: "gate_carving_condition_complete_06",
+  condition07: "gate_carving_condition_complete_07",
+  condition08: "gate_carving_condition_complete_08"
 };
 
 export const BUILDING_VARIANT_ASSETS = {
@@ -292,7 +316,21 @@ export const ROUTE_MARKER_ASSETS: Record<VillageRouteVisualKey, VillageAssetId> 
 export const SEAL_CARVING_ASSETS: Record<VillageSealVisualKey, VillageAssetId> = {
   seal01: "gate_carving_seal_01_leafline",
   seal02: "gate_carving_seal_02_circuit",
-  seal03: "gate_carving_seal_03_rainstar"
+  seal03: "gate_carving_seal_03_rainstar",
+  seal04: "gate_carving_seal_04_seed_cache",
+  seal05: "gate_carving_seal_05_dock_knot",
+  seal06: "gate_carving_seal_06_margin_stamp"
+};
+
+export const PRIMER_GLYPH_ASSETS: Record<VillagePrimerVisualKey, VillageAssetId> = {
+  primer01: "building_overlay_memory_primer_glyphs",
+  primer02: "building_overlay_memory_primer_glyphs",
+  primer03: "building_overlay_memory_primer_glyphs",
+  primer04: "building_overlay_memory_primer_glyph_04_seed_cache",
+  primer05: "building_overlay_memory_primer_glyph_05_dock_drill",
+  primer06: "building_overlay_memory_primer_glyph_06_solder_labels",
+  primer07: "building_overlay_memory_primer_glyph_07_archive_margin",
+  primer08: "building_overlay_memory_primer_glyph_08_postcard_routine"
 };
 
 export function getProjectVisualKey(

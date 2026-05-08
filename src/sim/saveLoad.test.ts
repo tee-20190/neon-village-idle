@@ -13,6 +13,7 @@ import { RESOURCE_HARD_CAPS } from "./finiteCap";
 import { getRoutineRowDescriptors } from "./automation";
 import { deserializeGame, serializeGame } from "./save";
 import { SUPPORTED_SAVE_VERSIONS } from "./saveVersion";
+import { createInitialWatershedSealLevels } from "./state";
 import type {
   AchievementId,
   AutomationState,
@@ -269,11 +270,7 @@ describe("save and migration contracts", () => {
       marks: 0,
       lifetimeMarks: 0,
       majorExpeditionsThisGeneration: 0,
-      sealLevels: {
-        rows_under_glass: 0,
-        gate_afterimage: 0,
-        dry_salvage_ledger: 0
-      },
+      sealLevels: createInitialWatershedSealLevels(),
       lastCompletedAtMs: null
     });
     expect(loaded.prestige.signalArchive).toEqual({
@@ -327,9 +324,8 @@ describe("save and migration contracts", () => {
           marks: 3,
           lifetimeMarks: 4,
           sealLevels: {
-            rows_under_glass: 0,
-            gate_afterimage: 2,
-            dry_salvage_ledger: 0
+            ...createInitialWatershedSealLevels(),
+            gate_afterimage: 2
           }
         }
       }
@@ -396,11 +392,7 @@ describe("save and migration contracts", () => {
       marks: 0,
       lifetimeMarks: 0,
       majorExpeditionsThisGeneration: 1,
-      sealLevels: {
-        rows_under_glass: 0,
-        gate_afterimage: 0,
-        dry_salvage_ledger: 0
-      },
+      sealLevels: createInitialWatershedSealLevels(),
       lastCompletedAtMs: null
     });
     expect(loaded.automation).toEqual({
@@ -487,9 +479,9 @@ describe("save and migration contracts", () => {
           lifetimeMarks: 3,
           majorExpeditionsThisGeneration: 4,
           sealLevels: {
+            ...createInitialWatershedSealLevels(),
             rows_under_glass: 1,
-            gate_afterimage: 1,
-            dry_salvage_ledger: 0
+            gate_afterimage: 1
           },
           lastCompletedAtMs: 4_000
         },
@@ -525,9 +517,9 @@ describe("save and migration contracts", () => {
       lifetimeMarks: 3,
       majorExpeditionsThisGeneration: 4,
       sealLevels: {
+        ...createInitialWatershedSealLevels(),
         rows_under_glass: 1,
-        gate_afterimage: 1,
-        dry_salvage_ledger: 0
+        gate_afterimage: 1
       },
       lastCompletedAtMs: 4_000
     });

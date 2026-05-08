@@ -12,9 +12,11 @@ import {
   UPGRADE_DEFS
 } from "./balance";
 import {
+  getDockhandReturnDrillSpeedBonus,
   getWatershedGenerationMultiplier,
   getLanternRecallSpeedBonus,
-  getRememberedRowsBiomassMultiplier
+  getRememberedRowsBiomassMultiplier,
+  getSkylightSeedCacheBiomassMultiplier
 } from "./majorExpedition";
 import { isVillageProjectCompleted } from "./projects";
 import {
@@ -35,6 +37,8 @@ export function getRates(state: GameState) {
   const memoryPrimerSpeedBonus = getLanternRecallSpeedBonus(state);
   const rememberedRowsBiomassMultiplier =
     getRememberedRowsBiomassMultiplier(state);
+  const skylightSeedCacheBiomassMultiplier =
+    getSkylightSeedCacheBiomassMultiplier(state);
   const memoryMultiplier =
     (1 +
       state.resources.routeMemory * ROUTE_MEMORY_BONUS_PER_MEMORY +
@@ -66,7 +70,8 @@ export function getRates(state: GameState) {
       greenhouseBiomassPerSecond *
       memoryMultiplier *
       glowhouseProjectMultiplier *
-      rememberedRowsBiomassMultiplier,
+      rememberedRowsBiomassMultiplier *
+      skylightSeedCacheBiomassMultiplier,
     biomassPerPart,
     partsPerSupply: BASE_PARTS_PER_SUPPLY,
     expeditionMultiplier: droneMultiplier * memoryMultiplier,
@@ -75,6 +80,7 @@ export function getRates(state: GameState) {
       state.upgrades.village_routing_terminal * 0.12 +
       beaconSpeedBonus +
       memoryPrimerSpeedBonus +
+      getDockhandReturnDrillSpeedBonus(state) +
       getSignalArchiveExpeditionSpeedBonus(state)
   };
 }

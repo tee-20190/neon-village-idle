@@ -81,7 +81,9 @@ describe("PrestigePanel", () => {
     expect(text).not.toContain("Signal Archive");
     expect(text).not.toContain("Departure plan");
     expect(text).not.toContain("Readiness paths");
-    expect(container.querySelectorAll(".memory-upgrade")).toHaveLength(3);
+    expect(container.querySelectorAll(".memory-upgrade")).toHaveLength(
+      MEMORY_PRIMER_ORDER.length
+    );
   });
 
   it("uses in-app confirmation for the Watershed ceremony", () => {

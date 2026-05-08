@@ -5,6 +5,7 @@ import {
   runForcedUpgradeBalanceSimulation,
   runBalanceSimulation
 } from "./balanceSimulation";
+import { MEMORY_PRIMER_ORDER } from "./balance";
 
 describe("balance simulation script", () => {
   it("produces finite snapshots and progression events from the sim core", () => {
@@ -54,6 +55,10 @@ describe("balance simulation script", () => {
       "firstRunEventsPerHour"
     );
     expect(result.villageVisualState.uniqueHashCount).toBeGreaterThanOrEqual(1);
+    expect(result.villageVisualState.contentHashDeltas).toHaveLength(18);
+    expect(
+      result.villageVisualState.contentHashDeltas.every((delta) => delta.changed)
+    ).toBe(true);
   });
 
   it("reaches first Major Expedition eligibility through deterministic Old Arcology completions", () => {
@@ -377,9 +382,7 @@ describe("balance simulation script", () => {
       "all_primers_automation"
     ]);
     expect(comparison.purchasedUpgradeIds).toEqual([
-      "remembered_rows",
-      "lantern_recall",
-      "salvage_habits"
+      ...MEMORY_PRIMER_ORDER.slice(0, 5)
     ]);
     expect(baseline?.timeToFirstPartsMs).not.toBeNull();
     expect(baseline?.timeToFirstSuppliesMs).not.toBeNull();

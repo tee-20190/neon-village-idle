@@ -2,9 +2,11 @@ import type {
   BuildingId,
   RainlineConditionId,
   ResourceId,
+  RouteMemoryUpgradeId,
   RouteId,
   SignalArchiveRecordId,
-  VillageProjectId
+  VillageProjectId,
+  WatershedSealId
 } from "../sim/types";
 
 export type MiriDialogueCondition =
@@ -18,6 +20,7 @@ export type MiriDialogueCondition =
   | { kind: "prestige_nearly_ready" }
   | { kind: "prestige_ready" }
   | { kind: "prestige_runs"; min?: number; max?: number }
+  | { kind: "memory_primer"; upgradeId: RouteMemoryUpgradeId }
   | { kind: "project_affordable"; projectId: VillageProjectId }
   | { kind: "project_available"; projectId: VillageProjectId }
   | { kind: "project_completed"; projectId: VillageProjectId }
@@ -28,6 +31,7 @@ export type MiriDialogueCondition =
   | { kind: "route_completed"; routeId: RouteId; min: number }
   | { kind: "route_completions"; min: number }
   | { kind: "signal_archive_record"; recordId: SignalArchiveRecordId }
+  | { kind: "watershed_seal"; sealId: WatershedSealId }
   | { kind: "watershed_ready" }
   | { kind: "watershed_completed"; min?: number };
 
@@ -165,7 +169,136 @@ export const SLICE_0_11A_PRIMARY_DIALOGUE: MiriDialogueDefinition[] = [
   }
 ];
 
+export const SLICE_0_11B_PRIMARY_DIALOGUE: MiriDialogueDefinition[] = [
+  {
+    id: "slice-0-11b-primary-pair-seed-vellum",
+    text: "Miri: Seed cache plus vellum. The Glowhouse has a memory with a backup memory. Excessive. Useful.",
+    condition: { kind: "all", conditions: [{ kind: "memory_primer", upgradeId: "skylight_seed_cache" }, { kind: "watershed_seal", sealId: "seed_cache_vellum" }] }
+  },
+  {
+    id: "slice-0-11b-primary-primer-seed-cache",
+    text: "Miri: Skylight Seed Cache is learned. The Glowhouse has started labeling hope by leak pattern.",
+    condition: { kind: "memory_primer", upgradeId: "skylight_seed_cache" }
+  },
+  {
+    id: "slice-0-11b-primary-primer-dockhand-drill",
+    text: "Miri: Dockhand Return Drill is learned. Last dry steps count as infrastructure now.",
+    condition: { kind: "memory_primer", upgradeId: "dockhand_return_drill" }
+  },
+  {
+    id: "slice-0-11b-primary-primer-solder-labels",
+    text: "Miri: Solder Label Habit is learned. The parts bins are smug, but they are correct.",
+    condition: { kind: "memory_primer", upgradeId: "solder_label_habit" }
+  },
+  {
+    id: "slice-0-11b-primary-primer-archive-margins",
+    text: "Miri: Archive Margin Codes are learned. The useful notes finally outrank the pretty ones.",
+    condition: { kind: "memory_primer", upgradeId: "archive_margin_codes" }
+  },
+  {
+    id: "slice-0-11b-primary-primer-postcards",
+    text: "Miri: Rainline Postcard Routine is learned. We copy the useful half before the rain edits it.",
+    condition: { kind: "memory_primer", upgradeId: "rainline_postcard_routine" }
+  },
+  {
+    id: "slice-0-11b-primary-seal-seed-cache",
+    text: "Miri: Seed Cache Vellum is set. The Glowhouse gets to remember even when the route memory washes out.",
+    condition: { kind: "watershed_seal", sealId: "seed_cache_vellum" }
+  },
+  {
+    id: "slice-0-11b-primary-seal-dock-knot",
+    text: "Miri: Dock Return Knot is set. The gate has a knot for the part where everyone gets home.",
+    condition: { kind: "watershed_seal", sealId: "dock_return_knot" }
+  },
+  {
+    id: "slice-0-11b-primary-seal-margin-stamp",
+    text: "Miri: Archive Margin Stamp is set. The Board margins survived and are acting very official.",
+    condition: { kind: "watershed_seal", sealId: "archive_margin_stamp" }
+  },
+  {
+    id: "slice-0-11b-primary-archive-primer-rubbing",
+    text: "Miri: Primer Glyph Rubbing is filed. The glyphs are now data, which makes them less mysterious and more useful.",
+    condition: { kind: "signal_archive_record", recordId: "primer_glyph_rubbing" }
+  },
+  {
+    id: "slice-0-11b-primary-archive-seal-index",
+    text: "Miri: Seal Carving Index is filed. The gate marks have names and fewer excuses.",
+    condition: { kind: "signal_archive_record", recordId: "seal_carving_index" }
+  },
+  {
+    id: "slice-0-11b-primary-archive-seed-rainbook",
+    text: "Miri: Glowhouse Seed Rainbook is filed. The tray notes smell like rain and competence.",
+    condition: { kind: "signal_archive_record", recordId: "glowhouse_seed_rainbook" }
+  },
+  {
+    id: "slice-0-11b-primary-archive-dockhand-notches",
+    text: "Miri: Dockhand Return Notches are filed. A wet dock with measured steps is still a plan.",
+    condition: { kind: "signal_archive_record", recordId: "dockhand_return_notches" }
+  },
+  {
+    id: "slice-0-11b-primary-archive-stampbook",
+    text: "Miri: Archive Margin Stampbook is filed. The margin notes have promoted themselves.",
+    condition: { kind: "signal_archive_record", recordId: "archive_margin_stampbook" }
+  },
+  {
+    id: "slice-0-11b-primary-condition-primer-fog-active",
+    text: "Miri: Primer Fog is active. Slower routes, better data, same weather pretending it is deep.",
+    condition: { kind: "rainline_condition_active", conditionId: "primer_fog" }
+  },
+  {
+    id: "slice-0-11b-primary-condition-seal-weight-active",
+    text: "Miri: Seal Weight is active. The packs are heavier because the gate got sentimental.",
+    condition: { kind: "rainline_condition_active", conditionId: "seal_weight" }
+  },
+  {
+    id: "slice-0-11b-primary-condition-primer-fog-mastered",
+    text: "Miri: Primer Fog is mastered. The blurred marks failed to become a personality.",
+    condition: { kind: "rainline_condition_completed", conditionId: "primer_fog" }
+  },
+  {
+    id: "slice-0-11b-primary-condition-seal-weight-mastered",
+    text: "Miri: Seal Weight is mastered. The gate marks are heavy, but now they pay rent.",
+    condition: { kind: "rainline_condition_completed", conditionId: "seal_weight" }
+  },
+  {
+    id: "slice-0-11b-primary-pair-dock-knot",
+    text: "Miri: Dock drill plus return knot. The last steps home have stopped being folklore.",
+    condition: { kind: "all", conditions: [{ kind: "memory_primer", upgradeId: "dockhand_return_drill" }, { kind: "watershed_seal", sealId: "dock_return_knot" }] }
+  },
+  {
+    id: "slice-0-11b-primary-pair-margin-stamp",
+    text: "Miri: Margin codes plus archive stamp. The Board is now annotating its annotations.",
+    condition: { kind: "all", conditions: [{ kind: "memory_primer", upgradeId: "archive_margin_codes" }, { kind: "watershed_seal", sealId: "archive_margin_stamp" }] }
+  },
+  {
+    id: "slice-0-11b-primary-primer-seed-fog",
+    text: "Miri: Seed cache notes make Primer Fog less theatrical. Still fog. Better paperwork.",
+    condition: { kind: "all", conditions: [{ kind: "memory_primer", upgradeId: "skylight_seed_cache" }, { kind: "rainline_condition_active", conditionId: "primer_fog" }] }
+  },
+  {
+    id: "slice-0-11b-primary-seal-weight-stamp",
+    text: "Miri: Archive Margin Stamp makes Seal Weight feel official. Sadly, still heavy.",
+    condition: { kind: "all", conditions: [{ kind: "watershed_seal", sealId: "archive_margin_stamp" }, { kind: "rainline_condition_active", conditionId: "seal_weight" }] }
+  },
+  {
+    id: "slice-0-11b-primary-solder-labels-condition",
+    text: "Miri: Solder labels plus a condition run. This is how you make panic file a ticket.",
+    condition: { kind: "all", conditions: [{ kind: "memory_primer", upgradeId: "solder_label_habit" }, { kind: "rainline_condition_active" }] }
+  },
+  {
+    id: "slice-0-11b-primary-postcards-dock",
+    text: "Miri: Postcard routine is live. The dock gets proof before it gets poetry.",
+    condition: { kind: "all", conditions: [{ kind: "memory_primer", upgradeId: "rainline_postcard_routine" }, { kind: "watershed_completed", min: 1 }] }
+  },
+  {
+    id: "slice-0-11b-primary-archive-chain-complete",
+    text: "Miri: Primer marks, seal marks, and margin stamps all filed. The Board may need a smugness cap.",
+    condition: { kind: "signal_archive_record", recordId: "archive_margin_stampbook" }
+  }
+];
+
 export const MIRI_PRIMARY_DIALOGUE: MiriDialogueDefinition[] = [
+  ...SLICE_0_11B_PRIMARY_DIALOGUE,
   ...SLICE_0_11A_PRIMARY_DIALOGUE,
   {
     id: "condition-no-beacon-run",
@@ -512,7 +645,136 @@ export const SLICE_0_11A_PANEL_DIALOGUE: MiriDialogueDefinition[] = [
   }
 ];
 
+export const SLICE_0_11B_PANEL_DIALOGUE: MiriDialogueDefinition[] = [
+  {
+    id: "slice-0-11b-panel-primer-seed-cache",
+    text: "Skylight Seed Cache adds a text-only Glowhouse primer glyph and a small biomass memory bonus.",
+    condition: { kind: "memory_primer", upgradeId: "skylight_seed_cache" }
+  },
+  {
+    id: "slice-0-11b-panel-primer-dockhand-drill",
+    text: "Dockhand Return Drill adds a text-only dock primer glyph and a modest route-timer bonus.",
+    condition: { kind: "memory_primer", upgradeId: "dockhand_return_drill" }
+  },
+  {
+    id: "slice-0-11b-panel-primer-solder-labels",
+    text: "Solder Label Habit adds a text-only Nook primer glyph and starts future runs with parts.",
+    condition: { kind: "memory_primer", upgradeId: "solder_label_habit" }
+  },
+  {
+    id: "slice-0-11b-panel-primer-archive-margins",
+    text: "Archive Margin Codes adds a text-only Board primer glyph and a small route-memory return bonus.",
+    condition: { kind: "memory_primer", upgradeId: "archive_margin_codes" }
+  },
+  {
+    id: "slice-0-11b-panel-primer-postcards",
+    text: "Rainline Postcard Routine adds a text-only dock primer glyph and improves route-data returns.",
+    condition: { kind: "memory_primer", upgradeId: "rainline_postcard_routine" }
+  },
+  {
+    id: "slice-0-11b-panel-seal-seed-cache",
+    text: "Seed Cache Vellum adds a permanent text-only gate carving for the seed-cache primer.",
+    condition: { kind: "watershed_seal", sealId: "seed_cache_vellum" }
+  },
+  {
+    id: "slice-0-11b-panel-seal-dock-knot",
+    text: "Dock Return Knot adds a permanent text-only gate carving for return cadence.",
+    condition: { kind: "watershed_seal", sealId: "dock_return_knot" }
+  },
+  {
+    id: "slice-0-11b-panel-seal-margin-stamp",
+    text: "Archive Margin Stamp adds a permanent text-only gate carving for archive-margin planning.",
+    condition: { kind: "watershed_seal", sealId: "archive_margin_stamp" }
+  },
+  {
+    id: "slice-0-11b-panel-archive-primer-rubbing",
+    text: "Primer Glyph Rubbing starts the primer-density archive chain.",
+    condition: { kind: "signal_archive_record", recordId: "primer_glyph_rubbing" }
+  },
+  {
+    id: "slice-0-11b-panel-archive-seal-index",
+    text: "Seal Carving Index links purchased Watershed seals into archive progression.",
+    condition: { kind: "signal_archive_record", recordId: "seal_carving_index" }
+  },
+  {
+    id: "slice-0-11b-panel-archive-seed-rainbook",
+    text: "Glowhouse Seed Rainbook unlocks Primer Fog.",
+    condition: { kind: "signal_archive_record", recordId: "glowhouse_seed_rainbook" }
+  },
+  {
+    id: "slice-0-11b-panel-archive-dockhand-notches",
+    text: "Dockhand Return Notches keeps dock return cadence visible in the archive.",
+    condition: { kind: "signal_archive_record", recordId: "dockhand_return_notches" }
+  },
+  {
+    id: "slice-0-11b-panel-archive-stampbook",
+    text: "Archive Margin Stampbook unlocks Seal Weight.",
+    condition: { kind: "signal_archive_record", recordId: "archive_margin_stampbook" }
+  },
+  {
+    id: "slice-0-11b-panel-condition-primer-fog-active",
+    text: "Primer Fog slows routes by 4% and raises route-data rewards by 4%.",
+    condition: { kind: "rainline_condition_active", conditionId: "primer_fog" }
+  },
+  {
+    id: "slice-0-11b-panel-condition-seal-weight-active",
+    text: "Seal Weight raises route supply costs by 6% for the active run.",
+    condition: { kind: "rainline_condition_active", conditionId: "seal_weight" }
+  },
+  {
+    id: "slice-0-11b-panel-condition-primer-fog-mastered",
+    text: "Mastered Primer Fog stays filed as a permanent condition proof.",
+    condition: { kind: "rainline_condition_completed", conditionId: "primer_fog" }
+  },
+  {
+    id: "slice-0-11b-panel-condition-seal-weight-mastered",
+    text: "Mastered Seal Weight stays filed as a permanent condition proof.",
+    condition: { kind: "rainline_condition_completed", conditionId: "seal_weight" }
+  },
+  {
+    id: "slice-0-11b-panel-weight-glowhouse",
+    text: "Companion placeholder weight: Skylight Seed Cache favors future Glowhouse affinity.",
+    condition: { kind: "memory_primer", upgradeId: "skylight_seed_cache" }
+  },
+  {
+    id: "slice-0-11b-panel-weight-dockhand",
+    text: "Companion placeholder weight: Dockhand Return Drill favors future dock affinity.",
+    condition: { kind: "memory_primer", upgradeId: "dockhand_return_drill" }
+  },
+  {
+    id: "slice-0-11b-panel-weight-solder",
+    text: "Companion placeholder weight: Solder Label Habit favors future Solder Nook affinity.",
+    condition: { kind: "memory_primer", upgradeId: "solder_label_habit" }
+  },
+  {
+    id: "slice-0-11b-panel-weight-archive",
+    text: "Companion placeholder weight: Archive Margin Codes favors future archive affinity.",
+    condition: { kind: "memory_primer", upgradeId: "archive_margin_codes" }
+  },
+  {
+    id: "slice-0-11b-panel-weight-postcard",
+    text: "Companion placeholder weight: Rainline Postcard Routine favors future dock evidence affinity.",
+    condition: { kind: "memory_primer", upgradeId: "rainline_postcard_routine" }
+  },
+  {
+    id: "slice-0-11b-panel-paired-seed-cache",
+    text: "Paired proof: Seed Cache Vellum strengthens Skylight Seed Cache through Watershed scaling.",
+    condition: { kind: "all", conditions: [{ kind: "memory_primer", upgradeId: "skylight_seed_cache" }, { kind: "watershed_seal", sealId: "seed_cache_vellum" }] }
+  },
+  {
+    id: "slice-0-11b-panel-paired-dock-knot",
+    text: "Paired proof: Dock Return Knot strengthens Dockhand Return Drill through Watershed scaling.",
+    condition: { kind: "all", conditions: [{ kind: "memory_primer", upgradeId: "dockhand_return_drill" }, { kind: "watershed_seal", sealId: "dock_return_knot" }] }
+  },
+  {
+    id: "slice-0-11b-panel-paired-margin-stamp",
+    text: "Paired proof: Archive Margin Stamp strengthens Archive Margin Codes through Watershed scaling.",
+    condition: { kind: "all", conditions: [{ kind: "memory_primer", upgradeId: "archive_margin_codes" }, { kind: "watershed_seal", sealId: "archive_margin_stamp" }] }
+  }
+];
+
 export const MIRI_PANEL_DIALOGUE: MiriDialogueDefinition[] = [
+  ...SLICE_0_11B_PANEL_DIALOGUE,
   ...SLICE_0_11A_PANEL_DIALOGUE,
   {
     id: "panel-condition-ledger",

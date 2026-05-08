@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   MEMORY_PRIMER_EFFECTS,
+  MEMORY_PRIMER_ORDER,
   PRESTIGE_REQUIREMENTS,
   PROJECTS
 } from "./balance";
@@ -26,7 +27,7 @@ describe("Memory Primer route memory tutorial", () => {
     expect(purchaseMemoryPrimerUpgrade(start, "remembered_rows")).toBe(start);
     expect(
       getMemoryPrimerUpgradeStatus(start).map((upgrade) => upgrade.canPurchase)
-    ).toEqual([false, false, false]);
+    ).toEqual(MEMORY_PRIMER_ORDER.map(() => false));
   });
 
   it("spends routeMemory on one-time permanent tutorial upgrades", () => {
