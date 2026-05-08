@@ -14,6 +14,7 @@ import {
 import { finishExpedition } from "./expeditions";
 import { purchaseMemoryPrimerUpgrade } from "./majorExpedition";
 import { createInitialGameState } from "./state";
+import { getAllCompanionDefinitions } from "../content/companionDefinitions";
 import type { CompanionInstance, GameState } from "./types";
 
 describe("companion sim foundation", () => {
@@ -76,12 +77,11 @@ describe("companion sim foundation", () => {
   });
 
   it("stops discovering starter companions after the starter table is exhausted", () => {
-    const exhausted = withCompanions([
-      makeCompanion(1, "companion.rowan_sprout"),
-      makeCompanion(2, "companion.dock_mote"),
-      makeCompanion(3, "companion.cinder_wisp"),
-      makeCompanion(4, "companion.margin_glint")
-    ]);
+    const exhausted = withCompanions(
+      getAllCompanionDefinitions().map((definition, index) =>
+        makeCompanion(index + 1, definition.id)
+      )
+    );
 
     const result = generateCompanionOnRouteReturn(
       exhausted,
@@ -141,18 +141,17 @@ describe("companion sim foundation", () => {
   });
 
   it("reports codex progress tiers and caps permanent bonus", () => {
-    const state = withCompanions([
-      makeCompanion(1, "companion.rowan_sprout"),
-      makeCompanion(2, "companion.dock_mote"),
-      makeCompanion(3, "companion.cinder_wisp"),
-      makeCompanion(4, "companion.margin_glint")
-    ]);
+    const state = withCompanions(
+      getAllCompanionDefinitions().map((definition, index) =>
+        makeCompanion(index + 1, definition.id)
+      )
+    );
     state.companions.discoveredDefs.push("companion.rowan_sprout");
 
     const progress = getCompanionCodexProgress(state);
     const modifiers = getActiveCompanionModifiers(state);
 
-    expect(progress.discoveredCount).toBe(4);
+    expect(progress.discoveredCount).toBe(12);
     expect(progress.unlockedTierIds).toEqual([
       "tier_25",
       "tier_50",
@@ -161,6 +160,7 @@ describe("companion sim foundation", () => {
     ]);
     expect(progress.totalBonus).toBe(8);
     expect(modifiers.codexCompletionBonus).toBe(8);
+    expect(modifiers.displayedTotal).toBe(9);
     expect(modifiers.aggregateMaxApplied).toBeLessThanOrEqual(17);
   });
 

@@ -323,7 +323,7 @@ function pickUndiscoveredCompanion(
   seed: number
 ): WeightedCompanion | null {
   const discovered = new Set(state.companions.discoveredDefs);
-  const weighted = getCompanionDiscoveryTable(state)
+  const weighted = getCompanionDiscoveryTable(state, routeId)
     .filter((entry) => !discovered.has(entry.definition.id))
     .map((entry) => ({
       definitionId: entry.definition.id,

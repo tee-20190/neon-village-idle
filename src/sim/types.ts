@@ -152,6 +152,8 @@ export type CompanionAffinity =
   | "archive"
   | "gate";
 
+export type CompanionHabitatId = "glowhouse" | "plaza";
+
 export type CompanionCodexTierId =
   | "tier_25"
   | "tier_50"

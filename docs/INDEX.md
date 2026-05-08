@@ -2,7 +2,7 @@
 
 **Single entry point for the Neon Village docs tree.** Read this first; every other doc is reachable from here.
 
-Last updated: 2026-05-08 (Slice 0.18 shipped; resume from Slice 0.19).
+Last updated: 2026-05-08 (Slice 0.19 shipped; resume from Slice 0.20).
 
 ---
 
@@ -69,7 +69,8 @@ Codex `/goal` targets. Each spec is rigorously written: acceptance criteria, in/
 | [`slices/SLICE_0_16_DISPATCH_LOCKER_REVEALS.md`](slices/SLICE_0_16_DISPATCH_LOCKER_REVEALS.md) | SHIPPED 2026-05-08 | Text-only Dispatch Locker and drop reveals: save-backed locker state, pure equip/reveal helpers, placeholder UI, and audio TODO hook. |
 | [`slices/SLICE_0_17_DROPS_POLISH_QA.md`](slices/SLICE_0_17_DROPS_POLISH_QA.md) | SHIPPED 2026-05-08 | Final non-visual Drops hardening: cozy route-find copy, return-summary integration, reduced-motion variants, and QA guardrails. |
 | [`slices/SLICE_0_18_COMPANION_SIM_FOUNDATION.md`](slices/SLICE_0_18_COMPANION_SIM_FOUNDATION.md) | SHIPPED 2026-05-08 | Companion simulation foundation: v21 save namespace, deterministic discovery RNG, capped bond progress, displayed slots, codex completion bonuses, and simulator cap assertions. |
-| [`slices/SLICE_0_19_COMPANION_ROSTER_TABLES.md`](slices/SLICE_0_19_COMPANION_ROSTER_TABLES.md) | /goal-ready 2026-05-08 | Companion first-ship roster and tables: 12 companion records, habitat metadata, route-context discovery weights, primer/condition gap-fill coverage, and cap assertions. |
+| [`slices/SLICE_0_19_COMPANION_ROSTER_TABLES.md`](slices/SLICE_0_19_COMPANION_ROSTER_TABLES.md) | SHIPPED 2026-05-08 | Companion first-ship roster and tables: 12 companion records, habitat metadata, route-context discovery weights, primer/condition gap-fill coverage, and cap assertions. |
+| `slices/SLICE_0_20_HABITAT_CODEX_UI.md` | NEXT - spec not yet authored | Text-only Companion Habitat/Codex UI: Glowhouse/Plaza placeholder habitats, displayed companions, codex grid, reveal cards, panel state, and CSS-only reveal fades. |
 
 **To add a new slice:** write the spec as `slices/SLICE_X_Y_NAME.md` mirroring the 0.13 spec's section structure. Then paste the `/goal` directive from the spec's top into Codex.
 
@@ -119,7 +120,7 @@ Read only for "why did we change direction?" archaeology. Do not act on. Each fi
 
 ## Current critical path (2026-05-08)
 
-**RESUME FROM:** Slice 0.19 - Companion Roster + Tables. Author `docs/slices/SLICE_0_19_COMPANION_ROSTER_TABLES.md` if missing, mirror the 0.13/0.14 structure, then expand the starter companion definitions to 12 distinct companions, add habitat assignments and differentiated discovery weights, cover primer/condition weight gap-fill, assert +9% displayed total and +8% codex completion, and verify targeted tests, full suite, build, balance sim, and browser boot. Do not block on companion sprites or habitat art.
+**RESUME FROM:** Slice 0.20 - Habitat/Codex UI. Author `docs/slices/SLICE_0_20_HABITAT_CODEX_UI.md` first, mirror the 0.13/0.14 structure, then ship text-only Companion Habitat and Codex surfaces: Glowhouse/Plaza labeled placeholder habitats, three displayed companion slots, codex grid, companion reveal cards with CSS-only fades, save-backed panel/reveal state, and click handlers wired to the v21 companion engine. Do not block on companion sprites, habitat art, reveal-card art, or audio masters.
 
 | # | Item | Status |
 |---|---|---|
@@ -141,7 +142,8 @@ Read only for "why did we change direction?" archaeology. Do not act on. Each fi
 | 16 | Slice 0.16 - Dispatch Locker + Reveals | SHIPPED 2026-05-08 - text-only locker/reveal UI, additive v20 locker state, pure helpers, CSS-only fades, silent audio hook TODO, full suite/build/balance/browser proof. See [`slices/SLICE_0_16_DISPATCH_LOCKER_REVEALS.md`](slices/SLICE_0_16_DISPATCH_LOCKER_REVEALS.md). |
 | 17 | Slice 0.17 - Drops polish + QA | SHIPPED 2026-05-08 - cozy route-find copy, drop-found return-summary integration, explicit reduced-motion locker behavior, focused QA tests, full suite/build/balance/browser proof. See [`slices/SLICE_0_17_DROPS_POLISH_QA.md`](slices/SLICE_0_17_DROPS_POLISH_QA.md). |
 | 18 | Slice 0.18 - Companion Sim Foundation | SHIPPED 2026-05-08 - v21 save namespace, deterministic starter discovery RNG, anti-AFK bond cap, three displayed slots, codex completion bonuses, and simulator cap assertions. See [`slices/SLICE_0_18_COMPANION_SIM_FOUNDATION.md`](slices/SLICE_0_18_COMPANION_SIM_FOUNDATION.md). |
-| 19 | Slice 0.19 - Companion Roster + Tables | /goal-ready 2026-05-08 - spec authored for 12 companion records, habitat metadata, route-context discovery weights, primer/condition gap-fill coverage, and cap assertions. See [`slices/SLICE_0_19_COMPANION_ROSTER_TABLES.md`](slices/SLICE_0_19_COMPANION_ROSTER_TABLES.md). |
+| 19 | Slice 0.19 - Companion Roster + Tables | SHIPPED 2026-05-08 - 12 companion records, habitat metadata, route-context discovery weights, primer/condition gap-fill coverage, cap assertions, full suite/build/balance/browser proof. See [`slices/SLICE_0_19_COMPANION_ROSTER_TABLES.md`](slices/SLICE_0_19_COMPANION_ROSTER_TABLES.md). |
+| 20 | Slice 0.20 - Habitat/Codex UI | NEXT - author `docs/slices/SLICE_0_20_HABITAT_CODEX_UI.md`, then ship text-only habitat/codex UI placeholders and reveal cards against the v21 companion engine. |
 
 **Dev-only blockers** (not Codex-doable): Steamworks setup, store assets, human playtest, desktop packaging, content approval. See last section of [`STEAM_EA_READINESS_SELF_EVALUATION.md`](STEAM_EA_READINESS_SELF_EVALUATION.md).
 

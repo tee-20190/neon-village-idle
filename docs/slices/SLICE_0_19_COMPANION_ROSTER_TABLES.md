@@ -1,6 +1,6 @@
 # Slice 0.19 - Companion Roster + Tables
 
-**Status:** /goal-ready master spec. Created 2026-05-08.
+**Status:** SHIPPED 2026-05-08.
 **Position in critical path:** Companion content expansion after the v21 Companion Sim Foundation.
 **Reference docs:** `docs/HYBRID_ROADMAP_2026_05_07.md`, `docs/PHASE_1_PLAN.md`, `docs/INDEX.md`, `docs/slices/SLICE_0_18_COMPANION_SIM_FOUNDATION.md`, `docs/workstreams/FINITE_CAP_CEILING_0.9.md`.
 **Execution model:** Codex `/goal` bundled run. Non-visual content/table work only; 0.20 owns Habitat/Codex UI and visual placeholders.
@@ -63,12 +63,12 @@ Do not generate, request, or load visual assets. Companion definitions may inclu
 **Spec.** Expand `src/content/companionDefinitions.ts` from the 0.18 starter set to exactly 12 first-ship companion definitions. Preserve existing IDs where practical so v21 saves remain stable. Every companion must have a unique ID, unique name, affinity, passive channel, passive value, discovery weight, initials, and flavor.
 
 **Acceptance criteria:**
-- [ ] `getAllCompanionDefinitions()` returns exactly 12 records.
-- [ ] Existing 0.18 companion IDs remain valid.
-- [ ] Companion IDs and names are unique.
-- [ ] Every passive value is `<= 3`.
-- [ ] Every modifier channel has at least one companion.
-- [ ] Unit tests cover count, uniqueness, existing-ID compatibility, passive cap, and channel coverage.
+- [x] `getAllCompanionDefinitions()` returns exactly 12 records.
+- [x] Existing 0.18 companion IDs remain valid.
+- [x] Companion IDs and names are unique.
+- [x] Every passive value is `<= 3`.
+- [x] Every modifier channel has at least one companion.
+- [x] Unit tests cover count, uniqueness, existing-ID compatibility, passive cap, and channel coverage.
 
 ### S2. Habitat assignments and placeholder metadata
 
@@ -87,11 +87,11 @@ interface CompanionDefinition {
 ```
 
 **Acceptance criteria:**
-- [ ] `CompanionHabitatId` is typed.
-- [ ] Every companion has `habitat`, `paletteKey`, and `futureSpriteId`.
-- [ ] Both `glowhouse` and `plaza` have at least three companions.
-- [ ] Metadata is plain strings only and loads no assets.
-- [ ] Tests cover habitat distribution and placeholder metadata.
+- [x] `CompanionHabitatId` is typed.
+- [x] Every companion has `habitat`, `paletteKey`, and `futureSpriteId`.
+- [x] Both `glowhouse` and `plaza` have at least three companions.
+- [x] Metadata is plain strings only and loads no assets.
+- [x] Tests cover habitat distribution and placeholder metadata.
 
 ### S3. Discovery tables and hybrid weight gap-fill
 
@@ -100,39 +100,39 @@ interface CompanionDefinition {
 The existing `COMPANION_DISCOVERY_WEIGHT_PLACEHOLDERS` must cover every 0.11b/0.11c Memory Primer and Rainline Condition ID listed in content exports.
 
 **Acceptance criteria:**
-- [ ] `getCompanionDiscoveryTable(state, routeId?)` accepts route context.
-- [ ] Route-aligned companions receive higher weight than their baseline table weight.
-- [ ] All 0.11b/0.11c Memory Primer IDs have companion discovery placeholders.
-- [ ] All 0.11b/0.11c Rainline Condition IDs have companion discovery placeholders.
-- [ ] Route-return discovery uses the route-context table.
-- [ ] Deterministic discovery tests still pass after table expansion.
-- [ ] Unit tests cover route weighting and gap-fill coverage.
+- [x] `getCompanionDiscoveryTable(state, routeId?)` accepts route context.
+- [x] Route-aligned companions receive higher weight than their baseline table weight.
+- [x] All 0.11b/0.11c Memory Primer IDs have companion discovery placeholders.
+- [x] All 0.11b/0.11c Rainline Condition IDs have companion discovery placeholders.
+- [x] Route-return discovery uses the route-context table.
+- [x] Deterministic discovery tests still pass after table expansion.
+- [x] Unit tests cover route weighting and gap-fill coverage.
 
 ### S4. Cap and balance assertions
 
 **Spec.** Keep the 0.18 cap helpers green with the 12-companion roster. The balance simulator must still report companion displayed total, codex bonus, bond cap status, and aggregate ceiling. No save migration is allowed.
 
 **Acceptance criteria:**
-- [ ] `SAVE_VERSION` remains 21.
-- [ ] Displayed companion total remains `<= 9`.
-- [ ] Per-companion passive remains `<= 3`.
-- [ ] Codex completion bonus remains `<= 8`.
-- [ ] Aggregate modifier ceiling remains `<= +49%`.
-- [ ] `npm.cmd run balance:sim` reports companion caps as PASS.
-- [ ] Tests cover a three-displayed-companion max-cap fixture.
+- [x] `SAVE_VERSION` remains 21.
+- [x] Displayed companion total remains `<= 9`.
+- [x] Per-companion passive remains `<= 3`.
+- [x] Codex completion bonus remains `<= 8`.
+- [x] Aggregate modifier ceiling remains `<= +49%`.
+- [x] `npm.cmd run balance:sim` reports companion caps as PASS.
+- [x] Tests cover a three-displayed-companion max-cap fixture.
 
 ### S5. Documentation and self-evaluation
 
 **Spec.** Update `docs/INDEX.md` after implementation with 0.19 shipped status and a `RESUME FROM` note naming Slice 0.20. Produce the self-evaluation block before declaring done.
 
 **Acceptance criteria:**
-- [ ] `docs/INDEX.md` marks 0.19 shipped.
-- [ ] `docs/INDEX.md` names Slice 0.20 as the resume point.
-- [ ] `npm.cmd run test` passes.
-- [ ] `npm.cmd run build` passes.
-- [ ] Browser boot check passes with no console errors.
-- [ ] Self-evaluation covers iterations, leverage areas, forks, pattern fit, bundling, pre-existing breakage, acceptance count, and cap math.
-- [ ] Slice commit subject includes `SLICE_0_19`.
+- [x] `docs/INDEX.md` marks 0.19 shipped.
+- [x] `docs/INDEX.md` names Slice 0.20 as the resume point.
+- [x] `npm.cmd run test` passes.
+- [x] `npm.cmd run build` passes.
+- [x] Browser boot check passes with no console errors.
+- [x] Self-evaluation covers iterations, leverage areas, forks, pattern fit, bundling, pre-existing breakage, acceptance count, and cap math.
+- [x] Slice commit subject includes `SLICE_0_19`.
 
 ---
 
@@ -169,3 +169,16 @@ Before declaring done, produce:
 6. **Pre-existing breakage.**
 7. **Final acceptance count.**
 8. **Cap math sanity.**
+
+---
+
+## Completion self-evaluation
+
+1. **Iterations used.** One implementation iteration after the spec commit.
+2. **Distinct leverage areas.** Companion roster content, habitat placeholder metadata, route-context discovery weighting, 0.11b/0.11c placeholder coverage tests, companion cap fixtures, balance-sim verification.
+3. **Forks encountered.** No design fork. 0.20 remains responsible for visible Habitat/Codex UI and reveal cards.
+4. **Honesty check on pattern fit.** The slice is additive and keeps the 0.18 companion engine authoritative. Route weighting is data-driven through existing `RouteId` definitions and does not introduce UI or save schema changes.
+5. **Bundling call.** Correct bundle size for 0.19: content/table expansion plus cap tests. Habitat UI stayed out of scope.
+6. **Pre-existing breakage.** No tests were broken on `main` at the start of this slice. `src/App.css` had a pre-existing uncommitted responsive objective-strip change and was not touched for this slice.
+7. **Final acceptance count.** 34/34 acceptance checks complete.
+8. **Cap math sanity.** `npm.cmd run balance:sim` reports companion displayed `+7% / +9%`, codex `+8% / +8%`, bond window `120 / 120 PASS`, and aggregate modifier ceiling `+15% / +49% PASS`.
