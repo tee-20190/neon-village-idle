@@ -302,6 +302,11 @@ export function applyRunObjectiveAction(
     return startRainlineCondition(state, objective.targetRainlineConditionId);
   }
 
+  if (objective.id === "choose_first_route" && objective.targetRouteId) {
+    // Sim executors pick the first route as a safe default; players use the Atlas modal.
+    return chooseFirstRoute(state, objective.targetRouteId);
+  }
+
   if (objective.id === "complete_project" && objective.targetProjectId) {
     return completeVillageProject(state, objective.targetProjectId);
   }

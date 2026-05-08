@@ -181,7 +181,8 @@ export function useGameController(callbacks: GameControllerCallbacks = {}) {
       objective.id === "reset_watershed" ||
       objective.id === "spend_watershed_mark" ||
       objective.id === "study_signal_archive" ||
-      objective.id === "start_rainline_condition"
+      objective.id === "start_rainline_condition" ||
+      objective.id === "choose_first_route"
     ) {
       return;
     }

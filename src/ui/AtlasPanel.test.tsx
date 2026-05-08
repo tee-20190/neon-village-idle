@@ -47,10 +47,12 @@ describe("AtlasPanel", () => {
       />
     );
 
-    expect(screen.getByText("First route not pinned")).toBeTruthy();
+    expect(screen.getAllByText("First route not pinned").length).toBeGreaterThan(0);
+    expect(screen.getByLabelText("First route picker")).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/future expansion/i);
 
     fireEvent.click(
-      screen.getByRole("button", { name: "Pick your first route" })
+      screen.getAllByRole("button", { name: "Pick your first route" })[0]
     );
 
     expect(onPickFirstRoute).toHaveBeenCalledTimes(1);

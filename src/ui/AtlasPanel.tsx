@@ -1,4 +1,8 @@
 import { useEffect, useRef, useState } from "react";
+import type {
+  MouseEvent as ReactMouseEvent,
+  PointerEvent as ReactPointerEvent
+} from "react";
 
 import { FEATURE_FLAGS } from "../config/featureFlags";
 import { ROUTES } from "../content/expeditionRoutes";
@@ -50,6 +54,15 @@ export function AtlasPanel({
     ? ROUTES[game.world.firstRouteId]
     : null;
   const greenlinePostcard = ATLAS_VISUAL_ASSET_MANIFEST.greenlinePostcard;
+  const handlePickFirstRoute = (
+    event:
+      | ReactMouseEvent<HTMLButtonElement>
+      | ReactPointerEvent<HTMLButtonElement>
+  ) => {
+    event.preventDefault();
+    event.stopPropagation();
+    onPickFirstRoute();
+  };
 
   useEffect(() => {
     const root = rootRef.current;
@@ -102,12 +115,30 @@ export function AtlasPanel({
   }
 
   return (
-    <main
-      ref={rootRef}
-      className="atlas-map"
-      data-region="root"
-      aria-label="World atlas of Neon Village"
-    >
+    <>
+      {!firstRoute && (
+        <section
+          className="atlas-first-route-panel-callout"
+          aria-label="First route picker"
+        >
+          <span>First route not pinned</span>
+          <strong>Choose the cleared route the atlas remembers first.</strong>
+          <button
+            className="primary-action"
+            type="button"
+            onPointerDown={handlePickFirstRoute}
+            onClick={handlePickFirstRoute}
+          >
+            Pick your first route
+          </button>
+        </section>
+      )}
+      <main
+        ref={rootRef}
+        className="atlas-map"
+        data-region="root"
+        aria-label="World atlas of Neon Village"
+      >
       <section data-region="paper-backing" aria-hidden="true" />
       <div dangerouslySetInnerHTML={{ __html: ATLAS_MAP_SVG_HTML }} />
       <section
@@ -141,7 +172,8 @@ export function AtlasPanel({
               <button
                 className="first-route-button"
                 type="button"
-                onClick={onPickFirstRoute}
+                onPointerDown={handlePickFirstRoute}
+                onClick={handlePickFirstRoute}
               >
                 Pick your first route
               </button>
@@ -192,7 +224,7 @@ export function AtlasPanel({
             </text>
           </svg>
         </div>
-        <div className="tier-1-sub">coming in a future expansion</div>
+        <div className="tier-1-sub">sealed beyond the rainline</div>
       </section>
       <section
         data-region="tier-2"
@@ -230,8 +262,8 @@ export function AtlasPanel({
           data-action="open-tier-1"
           data-title="The Greenline"
           data-status-label="Locked"
-          data-flavor="A postcard from above the rainline. Coming in a future expansion."
-          aria-label="The Greenline - Locked. Coming in a future expansion."
+          data-flavor="A postcard from above the rainline. The upper route stays sealed until the commons can reach dry ground."
+          aria-label="The Greenline - Locked beyond the rainline."
         />
         <button
           type="button"
@@ -261,7 +293,8 @@ export function AtlasPanel({
         </div>
         <div className="tt-flavor">{tooltip?.flavor ?? ""}</div>
       </div>
-    </main>
+      </main>
+    </>
   );
 }
 
@@ -309,7 +342,7 @@ function LegacyAtlasPanel({
         <div className="atlas-tier-header">
           <h3>Tier 1 - The Greenline</h3>
           <span className="atlas-status locked">
-            Locked - coming in a future expansion
+            Locked - sealed beyond the rainline
           </span>
         </div>
         {greenlinePostcardFailed ? (

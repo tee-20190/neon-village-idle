@@ -1,7 +1,11 @@
 import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { PRESTIGE_REQUIREMENTS, WATERSHED_CONFIG } from "../sim/balance";
+import {
+  MEMORY_PRIMER_ORDER,
+  PRESTIGE_REQUIREMENTS,
+  WATERSHED_CONFIG
+} from "../sim/balance";
 import { createInitialGameState } from "../sim/core";
 import type { GameState, RunObjective } from "../sim/types";
 import { PrestigePanel } from "./PrestigePanel";
@@ -71,7 +75,7 @@ describe("PrestigePanel", () => {
     expect(text).toContain("Remembered");
     expect(text).toContain("Ready to learn");
     expect(text).toContain("Expedition crews are 75% faster on future runs.");
-    expect(text).toContain("Visible value: biomass");
+    expect(text).toContain("Remembered effect:");
     expect(text).toContain("Visible value: Market Alley timer");
     expect(text).toContain("Visible value: starting recovery 0 scrap -> at least 70 scrap.");
     expect(text).not.toContain("Signal Archive");
@@ -122,6 +126,28 @@ describe("PrestigePanel", () => {
     expect(onCompleteWatershed).toHaveBeenCalledTimes(1);
     nativeConfirm.mockRestore();
   });
+
+  it("puts late Prestige objective systems before Major Expedition filing content", () => {
+    const game = makeSignalArchiveReadyState();
+
+    const { container } = render(
+      React.createElement(PrestigePanel, {
+        game,
+        objective: signalArchiveObjective,
+        onPrestige: vi.fn(),
+        onCompleteWatershed: vi.fn(),
+        onPurchaseMemoryUpgrade: vi.fn(),
+        onPurchaseWatershedSeal: vi.fn(),
+        onPurchaseSignalArchiveRecord: vi.fn(),
+        onStartRainlineCondition: vi.fn()
+      })
+    );
+
+    expect(container.querySelector(".major-expedition-hero")).toBeNull();
+    expect(container.querySelector(".panel-grid > .signal-archive")).toBeTruthy();
+    expect(container.textContent).toContain("File Rainline Markers");
+    expect(container.textContent).not.toContain("11.3/s -> 11.3/s");
+  });
 });
 
 const readyObjective: RunObjective = {
@@ -163,6 +189,17 @@ const watershedObjective: RunObjective = {
     required: WATERSHED_CONFIG.requiredMajorExpeditions,
     label: "Major Expeditions this generation"
   }
+};
+
+const signalArchiveObjective: RunObjective = {
+  id: "study_signal_archive",
+  title: "File Rainline Markers",
+  description: "File the first archive record.",
+  status: "active",
+  priority: 94.5,
+  actionLabel: "Open Signal Archive",
+  targetPanel: "prestige",
+  targetSignalArchiveRecordId: "rainline_markers"
 };
 
 function makeReadyFirstDepartureState(): GameState {
@@ -208,6 +245,26 @@ function makeWatershedReadyState(): GameState {
         ...start.prestige.watershed,
         majorExpeditionsThisGeneration:
           WATERSHED_CONFIG.requiredMajorExpeditions
+      }
+    }
+  };
+}
+
+function makeSignalArchiveReadyState(): GameState {
+  const start = createInitialGameState();
+  return {
+    ...start,
+    resources: {
+      ...start.resources,
+      routeMemory: 8,
+      routeData: 80,
+      blueprints: 8
+    },
+    prestige: {
+      ...start.prestige,
+      runs: 1,
+      memoryPrimer: {
+        purchasedUpgradeIds: [...MEMORY_PRIMER_ORDER]
       }
     }
   };

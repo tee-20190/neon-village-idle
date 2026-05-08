@@ -34,6 +34,7 @@ import {
   getMaxPartsToSuppliesBatches,
   getRates
 } from "./production";
+import { getFirstRouteChoiceOptions } from "./worldAscension";
 import { formatResourceAmount } from "../ui/format";
 import type {
   GameState,
@@ -168,6 +169,15 @@ export function getRunObjective(state: GameState): RunObjective {
 
 const OBJECTIVE_RULES: ObjectiveRule[] = [
   {
+    id: "choose_first_route",
+    priority: 102,
+    predicate: (state) =>
+      hasCompletedWatershed(state) &&
+      state.world.firstRouteId === null &&
+      getFirstRouteChoiceOptions(state).length > 0,
+    build: buildFirstRouteChoiceObjective
+  },
+  {
     id: "complete_watershed",
     priority: 101,
     predicate: canResetWatershedGeneration,
@@ -284,6 +294,34 @@ const OBJECTIVE_RULES: ObjectiveRule[] = [
     build: (state) => getSupplyObjective(state)
   }
 ];
+
+function buildFirstRouteChoiceObjective(state: GameState): RunObjective {
+  const options = getFirstRouteChoiceOptions(state);
+  return {
+    id: "choose_first_route",
+    title: "Pin your first route",
+    description:
+      "Choose one cleared route for the Rainline Atlas to remember as the first permanent path.",
+    status: "active",
+    priority: 102,
+    actionLabel: "Pick first route",
+    availableNow: true,
+    targetPanel: "atlas",
+    targetRouteId: options[0]?.routeId,
+    progress: {
+      current: 0,
+      required: 1,
+      label: "First route pinned"
+    }
+  };
+}
+
+function hasCompletedWatershed(state: GameState): boolean {
+  return (
+    state.prestige.watershed.generation > 0 ||
+    state.prestige.watershed.lifetimeMarks > 0
+  );
+}
 
 function buildMajorExpeditionObjective(state: GameState): RunObjective {
   const readiness = getMajorExpeditionReadiness(state);

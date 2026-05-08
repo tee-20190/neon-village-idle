@@ -191,7 +191,7 @@ export const ROUTES: Record<RouteId, RouteDefinition> = {
     returnFlavor:
       "The crew returns with lantern glass wrapped in cable cloth and a causeway map still blinking in six patient colors.",
     firstClearIntel:
-      "Causeway lantern spacing proves the old routes can branch without losing home; future 0.11 slices can turn these courier traces into denser village work.",
+      "Causeway lantern spacing proves the old routes can branch without losing home; courier traces point toward denser village work beyond the rainline.",
     durationMs: 620_000,
     unlock: {
       discovery: "old_arcology_door",

@@ -15,7 +15,12 @@ import {
   startExpedition
 } from "../sim/core";
 import type { GameState } from "../sim/types";
-import { ExpeditionPanel, ResourceStrip, WorkshopPanel } from "../App";
+import {
+  ExpeditionPanel,
+  GreenhousePanel,
+  ResourceStrip,
+  WorkshopPanel
+} from "../App";
 import { ProjectBoardPanel } from "./ProjectBoardPanel";
 import {
   createSaveExport,
@@ -310,6 +315,70 @@ describe("objective target routing", () => {
 
     expect(targetButton?.getAttribute("aria-current")).toBe("step");
     expect(targetButton?.textContent).toContain("Press");
+  });
+
+  it("renders first required Glowhouse and Solder actions before art blocks", () => {
+    const greenhouseState = createInitialGameState();
+    const greenhouseObjective = getRunObjective(greenhouseState);
+    const greenhouseRender = render(
+      React.createElement(GreenhousePanel, {
+        game: greenhouseState,
+        objective: greenhouseObjective,
+        onPressGrow: vi.fn(),
+        onBuy: vi.fn()
+      })
+    );
+    const growButton = getButtonByText(greenhouseRender.container, "Grow once");
+    const greenhouseArt = greenhouseRender.container.querySelector(
+      ".building-showcase"
+    );
+
+    expect(
+      Boolean(
+        growButton.compareDocumentPosition(greenhouseArt!) &
+          Node.DOCUMENT_POSITION_FOLLOWING
+      )
+    ).toBe(true);
+    greenhouseRender.unmount();
+
+    const workshopObjective = {
+      id: "visit_workshop",
+      title: "Press parts at the Solder Nook",
+      description: "Open the Solder Nook, then press the highlighted parts button.",
+      status: "active" as const,
+      priority: 89,
+      actionLabel: "Open Solder Nook",
+      targetPanel: "workshop" as const,
+      targetBuildingId: "workshop" as const
+    };
+    const workshopState = {
+      ...createInitialGameState(),
+      resources: {
+        ...createInitialGameState().resources,
+        biomass: 120
+      }
+    };
+    const workshopRender = render(
+      React.createElement(WorkshopPanel, {
+        game: workshopState,
+        objective: workshopObjective,
+        onConvertBiomassToParts: vi.fn(),
+        onConvertPartsToSupplies: vi.fn(),
+        onPressSmartPlan: vi.fn(),
+        onBuy: vi.fn()
+      })
+    );
+    const pressButton = getButtonByText(workshopRender.container, "Press 1 part");
+    const workshopArt = workshopRender.container.querySelector(
+      ".building-showcase"
+    );
+
+    expect(
+      Boolean(
+        pressButton.compareDocumentPosition(workshopArt!) &
+          Node.DOCUMENT_POSITION_FOLLOWING
+      )
+    ).toBe(true);
   });
 
   it("calls workshop bulk conversion handlers with max sim batches", () => {

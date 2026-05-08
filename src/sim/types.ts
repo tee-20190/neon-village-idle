@@ -118,7 +118,7 @@ export interface MajorExpeditionReadiness {
 
 export type RunObjectiveStatus = "active" | "complete" | "locked";
 
-export type RunObjectivePanelId = PanelId | "prestige";
+export type RunObjectivePanelId = PanelId | "prestige" | "atlas";
 
 /**
  * Canonical primary player guidance for the current run.

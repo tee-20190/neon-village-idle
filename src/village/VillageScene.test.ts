@@ -196,6 +196,8 @@ describe("VillageScene layout contract", () => {
     expect(source).not.toContain("W,A,S,D,E,T");
     expect(source).not.toContain("OPENISH");
     expect(source).not.toContain("getBuildingTextureKey");
+    expect(source).not.toContain("`DEV ");
+    expect(source).not.toContain("E / click:");
   });
 
   it("defaults to full mode while keeping strip and expanded modes reachable", () => {

@@ -133,6 +133,7 @@
     
     [data-region="tier-0"] {
       position: absolute;
+      z-index: 50;
       left: 50%;
       bottom: 14%;
       transform: translateX(-50%);
@@ -425,6 +426,7 @@
     
     [data-region="hotspots"] {
       position: absolute;
+      z-index: 40;
       inset: 28px;
     }
     .hotspot {
@@ -517,6 +519,7 @@
     }
     .first-route-hint {
       position: absolute;
+      z-index: 60;
       left: 50%;
       bottom: -58px;
       transform: translateX(-50%);
@@ -526,6 +529,7 @@
       opacity: 0.55;
       white-space: nowrap;
       font-style: italic;
+      pointer-events: auto;
     }
 
     
@@ -590,6 +594,7 @@
   font-family: 'Inter', sans-serif;
   font-size: 10px;
   font-weight: 800;
+  pointer-events: auto;
 }
 .atlas-map .first-route-button:hover,
 .atlas-map .first-route-button:focus-visible {
@@ -610,4 +615,32 @@
 
 .atlas-map [data-region="tooltip"] {
   display: block;
+}
+
+.atlas-first-route-panel-callout {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 12px;
+  border: 1px solid rgba(132, 247, 213, 0.26);
+  border-radius: 6px;
+  background: rgba(8, 18, 26, 0.78);
+}
+
+.atlas-first-route-panel-callout span {
+  color: #84f7d5;
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.atlas-first-route-panel-callout strong {
+  color: #ecfff8;
+  font-size: 0.95rem;
+  line-height: 1.25;
+}
+
+.atlas-first-route-panel-callout .primary-action {
+  justify-self: start;
 }

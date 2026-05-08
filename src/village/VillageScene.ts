@@ -248,14 +248,14 @@ export class VillageScene extends Phaser.Scene {
       >;
 
       this.prompt = this.add
-        .text(780, 502, "WASD/arrows - visit buildings for quick access.", {
+        .text(780, 448, this.getIdlePromptText(), {
           fontFamily: "Inter, Segoe UI, sans-serif",
-          fontSize: "28px",
+          fontSize: "22px",
           color: "#ecfff8",
           backgroundColor: "rgba(7, 11, 18, 0.72)",
-          padding: { x: 20, y: 12 },
+          padding: { x: 14, y: 8 },
           align: "center",
-          wordWrap: { width: 640 },
+          wordWrap: { width: 520 },
           resolution: 2
         })
         .setOrigin(0.5)
@@ -416,7 +416,7 @@ export class VillageScene extends Phaser.Scene {
 
     this.trackZoneObject(
       this.add
-        .text(28, VILLAGE_SCENE_HEIGHT - 28, `DEV ${zone.displayName}`, {
+        .text(28, VILLAGE_SCENE_HEIGHT - 28, zone.displayName, {
           fontFamily: "ui-monospace, SFMono-Regular, Consolas, monospace",
           fontSize: "13px",
           color: "#ecfff8",
@@ -1047,33 +1047,64 @@ export class VillageScene extends Phaser.Scene {
       this.nearestBuilding = null;
       this.nearestPanelTrigger = null;
       this.nearestTransitionTrigger = null;
-      this.prompt.setText("E: Talk to Miri");
+      this.prompt.setText(this.getActionPromptText("Talk to Miri"));
     } else if (this.nearestPanelTrigger) {
       this.nearestBuilding = null;
       this.nearestTransitionTrigger = null;
-      this.prompt.setText(this.nearestPanelTrigger.trigger.interactionPrompt);
+      this.prompt.setText(
+        this.getActionPromptText(
+          this.nearestPanelTrigger.trigger.interactionPrompt
+        )
+      );
     } else if (this.nearestTransitionTrigger) {
       this.nearestBuilding = null;
       this.prompt.setText(
         this.nearestTransitionTrigger.locked
           ? "Path locked until the first Watershed"
-          : `E / click: ${this.getTransitionLabel(
-              this.nearestTransitionTrigger.trigger
-            )}`
+          : this.getActionPromptText(
+              this.getTransitionLabel(this.nearestTransitionTrigger.trigger)
+            )
       );
     } else if (this.nearestBuilding) {
       this.prompt.setText(
-        this.legacyHub
-          ? `E / click: ${this.nearestBuilding.name}`
-          : `E / click: Enter ${this.nearestBuilding.name}`
+        this.getActionPromptText(
+          this.legacyHub
+            ? this.nearestBuilding.name
+            : `Enter ${this.nearestBuilding.name}`
+        )
       );
     } else {
-      this.prompt.setText(
-        this.legacyHub
-          ? "WASD/arrows - visit buildings for quick access."
-          : `${HUB_ZONE_REGISTRY[this.currentZoneId].displayName} - click objects or exits.`
-      );
+      this.prompt.setText(this.getIdlePromptText());
     }
+  }
+
+  private getActionPromptText(rawAction: string): string {
+    const action = rawAction.replace(/^E\s*[-:]\s*/i, "");
+    return this.prefersTapPrompts()
+      ? `Tap: ${action}`
+      : `Press E or click: ${action}`;
+  }
+
+  private getIdlePromptText(): string {
+    if (this.prefersTapPrompts()) {
+      return this.legacyHub
+        ? "Tap buildings for quick access."
+        : `${HUB_ZONE_REGISTRY[this.currentZoneId].displayName} - tap objects or exits.`;
+    }
+
+    return this.legacyHub
+      ? "WASD/arrows - visit buildings for quick access."
+      : `${HUB_ZONE_REGISTRY[this.currentZoneId].displayName} - click objects or exits.`;
+  }
+
+  private prefersTapPrompts(): boolean {
+    const view = this.scale?.canvas?.ownerDocument?.defaultView;
+    const compactViewport =
+      typeof view?.innerWidth === "number" && view.innerWidth <= 700;
+    const coarsePointer =
+      view?.matchMedia?.("(pointer: coarse)")?.matches ?? false;
+    const touchDevice = Boolean(this.sys?.game?.device?.input?.touch);
+    return compactViewport || coarsePointer || touchDevice;
   }
 
   private updateRain(delta: number) {

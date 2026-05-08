@@ -129,6 +129,41 @@ describe("App atlas wiring", () => {
     expect(screen.queryByLabelText("World atlas of Neon Village")).toBeNull();
   });
 
+  it("opens the first-route picker from the canonical objective action", async () => {
+    const savedAt = Date.now();
+    const state = createInitialGameState(0);
+    const saved = {
+      ...state,
+      world: {
+        ...state.world,
+        firstRouteId: null
+      },
+      prestige: {
+        ...state.prestige,
+        lifetimeRouteCompletions: {
+          ...state.prestige.lifetimeRouteCompletions,
+          market_alley_ruins: 1
+        },
+        watershed: {
+          ...state.prestige.watershed,
+          generation: 1,
+          lifetimeMarks: 1
+        }
+      }
+    };
+    window.localStorage.setItem(STORAGE_KEY, serializeGame(saved, savedAt));
+
+    render(<App />);
+
+    await continueVillage();
+    fireEvent.click(screen.getByRole("button", { name: "Pick first route" }));
+
+    expect(screen.getByRole("dialog", { name: "Pick your first route" }))
+      .toBeTruthy();
+    expect(screen.getByRole("button", { name: /Market Alley Ruins/ }))
+      .toBeTruthy();
+  });
+
   it("persists reduced-motion settings and passes them to the village renderer", async () => {
     render(<App />);
 
@@ -260,6 +295,22 @@ describe("route return summary parsing", () => {
       "Recovered intel: Server tank labels connect the farm to Canal Relay Rooftops.",
       "Project Board can now build Patch Glowhouse Skylights."
     ]);
+  });
+
+  it("keeps departure notifications out of return summaries", () => {
+    const summary = getLatestRouteReturnSummary(
+      [
+        "Crew returned from Old Arcology Door: +90 scrap, +4 route data, +1 blueprint.",
+        "Recovered intel: Arcology patrol rhythm proves the door can anchor a Major Expedition.",
+        "Old Arcology Door crew rolled out through the blue gate."
+      ],
+      nextObjective
+    );
+
+    expect(summary?.notes).toEqual([
+      "Recovered intel: Arcology patrol rhythm proves the door can anchor a Major Expedition."
+    ]);
+    expect(summary?.key).not.toContain("rolled out");
   });
 
   it("returns null when no crew-return notification is present", () => {

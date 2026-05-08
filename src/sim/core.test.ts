@@ -162,7 +162,7 @@ describe("simulation core", () => {
       old_arcology_door:
         "Arcology patrol rhythm proves the door can anchor a Major Expedition; next, finish six Old Arcology Door returns to launch.",
       signal_lantern_causeway:
-        "Causeway lantern spacing proves the old routes can branch without losing home; future 0.11 slices can turn these courier traces into denser village work."
+        "Causeway lantern spacing proves the old routes can branch without losing home; courier traces point toward denser village work beyond the rainline."
     };
 
     for (const routeId of ROUTE_ORDER) {
@@ -171,7 +171,7 @@ describe("simulation core", () => {
       expect(intel).toMatch(/^(?!Recovered intel:)(?!First-clear intel:).+/);
       expect(intel).toMatch(/\b(prove|proves|connect|connects)\b/);
       if (routeId === "signal_lantern_causeway") {
-        expect(intel).toMatch(/; future 0\.11 slices can .+\.$/);
+        expect(intel).toMatch(/; courier traces point .+\.$/);
       } else {
         expect(intel).toMatch(/; next, .+\.$/);
       }

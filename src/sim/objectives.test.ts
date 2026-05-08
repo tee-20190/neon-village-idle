@@ -8,7 +8,7 @@ import {
   pressGlowhouseBiomass,
   startExpedition
 } from "./core";
-import { PRESTIGE_REQUIREMENTS } from "./balance";
+import { PRESTIGE_REQUIREMENTS, WATERSHED_CONFIG } from "./balance";
 import { getRunObjective } from "./objectives";
 import { createInitialGameState } from "./core";
 
@@ -152,6 +152,36 @@ describe("run objective selector", () => {
     expect(getRunObjective(activeButReady)).toMatchObject({
       id: "launch_major_expedition",
       priority: 100
+    });
+
+    const firstRouteChoiceReady = {
+      ...activeButReady,
+      expedition: createInitialGameState().expedition,
+      world: {
+        ...activeButReady.world,
+        firstRouteId: null
+      },
+      prestige: {
+        ...activeButReady.prestige,
+        watershed: {
+          ...activeButReady.prestige.watershed,
+          generation: 1,
+          majorExpeditionsThisGeneration:
+            WATERSHED_CONFIG.requiredMajorExpeditions
+        },
+        lifetimeRouteCompletions: {
+          ...activeButReady.prestige.lifetimeRouteCompletions,
+          market_alley_ruins: 1
+        }
+      }
+    };
+
+    expect(getRunObjective(firstRouteChoiceReady)).toMatchObject({
+      id: "choose_first_route",
+      priority: 102,
+      actionLabel: "Pick first route",
+      targetPanel: "atlas",
+      targetRouteId: "market_alley_ruins"
     });
   });
 });

@@ -439,6 +439,12 @@ function App() {
     setCreditsOpen(false);
     setTitleScreenVisible(false);
   };
+  const activateRunObjective = () => {
+    controller.activateObjective(runObjective);
+    if (runObjective.id === "choose_first_route") {
+      setFirstRoutePickerOpen(true);
+    }
+  };
   const ambientCuesSuppressed = Boolean(
     newGameConfirmOpen ||
       game.offlineReport ||
@@ -578,7 +584,7 @@ function App() {
 
         <ObjectiveStrip
           objective={runObjective}
-          onActivate={() => controller.activateObjective(runObjective)}
+          onActivate={activateRunObjective}
         />
 
         <Quickbar
@@ -628,6 +634,7 @@ function App() {
             {visibleRouteReturnSummary && (
               <RouteReturnSummaryCard
                 summary={visibleRouteReturnSummary}
+                activePanel={activePanel}
                 onDismiss={() =>
                   setDismissedRouteReturnKey(visibleRouteReturnSummary.key)
                 }
@@ -792,11 +799,16 @@ function SettingsPopover({
           X
         </button>
       </div>
-      <button role="menuitem" onClick={onExportSave}>
+      <button
+        className="settings-utility-action"
+        role="menuitem"
+        onClick={onExportSave}
+      >
         <span className="menu-label">Export Save</span>
         <span className="menu-detail">Download a backup file</span>
       </button>
       <button
+        className="settings-utility-action"
         role="menuitem"
         onClick={() => importSaveInputRef.current?.click()}
       >
@@ -1191,6 +1203,7 @@ export function ResourceStrip({
       />
       <Metric
         label="Route Data"
+        shortLabel="R. Data"
         value={formatResourceAmount("routeData", game.resources.routeData)}
         atCap={isResourceAtCap("routeData", game.resources.routeData)}
         hint={
@@ -1202,6 +1215,7 @@ export function ResourceStrip({
       />
       <Metric
         label="Blueprints"
+        shortLabel="Plans"
         value={formatResourceAmount("blueprints", game.resources.blueprints)}
         atCap={isResourceAtCap("blueprints", game.resources.blueprints)}
         hint={
@@ -1213,6 +1227,7 @@ export function ResourceStrip({
       />
       <Metric
         label="Route Memory"
+        shortLabel="Memory"
         value={formatResourceAmount("routeMemory", game.resources.routeMemory)}
         atCap={isResourceAtCap("routeMemory", game.resources.routeMemory)}
         hint={
@@ -1327,13 +1342,17 @@ function PanelObjectiveBridge({
 
 function RouteReturnSummaryCard({
   summary,
+  activePanel,
   onDismiss,
   onOpen
 }: {
   summary: RouteReturnSummary;
+  activePanel: Exclude<ActivePanel, null>;
   onDismiss: () => void;
   onOpen: (panel: ActivePanel) => void;
 }) {
+  const nextActionIsInCurrentPanel =
+    summary.nextPanel !== undefined && summary.nextPanel === activePanel;
   return (
     <section className="route-return-summary" aria-label="Latest route return">
       <div className="route-return-summary-header">
@@ -1362,7 +1381,9 @@ function RouteReturnSummaryCard({
       <div className="route-return-next">
         <span>Next</span>
         <strong>{summary.nextTitle}</strong>
-        {summary.nextPanel && (
+        {nextActionIsInCurrentPanel ? (
+          <small>Use the highlighted step in this panel.</small>
+        ) : summary.nextPanel ? (
           <button
             type="button"
             className="secondary-action"
@@ -1370,7 +1391,7 @@ function RouteReturnSummaryCard({
           >
             {summary.nextActionLabel}
           </button>
-        )}
+        ) : null}
       </div>
     </section>
   );
@@ -1391,12 +1412,8 @@ export function getLatestRouteReturnSummary(
   const rewardLine = routeMatch?.[2] ?? returnLine;
   const notes = notifications
     .slice(returnIndex + 1)
-    .filter(
-      (notification) =>
-        !notification.startsWith("Crew returned from ") &&
-        !notification.startsWith("Achievement unlocked:")
-    )
-    .slice(0, 4);
+    .filter(isRouteReturnSummaryNote)
+    .slice(0, 3);
 
   return {
     key: [returnLine, ...notes].join("|"),
@@ -1413,6 +1430,21 @@ export function getLatestRouteReturnSummary(
     nextTitle: objective.title,
     nextPanel: objective.targetPanel
   };
+}
+
+function isRouteReturnSummaryNote(notification: string): boolean {
+  if (notification.startsWith("Crew returned from ")) return false;
+  if (notification.startsWith("Achievement unlocked:")) return false;
+  if (notification.includes(" crew rolled out ")) return false;
+  if (notification.includes(" crew followed the Lantern Gate beacon ")) {
+    return false;
+  }
+  return (
+    notification.startsWith("First clear of ") ||
+    notification.startsWith("Recovered intel:") ||
+    notification.includes(" added to the village route board.") ||
+    notification.includes("can now build")
+  );
 }
 
 function getObjectiveActionLabel(objective: RunObjective): string {
@@ -1446,6 +1478,8 @@ function getObjectiveActionLabel(objective: RunObjective): string {
       return "Open Signal Archive";
     case "start_rainline_condition":
       return "Open Conditions";
+    case "choose_first_route":
+      return "Pick first route";
     default:
       break;
   }
@@ -1455,6 +1489,7 @@ function getObjectiveActionLabel(objective: RunObjective): string {
   if (objective.targetPanel === "expedition_gate") return "Open Lantern Gate";
   if (objective.targetPanel === "project_board") return "Open Project Board";
   if (objective.targetPanel === "prestige") return "Review departure";
+  if (objective.targetPanel === "atlas") return "Open Atlas";
   return objective.availableNow === false ? "Review" : "Open";
 }
 
@@ -1495,12 +1530,14 @@ function getObjectiveProgressResource(objective: RunObjective): ResourceId | nul
 export function Metric({
   label,
   value,
+  shortLabel,
   iconUrl,
   atCap = false,
   hint = null
 }: {
   label: string;
   value: string;
+  shortLabel?: string;
   iconUrl?: string;
   atCap?: boolean;
   hint?: string | null;
@@ -1516,7 +1553,9 @@ export function Metric({
         .join(" ")}
     >
       {iconUrl && <img src={iconUrl} alt="" aria-hidden="true" />}
-      <span>{label}</span>
+      <span className="metric-label" data-short-label={shortLabel ?? label}>
+        {label}
+      </span>
       <strong>{value}</strong>
       {hint ? <small className="metric-hint">{hint}</small> : null}
     </div>
@@ -1772,8 +1811,28 @@ export function GreenhousePanel({
   const rates = getRates(game);
   const isObjectiveTarget = objective.targetPanel === "greenhouse";
   const needsFirstGrow = game.onboarding.firstActionAt.greenhouse === null;
+  const growOnceButton = needsFirstGrow ? (
+    <button
+      type="button"
+      className={[
+        "primary-action",
+        isObjectiveTarget ? "objective-target-action" : ""
+      ]
+        .filter(Boolean)
+        .join(" ")}
+      aria-current={isObjectiveTarget ? "step" : undefined}
+      onClick={(event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        onPressGrow();
+      }}
+    >
+      Grow once
+    </button>
+  ) : null;
   return (
     <div className="panel-grid">
+      {isObjectiveTarget && growOnceButton}
       <BuildingShowcase
         className="building-showcase-greenhouse"
         imageUrl={BUILDING_ART_URLS.greenhouse}
@@ -1799,25 +1858,7 @@ export function GreenhousePanel({
           value={formatRate(rates.biomassPerSecond, 1)}
         />
       </div>
-      {needsFirstGrow && (
-        <button
-          type="button"
-          className={[
-            "primary-action",
-            isObjectiveTarget ? "objective-target-action" : ""
-          ]
-            .filter(Boolean)
-            .join(" ")}
-          aria-current={isObjectiveTarget ? "step" : undefined}
-          onClick={(event) => {
-            event.preventDefault();
-            event.stopPropagation();
-            onPressGrow();
-          }}
-        >
-          Grow once
-        </button>
-      )}
+      {!isObjectiveTarget && growOnceButton}
       <UpgradeCard
         upgradeId="better_grow_lights"
         game={game}
@@ -1862,8 +1903,8 @@ export function WorkshopPanel({
     "parts",
     partsMissing
   )} parts`;
-  return (
-    <div className="panel-grid">
+  const workshopIntro = (
+    <>
       <BuildingShowcase
         className="building-showcase-workshop"
         imageUrl={BUILDING_ART_URLS.workshop}
@@ -1905,7 +1946,10 @@ export function WorkshopPanel({
           }
         />
       </div>
-      <div className="conversion-row">
+    </>
+  );
+  const partsConversionRow = (
+    <div className="conversion-row">
         <div>
           <strong>Biomass to parts</strong>
           <span>
@@ -1938,20 +1982,24 @@ export function WorkshopPanel({
           </button>
         </div>
       </div>
-      <div className="conversion-row">
-        <div>
-          <strong>Solder Nook helper</strong>
-          <span>{smartPressPlan.reason}</span>
-        </div>
-        <button
-          className="secondary-action"
-          disabled={!smartPressPlan.enabled}
-          onClick={onPressSmartPlan}
-        >
-          {smartPressPlan.label}
-        </button>
+  );
+  const helperRow = (
+    <div className="conversion-row">
+      <div>
+        <strong>Solder Nook helper</strong>
+        <span>{smartPressPlan.reason}</span>
       </div>
-      <div className="conversion-row">
+      <button
+        className="secondary-action"
+        disabled={!smartPressPlan.enabled}
+        onClick={onPressSmartPlan}
+      >
+        {smartPressPlan.label}
+      </button>
+    </div>
+  );
+  const suppliesConversionRow = (
+    <div className="conversion-row">
         <div>
           <strong>Parts to supplies</strong>
           <span>
@@ -1984,6 +2032,15 @@ export function WorkshopPanel({
           </button>
         </div>
       </div>
+  );
+  return (
+    <div className="panel-grid">
+      {partsAreObjective && partsConversionRow}
+      {suppliesAreObjective && suppliesConversionRow}
+      {workshopIntro}
+      {!partsAreObjective && partsConversionRow}
+      {helperRow}
+      {!suppliesAreObjective && suppliesConversionRow}
       {showAutomation && onSetAutomation && (
         <RememberedRoutinesPanel
           game={game}

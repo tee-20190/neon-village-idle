@@ -369,7 +369,9 @@ export function PrestigePanel({
                       : "Locked"}
                 </span>
                 <span className="memory-upgrade-visible-effect">
-                  {getMemoryPrimerVisibleEffect(game, upgrade.id)}
+                  {upgrade.purchased
+                    ? `Remembered effect: ${upgrade.effect}`
+                    : getMemoryPrimerVisibleEffect(game, upgrade.id)}
                 </span>
                 {isObjectiveTarget && (
                   <span className="objective-target-label">
@@ -771,9 +773,9 @@ export function PrestigePanel({
     focusWatershed ? watershedSection :
     null;
 
-  return (
-    <div className="panel-grid major-expedition-panel">
-      {!memoryPrimerIsPrimaryObjective && (
+  const majorExpeditionPrimaryHeader = !memoryPrimerIsPrimaryObjective &&
+    !useFocusedLateGameLayout ? (
+      <>
         <section
           className="major-expedition-hero"
           aria-label="Major Expedition launch path"
@@ -793,23 +795,31 @@ export function PrestigePanel({
             <strong>{launchReadyCopy}</strong>
           </div>
         </section>
-      )}
-      {actionFooter}
-      {objective.targetPanel === "prestige" && !memoryPrimerIsPrimaryObjective && (
+        {actionFooter}
+        {objective.targetPanel === "prestige" && (
+          <ObjectivePanelMarker objective={objective} />
+        )}
+        {showLaunchConfirm && (
+          <section
+            className="confirmation-card major-expedition-confirmation"
+            aria-label="Confirm Major Expedition"
+          >
+            <span>{confirmationLines[0]}</span>
+            {confirmationLines.slice(1).map((line) => (
+              <p key={line}>{line}</p>
+            ))}
+          </section>
+        )}
+      </>
+    ) : null;
+
+  return (
+    <div className="panel-grid major-expedition-panel">
+      {majorExpeditionPrimaryHeader}
+      {useFocusedLateGameLayout && objective.targetPanel === "prestige" && (
         <ObjectivePanelMarker objective={objective} />
       )}
-      {showLaunchConfirm && (
-        <section
-          className="confirmation-card major-expedition-confirmation"
-          aria-label="Confirm Major Expedition"
-        >
-          <span>{confirmationLines[0]}</span>
-          {confirmationLines.slice(1).map((line) => (
-            <p key={line}>{line}</p>
-          ))}
-        </section>
-      )}
-      {focusMemoryPrimer && memoryPrimerSection}
+      {memoryPrimerIsPrimaryObjective && memoryPrimerSection}
       {!showPostReturnPrimerOnly && (
         useFocusedLateGameLayout ? (
           <>
