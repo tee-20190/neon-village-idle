@@ -377,6 +377,76 @@ describe("VillageScene layout contract", () => {
     expect(text).toHaveBeenCalledTimes(2);
   });
 
+  it("scopes hand-drawn reactive overlays to the current hub zone", () => {
+    const scene = new VillageScene(vi.fn(), vi.fn());
+    const visualState = getVillageVisualState({
+      ...createInitialGameState(0),
+      discoveries: ["market_alley_ruins", "flooded_server_farm"],
+      villageProjects: {
+        completedProjectIds: [
+          "patch-glowhouse-skylights",
+          "rig-lantern-gate-beacon"
+        ]
+      }
+    });
+    (scene as unknown as { visualState: typeof visualState }).visualState =
+      visualState;
+
+    const hiddenGraphics = chain({});
+    (scene as unknown as { currentZoneId: HubZoneId }).currentZoneId =
+      "glowhouse-interior";
+    (scene as unknown as {
+      drawProjectBoardIndicator: (
+        graphics: typeof hiddenGraphics,
+        time: number
+      ) => void;
+      drawLanternGateActivity: (
+        graphics: typeof hiddenGraphics,
+        time: number
+      ) => void;
+      drawRouteMarkers: (graphics: typeof hiddenGraphics) => void;
+    }).drawProjectBoardIndicator(hiddenGraphics, 0);
+    (scene as unknown as {
+      drawLanternGateActivity: (
+        graphics: typeof hiddenGraphics,
+        time: number
+      ) => void;
+    }).drawLanternGateActivity(hiddenGraphics, 0);
+    (scene as unknown as {
+      drawRouteMarkers: (graphics: typeof hiddenGraphics) => void;
+    }).drawRouteMarkers(hiddenGraphics);
+
+    expect(hiddenGraphics.fillCircle).not.toHaveBeenCalled();
+    expect(hiddenGraphics.lineBetween).not.toHaveBeenCalled();
+
+    const boardGraphics = chain({});
+    (scene as unknown as { currentZoneId: HubZoneId }).currentZoneId =
+      "project-board-archive";
+    (scene as unknown as {
+      drawProjectBoardIndicator: (
+        graphics: typeof boardGraphics,
+        time: number
+      ) => void;
+    }).drawProjectBoardIndicator(boardGraphics, 0);
+    expect(boardGraphics.fillCircle).toHaveBeenCalled();
+
+    const gateGraphics = chain({});
+    (scene as unknown as { currentZoneId: HubZoneId }).currentZoneId =
+      "lantern-gate-plaza";
+    (scene as unknown as {
+      drawLanternGateActivity: (
+        graphics: typeof gateGraphics,
+        time: number
+      ) => void;
+      drawRouteMarkers: (graphics: typeof gateGraphics) => void;
+    }).drawLanternGateActivity(gateGraphics, 0);
+    (scene as unknown as {
+      drawRouteMarkers: (graphics: typeof gateGraphics) => void;
+    }).drawRouteMarkers(gateGraphics);
+    expect(gateGraphics.fillCircle).toHaveBeenCalled();
+    expect(gateGraphics.lineBetween).toHaveBeenCalled();
+  });
+
   it("does not mount PhaserVillage in strip mode by default from the app shell", () => {
     const appSource = readFileSync(resolve(process.cwd(), "src/App.tsx"), "utf8");
     const phaserSource = readFileSync(
@@ -602,8 +672,12 @@ function chain<T extends object>(target: T): T & Record<string, ReturnType<typeo
     "setOrigin",
     "setAlpha",
     "fillStyle",
+    "fillEllipse",
     "fillRoundedRect",
     "lineStyle",
+    "lineBetween",
+    "strokeCircle",
+    "strokeEllipse",
     "strokeRoundedRect",
     "fillRect",
     "fillCircle",

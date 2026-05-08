@@ -19,7 +19,9 @@ import type { VillageVisualState } from "./visualTypes";
 import {
   DEFAULT_HUB_ZONE_ID,
   HUB_ZONE_REGISTRY,
+  getHubZoneForBuilding,
   getHubZoneTransitionsFrom,
+  getPanelTriggerForBuilding,
   isHubZoneId,
   type HubZoneFacing,
   type HubZoneId,
@@ -256,7 +258,8 @@ export class VillageScene extends Phaser.Scene {
     this.reactiveVisuals = this.add.graphics().setDepth(6);
     this.reactionController = createVillageVisualReactionController(this, {
       layerRootName: "village-visual-reactions",
-      reducedMotion: this.reducedMotion
+      reducedMotion: this.reducedMotion,
+      currentZoneId: this.currentZoneId
     });
     this.reactionController.setAmbientCuesSuppressed(this.ambientCuesSuppressed);
     this.buildActiveZone();
@@ -387,6 +390,7 @@ export class VillageScene extends Phaser.Scene {
     }
 
     const zone = HUB_ZONE_REGISTRY[this.currentZoneId];
+    this.reactionController?.setCurrentHubZone(this.currentZoneId);
     this.renderFallbackPlate(zone);
     if (this.currentZoneId === "commons-plaza") {
       this.createBuildings();
@@ -617,12 +621,13 @@ export class VillageScene extends Phaser.Scene {
     const targetBuildingId = this.visualState.objective.targetBuildingId;
     if (!targetBuildingId) return;
 
-    const def = BUILDING_RENDER_DEFS[targetBuildingId];
+    const def = this.getObjectiveTargetSurface(targetBuildingId);
+    if (!def) return;
     const pulse = this.getPulse(time, 190);
     const color = this.visualState.objective.availableNow ? 0x84f7d5 : 0xffca7a;
     const ringWidth = def.width * 0.74 + pulse * 12;
     const ringHeight = Math.max(26, def.height * 0.18) + pulse * 8;
-    const markerY = def.y + def.height * 0.34;
+    const markerY = def.markerY;
 
     graphics.fillStyle(color, 0.045 + pulse * 0.04);
     graphics.fillEllipse(def.x, markerY, ringWidth + 28, ringHeight + 14);
@@ -631,12 +636,42 @@ export class VillageScene extends Phaser.Scene {
     graphics.fillStyle(color, 0.5 + pulse * 0.18);
     graphics.fillTriangle(
       def.x,
-      def.y - def.height / 2 - 12,
+      def.topY - 12,
       def.x - 10,
-      def.y - def.height / 2 - 28,
+      def.topY - 28,
       def.x + 10,
-      def.y - def.height / 2 - 28
+      def.topY - 28
     );
+  }
+
+  private getObjectiveTargetSurface(buildingId: BuildingId): {
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly height: number;
+    readonly markerY: number;
+    readonly topY: number;
+  } | null {
+    if (this.legacyHub || this.currentZoneId === "commons-plaza") {
+      const def = BUILDING_RENDER_DEFS[buildingId];
+      return {
+        ...def,
+        markerY: def.y + def.height * 0.34,
+        topY: def.y - def.height / 2
+      };
+    }
+
+    if (this.currentZoneId !== getHubZoneForBuilding(buildingId)) return null;
+    const trigger = getPanelTriggerForBuilding(this.currentZoneId, buildingId);
+    if (!trigger) return null;
+    return {
+      x: trigger.anchor.x,
+      y: trigger.anchor.y,
+      width: 124,
+      height: 56,
+      markerY: trigger.anchor.y,
+      topY: trigger.anchor.y - 28
+    };
   }
 
   private drawLanternGateActivity(
@@ -644,6 +679,7 @@ export class VillageScene extends Phaser.Scene {
     time: number
   ) {
     if (!this.visualState.projects.beacon.completed) return;
+    if (!this.isCurrentZoneOneOf(["commons-plaza", "lantern-gate-plaza"])) return;
 
     const gate = BUILDING_RENDER_DEFS.expedition_gate;
     const pulse = this.getPulse(time, 170);
@@ -664,6 +700,7 @@ export class VillageScene extends Phaser.Scene {
     time: number
   ) {
     if (this.visualState.completedProjectCount <= 0) return;
+    if (!this.isCurrentZoneOneOf(["commons-plaza", "project-board-archive"])) return;
 
     const board = BUILDING_RENDER_DEFS.project_board;
     const pulse = this.getPulse(time, 220);
@@ -676,6 +713,7 @@ export class VillageScene extends Phaser.Scene {
   }
 
   private drawRouteMarkers(graphics: Phaser.GameObjects.Graphics) {
+    if (!this.isCurrentZoneOneOf(["lantern-gate-plaza", "project-board-archive"])) return;
     const completedRoutes = this.getCompletedRouteIds();
     const colors = [0x84f7d5, 0x79d9ff, 0xffca7a, 0xff8c8c, 0x9aa2ff];
 
@@ -700,6 +738,7 @@ export class VillageScene extends Phaser.Scene {
       !this.visualState.prestige.majorExpeditionCompleteThisWatershed &&
       !this.visualState.prestige.firstWatershedComplete
     ) return;
+    if (!this.isCurrentZoneOneOf(["commons-plaza", "lantern-gate-plaza", "rainline-dock"])) return;
 
     const pulse = this.getPulse(time, 260);
     const x = VILLAGE_SCENE_WIDTH * 0.58;
@@ -721,6 +760,9 @@ export class VillageScene extends Phaser.Scene {
       this.visualState.purchasedPrimerCount <= 0 &&
       this.visualState.purchasedSealCount <= 0
     ) {
+      return;
+    }
+    if (!this.isCurrentZoneOneOf(["lantern-gate-plaza", "project-board-archive"])) {
       return;
     }
 
@@ -747,6 +789,10 @@ export class VillageScene extends Phaser.Scene {
       const key = `route0${index + 1}` as keyof VillageVisualState["routes"];
       return this.visualState.routes[key].unlocked;
     });
+  }
+
+  private isCurrentZoneOneOf(zoneIds: readonly HubZoneId[]): boolean {
+    return this.legacyHub || zoneIds.includes(this.currentZoneId);
   }
 
   private createProps() {

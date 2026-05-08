@@ -1,5 +1,5 @@
 import type { BuildingId, GameState } from "../sim/types";
-import type { VillageAssetId } from "./visualTypes";
+import type { VillageAssetId, VillageVisualState } from "./visualTypes";
 
 export type HubZoneId =
   | "commons-plaza"
@@ -73,6 +73,13 @@ export interface HubZoneAssetCoverageEntry {
   readonly primaryZone: HubZoneId;
   readonly echoZones?: readonly HubZoneId[];
 }
+
+export type HubZoneHighRiskSurfaceId =
+  | "gateCarvings"
+  | "boardPins"
+  | "glowhouseMotes"
+  | "workshopSparks"
+  | "dockPostcards";
 
 export const HUB_BUILDING_TARGET_ZONE_IDS = {
   greenhouse: "glowhouse-interior",
@@ -380,6 +387,36 @@ export const HUB_ZONE_ASSET_COVERAGE: Readonly<
   gate_carving_condition_complete_04: { primaryZone: "lantern-gate-plaza" }
 };
 
+export const HUB_ZONE_HIGH_RISK_SURFACE_ASSETS = {
+  gateCarvings: [
+    "gate_carving_seal_01_leafline",
+    "gate_carving_seal_02_circuit",
+    "gate_carving_seal_03_rainstar",
+    "gate_carving_condition_complete_01",
+    "gate_carving_condition_complete_02",
+    "gate_carving_condition_complete_03",
+    "gate_carving_condition_complete_04"
+  ],
+  boardPins: [
+    "building_overlay_archive_pin_01",
+    "building_overlay_archive_pin_02",
+    "building_overlay_archive_pin_03",
+    "building_overlay_archive_pin_04",
+    "building_overlay_archive_pin_05",
+    "building_overlay_archive_pin_06",
+    "building_overlay_archive_pin_07",
+    "building_overlay_archive_pin_08"
+  ],
+  glowhouseMotes: [
+    "particle_skylights_window_motes",
+    "particle_greenhouse_overgrowth_glimmer"
+  ],
+  workshopSparks: ["particle_workshop_conversion_sparks"],
+  dockPostcards: ["particle_crew_homecoming_pennant"]
+} as const satisfies Readonly<
+  Record<HubZoneHighRiskSurfaceId, readonly VillageAssetId[]>
+>;
+
 export function getHubZoneTransitionsFrom(
   zoneId: HubZoneId
 ): readonly HubZoneTransitionTrigger[] {
@@ -404,6 +441,43 @@ export function isHubZoneId(value: unknown): value is HubZoneId {
     typeof value === "string" &&
     (HUB_ZONE_IDS as readonly string[]).includes(value)
   );
+}
+
+export function getHubZoneAssetCoverage(
+  assetId: VillageAssetId
+): HubZoneAssetCoverageEntry {
+  return HUB_ZONE_ASSET_COVERAGE[assetId];
+}
+
+export function isVillageAssetVisibleInHubZone(
+  assetId: VillageAssetId,
+  zoneId: HubZoneId
+): boolean {
+  const coverage = getHubZoneAssetCoverage(assetId);
+  return (
+    coverage.primaryZone === zoneId ||
+    Boolean(coverage.echoZones?.includes(zoneId))
+  );
+}
+
+export function getVisibleVillageAssetIdsForHubZone(
+  visualState: Pick<VillageVisualState, "activeAssetIds">,
+  zoneId: HubZoneId
+): readonly VillageAssetId[] {
+  return visualState.activeAssetIds
+    .filter((assetId) => isVillageAssetVisibleInHubZone(assetId, zoneId))
+    .sort();
+}
+
+export function getVisibleVillageAssetIdsByHubZone(
+  visualState: Pick<VillageVisualState, "activeAssetIds">
+): Readonly<Record<HubZoneId, readonly VillageAssetId[]>> {
+  return Object.fromEntries(
+    HUB_ZONE_IDS.map((zoneId) => [
+      zoneId,
+      getVisibleVillageAssetIdsForHubZone(visualState, zoneId)
+    ])
+  ) as Readonly<Record<HubZoneId, readonly VillageAssetId[]>>;
 }
 
 export function hasCompletedFirstWatershed(state: GameState): boolean {

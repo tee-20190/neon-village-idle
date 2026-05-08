@@ -108,7 +108,7 @@ Read only for "why did we change direction?" archaeology. Do not act on. Each fi
 
 ## Current critical path (2026-05-07)
 
-**RESUME FROM:** Hub M3 - Zone Visual Reactivity Binding. Spec authored at `docs/SLICE_HUB_M3_ZONE_VISUAL_REACTIVITY_BINDING.md`; implement per `docs/RAINLINE_HUB_C_MODEL_GAMEPLAN.md` Milestone 3.
+**RESUME FROM:** Hub M4 - NPC Anchors + Dock/Atlas Postcards. Author `docs/SLICE_HUB_M4_NPC_ANCHORS_DOCK_ATLAS_POSTCARDS.md` first if it does not exist, then implement per `docs/RAINLINE_HUB_C_MODEL_GAMEPLAN.md` Milestone 4.
 
 | # | Item | Status |
 |---|---|---|

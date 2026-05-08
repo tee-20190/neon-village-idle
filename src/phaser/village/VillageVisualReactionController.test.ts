@@ -231,7 +231,8 @@ describe("VillageVisualReactionController contract", () => {
     const scene = createMockScene({ existingTextureKeys: [imageKey] });
     const controller = createVillageVisualReactionController(scene as never, {
       layerRootName: "village-visual-reactions",
-      reducedMotion: true
+      reducedMotion: true,
+      currentZoneId: "lantern-gate-plaza"
     });
 
     controller.applyVisualState(
@@ -244,6 +245,33 @@ describe("VillageVisualReactionController contract", () => {
         visibleCalls: img.setVisible.mock.calls
       }))
     ).toEqual([{ key: imageKey, visibleCalls: [[true]] }]);
+  });
+
+  it("filters rendered manifest assets to the active hub zone", () => {
+    const gateImageKey = getVillageManifestTextureKey(
+      "gate_carving_seal_01_leafline"
+    );
+    const scene = createMockScene({ existingTextureKeys: [gateImageKey] });
+    const controller = createVillageVisualReactionController(scene as never, {
+      layerRootName: "village-visual-reactions",
+      reducedMotion: true,
+      currentZoneId: "project-board-archive"
+    });
+    const visualState = createVisualStateForAssets([
+      "gate_carving_seal_01_leafline",
+      "building_overlay_archive_pin_01"
+    ]);
+
+    controller.applyVisualState(visualState);
+    expect(scene.add.createdImages).toEqual([]);
+    expect(controller.currentHash).toBe(visualState.hash);
+
+    controller.setCurrentHubZone("lantern-gate-plaza");
+
+    expect(scene.add.createdImages.map((img) => img.key)).toEqual([
+      gateImageKey
+    ]);
+    expect(controller.currentHash).toBe(visualState.hash);
   });
 
   it("keeps current full-building overlay paths on vector fallback rendering", () => {
@@ -267,7 +295,8 @@ describe("VillageVisualReactionController contract", () => {
     const scene = createMockScene();
     const controller = createVillageVisualReactionController(scene as never, {
       layerRootName: "village-visual-reactions",
-      reducedMotion: false
+      reducedMotion: false,
+      currentZoneId: "solder-nook-interior"
     });
     const cueLayer = scene.add.createdGraphics[1];
 
@@ -279,6 +308,24 @@ describe("VillageVisualReactionController contract", () => {
     ).toBe(true);
     expect(cueLayer.fillCircle).toHaveBeenCalled();
     expect(cueLayer.strokeCircle).toHaveBeenCalled();
+  });
+
+  it("does not draw cue bursts when active cue assets are hidden in the current zone", () => {
+    const scene = createMockScene();
+    const controller = createVillageVisualReactionController(scene as never, {
+      layerRootName: "village-visual-reactions",
+      reducedMotion: false,
+      currentZoneId: "rainline-dock"
+    });
+    const cueLayer = scene.add.createdGraphics[1];
+
+    controller.applyVisualState(getVillageVisualState(createInitialGameState(0)));
+    controller.applyVisualState(getVillageVisualState(createAmbientCueReadyState()));
+
+    expect(
+      scene.tweens.add.mock.calls.some(([config]) => config.targets === cueLayer)
+    ).toBe(false);
+    expect(cueLayer.fillCircle).not.toHaveBeenCalled();
   });
 
   it("suppresses ambient cue bursts while modal surfaces are open", () => {

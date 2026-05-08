@@ -1,6 +1,6 @@
 # Slice Hub-M3 - Zone Visual Reactivity Binding
 
-**Status:** /goal-ready master spec. Created 2026-05-08.
+**Status:** SHIPPED 2026-05-08.
 **Spec ID:** `SLICE_HUB_M3_ZONE_VISUAL_REACTIVITY_BINDING`
 **Depends on:** `docs/SLICE_HUB_M1_ZONE_REGISTRY.md`, `docs/SLICE_HUB_M2_AVATAR_WALK_INTERACTION.md`.
 **Reference docs:** `docs/RAINLINE_HUB_C_MODEL_GAMEPLAN.md` (Milestone 3), `docs/PHASE_1_PLAN.md`, `docs/HYBRID_ROADMAP_2026_05_07.md`, `docs/INDEX.md`.
@@ -150,3 +150,17 @@ Before declaring this slice done, produce a markdown self-evaluation block with:
 - Pre-existing breakage encountered.
 - Final acceptance status.
 - Verification commands and boot result.
+
+---
+
+## Completion Self-Evaluation - 2026-05-08
+
+- **Iterations used:** 2 implementation passes after the spec commit. Pass 1 added zone-visible helpers, controller filtering, overlay scoping, and tests. Pass 2 fixed strict TypeScript test typing caught by `tsc -b`.
+- **Leverage areas covered:** S1 coverage rules; S2 zone-visible asset helpers; S3 Phaser reaction-controller binding; S4 manual overlay scoping; S5 ambient cue suppression and zone-filtered cue visibility; S6 six-zone early/mid/late density matrix; S7 targeted/full/build/balance/browser verification.
+- **Forks encountered:** Kept the canonical visual hash global and filtered only render-time assets, because the hash represents sim progression rather than current camera/room state. Used tests as the static screenshot proof because final zone plates are out of scope and current fallback plates are intentionally text/vector placeholders.
+- **Honesty check:** This slice proves correct zone binding and placeholder composition, not final art quality. Dock postcard proof is represented by the existing crew-homecoming pennant placeholder until Hub-M4 owns Atlas/dock postcard state.
+- **Visual hash and determinism:** `getVillageVisualState` hash semantics are unchanged. The new six-zone visible-asset matrix is deterministic across repeated early/mid/late fixtures.
+- **Balance simulator:** `npm.cmd run balance:sim` passed. Visible reaction density remained above target: first-run visible reaction events per hour reported 207 against target >= 8. Drop aggregate-modifier ceiling was not affected by this visual-only slice; drop cap tests remained green in the full suite.
+- **Pre-existing breakage encountered:** None. The only known pre-existing dirty file remains `src/App.css`, unrelated and unstaged.
+- **Final acceptance status:** S1-S7 green. No save schema, sim economy, generated art, audio assets, or top-level panels were added.
+- **Verification:** `npm.cmd run test -- src/village/hubZoneAssetCoverage.test.ts src/phaser/village/VillageVisualReactionController.test.ts src/village/VillageScene.test.ts`, `npm.cmd run test`, `npm.cmd run build`, `npm.cmd run balance:sim`, and in-app browser boot at `http://127.0.0.1:5173/` all passed. Browser title was `Neon Village Idle`; `Rainline Commons` rendered; console error count was 0.

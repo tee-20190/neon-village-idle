@@ -15,10 +15,17 @@ import {
   VILLAGE_SCENE_HEIGHT,
   VILLAGE_SCENE_WIDTH
 } from "../../village/sceneDimensions";
+import {
+  DEFAULT_HUB_ZONE_ID,
+  getVisibleVillageAssetIdsForHubZone,
+  isVillageAssetVisibleInHubZone,
+  type HubZoneId
+} from "../../village/hubZones";
 
 export interface VillageVisualReactionController {
   readonly currentHash: string | null;
   applyVisualState(next: VillageVisualState): void;
+  setCurrentHubZone(zoneId: HubZoneId): void;
   setAmbientCuesSuppressed(suppressed: boolean): void;
   destroy(): void;
 }
@@ -116,6 +123,7 @@ export function createVillageVisualReactionController(
   options: {
     readonly layerRootName: "village-visual-reactions";
     readonly reducedMotion: boolean;
+    readonly currentZoneId?: HubZoneId;
   }
 ): VillageVisualReactionController {
   return new PhaserVillageVisualReactionController(scene, options);
@@ -131,14 +139,17 @@ class PhaserVillageVisualReactionController
   private debugLabel: Phaser.GameObjects.Text;
   private previous: VillageVisualState | null = null;
   private ambientCuesSuppressed = false;
+  private currentZoneId: HubZoneId;
 
   constructor(
     private readonly scene: Scene,
     private readonly options: {
       readonly layerRootName: "village-visual-reactions";
       readonly reducedMotion: boolean;
+      readonly currentZoneId?: HubZoneId;
     }
   ) {
+    this.currentZoneId = options.currentZoneId ?? DEFAULT_HUB_ZONE_ID;
     this.root = scene.add.container(0, 0).setName(options.layerRootName);
     this.imageLayer = scene.add
       .container(0, 0)
@@ -199,6 +210,15 @@ class PhaserVillageVisualReactionController
     }
   }
 
+  setCurrentHubZone(zoneId: HubZoneId): void {
+    if (this.currentZoneId === zoneId) return;
+    this.currentZoneId = zoneId;
+    if (this.previous) {
+      this.draw(this.previous, []);
+      this.debugLabel.setText(`village ${this.previous.hash}`);
+    }
+  }
+
   setAmbientCuesSuppressed(suppressed: boolean): void {
     this.ambientCuesSuppressed = suppressed;
     if (suppressed) {
@@ -219,15 +239,25 @@ class PhaserVillageVisualReactionController
     for (const img of this.images.values()) {
       img.setVisible(false);
     }
-    this.drawLighting(visual);
-    for (const assetId of visual.activeAssetIds) {
+    const visibleAssetIds = getVisibleVillageAssetIdsForHubZone(
+      visual,
+      this.currentZoneId
+    );
+    this.drawLighting(visual, visibleAssetIds);
+    for (const assetId of visibleAssetIds) {
       this.drawAsset(assetId, transitionKeys.includes(`asset:${assetId}`));
     }
   }
 
-  private drawLighting(visual: VillageVisualState): void {
+  private drawLighting(
+    visual: VillageVisualState,
+    visibleAssetIds: readonly VillageAssetId[]
+  ): void {
     const alpha = visual.ambience.lightingMode === "baselineRain" ? 0 : 0.08;
     if (alpha <= 0) return;
+    if (!visibleAssetIds.some((assetId) => assetId.startsWith("lighting_change_"))) {
+      return;
+    }
     const color =
       visual.ambience.lightingMode === "postWatershedBlueRim"
         ? 0x79d9ff
@@ -248,7 +278,12 @@ class PhaserVillageVisualReactionController
       .filter((key): key is VillageAmbientCueVisualKey => key !== null);
     if (cueKeys.length === 0) return;
 
-    const cues = cueKeys.map((key) => visual.ambience.cues[key]);
+    const cues = cueKeys
+      .map((key) => visual.ambience.cues[key])
+      .filter((cue) =>
+        isVillageAssetVisibleInHubZone(cue.assetId, this.currentZoneId)
+      );
+    if (cues.length === 0) return;
     const duration = Math.max(...cues.map(getCueBurstDurationMs));
     this.cueLayer.clear().setAlpha(1);
     for (const cue of cues) {
