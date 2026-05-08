@@ -77,48 +77,48 @@ Slot totals must be eight Lens, eight Kit, and eight Charm records. Rarity tiers
 **Spec.** Update `src/content/dropDefinitions.ts` so `getAllDropDefinitions()` returns exactly the 24 canonical records above in stable set order. Each definition includes diegetic name, slot, base rarity, modifier channel, rarity-bounded modifier range, set membership, route hint, icon path, and flavor.
 
 **Acceptance criteria:**
-- [ ] Exactly 24 drop definitions ship, using the exact dotted IDs listed in this spec.
-- [ ] Slot totals are eight Lens, eight Kit, eight Charm.
-- [ ] All five rarity tiers appear at least once.
-- [ ] Every definition has a non-empty name, flavor, route hint, icon path, set membership, modifier channel, and bounded range.
-- [ ] `iconPath` is data-only and no test requires the image file to exist.
-- [ ] Existing lookup helpers still return `undefined` for unknown IDs.
+- [x] Exactly 24 drop definitions ship, using the exact dotted IDs listed in this spec.
+- [x] Slot totals are eight Lens, eight Kit, eight Charm.
+- [x] All five rarity tiers appear at least once.
+- [x] Every definition has a non-empty name, flavor, route hint, icon path, set membership, modifier channel, and bounded range.
+- [x] `iconPath` is data-only and no test requires the image file to exist.
+- [x] Existing lookup helpers still return `undefined` for unknown IDs.
 
 ### S2. Six four-piece set tables
 
 **Spec.** Replace the single starter set with six four-piece `SetDefinition` records: Canal Silt, Lantern Watch, Greenline Cuttings, Beacon Relay, Switchyard Hand, and Hatch Dust. Every set references exactly four canonical drop IDs from the matching set.
 
 **Acceptance criteria:**
-- [ ] Exactly six sets ship.
-- [ ] Every set has exactly four pieces and all piece IDs exist.
-- [ ] Every drop belongs to exactly one set.
-- [ ] Per-set bonus remains structurally capped at +6%.
-- [ ] Total active set bonus remains capped at +12%.
-- [ ] Set copy stays diegetic and avoids casino-coded language.
+- [x] Exactly six sets ship.
+- [x] Every set has exactly four pieces and all piece IDs exist.
+- [x] Every drop belongs to exactly one set.
+- [x] Per-set bonus remains structurally capped at +6%.
+- [x] Total active set bonus remains capped at +12%.
+- [x] Set copy stays diegetic and avoids casino-coded language.
 
 ### S3. Route-specific drop tables
 
 **Spec.** Replace the uniform starter `DROP_TABLES` with route-specific weights for every current `ROUTE_ORDER` route. Tables should favor nearby thematic sets while keeping cross-route coverage possible. Every route table must have positive base chance, positive weights, and valid rarity weights.
 
 **Acceptance criteria:**
-- [ ] `DROP_TABLES` has an entry for every `ROUTE_ORDER` route.
-- [ ] Every table references only canonical 24-drop IDs.
-- [ ] At least six distinct table signatures exist across the route list.
-- [ ] Each route table has at least six weighted entries and at least two represented sets.
-- [ ] First-run routes favor Canal Silt/Lantern Watch; late routes favor Switchyard Hand/Hatch Dust without hard-locking any slot.
-- [ ] Existing route-return generation tests still use real tables rather than mocks.
+- [x] `DROP_TABLES` has an entry for every `ROUTE_ORDER` route.
+- [x] Every table references only canonical 24-drop IDs.
+- [x] At least six distinct table signatures exist across the route list.
+- [x] Each route table has at least six weighted entries and at least two represented sets.
+- [x] First-run routes favor Canal Silt/Lantern Watch; late routes favor Switchyard Hand/Hatch Dust without hard-locking any slot.
+- [x] Existing route-return generation tests still use real tables rather than mocks.
 
 ### S4. Cap and pity invariants
 
 **Spec.** Extend drop tests so the full roster proves the locked hybrid caps end-to-end: per-item <= +8%, per-channel direct sum <= +20%, per-set <= +6%, total set <= +12%, aggregate modifier ceiling <= +49%, and pity never drifts above `nextGuaranteedRareAt + 1` in generation harnesses.
 
 **Acceptance criteria:**
-- [ ] Full roster ranges never exceed +8%.
-- [ ] A constructed three-slot equip clamps same-channel direct modifiers to +20%.
-- [ ] A constructed multi-set equip clamps total set bonuses to +12%.
-- [ ] Route-return harness records max pity <= `nextGuaranteedRareAt + 1`.
-- [ ] Balance sim reports aggregate ceiling pass with theoretical +49%.
-- [ ] No new flaky cap assertions.
+- [x] Full roster ranges never exceed +8%.
+- [x] A constructed three-slot equip clamps same-channel direct modifiers to +20%.
+- [x] A constructed multi-set equip clamps total set bonuses to +12%.
+- [x] Route-return harness records max pity <= `nextGuaranteedRareAt + 1`.
+- [x] Balance sim reports aggregate ceiling pass with theoretical +49%.
+- [x] No new flaky cap assertions.
 
 ### S5. Save compatibility without schema bump
 
@@ -132,33 +132,33 @@ Slot totals must be eight Lens, eight Kit, and eight Charm records. Rarity tiers
 - `canal_memory_lens` -> `drop.silt_glass`
 
 **Acceptance criteria:**
-- [ ] `SAVE_VERSION` remains 20.
-- [ ] A v20 save with legacy starter IDs loads into canonical IDs.
-- [ ] Equipped instance IDs still normalize to `null` when absent from inventory.
-- [ ] Unknown inventory definitions are still dropped with one warning.
-- [ ] Golden drops save round-trips with canonical IDs.
-- [ ] No save migration test is skipped.
+- [x] `SAVE_VERSION` remains 20.
+- [x] A v20 save with legacy starter IDs loads into canonical IDs.
+- [x] Equipped instance IDs still normalize to `null` when absent from inventory.
+- [x] Unknown inventory definitions are still dropped with one warning.
+- [x] Golden drops save round-trips with canonical IDs.
+- [x] No save migration test is skipped.
 
 ### S6. Simulator and route-table proof
 
 **Spec.** Extend the existing simulator tests or focused drop balance tests so a 20h/100h harness uses the full roster, validates route table coverage, and confirms no cap drift under real route-return flow.
 
 **Acceptance criteria:**
-- [ ] 20h sim still generates bounded drops and aggregate <= +49%.
-- [ ] 100h route-return harness remains corruption-free.
-- [ ] At least one generated drop from every slot appears in deterministic route-table sampling.
-- [ ] Route tables preserve unique instance IDs and resolvable equipped IDs.
-- [ ] `npm.cmd run balance:sim` reports aggregate +49% ceiling pass.
+- [x] 20h sim still generates bounded drops and aggregate <= +49%.
+- [x] 100h route-return harness remains corruption-free.
+- [x] At least one generated drop from every slot appears in deterministic route-table sampling.
+- [x] Route tables preserve unique instance IDs and resolvable equipped IDs.
+- [x] `npm.cmd run balance:sim` reports aggregate +49% ceiling pass.
 
 ### S7. Documentation and self-evaluation
 
 **Spec.** Update `docs/INDEX.md` after implementation with 0.15 shipped status and a `RESUME FROM` note naming Slice 0.16. Produce the self-evaluation block before declaring done.
 
 **Acceptance criteria:**
-- [ ] `docs/INDEX.md` includes the 0.15 spec row and current status.
-- [ ] After implementation, `docs/INDEX.md` names Slice 0.16 as the resume point.
-- [ ] Self-evaluation covers iterations used, forks, pattern fit, bundling, pre-existing breakage, acceptance count, and cap math.
-- [ ] Slice commit subject includes `SLICE_0_15`.
+- [x] `docs/INDEX.md` includes the 0.15 spec row and current status.
+- [x] After implementation, `docs/INDEX.md` names Slice 0.16 as the resume point.
+- [x] Self-evaluation covers iterations used, forks, pattern fit, bundling, pre-existing breakage, acceptance count, and cap math.
+- [x] Slice commit subject includes `SLICE_0_15`.
 
 ---
 
@@ -198,4 +198,26 @@ Before declaring done, produce:
 6. **Pre-existing breakage.** List tests already broken on `main`, if any.
 7. **Final acceptance count.** Green/amber/red count across criteria.
 8. **Cap math sanity.** Report max observed aggregate modifier and confirm +49% ceiling pass.
+
+---
+
+## Completion self-evaluation
+
+Slice 0.15 self-evaluation
+- Iterations used: 4 distinct passes - spec/index, roster/tables, save/test hardening, verification/docs.
+- Distinct leverage areas: S1/S2 full roster and sets; S3 route-specific tables; S4/S6 cap, pity, route-table, and simulator proof; S5 v20 legacy starter normalization; S7 docs and self-eval.
+- Forks encountered: kept exact dotted prompt IDs rather than preserving old starter IDs as runtime IDs, because the roadmap named the prompt roster as source of truth; added save-load normalization so existing v20 starter saves do not lose clear equivalents.
+- Pattern fit: the 0.14 seams fit cleanly. `dropDefinitions.ts` stayed the data source, `drops.ts` stayed pure generation/cap math, and save normalization remained in `save.ts`.
+- Bundling call: roster, route tables, and cap tests belonged together because route weights and set memberships directly affect generation and cap invariants.
+- Pre-existing breakage: none observed. `src/App.css` was already modified before this slice and was not touched or staged.
+- Final acceptance count: 39 green, 0 amber, 0 red.
+- Cap math sanity: `npm.cmd run balance:sim` reported aggregate modifier ceiling observed `+0% / +49% PASS`.
+- Targeted tests: `npm.cmd run test -- src/content/dropDefinitions.test.ts src/sim/drops.test.ts src/sim/drops.multiset.test.ts src/sim/drops.balance.test.ts src/sim/saveLoad.test.ts src/sim/contentDensity0_11a.test.ts src/sim/contentDensity0_11c.test.ts` passed, 7 files / 69 tests.
+- Full suite: `npm.cmd run test` passed, 58 files / 431 tests.
+- Build: `npm.cmd run build` passed.
+- Balance sim: `npm.cmd run balance:sim` passed.
+- Browser boot: in-app browser loaded `http://127.0.0.1:5173/`, title `Neon Village Idle`, app root present, start/continue affordance present, console errors 0.
+- Save version landed: `SAVE_VERSION` remains 20; no schema bump.
+- Placeholder/UI status: no visual UI was added in this slice. Drop icons remain data-only `iconPath` strings for Slice 0.16 to render through text-only placeholders.
+- Next slice: Slice 0.16 - Dispatch Locker + Reveals.
 

@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { ROUTE_ORDER, ROUTES, SAVE_VERSION } from "./balance";
+import { getDropDefinition } from "../content/dropDefinitions";
 import { createInitialGameState } from "./core";
 import { finishExpedition } from "./expeditions";
-import { getActiveDropModifiers } from "./drops";
+import { generateDropOnRouteReturn, getActiveDropModifiers } from "./drops";
 import { runBalanceSimulation } from "./balanceSimulation";
 import { deserializeGame, serializeGame } from "./save";
 import type { DropInstance, GameState, RouteId } from "./types";
@@ -54,7 +55,37 @@ describe("drops balance and save fixtures", () => {
     const serialized = JSON.parse(serializeGame(loaded, savedAt)) as typeof goldenPayload;
 
     expect(serialized).toEqual(goldenPayload);
-    expect(getActiveDropModifiers(loaded).totalSetBonus).toBe(6);
+    expect(getActiveDropModifiers(loaded).totalSetBonus).toBe(4.5);
+  });
+
+  it("samples every slot through deterministic route-table generation", () => {
+    const slots = new Set<string>();
+
+    for (const routeId of ROUTE_ORDER) {
+      for (let seed = 1; seed <= 500; seed += 1) {
+        const state = {
+          ...createInitialGameState(0),
+          drops: {
+            ...createInitialGameState(0).drops,
+            unlocked: true,
+            pity: {
+              routeReturnsSinceRare: 0,
+              nextGuaranteedRareAt: 20,
+              unlockGuaranteeFired: true
+            }
+          }
+        };
+        const result = generateDropOnRouteReturn(state, routeId, seed);
+        if (result.newDrop) {
+          const definition = getDropDefinition(result.newDrop.defId);
+          if (definition) slots.add(definition.slot);
+        }
+        if (slots.size === 3) break;
+      }
+      if (slots.size === 3) break;
+    }
+
+    expect([...slots].sort()).toEqual(["charm", "kit", "lens"]);
   });
 });
 
@@ -136,12 +167,12 @@ function buildGoldenDropsState(now: number): GameState {
         unlockGuaranteeFired: true
       },
       discoveredDefs: [
-        "canal_memory_lens",
-        "canal_spool_kit",
-        "lantern_receipt_charm",
-        "silt_glass_lens",
-        "drain_hook_kit",
-        "pebble_knot_charm"
+        "drop.silt_glass",
+        "drop.canal_spool",
+        "drop.pebble_knot",
+        "drop.drain_hook",
+        "drop.amber_loupe",
+        "drop.match_tin"
       ],
       unlocked: true,
       nextInstanceId: 13
@@ -151,12 +182,12 @@ function buildGoldenDropsState(now: number): GameState {
 
 function makeGoldenDrop(instanceId: number): DropInstance {
   const roster: Array<{ defId: string; routeId: RouteId }> = [
-    { defId: "canal_memory_lens", routeId: "canal_relay_rooftops" },
-    { defId: "canal_spool_kit", routeId: "flooded_server_farm" },
-    { defId: "lantern_receipt_charm", routeId: "signal_lantern_causeway" },
-    { defId: "silt_glass_lens", routeId: "market_alley_ruins" },
-    { defId: "drain_hook_kit", routeId: "neon_drain_switchyard" },
-    { defId: "pebble_knot_charm", routeId: "market_alley_ruins" }
+    { defId: "drop.silt_glass", routeId: "canal_relay_rooftops" },
+    { defId: "drop.canal_spool", routeId: "flooded_server_farm" },
+    { defId: "drop.pebble_knot", routeId: "market_alley_ruins" },
+    { defId: "drop.drain_hook", routeId: "neon_drain_switchyard" },
+    { defId: "drop.amber_loupe", routeId: "signal_lantern_causeway" },
+    { defId: "drop.match_tin", routeId: "lamplit_ticket_hall" }
   ];
   const entry = roster[(instanceId - 1) % roster.length];
 

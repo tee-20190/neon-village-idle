@@ -15,25 +15,25 @@ describe("drop modifier multi-set cap", () => {
         await importActual<typeof import("../content/dropDefinitions")>();
       const overflowingSets: SetDefinition[] = [
         {
-          id: "canal_memory",
-          name: "Canal Memory",
-          pieceDefIds: ["canal_memory_lens", "canal_spool_kit"],
+          id: "canal_silt",
+          name: "Canal Silt",
+          pieceDefIds: ["drop.silt_glass", "drop.canal_spool"],
           bonusChannel: "route_yield",
           bonusValuePerPiece: 10,
           flavor: "test"
         },
         {
-          id: "lantern_memory",
-          name: "Lantern Memory",
-          pieceDefIds: ["canal_memory_lens", "lantern_receipt_charm"],
+          id: "lantern_watch",
+          name: "Lantern Watch",
+          pieceDefIds: ["drop.silt_glass", "drop.pebble_knot"],
           bonusChannel: "major_expedition_prep",
           bonusValuePerPiece: 10,
           flavor: "test"
         },
         {
-          id: "spool_memory",
-          name: "Spool Memory",
-          pieceDefIds: ["canal_spool_kit", "lantern_receipt_charm"],
+          id: "hatch_dust",
+          name: "Hatch Dust",
+          pieceDefIds: ["drop.canal_spool", "drop.pebble_knot"],
           bonusChannel: "supply_refund_chance",
           bonusValuePerPiece: 10,
           flavor: "test"
@@ -63,9 +63,9 @@ function makeThreePieceState(): GameState {
   return {
     drops: {
       inventory: [
-        makeDrop(1, "canal_memory_lens"),
-        makeDrop(2, "canal_spool_kit"),
-        makeDrop(3, "lantern_receipt_charm")
+        makeDrop(1, "drop.silt_glass"),
+        makeDrop(2, "drop.canal_spool"),
+        makeDrop(3, "drop.pebble_knot")
       ],
       equipped: {
         lens: 1,
@@ -78,9 +78,9 @@ function makeThreePieceState(): GameState {
         unlockGuaranteeFired: true
       },
       discoveredDefs: [
-        "canal_memory_lens",
-        "canal_spool_kit",
-        "lantern_receipt_charm"
+        "drop.silt_glass",
+        "drop.canal_spool",
+        "drop.pebble_knot"
       ],
       unlocked: true,
       nextInstanceId: 4

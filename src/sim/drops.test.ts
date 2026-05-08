@@ -65,15 +65,15 @@ describe("drop generation engine", () => {
     expect(first).toEqual({
       newDrop: {
         instanceId: 7,
-        defId: "silt_glass_lens",
-        rolledRarity: "uncommon",
-        rolledModifierValue: 2.17,
+        defId: "drop.canal_spool",
+        rolledRarity: "rare",
+        rolledModifierValue: 4.11,
         refinementLevel: 0,
         acquiredAt: 12_345,
         acquiredRoute: "market_alley_ruins"
       },
       updatedPity: {
-        routeReturnsSinceRare: 1,
+        routeReturnsSinceRare: 0,
         nextGuaranteedRareAt: 20,
         unlockGuaranteeFired: true
       },
@@ -125,50 +125,50 @@ describe("drop generation engine", () => {
 
   it("derives direct and set modifiers from equipped drops without mutation", () => {
     const state = withEquippedDrops([
-      makeDrop(1, "canal_memory_lens", 5),
-      makeDrop(2, "canal_spool_kit", 6),
-      makeDrop(3, "lantern_receipt_charm", 7)
+      makeDrop(1, "drop.silt_glass", 5),
+      makeDrop(2, "drop.canal_spool", 6),
+      makeDrop(3, "drop.pebble_knot", 7)
     ]);
     const before = JSON.parse(JSON.stringify(state)) as GameState;
 
     expect(getActiveDropModifiers(state)).toEqual({
       byChannel: {
-        route_yield: 0,
+        route_yield: 5,
         route_duration: 0,
-        condition_tolerance: 0,
-        rare_evidence_chance: 5,
+        condition_tolerance: 7,
+        rare_evidence_chance: 0,
         major_expedition_prep: 6,
-        supply_refund_chance: 7
+        supply_refund_chance: 0
       },
       setBonusByChannel: {
-        route_yield: 6,
+        route_yield: 4.5,
         route_duration: 0,
         condition_tolerance: 0,
         rare_evidence_chance: 0,
         major_expedition_prep: 0,
         supply_refund_chance: 0
       },
-      totalSetBonus: 6,
-      aggregateMaxApplied: 24
+      totalSetBonus: 4.5,
+      aggregateMaxApplied: 22.5
     });
     expect(state).toEqual(before);
   });
 
   it("clamps item, channel, set, and aggregate set modifiers", () => {
     const state = withEquippedDrops([
-      makeDrop(1, "silt_glass_lens", 12),
-      makeDrop(2, "silt_glass_lens", 12),
-      makeDrop(3, "silt_glass_lens", 12)
+      makeDrop(1, "drop.silt_glass", 12),
+      makeDrop(2, "drop.silt_glass", 12),
+      makeDrop(3, "drop.silt_glass", 12)
     ]);
     const setState = withEquippedDrops([
-      makeDrop(1, "canal_memory_lens", 8),
-      makeDrop(2, "canal_spool_kit", 8),
-      makeDrop(3, "canal_spool_kit", 8)
+      makeDrop(1, "drop.silt_glass", 8),
+      makeDrop(2, "drop.canal_spool", 8),
+      makeDrop(3, "drop.drain_hook", 8)
     ]);
 
     expect(getActiveDropModifiers(state).byChannel.route_yield).toBe(20);
     expect(getActiveDropModifiers(setState).setBonusByChannel.route_yield).toBe(
-      6
+      4.5
     );
     expect(getActiveDropModifiers(setState).totalSetBonus).toBeLessThanOrEqual(
       12

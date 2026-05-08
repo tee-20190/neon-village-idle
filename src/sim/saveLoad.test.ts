@@ -64,7 +64,7 @@ describe("save and migration contracts", () => {
   });
 
   it("round-trips v20 world, achievement, and drops state through save/load", () => {
-    const drop = makeDrop(1, "silt_glass_lens");
+    const drop = makeDrop(1, "drop.silt_glass");
     const state = {
       ...createInitialGameState(1_000),
       drops: {
@@ -79,7 +79,7 @@ describe("save and migration contracts", () => {
           nextGuaranteedRareAt: 20,
           unlockGuaranteeFired: true
         },
-        discoveredDefs: ["silt_glass_lens"],
+        discoveredDefs: ["drop.silt_glass"],
         unlocked: true,
         nextInstanceId: 2
       },
@@ -94,6 +94,65 @@ describe("save and migration contracts", () => {
 
     expect(loaded.world).toEqual(state.world);
     expect(loaded.drops).toEqual(state.drops);
+  });
+
+  it("normalizes legacy v20 starter drop ids into the canonical 0.15 roster", () => {
+    const state = {
+      ...createInitialGameState(1_000),
+      drops: {
+        inventory: [
+          makeDrop(1, "silt_glass_lens"),
+          makeDrop(2, "canal_memory_lens"),
+          makeDrop(3, "canal_spool_kit"),
+          makeDrop(4, "drain_hook_kit"),
+          makeDrop(5, "pebble_knot_charm"),
+          makeDrop(6, "lantern_receipt_charm")
+        ],
+        equipped: {
+          lens: 1,
+          kit: 3,
+          charm: 6
+        },
+        pity: {
+          routeReturnsSinceRare: 2,
+          nextGuaranteedRareAt: 20,
+          unlockGuaranteeFired: true
+        },
+        discoveredDefs: [
+          "silt_glass_lens",
+          "canal_memory_lens",
+          "canal_spool_kit",
+          "drain_hook_kit",
+          "pebble_knot_charm",
+          "lantern_receipt_charm"
+        ],
+        unlocked: true,
+        nextInstanceId: 7
+      }
+    };
+
+    const loaded = deserializeGame(serializeGame(state, 2_000), 2_000);
+
+    expect(loaded.drops.inventory.map((drop) => drop.defId)).toEqual([
+      "drop.silt_glass",
+      "drop.silt_glass",
+      "drop.canal_spool",
+      "drop.drain_hook",
+      "drop.pebble_knot",
+      "drop.lantern_bead"
+    ]);
+    expect(loaded.drops.discoveredDefs).toEqual([
+      "drop.silt_glass",
+      "drop.canal_spool",
+      "drop.drain_hook",
+      "drop.pebble_knot",
+      "drop.lantern_bead"
+    ]);
+    expect(loaded.drops.equipped).toEqual({
+      lens: 1,
+      kit: 3,
+      charm: 6
+    });
   });
 
   it("normalizes equipped drop ids that are absent from inventory", () => {

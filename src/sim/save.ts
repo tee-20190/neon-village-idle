@@ -31,6 +31,7 @@ import type {
   AchievementState,
   BuildingId,
   BuildingState,
+  DropDefId,
   DropInstance,
   DropsState,
   DropSlot,
@@ -545,6 +546,15 @@ function normalizeAchievements(
 
 const DROP_SLOTS: DropSlot[] = ["lens", "kit", "charm"];
 
+const LEGACY_DROP_DEF_ID_MAP: Record<string, DropDefId> = {
+  silt_glass_lens: "drop.silt_glass",
+  canal_memory_lens: "drop.silt_glass",
+  canal_spool_kit: "drop.canal_spool",
+  drain_hook_kit: "drop.drain_hook",
+  pebble_knot_charm: "drop.pebble_knot",
+  lantern_receipt_charm: "drop.lantern_bead"
+};
+
 function normalizeDropsState(
   rawDrops: Partial<DropsState> | undefined,
   fresh: DropsState
@@ -587,7 +597,9 @@ function normalizeDropsState(
       (Array.isArray(rawDrops?.discoveredDefs)
         ? rawDrops.discoveredDefs
         : []
-      ).filter((defId) => getDropDefinition(defId))
+      )
+        .map(normalizeDropDefId)
+        .filter((defId): defId is DropDefId => Boolean(defId))
     )
   );
   const nextInstanceId = Math.max(
@@ -611,10 +623,11 @@ function normalizeDropsState(
 }
 
 function normalizeDropInstance(rawDrop: Partial<DropInstance>): DropInstance | null {
-  const defId = typeof rawDrop.defId === "string" ? rawDrop.defId : null;
-  if (!defId || !getDropDefinition(defId)) {
+  const rawDefId = typeof rawDrop.defId === "string" ? rawDrop.defId : null;
+  const defId = normalizeDropDefId(rawDefId);
+  if (!defId) {
     console.warn(
-      `Dropped unknown expedition drop definition from save: ${defId ?? "missing"}`
+      `Dropped unknown expedition drop definition from save: ${rawDefId ?? "missing"}`
     );
     return null;
   }
@@ -637,6 +650,12 @@ function normalizeDropInstance(rawDrop: Partial<DropInstance>): DropInstance | n
     acquiredAt: nonNegativeInteger(rawDrop.acquiredAt, 0),
     acquiredRoute: normalizeRouteId(rawDrop.acquiredRoute) ?? null
   };
+}
+
+function normalizeDropDefId(defId: string | null | undefined): DropDefId | null {
+  if (!defId) return null;
+  const canonicalDefId = LEGACY_DROP_DEF_ID_MAP[defId] ?? defId;
+  return getDropDefinition(canonicalDefId) ? canonicalDefId : null;
 }
 
 function normalizeDropRarity(rarity: string | undefined): DropInstance["rolledRarity"] {
