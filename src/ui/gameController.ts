@@ -16,7 +16,10 @@ import {
   acknowledgeDropReveal,
   acknowledgeAllCompanionReveals,
   acknowledgeCompanionReveal,
+  acknowledgeWorldEvidence,
+  acknowledgeWorldPostcard,
   equipDropInstance,
+  featureWorldPostcard,
   displayCompanionInSlot,
   getAvailableRoutes,
   setAutomationConfig,
@@ -53,6 +56,8 @@ import type {
   CompanionHabitatId,
   VillageProjectId,
   UpgradeId,
+  WorldEvidenceId,
+  WorldPostcardId,
   WatershedSealId,
   WatershedUpgradeId
 } from "../sim/types";
@@ -347,6 +352,12 @@ export function useGameController(callbacks: GameControllerCallbacks = {}) {
       mutate((state) => acknowledgeCompanionReveal(state, instanceId)),
     acknowledgeAllCompanionReveals: () =>
       mutate(acknowledgeAllCompanionReveals),
+    acknowledgeWorldEvidence: (evidenceId: WorldEvidenceId) =>
+      mutate((state) => acknowledgeWorldEvidence(state, evidenceId)),
+    acknowledgeWorldPostcard: (postcardId: WorldPostcardId) =>
+      mutate((state) => acknowledgeWorldPostcard(state, postcardId)),
+    featureWorldPostcard: (postcardId: WorldPostcardId | null) =>
+      mutate((state) => featureWorldPostcard(state, postcardId)),
     launchMajorExpedition: () => mutate(completeMajorExpedition),
     completeWatershed: (
       onAfter?: (previous: GameState, next: GameState) => void

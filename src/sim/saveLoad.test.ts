@@ -6,6 +6,7 @@ import {
   createInitialCompanionsState,
   createInitialDropsState,
   createInitialGameState,
+  createInitialWorldEvidenceState,
   getRouteIntelStatus,
   getWatershedReadiness
 } from "./core";
@@ -29,11 +30,12 @@ import type {
 } from "./types";
 
 describe("save and migration contracts", () => {
-  it("uses save version 21 for the companion schema", () => {
-    expect(SAVE_VERSION).toBe(21);
+  it("uses save version 22 for world evidence schema", () => {
+    expect(SAVE_VERSION).toBe(22);
     expect(SUPPORTED_SAVE_VERSIONS).toContain(19);
     expect(SUPPORTED_SAVE_VERSIONS).toContain(20);
     expect(SUPPORTED_SAVE_VERSIONS).toContain(21);
+    expect(SUPPORTED_SAVE_VERSIONS).toContain(22);
   });
 
   it("creates initial world ascension state", () => {
@@ -44,11 +46,13 @@ describe("save and migration contracts", () => {
     });
   });
 
-  it("migrates v18 saves into v21 drops, companions, and achievement defaults", () => {
+  it("migrates v18 saves into v22 drops, companions, achievements, and evidence defaults", () => {
     const {
       achievements: _achievements,
       companions: _companions,
       drops: _drops,
+      sisterScenesSeen: _sisterScenesSeen,
+      worldEvidence: _worldEvidence,
       ...legacyState
     } = createInitialGameState(1_000);
     const raw = JSON.stringify({
@@ -66,10 +70,17 @@ describe("save and migration contracts", () => {
     expect(loaded.achievements).toEqual({ unlockedIds: [] });
     expect(loaded.drops).toEqual(createInitialDropsState());
     expect(loaded.companions).toEqual(createInitialCompanionsState());
+    expect(loaded.worldEvidence).toEqual(createInitialWorldEvidenceState());
+    expect(loaded.sisterScenesSeen).toEqual([]);
   });
 
-  it("migrates a synthesized v20 save into v21 companion defaults", () => {
-    const { companions: _companions, ...v20State } = createInitialGameState(1_000);
+  it("migrates a synthesized v20 save into v22 companion and evidence defaults", () => {
+    const {
+      companions: _companions,
+      sisterScenesSeen: _sisterScenesSeen,
+      worldEvidence: _worldEvidence,
+      ...v20State
+    } = createInitialGameState(1_000);
     const raw = JSON.stringify({
       version: 20,
       lastSavedAt: 1_000,
@@ -83,12 +94,81 @@ describe("save and migration contracts", () => {
 
     expect(loaded.version).toBe(SAVE_VERSION);
     expect(loaded.companions).toEqual(createInitialCompanionsState());
+    expect(loaded.worldEvidence).toEqual(createInitialWorldEvidenceState());
+    expect(loaded.sisterScenesSeen).toEqual([]);
   });
 
-  it("round-trips v21 world, achievement, drops, and companions state through save/load", () => {
+  it("migrates a synthesized v21 save into v22 evidence and normalizes instance ids", () => {
     const drop = makeDrop(1, "drop.silt_glass");
     const companion = makeCompanion(1, "companion.rowan_sprout");
-    const state = {
+    const {
+      sisterScenesSeen: _sisterScenesSeen,
+      worldEvidence: _worldEvidence,
+      ...v21State
+    } = createInitialGameState(1_000);
+    const routeCompletions = createEmptyRouteCompletions();
+    routeCompletions.market_alley_ruins = 2;
+    routeCompletions.flooded_server_farm = 1;
+    const raw = JSON.stringify({
+      version: 21,
+      lastSavedAt: 1_000,
+      state: {
+        ...v21State,
+        version: 21,
+        drops: {
+          ...createInitialDropsState(),
+          inventory: [drop],
+          equipped: { lens: 999, kit: 1, charm: null },
+          discoveredDefs: ["drop.silt_glass"],
+          nextInstanceId: 2
+        },
+        companions: {
+          ...createInitialCompanionsState(),
+          inventory: [companion],
+          discoveredDefs: ["companion.rowan_sprout"],
+          displayed: [1, 999, 1],
+          nextInstanceId: 2
+        },
+        prestige: {
+          ...v21State.prestige,
+          lifetimeRouteCompletions: routeCompletions,
+          watershed: {
+            ...v21State.prestige.watershed,
+            generation: 1,
+            lifetimeMarks: 1
+          }
+        }
+      }
+    });
+
+    const loaded = deserializeGame(raw, 1_000);
+
+    expect(loaded.version).toBe(SAVE_VERSION);
+    expect(loaded.worldEvidence).toEqual({
+      discoveredEvidenceIds: [
+        "evidence.market_alley_terraces",
+        "evidence.server_farm_dome",
+        "evidence.greenline_locked_preview"
+      ],
+      acknowledgedEvidenceIds: [],
+      discoveredPostcardIds: [
+        "destination_postcard_market_alley_terraces",
+        "destination_postcard_server_farm_dome",
+        "atlas_tier_1_greenline_postcard"
+      ],
+      acknowledgedPostcardIds: [],
+      featuredPostcardId: null,
+      lastRevealPostcardId: null
+    });
+    expect(loaded.sisterScenesSeen).toEqual([]);
+    expect(loaded.drops.equipped).toEqual({ lens: null, kit: 1, charm: null });
+    expect(loaded.companions.displayed).toEqual([1, null, null]);
+  });
+
+  it("round-trips v22 world, achievement, drops, companions, and evidence state through save/load", () => {
+    const drop = makeDrop(1, "drop.silt_glass");
+    const companion = makeCompanion(1, "companion.rowan_sprout");
+    const state: GameState = {
       ...createInitialGameState(1_000),
       drops: {
         ...createInitialDropsState(),
@@ -135,7 +215,16 @@ describe("save and migration contracts", () => {
         worldTier: 0,
         currentVillageId: "rainline-commons" as const,
         firstRouteId: "market_alley_ruins" as RouteId
-      }
+      },
+      worldEvidence: {
+        discoveredEvidenceIds: ["evidence.market_alley_terraces"],
+        acknowledgedEvidenceIds: ["evidence.market_alley_terraces"],
+        discoveredPostcardIds: ["destination_postcard_market_alley_terraces"],
+        acknowledgedPostcardIds: ["destination_postcard_market_alley_terraces"],
+        featuredPostcardId: "destination_postcard_market_alley_terraces",
+        lastRevealPostcardId: "destination_postcard_market_alley_terraces"
+      },
+      sisterScenesSeen: ["sister.dock_first_watershed" as const]
     };
 
     const loaded = deserializeGame(serializeGame(state, 2_000), 2_000);
@@ -143,6 +232,8 @@ describe("save and migration contracts", () => {
     expect(loaded.world).toEqual(state.world);
     expect(loaded.drops).toEqual(state.drops);
     expect(loaded.companions).toEqual(state.companions);
+    expect(loaded.worldEvidence).toEqual(state.worldEvidence);
+    expect(loaded.sisterScenesSeen).toEqual(state.sisterScenesSeen);
   });
 
   it("normalizes malformed companion displayed instance ids", () => {

@@ -15,6 +15,11 @@ import {
   getCompanionDefinition
 } from "../content/companionDefinitions";
 import { getDropDefinition } from "../content/dropDefinitions";
+import {
+  isSisterSceneId,
+  isWorldEvidenceId,
+  isWorldPostcardId
+} from "../content/worldEvidence";
 import type { HubZoneId } from "../village/hubZones";
 import {
   applyOfflineProgress,
@@ -31,6 +36,10 @@ import {
   createInitialWorldState,
   createInitialGameState
 } from "./core";
+import {
+  createWorldEvidenceStateFromProgress,
+  mergeWorldEvidenceProgress
+} from "./worldEvidence";
 import type {
   AchievementId,
   AchievementState,
@@ -55,10 +64,14 @@ import type {
   RouteId,
   SignalArchiveRecordId,
   SignalArchiveState,
+  SisterSceneId,
   UpgradeId,
   VillageId,
   VillageProjectId,
   VillageProjectState,
+  WorldEvidenceId,
+  WorldEvidenceState,
+  WorldPostcardId,
   WorldState,
   WatershedSealId,
   WatershedState
@@ -116,6 +129,7 @@ const WORLD_ASCENSION_SAVE_VERSION = 18;
 const ACHIEVEMENTS_SAVE_VERSION = 19;
 const DROPS_SAVE_VERSION = 20;
 const COMPANIONS_SAVE_VERSION = 21;
+const WORLD_EVIDENCE_SAVE_VERSION = 22;
 
 const SAVE_MIGRATIONS: SaveMigration[] = [
   {
@@ -161,6 +175,10 @@ const SAVE_MIGRATIONS: SaveMigration[] = [
   {
     version: COMPANIONS_SAVE_VERSION,
     migrate: migrateCompanionsState
+  },
+  {
+    version: WORLD_EVIDENCE_SAVE_VERSION,
+    migrate: migrateWorldEvidenceState
   }
 ];
 
@@ -346,6 +364,24 @@ function migrateCompanionsState(rawState: RawGameState): RawGameState {
   };
 }
 
+function migrateWorldEvidenceState(rawState: RawGameState): RawGameState {
+  const routeCompletions = normalizeRouteCompletions(
+    rawState.prestige?.lifetimeRouteCompletions
+  );
+  const watershed = rawState.prestige?.watershed;
+  const firstWatershedComplete =
+    (typeof watershed?.lifetimeMarks === "number" && watershed.lifetimeMarks > 0) ||
+    (typeof watershed?.generation === "number" && watershed.generation > 0);
+
+  return {
+    ...rawState,
+    worldEvidence:
+      rawState.worldEvidence ??
+      createWorldEvidenceStateFromProgress(routeCompletions, firstWatershedComplete),
+    sisterScenesSeen: rawState.sisterScenesSeen ?? []
+  };
+}
+
 function normalizeGameState(rawState: RawGameState, now: number): GameState {
   const fresh = createInitialGameState(now);
   const legacyResources = rawState.resources as
@@ -389,6 +425,12 @@ function normalizeGameState(rawState: RawGameState, now: number): GameState {
     expedition: normalizeExpedition(rawState.expedition, totalElapsedMs, fresh),
     drops: normalizeDropsState(rawState.drops, fresh.drops),
     companions: normalizeCompanionsState(rawState.companions, fresh.companions),
+    worldEvidence: normalizeWorldEvidenceState(
+      rawState.worldEvidence,
+      fresh.worldEvidence,
+      prestige
+    ),
+    sisterScenesSeen: normalizeSisterScenesSeen(rawState.sisterScenesSeen),
     automation: normalizeAutomation(rawState.automation),
     achievements: normalizeAchievements(rawState.achievements),
     prestige,
@@ -566,6 +608,83 @@ function normalizeAchievements(
       unlockedIds.has(achievementId)
     )
   };
+}
+
+function normalizeWorldEvidenceState(
+  rawWorldEvidence: Partial<WorldEvidenceState> | undefined,
+  fresh: WorldEvidenceState,
+  prestige: GameState["prestige"]
+): WorldEvidenceState {
+  const discoveredEvidenceIds = normalizeWorldEvidenceIds(
+    rawWorldEvidence?.discoveredEvidenceIds ?? fresh.discoveredEvidenceIds
+  );
+  const discoveredPostcardIds = normalizeWorldPostcardIds(
+    rawWorldEvidence?.discoveredPostcardIds ?? fresh.discoveredPostcardIds
+  );
+  const firstWatershedComplete =
+    prestige.watershed.lifetimeMarks > 0 || prestige.watershed.generation > 0;
+  const merged = mergeWorldEvidenceProgress(
+    {
+      discoveredEvidenceIds,
+      discoveredPostcardIds,
+      acknowledgedEvidenceIds: [],
+      acknowledgedPostcardIds: [],
+      featuredPostcardId: null,
+      lastRevealPostcardId: null
+    },
+    prestige.lifetimeRouteCompletions,
+    firstWatershedComplete
+  );
+  const acknowledgedEvidenceIds = normalizeWorldEvidenceIds(
+    rawWorldEvidence?.acknowledgedEvidenceIds ?? fresh.acknowledgedEvidenceIds
+  ).filter((evidenceId) => merged.discoveredEvidenceIds.includes(evidenceId));
+  const acknowledgedPostcardIds = normalizeWorldPostcardIds(
+    rawWorldEvidence?.acknowledgedPostcardIds ?? fresh.acknowledgedPostcardIds
+  ).filter((postcardId) => merged.discoveredPostcardIds.includes(postcardId));
+  const featuredPostcardId = normalizeSavedWorldPostcardId(
+    rawWorldEvidence?.featuredPostcardId,
+    merged.discoveredPostcardIds
+  );
+  const lastRevealPostcardId = normalizeSavedWorldPostcardId(
+    rawWorldEvidence?.lastRevealPostcardId,
+    merged.discoveredPostcardIds
+  );
+
+  return {
+    ...merged,
+    acknowledgedEvidenceIds,
+    acknowledgedPostcardIds,
+    featuredPostcardId,
+    lastRevealPostcardId
+  };
+}
+
+function normalizeWorldEvidenceIds(value: unknown): WorldEvidenceId[] {
+  return uniqueValidIds(value, isWorldEvidenceId);
+}
+
+function normalizeWorldPostcardIds(value: unknown): WorldPostcardId[] {
+  return uniqueValidIds(value, isWorldPostcardId);
+}
+
+function normalizeSisterScenesSeen(value: unknown): SisterSceneId[] {
+  return uniqueValidIds(value, isSisterSceneId);
+}
+
+function normalizeSavedWorldPostcardId(
+  value: unknown,
+  discoveredPostcardIds: readonly WorldPostcardId[]
+): WorldPostcardId | null {
+  if (!isWorldPostcardId(value)) return null;
+  return discoveredPostcardIds.includes(value) ? value : null;
+}
+
+function uniqueValidIds<T extends string>(
+  value: unknown,
+  predicate: (candidate: unknown) => candidate is T
+): T[] {
+  if (!Array.isArray(value)) return [];
+  return Array.from(new Set(value.filter(predicate)));
 }
 
 const DROP_SLOTS: DropSlot[] = ["lens", "kit", "charm"];

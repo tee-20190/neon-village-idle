@@ -11,6 +11,7 @@ import {
 import { generateDropOnRouteReturn } from "./drops";
 import { getDropPresentationCopy } from "./dropPresentation";
 import { applyCompanionRouteReturn } from "./companions";
+import { discoverRouteWorldEvidence } from "./worldEvidence";
 import { randomFromSeed } from "./rng";
 import {
   getRainlineConditionOldDoorLockReason,
@@ -284,6 +285,9 @@ export function finishExpedition(
 
   next.prestige.currentRunRouteCompletions[routeId] += 1;
   next.prestige.lifetimeRouteCompletions[routeId] += 1;
+  if (firstClear) {
+    next = discoverRouteWorldEvidence(next, routeId);
+  }
   if (routeId === "flooded_server_farm" && !next.drops.unlocked) {
     next.drops.unlocked = true;
   }

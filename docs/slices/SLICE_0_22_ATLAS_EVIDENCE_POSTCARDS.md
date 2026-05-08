@@ -1,6 +1,6 @@
 # Slice 0.22 - Atlas Evidence + Postcards
 
-**Status:** /goal-ready master spec. Created 2026-05-08.
+**Status:** SHIPPED 2026-05-08.
 **Position in critical path:** Horizon-durability slice after Drops and Companions are live, before Sister Recognition Chain.
 **Reference docs:** `docs/HYBRID_ROADMAP_2026_05_07.md`, `docs/PHASE_1_PLAN.md`, `docs/RAINLINE_HUB_C_MODEL_GAMEPLAN.md`, `docs/INDEX.md`, `docs/SLICE_HUB_M4_NPC_ANCHORS_DOCK_ATLAS_POSTCARDS.md`, `docs/slices/SLICE_0_17_DROPS_POLISH_QA.md`, `docs/slices/SLICE_0_21_COMPANION_POLISH_QA.md`.
 **Execution model:** Codex `/goal` bundled run. Non-visual, save-backed Atlas Evidence and Postcard accumulation only.
@@ -76,87 +76,87 @@ All new 0.22 surfaces are text-only placeholders: labeled rectangles, status row
 `sisterScenesSeen` starts as an empty typed array and is not consumed until Slice 0.23. Migration from v21 backfills evidence/postcards from existing lifetime route completions and first-Watershed state. Normalization must drop unknown IDs, de-dupe arrays, normalize featured/reveal IDs to discovered postcard IDs, and preserve existing drops/companions normalization.
 
 **Acceptance criteria:**
-- [ ] `SAVE_VERSION === 22` and `SUPPORTED_SAVE_VERSIONS` includes 22.
-- [ ] `GameState` and initial state include `worldEvidence` and `sisterScenesSeen`.
-- [ ] A synthesized v21 fixture migrates into v22 with deep equality against an expected object, including backfilled route postcards and Greenline preview when warranted.
-- [ ] A v22 save round-trips serialize->deserialize unchanged for `worldEvidence` and `sisterScenesSeen`.
-- [ ] Migration fixture includes malformed drop equipped IDs and malformed companion displayed IDs; load normalizes them without losing valid v22 evidence state.
-- [ ] Unknown evidence, postcard, and sister-scene IDs are dropped during normalization.
-- [ ] Save/load tests cover missing namespace defaults and future/older save warnings remain accurate.
+- [x] `SAVE_VERSION === 22` and `SUPPORTED_SAVE_VERSIONS` includes 22.
+- [x] `GameState` and initial state include `worldEvidence` and `sisterScenesSeen`.
+- [x] A synthesized v21 fixture migrates into v22 with deep equality against an expected object, including backfilled route postcards and Greenline preview when warranted.
+- [x] A v22 save round-trips serialize->deserialize unchanged for `worldEvidence` and `sisterScenesSeen`.
+- [x] Migration fixture includes malformed drop equipped IDs and malformed companion displayed IDs; load normalizes them without losing valid v22 evidence state.
+- [x] Unknown evidence, postcard, and sister-scene IDs are dropped during normalization.
+- [x] Save/load tests cover missing namespace defaults and future/older save warnings remain accurate.
 
 ### S2. World evidence and postcard definitions
 
 **Spec.** Add a pure content/helper layer, likely `src/content/worldEvidence.ts` and/or `src/sim/worldEvidence.ts`, that defines stable evidence IDs, stable postcard IDs, copy, source route, source event, and visual replacement metadata. Reuse the Hub-M4 postcard roster for route01-route06 plus Greenline locked preview. The helper must keep copy clear that postcards are expedition evidence, not playable destinations.
 
 **Acceptance criteria:**
-- [ ] Definitions cover all six route postcards from Hub-M4 and the Greenline locked preview.
-- [ ] Each definition has stable ID, title, source, status copy, ledger copy, and visual replacement kind.
-- [ ] Helper derives eligible evidence/postcards from current `GameState` without mutating input.
-- [ ] Helper has no React, Phaser, DOM, asset-loading, or audio imports.
-- [ ] Tests cover undiscovered, discovered, remembered, locked-preview, acknowledged, and featured states.
-- [ ] Copy avoids destination-overpromise terms such as `enter now`, `travel now`, `playable`, `new world unlocked`, or `open Greenline`.
+- [x] Definitions cover all six route postcards from Hub-M4 and the Greenline locked preview.
+- [x] Each definition has stable ID, title, source, status copy, ledger copy, and visual replacement kind.
+- [x] Helper derives eligible evidence/postcards from current `GameState` without mutating input.
+- [x] Helper has no React, Phaser, DOM, asset-loading, or audio imports.
+- [x] Tests cover undiscovered, discovered, remembered, locked-preview, acknowledged, and featured states.
+- [x] Copy avoids destination-overpromise terms such as `enter now`, `travel now`, `playable`, `new world unlocked`, or `open Greenline`.
 
 ### S3. Accumulation hooks
 
 **Spec.** Wire saved evidence accumulation into existing sim actions. Route first-clear should discover the matching route postcard/evidence record. First Watershed should discover the Greenline locked preview record. Re-running the same route or re-loading an old save must not duplicate IDs. Existing M4 derived postcard behavior should continue to work from saved state plus legacy fallback.
 
 **Acceptance criteria:**
-- [ ] Completing a route for the first time adds the matching evidence and postcard IDs.
-- [ ] Completing first Watershed adds the Greenline locked preview evidence/postcard and keeps it marked as not playable in EA.
-- [ ] Repeated route clears and repeated migrations do not duplicate IDs.
-- [ ] Legacy v21 saves with lifetime completions backfill the same IDs on load.
-- [ ] Postcard/evidence accumulation survives Watershed reset.
-- [ ] Targeted tests cover route clear, first Watershed, repeated events, and legacy backfill.
+- [x] Completing a route for the first time adds the matching evidence and postcard IDs.
+- [x] Completing first Watershed adds the Greenline locked preview evidence/postcard and keeps it marked as not playable in EA.
+- [x] Repeated route clears and repeated migrations do not duplicate IDs.
+- [x] Legacy v21 saves with lifetime completions backfill the same IDs on load.
+- [x] Postcard/evidence accumulation survives Watershed reset.
+- [x] Targeted tests cover route clear, first Watershed, repeated events, and legacy backfill.
 
 ### S4. Text-only Atlas Evidence Ledger UI
 
 **Spec.** Extend `AtlasPanel` with a text-only Evidence Ledger using the saved `worldEvidence` contract. It should include evidence rows, postcard rows, acknowledge buttons, a featured-postcard selector, and CSS-only reveal fade for `lastRevealPostcardId`. Do not add a new panel. Do not add route postcard images.
 
 **Acceptance criteria:**
-- [ ] Atlas renders an Evidence Ledger from `worldEvidence` plus derived legacy fallback.
-- [ ] Rows expose stable `data-evidence-id`, `data-evidence-status`, `data-postcard-id`, and `data-postcard-status` attributes where relevant.
-- [ ] Acknowledge and feature click handlers mutate only the intended saved UI fields.
-- [ ] Reveal state uses a CSS-only fade and respects reduced-motion settings/classes already used by the app.
-- [ ] Empty, locked, discovered, remembered, acknowledged, and featured copy are clear and text-only.
-- [ ] UI tests cover ledger rendering, acknowledge, feature, reveal fade, Greenline locked-preview copy, and no new route postcard `<img>` elements.
+- [x] Atlas renders an Evidence Ledger from `worldEvidence` plus derived legacy fallback.
+- [x] Rows expose stable `data-evidence-id`, `data-evidence-status`, `data-postcard-id`, and `data-postcard-status` attributes where relevant.
+- [x] Acknowledge and feature click handlers mutate only the intended saved UI fields.
+- [x] Reveal state uses a CSS-only fade and respects reduced-motion settings/classes already used by the app.
+- [x] Empty, locked, discovered, remembered, acknowledged, and featured copy are clear and text-only.
+- [x] UI tests cover ledger rendering, acknowledge, feature, reveal fade, Greenline locked-preview copy, and no new route postcard `<img>` elements.
 
 ### S5. Rainline Dock handoff surface
 
 **Spec.** Update the Rainline Dock placeholder/rack to summarize saved evidence and postcards. The dock should show count, featured postcard title, Greenline preview status, and horizon/evidence copy after first Watershed. It remains a Phaser text/rectangle contract for the visual lane.
 
 **Acceptance criteria:**
-- [ ] Pre-Watershed dock remains sparse/locked.
-- [ ] Post-Watershed dock shows a text-only evidence/postcard rack.
-- [ ] Rack summary uses saved `worldEvidence` state and legacy derived fallback.
-- [ ] Featured postcard selection is reflected in dock copy.
-- [ ] No Phaser image/sprite dependency is added for postcards or Atlas Evidence.
-- [ ] Village/visual tests cover pre-Watershed, post-Watershed, featured postcard, and Greenline locked-preview states.
+- [x] Pre-Watershed dock remains sparse/locked.
+- [x] Post-Watershed dock shows a text-only evidence/postcard rack.
+- [x] Rack summary uses saved `worldEvidence` state and legacy derived fallback.
+- [x] Featured postcard selection is reflected in dock copy.
+- [x] No Phaser image/sprite dependency is added for postcards or Atlas Evidence.
+- [x] Village/visual tests cover pre-Watershed, post-Watershed, featured postcard, and Greenline locked-preview states.
 
 ### S6. Guardrails, audio hook, and balance stability
 
 **Spec.** Add regression guardrails for the non-visual scope. Evidence/postcard hooks may expose cue keys for future `0.8b` audio, but missing audio files must never block. If a TODO is needed, record it in `docs/workstreams/AUDIO_WORKSTREAM_RESEARCH_2026_05.md` under the hybrid/event-stinger follow-up.
 
 **Acceptance criteria:**
-- [ ] No new visual asset imports, image generation prompts, route postcard image dependencies, Sister scenelet dependencies, or audio file dependencies are required.
-- [ ] Evidence/postcard reveal events expose hookable cue keys or documented TODOs for future evidence/postcard stingers.
-- [ ] Balance simulator remains green and aggregate modifier ceiling remains `<= +49%`.
-- [ ] Source guardrail tests prove the sim evidence helper has no React/Phaser/DOM imports and Atlas UI adds no route postcard images.
-- [ ] Existing Dispatch Locker and Companion Habitat tests remain green.
+- [x] No new visual asset imports, image generation prompts, route postcard image dependencies, Sister scenelet dependencies, or audio file dependencies are required.
+- [x] Evidence/postcard reveal events expose hookable cue keys or documented TODOs for future evidence/postcard stingers.
+- [x] Balance simulator remains green and aggregate modifier ceiling remains `<= +49%`.
+- [x] Source guardrail tests prove the sim evidence helper has no React/Phaser/DOM imports and Atlas UI adds no route postcard images.
+- [x] Existing Dispatch Locker and Companion Habitat tests remain green.
 
 ### S7. Documentation and self-evaluation
 
 **Spec.** Update `docs/INDEX.md` after implementation with 0.22 shipped status and a `RESUME FROM` note naming Slice 0.23. Produce the self-evaluation block before declaring done.
 
 **Acceptance criteria:**
-- [ ] `docs/INDEX.md` marks 0.22 shipped.
-- [ ] `docs/INDEX.md` names Slice 0.23 as the resume point.
-- [ ] Targeted save, world evidence, AtlasPanel, and VillageScene tests pass.
-- [ ] `npm.cmd run test` passes.
-- [ ] `npm.cmd run build` passes.
-- [ ] `npm.cmd run balance:sim` passes.
-- [ ] Browser boot check passes with no console errors.
-- [ ] Self-evaluation covers iterations, leverage areas, forks, pattern fit, save migration proof, overpromise guardrail, pre-existing breakage, acceptance count, placeholder surfaces, and cap math.
-- [ ] Slice commit subject includes `SLICE_0_22`.
+- [x] `docs/INDEX.md` marks 0.22 shipped.
+- [x] `docs/INDEX.md` names Slice 0.23 as the resume point.
+- [x] Targeted save, world evidence, AtlasPanel, and VillageScene tests pass.
+- [x] `npm.cmd run test` passes.
+- [x] `npm.cmd run build` passes.
+- [x] `npm.cmd run balance:sim` passes.
+- [x] Browser boot check passes with no console errors.
+- [x] Self-evaluation covers iterations, leverage areas, forks, pattern fit, save migration proof, overpromise guardrail, pre-existing breakage, acceptance count, placeholder surfaces, and cap math.
+- [x] Slice commit subject includes `SLICE_0_22`.
 
 ---
 
@@ -199,3 +199,18 @@ Before declaring done, produce:
 8. **Final acceptance count.**
 9. **Placeholder surfaces awaiting visual lane.**
 10. **Cap math sanity.**
+
+---
+
+## Completion self-evaluation
+
+1. **Iterations used.** One implementation iteration after the spec commit.
+2. **Distinct leverage areas.** v22 save/migration, world evidence definitions/helpers, route/Watershed discovery hooks, Atlas Evidence Ledger, Dock rack summary, source guardrails, and verification docs.
+3. **Forks encountered.** No product forks. Kept `sisterScenesSeen` inert for Slice 0.23 instead of inventing Sister scene behavior in 0.22.
+4. **Honesty check on pattern fit.** Content stayed in `src/content`, sim helpers are pure TypeScript, React consumes a ledger view, Phaser consumes visual state, and the visual lane receives text-only replacement contracts.
+5. **Save migration proof.** `src/sim/saveLoad.test.ts` covers v21->v22 deep equality, v22 round-trip, missing namespace defaults, unknown ID drops, malformed drop equipped ID normalization, and malformed companion displayed ID normalization.
+6. **Destination-overpromise guardrail.** Greenline copy says it is not open in EA, route postcards are expedition evidence, and guardrail tests reject overpromise wording and route postcard images.
+7. **Pre-existing breakage.** None observed. `src/App.css` had a pre-existing uncommitted change and was left untouched.
+8. **Final acceptance count.** 45/45 criteria complete.
+9. **Placeholder surfaces awaiting visual lane.** Atlas Evidence Ledger, route postcard rows, Dock postcard rack, Greenline locked-preview text, and future Sister scenelets.
+10. **Cap math sanity.** `npm.cmd run balance:sim` reports aggregate modifier ceiling observed `+15% / +49% PASS`, companion displayed `+7% / +9%`, codex `+8% / +8%`, and bond window `120 / 120 PASS`.

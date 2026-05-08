@@ -434,6 +434,8 @@ export interface VillageVisualState {
   readonly completedProjectCount: number;
   readonly unlockedRouteCount: number;
   readonly rememberedRoutePostcardCount: number;
+  readonly discoveredWorldEvidenceCount: number;
+  readonly featuredPostcardTitle: string | null;
   readonly purchasedSealCount: number;
   readonly purchasedPrimerCount: number;
   readonly filedArchiveCount: number;

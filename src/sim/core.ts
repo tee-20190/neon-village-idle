@@ -183,7 +183,8 @@ export {
   createInitialSignalArchiveState,
   createInitialWatershedState,
   createInitialVillageProjects,
-  createInitialWorldState
+  createInitialWorldState,
+  createInitialWorldEvidenceState
 } from "./state";
 export {
   advanceCompanionBondForElapsed,
@@ -218,6 +219,12 @@ export {
   selectCompanionInstance
 } from "./companionHabitat";
 export { getDropPresentationCopy } from "./dropPresentation";
+export {
+  acknowledgeWorldEvidence,
+  acknowledgeWorldPostcard,
+  featureWorldPostcard,
+  getWorldEvidenceLedgerView
+} from "./worldEvidence";
 export type {
   FirstRouteChoiceOption,
   FirstRouteChoiceSort

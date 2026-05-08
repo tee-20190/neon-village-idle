@@ -794,6 +794,10 @@ function App() {
               <AtlasPanel
                 game={game}
                 onPickFirstRoute={() => setFirstRoutePickerOpen(true)}
+                onAcknowledgeEvidence={controller.acknowledgeWorldEvidence}
+                onAcknowledgePostcard={controller.acknowledgeWorldPostcard}
+                onFeaturePostcard={controller.featureWorldPostcard}
+                reducedMotion={userSettings.reducedMotion}
               />
             )}
           </section>

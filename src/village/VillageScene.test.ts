@@ -587,7 +587,7 @@ describe("VillageScene layout contract", () => {
 
     expect(setVisible).toHaveBeenLastCalledWith(true);
     expect(setText.mock.calls.at(-1)?.[0]).toContain("Remembered postcards: 2/6");
-    expect(setText.mock.calls.at(-1)?.[0]).toContain("not playable");
+    expect(setText.mock.calls.at(-1)?.[0]).toContain("not open in EA");
   });
 
   it("clears tracked zone objects and zone-only refs during repeated zone switches", () => {

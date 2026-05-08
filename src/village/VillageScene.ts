@@ -1014,7 +1014,11 @@ export class VillageScene extends Phaser.Scene {
     this.dockPostcardRackText.setText(
       [
         `Remembered postcards: ${Math.min(this.visualState.rememberedRoutePostcardCount, 6)}/6`,
-        "Greenline: locked preview, not playable"
+        `Evidence filed: ${this.visualState.discoveredWorldEvidenceCount}/7`,
+        this.visualState.featuredPostcardTitle
+          ? `Featured: ${this.visualState.featuredPostcardTitle}`
+          : "Featured: none",
+        "Greenline: locked preview, not open in EA"
       ].join("\n")
     );
   }

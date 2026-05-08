@@ -11,6 +11,7 @@ import {
 } from "./balance";
 import { clampResourceBag } from "./finiteCap";
 import { SAVE_VERSION } from "./saveVersion";
+import { createInitialWorldEvidenceState } from "./worldEvidence";
 import { formatResourceAmount } from "../ui/format";
 import type {
   AchievementId,
@@ -162,6 +163,8 @@ export function createInitialGameState(now = Date.now()): GameState {
     expedition: createInitialExpeditionState(),
     drops: createInitialDropsState(),
     companions: createInitialCompanionsState(),
+    worldEvidence: createInitialWorldEvidenceState(),
+    sisterScenesSeen: [],
     automation: createInitialAutomationState(),
     achievements: createInitialAchievementState(),
     prestige: {
@@ -228,6 +231,8 @@ export function createInitialWorldState(): WorldState {
     firstRouteId: null
   };
 }
+
+export { createInitialWorldEvidenceState };
 
 export function createInitialMemoryPrimerState(): MemoryPrimerState {
   return {

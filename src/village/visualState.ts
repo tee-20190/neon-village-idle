@@ -8,6 +8,7 @@ import {
 } from "../sim/core";
 import { MEMORY_PRIMER_ORDER, PROJECT_ORDER, WATERSHED_ORDER } from "../sim/balance";
 import { getRunObjective } from "../sim/objectives";
+import { getWorldEvidenceLedgerView } from "../sim/worldEvidence";
 import type { GameState } from "../sim/types";
 import { getVillageVisualHash, getVillageVisualStateHash as hashVisual } from "./visualHash";
 import {
@@ -185,6 +186,7 @@ export function getVillageVisualState(state: GameState): VillageVisualState {
       routeId && (state.prestige.lifetimeRouteCompletions[routeId] ?? 0) > 0
     );
   }).length;
+  const evidenceView = getWorldEvidenceLedgerView(state);
   const purchasedSealCount = Object.values(seals).filter((seal) => seal.purchased).length;
   const purchasedPrimerCount = Object.values(primers).filter((primer) => primer.purchased).length;
   const filedArchiveCount = Object.values(archives).filter((archive) => archive.filed).length;
@@ -247,6 +249,8 @@ export function getVillageVisualState(state: GameState): VillageVisualState {
     completedProjectCount,
     unlockedRouteCount,
     rememberedRoutePostcardCount,
+    discoveredWorldEvidenceCount: evidenceView.discoveredEvidenceCount,
+    featuredPostcardTitle: evidenceView.featuredPostcardTitle,
     purchasedSealCount,
     purchasedPrimerCount,
     filedArchiveCount,

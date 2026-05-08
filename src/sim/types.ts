@@ -160,6 +160,29 @@ export type CompanionCodexTierId =
   | "tier_75"
   | "tier_100";
 
+export type WorldPostcardId =
+  | "destination_postcard_market_alley_terraces"
+  | "destination_postcard_server_farm_dome"
+  | "destination_postcard_canal_relay_rooftops"
+  | "destination_postcard_neon_drain_switchyard"
+  | "destination_postcard_old_arcology_threshold"
+  | "destination_postcard_signal_lantern_causeway"
+  | "atlas_tier_1_greenline_postcard";
+
+export type WorldEvidenceId =
+  | "evidence.market_alley_terraces"
+  | "evidence.server_farm_dome"
+  | "evidence.canal_relay_rooftops"
+  | "evidence.neon_drain_switchyard"
+  | "evidence.old_arcology_threshold"
+  | "evidence.signal_lantern_causeway"
+  | "evidence.greenline_locked_preview";
+
+export type SisterSceneId =
+  | "sister.dock_first_watershed"
+  | "sister.first_evidence_line"
+  | "sister.greenline_warning";
+
 export interface DropInstance {
   instanceId: number;
   defId: DropDefId;
@@ -225,6 +248,15 @@ export interface CompanionsState {
     claimedTierIds: CompanionCodexTierId[];
   };
   ui: CompanionUiState;
+}
+
+export interface WorldEvidenceState {
+  discoveredEvidenceIds: WorldEvidenceId[];
+  acknowledgedEvidenceIds: WorldEvidenceId[];
+  discoveredPostcardIds: WorldPostcardId[];
+  acknowledgedPostcardIds: WorldPostcardId[];
+  featuredPostcardId: WorldPostcardId | null;
+  lastRevealPostcardId: WorldPostcardId | null;
 }
 
 export type VillageId =
@@ -364,6 +396,8 @@ export interface GameState {
   expedition: ExpeditionState;
   drops: DropsState;
   companions: CompanionsState;
+  worldEvidence: WorldEvidenceState;
+  sisterScenesSeen: SisterSceneId[];
   automation: AutomationState;
   achievements: AchievementState;
   prestige: {

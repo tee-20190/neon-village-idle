@@ -23,6 +23,7 @@ import {
   isRainlineConditionRunSatisfied
 } from "./signalArchive";
 import { unlockCompanionsIfEligible } from "./companions";
+import { discoverGreenlineWorldEvidence } from "./worldEvidence";
 import {
   cloneMemoryPrimerState,
   cloneRouteCompletions,
@@ -213,20 +214,24 @@ export function completeWatershed(state: GameState): GameState {
     },
     signalArchive: cloneSignalArchiveState(state.prestige.signalArchive)
   };
-  next.notifications = [
+  const withEvidence =
+    state.prestige.watershed.lifetimeMarks <= 0
+      ? discoverGreenlineWorldEvidence(next)
+      : next;
+  withEvidence.notifications = [
     `Watershed Ceremony complete. The Lantern Gate keeps ${earnedMarks} new Watershed Mark${
       earnedMarks === 1 ? "" : "s"
     }.`,
     "Route memory washed clean. The generation mark remains.",
     ...state.notifications
   ].slice(0, 8);
-  next.automation = {
-    ...next.automation,
+  withEvidence.automation = {
+    ...withEvidence.automation,
     autoPressParts: false,
     autoPackSupplies: false,
     autoRepeatRouteId: null
   };
-  return roundState(next);
+  return roundState(withEvidence);
 }
 
 export function canPurchaseWatershedUpgrade(

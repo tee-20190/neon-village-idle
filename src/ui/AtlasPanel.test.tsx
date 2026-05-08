@@ -75,6 +75,9 @@ describe("AtlasPanel", () => {
   });
 
   it("renders the text-only destination postcard ledger from game state", () => {
+    const onAcknowledgeEvidence = vi.fn();
+    const onAcknowledgePostcard = vi.fn();
+    const onFeaturePostcard = vi.fn();
     const game: GameState = {
       ...withFirstRoute(createInitialGameState(0)),
       discoveries: ["market_alley_ruins", "flooded_server_farm"],
@@ -92,9 +95,23 @@ describe("AtlasPanel", () => {
       }
     };
 
-    render(<AtlasPanel game={game} onPickFirstRoute={vi.fn()} />);
+    render(
+      <AtlasPanel
+        game={game}
+        onPickFirstRoute={vi.fn()}
+        onAcknowledgeEvidence={onAcknowledgeEvidence}
+        onAcknowledgePostcard={onAcknowledgePostcard}
+        onFeaturePostcard={onFeaturePostcard}
+        reducedMotion
+      />
+    );
 
+    expect(screen.getByLabelText("Atlas Evidence Ledger")).toBeTruthy();
     expect(screen.getByLabelText("Destination postcard ledger")).toBeTruthy();
+    const evidenceRow = document.querySelector<HTMLElement>(
+      '[data-evidence-id="evidence.market_alley_terraces"][data-evidence-status="new"]'
+    );
+    expect(evidenceRow).toBeTruthy();
     expect(
       document.querySelector(
         '[data-postcard-id="destination_postcard_market_alley_terraces"][data-postcard-status="remembered"]'
@@ -115,7 +132,29 @@ describe("AtlasPanel", () => {
         '[data-postcard-id="atlas_tier_1_greenline_postcard"][data-postcard-status="locked-preview"]'
       )
     ).toBeTruthy();
-    expect(document.body.textContent).toContain("not playable in EA");
+    expect(document.body.textContent).toContain("not open in EA");
+    expect(
+      document
+        .querySelector(".atlas-evidence-ledger")
+        ?.getAttribute("data-reduced-motion")
+    ).toBe("true");
+
+    fireEvent.click(evidenceRow!.querySelector("button")!);
+    expect(onAcknowledgeEvidence).toHaveBeenCalledWith(
+      "evidence.market_alley_terraces"
+    );
+    const postcardRow = document.querySelector<HTMLElement>(
+      '[data-postcard-id="destination_postcard_market_alley_terraces"]'
+    );
+    const postcardButtons = postcardRow!.querySelectorAll("button");
+    fireEvent.click(postcardButtons[0]);
+    fireEvent.click(postcardButtons[1]);
+    expect(onAcknowledgePostcard).toHaveBeenCalledWith(
+      "destination_postcard_market_alley_terraces"
+    );
+    expect(onFeaturePostcard).toHaveBeenCalledWith(
+      "destination_postcard_market_alley_terraces"
+    );
   });
 
   it("renders the postcard fallback only after the postcard fails", () => {
@@ -163,7 +202,8 @@ describe("AtlasPanel", () => {
     fireEvent.focus(tier1!);
 
     expect(document.activeElement).toBe(tier1);
-    expect(screen.getByText("Locked")).toBeTruthy();
+    expect(document.querySelector('[data-region="tooltip"]')?.textContent)
+      .toContain("Locked");
   });
 
   it("keeps Tier 1 and Tier 2 hot-spot clicks as no-ops", () => {

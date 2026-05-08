@@ -24,6 +24,27 @@ describe("atlas postcard derivation", () => {
       .toMatchObject({ status: "locked-preview", playable: false });
   });
 
+  it("uses saved acknowledged and featured postcard state", () => {
+    const state: GameState = {
+      ...createPostcardTestState(),
+      worldEvidence: {
+        ...createPostcardTestState().worldEvidence,
+        discoveredPostcardIds: [
+          "destination_postcard_market_alley_terraces",
+          "destination_postcard_server_farm_dome"
+        ],
+        acknowledgedPostcardIds: ["destination_postcard_server_farm_dome"],
+        featuredPostcardId: "destination_postcard_market_alley_terraces"
+      }
+    };
+    const postcards = getAtlasPostcardStates(state);
+
+    expect(postcards.find((postcard) => postcard.routeId === "market_alley_ruins"))
+      .toMatchObject({ status: "featured" });
+    expect(postcards.find((postcard) => postcard.routeId === "flooded_server_farm"))
+      .toMatchObject({ status: "acknowledged" });
+  });
+
   it("summarizes dock postcard counts without implying playable destinations", () => {
     const summary = getDockPostcardSummary(createPostcardTestState());
 
@@ -34,12 +55,11 @@ describe("atlas postcard derivation", () => {
     expect(summary.horizonOpacity).toBeLessThanOrEqual(0.72);
   });
 
-  it("does not persist postcard or recognition-derived state into saves", () => {
+  it("persists v22 evidence state but not recognition queues", () => {
     const save = serializeGame(createPostcardTestState());
 
-    expect(save).not.toContain("worldEvidence");
-    expect(save).not.toContain("sisterScenesSeen");
-    expect(save).not.toContain("postcard");
+    expect(save).toContain("worldEvidence");
+    expect(save).toContain("sisterScenesSeen");
     expect(save).not.toContain("recognition");
   });
 });

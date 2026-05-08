@@ -1,20 +1,16 @@
 import { ROUTE_ORDER, ROUTES } from "../content/expeditionRoutes";
-import type { GameState, RouteId } from "../sim/types";
+import { WORLD_POSTCARD_DEFINITIONS } from "../content/worldEvidence";
+import type { GameState, RouteId, WorldPostcardId } from "../sim/types";
 
 export type AtlasPostcardStatus =
   | "undiscovered"
   | "discovered"
   | "remembered"
-  | "locked-preview";
+  | "locked-preview"
+  | "acknowledged"
+  | "featured";
 
-export type AtlasPostcardId =
-  | "destination_postcard_market_alley_terraces"
-  | "destination_postcard_server_farm_dome"
-  | "destination_postcard_canal_relay_rooftops"
-  | "destination_postcard_neon_drain_switchyard"
-  | "destination_postcard_old_arcology_threshold"
-  | "destination_postcard_signal_lantern_causeway"
-  | "atlas_tier_1_greenline_postcard";
+export type AtlasPostcardId = WorldPostcardId;
 
 export interface AtlasPostcardDefinition {
   readonly id: AtlasPostcardId;
@@ -30,57 +26,8 @@ export interface AtlasPostcardState extends AtlasPostcardDefinition {
   readonly playable: false;
 }
 
-export const ATLAS_POSTCARD_DEFINITIONS: readonly AtlasPostcardDefinition[] = [
-  {
-    id: "destination_postcard_market_alley_terraces",
-    title: "Market Alley Terraces",
-    routeId: "market_alley_ruins",
-    flavor: "A wet row of shuttered stalls where the first safe salvage marks still glow.",
-    lockedPreview: false
-  },
-  {
-    id: "destination_postcard_server_farm_dome",
-    title: "Server Farm Dome",
-    routeId: "flooded_server_farm",
-    flavor: "Old coolant light under a cracked civic dome, logged as route evidence.",
-    lockedPreview: false
-  },
-  {
-    id: "destination_postcard_canal_relay_rooftops",
-    title: "Canal Relay Rooftops",
-    routeId: "canal_relay_rooftops",
-    flavor: "Relay boxes and rooflines that keep a dry path above the canal.",
-    lockedPreview: false
-  },
-  {
-    id: "destination_postcard_neon_drain_switchyard",
-    title: "Neon Drain Switchyard",
-    routeId: "neon_drain_switchyard",
-    flavor: "Breaker marks in the runoff, pinned as proof the path repeats.",
-    lockedPreview: false
-  },
-  {
-    id: "destination_postcard_old_arcology_threshold",
-    title: "Old Arcology Threshold",
-    routeId: "old_arcology_door",
-    flavor: "A sealed civic door that remembers every careful return.",
-    lockedPreview: false
-  },
-  {
-    id: "destination_postcard_signal_lantern_causeway",
-    title: "Signal Lantern Causeway",
-    routeId: "signal_lantern_causeway",
-    flavor: "A line of patient lanterns across water the commons can now read.",
-    lockedPreview: false
-  },
-  {
-    id: "atlas_tier_1_greenline_postcard",
-    title: "The Greenline",
-    routeId: null,
-    flavor: "Locked preview only: the rain stops, but the route is not playable in EA.",
-    lockedPreview: true
-  }
-] as const;
+export const ATLAS_POSTCARD_DEFINITIONS: readonly AtlasPostcardDefinition[] =
+  WORLD_POSTCARD_DEFINITIONS;
 
 export function getAtlasPostcardStates(
   state: GameState
@@ -106,11 +53,14 @@ export function getDockPostcardSummary(state: GameState): {
 } {
   const postcards = getAtlasPostcardStates(state);
   const routePostcards = postcards.filter((postcard) => postcard.routeId);
-  const discoveredRoutePostcards = routePostcards.filter(
-    (postcard) => postcard.status !== "undiscovered"
+  const discoveredRoutePostcards = routePostcards.filter((postcard) =>
+    isDiscoveredPostcardStatus(postcard.status)
   ).length;
   const rememberedRoutePostcards = routePostcards.filter(
-    (postcard) => postcard.status === "remembered"
+    (postcard) =>
+      postcard.status === "remembered" ||
+      postcard.status === "acknowledged" ||
+      postcard.status === "featured"
   ).length;
   const greenlinePreviewRevealed = postcards.some(
     (postcard) =>
@@ -139,6 +89,15 @@ export function getAtlasPostcardStatus(
     ? state.prestige.lifetimeRouteCompletions[definition.routeId] ?? 0
     : 0
 ): AtlasPostcardStatus {
+  if (state.worldEvidence.featuredPostcardId === definition.id) {
+    return "featured";
+  }
+  if (state.worldEvidence.acknowledgedPostcardIds.includes(definition.id)) {
+    return "acknowledged";
+  }
+  if (state.worldEvidence.discoveredPostcardIds.includes(definition.id)) {
+    return definition.lockedPreview ? "locked-preview" : "remembered";
+  }
   if (definition.lockedPreview) {
     return hasCompletedFirstWatershed(state)
       ? "locked-preview"
@@ -159,6 +118,10 @@ export function getPostcardRouteLabel(routeId: RouteId | null): string {
 
 export function getPostcardStatusLabel(status: AtlasPostcardStatus): string {
   switch (status) {
+    case "featured":
+      return "Featured";
+    case "acknowledged":
+      return "Acknowledged";
     case "remembered":
       return "Remembered";
     case "discovered":
@@ -168,6 +131,10 @@ export function getPostcardStatusLabel(status: AtlasPostcardStatus): string {
     case "undiscovered":
       return "Undiscovered";
   }
+}
+
+function isDiscoveredPostcardStatus(status: AtlasPostcardStatus): boolean {
+  return status !== "undiscovered";
 }
 
 function hasCompletedFirstWatershed(state: GameState): boolean {

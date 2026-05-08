@@ -1,0 +1,106 @@
+.atlas-evidence-ledger {
+  display: grid;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.atlas-evidence-ledger-header,
+.atlas-postcard-ledger-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: #dffcf7;
+}
+
+.atlas-evidence-ledger-header span,
+.atlas-postcard-ledger-header span,
+.atlas-evidence-status,
+.atlas-postcard-status {
+  color: #84f7d5;
+  font-size: 0.72rem;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+
+.atlas-evidence-list,
+.atlas-postcard-list {
+  display: grid;
+  gap: 8px;
+}
+
+.atlas-evidence-row,
+.atlas-postcard-row {
+  display: grid;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid rgba(132, 247, 213, 0.24);
+  border-radius: 6px;
+  background: rgba(7, 17, 30, 0.72);
+}
+
+.atlas-evidence-row[data-evidence-status="locked"],
+.atlas-postcard-row[data-postcard-status="undiscovered"] {
+  opacity: 0.68;
+}
+
+.atlas-evidence-row strong,
+.atlas-postcard-row strong {
+  color: #fff4ce;
+}
+
+.atlas-evidence-row p,
+.atlas-postcard-row p {
+  margin: 0;
+  color: #b8d9d4;
+  line-height: 1.4;
+}
+
+.atlas-evidence-row button,
+.atlas-postcard-actions button {
+  justify-self: start;
+  border: 1px solid rgba(132, 247, 213, 0.36);
+  border-radius: 6px;
+  background: rgba(132, 247, 213, 0.1);
+  color: #dffcf7;
+  padding: 6px 10px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.atlas-evidence-row button:disabled,
+.atlas-postcard-actions button:disabled {
+  cursor: default;
+  opacity: 0.52;
+}
+
+.atlas-postcard-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.atlas-postcard-row.reveal {
+  animation: atlas-evidence-reveal 520ms ease-out both;
+}
+
+.atlas-evidence-ledger.reduced-motion .atlas-postcard-row.reveal {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .atlas-postcard-row.reveal {
+    animation: none;
+  }
+}
+
+@keyframes atlas-evidence-reveal {
+  from {
+    opacity: 0.2;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
