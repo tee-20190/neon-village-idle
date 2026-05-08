@@ -725,6 +725,7 @@ function App() {
                 onAcknowledgeDropReveal={controller.acknowledgeDropReveal}
                 onAcknowledgeAllDropReveals={controller.acknowledgeAllDropReveals}
                 onDropRevealEvent={handleDropRevealEvent}
+                reducedMotion={userSettings.reducedMotion}
               />
             )}
 
@@ -1465,7 +1466,7 @@ export function getLatestRouteReturnSummary(
   const notes = notifications
     .slice(returnIndex + 1)
     .filter(isRouteReturnSummaryNote)
-    .slice(0, 3);
+    .slice(0, 4);
 
   return {
     key: [returnLine, ...notes].join("|"),
@@ -1493,6 +1494,7 @@ function isRouteReturnSummaryNote(notification: string): boolean {
   }
   return (
     notification.startsWith("First clear of ") ||
+    notification.startsWith("Route find:") ||
     notification.startsWith("Recovered intel:") ||
     notification.includes(" added to the village route board.") ||
     notification.includes("can now build")
@@ -2148,7 +2150,8 @@ export function ExpeditionPanel({
   onEquipDrop,
   onAcknowledgeDropReveal,
   onAcknowledgeAllDropReveals,
-  onDropRevealEvent
+  onDropRevealEvent,
+  reducedMotion = false
 }: {
   game: GameState;
   objective: RunObjective;
@@ -2163,6 +2166,7 @@ export function ExpeditionPanel({
   onAcknowledgeDropReveal: (instanceId: number) => void;
   onAcknowledgeAllDropReveals: () => void;
   onDropRevealEvent?: (instanceId: number) => void;
+  reducedMotion?: boolean;
 }) {
   const route = ROUTES[selectedRoute];
   const selectedRouteCost = getRouteCost(game, selectedRoute);
@@ -2253,6 +2257,7 @@ export function ExpeditionPanel({
         onAcknowledgeReveal={onAcknowledgeDropReveal}
         onAcknowledgeAllReveals={onAcknowledgeAllDropReveals}
         onDropRevealEvent={onDropRevealEvent}
+        reducedMotion={reducedMotion}
       />
       <div className="route-list">
         {visibleRouteIds.map((routeId) => {

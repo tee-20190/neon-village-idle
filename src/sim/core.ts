@@ -195,6 +195,7 @@ export {
   getDispatchLockerView,
   selectDropInstance
 } from "./dropLocker";
+export { getDropPresentationCopy } from "./dropPresentation";
 export type {
   FirstRouteChoiceOption,
   FirstRouteChoiceSort

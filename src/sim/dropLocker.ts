@@ -5,26 +5,19 @@ import {
   type DropDefinition,
   type SetDefinition
 } from "../content/dropDefinitions";
-import { ROUTES } from "./balance";
+import {
+  getDropPresentationCopy,
+  type DropPresentationCopy
+} from "./dropPresentation";
 import { getActiveDropModifiers } from "./drops";
 import { cloneState } from "./state";
 import type {
   DropInstance,
   DropSlot,
-  GameState,
-  ModifierChannel
+  GameState
 } from "./types";
 
 const DROP_SLOTS: DropSlot[] = ["lens", "kit", "charm"];
-
-const CHANNEL_LABELS: Record<ModifierChannel, string> = {
-  route_yield: "route yield",
-  route_duration: "route time",
-  condition_tolerance: "condition tolerance",
-  rare_evidence_chance: "rare evidence",
-  major_expedition_prep: "departure prep",
-  supply_refund_chance: "supply return"
-};
 
 export interface DispatchLockerItem {
   instance: DropInstance;
@@ -32,6 +25,7 @@ export interface DispatchLockerItem {
   equipped: boolean;
   acknowledged: boolean;
   set: SetDefinition | null;
+  presentation: DropPresentationCopy;
   originName: string;
   modifierLabel: string;
 }
@@ -145,6 +139,8 @@ function toLockerItem(
 ): DispatchLockerItem | null {
   const definition = getDropDefinition(instance.defId);
   if (!definition) return null;
+  const presentation = getDropPresentationCopy(instance);
+  if (!presentation) return null;
   const set = definition.setMembership
     ? getSetDefinition(definition.setMembership) ?? null
     : null;
@@ -154,10 +150,9 @@ function toLockerItem(
     equipped: Object.values(state.drops.equipped).includes(instance.instanceId),
     acknowledged: acknowledgedIds.has(instance.instanceId),
     set,
-    originName: instance.acquiredRoute
-      ? ROUTES[instance.acquiredRoute].name
-      : "Unknown route",
-    modifierLabel: `+${formatPercent(instance.rolledModifierValue)} ${CHANNEL_LABELS[definition.modifierChannel]}`
+    presentation,
+    originName: presentation.originName,
+    modifierLabel: presentation.modifierLabel
   };
 }
 
@@ -213,8 +208,4 @@ function addAcknowledgedInstanceId(
   instanceId: number
 ): number[] {
   return Array.from(new Set([...acknowledgedInstanceIds, instanceId]));
-}
-
-function formatPercent(value: number): string {
-  return Number.isInteger(value) ? value.toFixed(0) : value.toFixed(1);
 }

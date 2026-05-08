@@ -139,6 +139,9 @@ describe("expedition completion contracts", () => {
       completed.drops.inventory[0].rolledRarity
     );
     expect(completed.drops.pity.unlockGuaranteeFired).toBe(true);
+    expect(completed.notifications[1]).toMatch(
+      /^Route find: .+ - (Common|Uncommon) (Lens|Kit|Charm), \+/
+    );
   });
 
   it("runs post-unlock pity through expedition returns", () => {

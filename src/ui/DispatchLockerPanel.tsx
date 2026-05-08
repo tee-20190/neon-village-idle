@@ -3,14 +3,9 @@ import {
   getDispatchLockerView,
   type DispatchLockerItem
 } from "../sim/dropLocker";
-import type { DropSlot, GameState } from "../sim/types";
+import { DROP_SLOT_LABELS } from "../sim/dropPresentation";
+import type { GameState } from "../sim/types";
 import "./DispatchLockerPanel.css";
-
-const SLOT_LABELS: Record<DropSlot, string> = {
-  lens: "Lens",
-  kit: "Kit",
-  charm: "Charm"
-};
 
 export function DispatchLockerPanel({
   game,
@@ -18,7 +13,8 @@ export function DispatchLockerPanel({
   onEquipDrop,
   onAcknowledgeReveal,
   onAcknowledgeAllReveals,
-  onDropRevealEvent
+  onDropRevealEvent,
+  reducedMotion = false
 }: {
   game: GameState;
   onSelectDrop: (instanceId: number | null) => void;
@@ -26,6 +22,7 @@ export function DispatchLockerPanel({
   onAcknowledgeReveal: (instanceId: number) => void;
   onAcknowledgeAllReveals: () => void;
   onDropRevealEvent?: (instanceId: number) => void;
+  reducedMotion?: boolean;
 }) {
   const view = getDispatchLockerView(game);
   const latestEventId = useRef<number | null>(null);
@@ -42,28 +39,35 @@ export function DispatchLockerPanel({
 
   if (!view.unlocked) {
     return (
-      <section className="dispatch-locker" aria-label="Dispatch Locker">
+      <section
+        className={getLockerClassName(reducedMotion)}
+        data-reduced-motion={reducedMotion ? "true" : undefined}
+        aria-label="Dispatch Locker"
+      >
         <div className="dispatch-locker-header">
           <div>
             <span className="eyebrow">Dispatch Locker</span>
-            <h3>Locked</h3>
+            <h3>Route finds locked</h3>
           </div>
           <span className="locker-status">TEXT PLACEHOLDER</span>
         </div>
         <p className="dispatch-locker-copy">
-          Flooded Server Farm unlocks the locker. Until then, the gate keeps a
-          plain slate for future drop reveals.
+          Flooded Server Farm opens this shelf after the crew proves the route.
         </p>
       </section>
     );
   }
 
   return (
-    <section className="dispatch-locker" aria-label="Dispatch Locker">
+    <section
+      className={getLockerClassName(reducedMotion)}
+      data-reduced-motion={reducedMotion ? "true" : undefined}
+      aria-label="Dispatch Locker"
+    >
       <div className="dispatch-locker-header">
         <div>
           <span className="eyebrow">Dispatch Locker</span>
-          <h3>Drops and reveals</h3>
+          <h3>Route finds</h3>
         </div>
         <span className="locker-status">TEXT PLACEHOLDER</span>
       </div>
@@ -85,14 +89,12 @@ export function DispatchLockerPanel({
             >
               <DropGlyph item={item} />
               <div>
-                <strong>{item.definition.name}</strong>
+                <strong>{item.presentation.title}</strong>
                 <span>
-                  {item.instance.rolledRarity} {SLOT_LABELS[item.definition.slot]} -
-                  {" "}
-                  {item.modifierLabel}
+                  {item.presentation.revealBody}
                 </span>
                 <small>
-                  {item.originName} / {item.set?.name ?? "No set"}
+                  {item.presentation.detailLine}
                 </small>
               </div>
               <button
@@ -107,13 +109,13 @@ export function DispatchLockerPanel({
       )}
 
       <div className="dispatch-locker-layout">
-        <section className="locker-slots" aria-label="Equipped drops">
+        <section className="locker-slots" aria-label="Equipped route finds">
           <div className="locker-section-title">
             <strong>Equipped</strong>
           </div>
           {(["lens", "kit", "charm"] as const).map((slot) => (
             <article key={slot} className="locker-slot">
-              <span>{SLOT_LABELS[slot]}</span>
+              <span>{DROP_SLOT_LABELS[slot]}</span>
               {view.equippedSlots[slot] ? (
                 <>
                   <DropGlyph item={view.equippedSlots[slot]!} />
@@ -123,7 +125,7 @@ export function DispatchLockerPanel({
               ) : (
                 <>
                   <div className="drop-glyph empty">--</div>
-                  <strong>Empty {SLOT_LABELS[slot]}</strong>
+                  <strong>Empty {DROP_SLOT_LABELS[slot]}</strong>
                   <small>No active drop in this slot.</small>
                 </>
               )}
@@ -131,14 +133,14 @@ export function DispatchLockerPanel({
           ))}
         </section>
 
-        <section className="locker-inventory" aria-label="Drop inventory">
+        <section className="locker-inventory" aria-label="Route-find inventory">
           <div className="locker-section-title">
             <strong>Inventory</strong>
-            <span>{view.inventory.length} drops</span>
+            <span>{view.inventory.length} finds</span>
           </div>
           {view.inventory.length === 0 ? (
             <p className="dispatch-locker-copy">
-              Routes are ready. No drop has come home yet.
+              Routes are ready. No route find has come home yet.
             </p>
           ) : (
             <div className="locker-inventory-list">
@@ -163,7 +165,7 @@ export function DispatchLockerPanel({
                     <span>
                       <strong>{item.definition.name}</strong>
                       <small>
-                        {SLOT_LABELS[item.definition.slot]} /{" "}
+                        {DROP_SLOT_LABELS[item.definition.slot]} /{" "}
                         {item.instance.rolledRarity} / {item.set?.name}
                       </small>
                     </span>
@@ -173,7 +175,9 @@ export function DispatchLockerPanel({
                     disabled={item.equipped}
                     onClick={() => onEquipDrop(item.instance.instanceId)}
                   >
-                    {item.equipped ? "Equipped" : `Equip ${SLOT_LABELS[item.definition.slot]}`}
+                    {item.equipped
+                      ? "Equipped"
+                      : `Equip ${DROP_SLOT_LABELS[item.definition.slot]}`}
                   </button>
                 </article>
               ))}
@@ -182,16 +186,16 @@ export function DispatchLockerPanel({
         </section>
       </div>
 
-      <section className="locker-detail" aria-label="Selected drop detail">
+      <section className="locker-detail" aria-label="Selected route-find detail">
         {selected ? (
           <>
             <DropGlyph item={selected} />
             <div>
-              <span>Selected drop</span>
+              <span>Selected find</span>
               <strong>{selected.definition.name}</strong>
               <p>{selected.definition.flavor}</p>
               <small>
-                {SLOT_LABELS[selected.definition.slot]} /{" "}
+                {DROP_SLOT_LABELS[selected.definition.slot]} /{" "}
                 {selected.instance.rolledRarity} / {selected.modifierLabel} /{" "}
                 {selected.originName} / {selected.set?.name}
               </small>
@@ -203,17 +207,20 @@ export function DispatchLockerPanel({
             >
               {selected.equipped
                 ? "Equipped"
-                : `Equip ${SLOT_LABELS[selected.definition.slot]}`}
+                : `Equip ${DROP_SLOT_LABELS[selected.definition.slot]}`}
             </button>
           </>
         ) : (
           <p className="dispatch-locker-copy">
-            Select a drop to inspect its text contract.
+            Select a route find to inspect its text contract.
           </p>
         )}
       </section>
 
-      <section className="locker-summary" aria-label="Drop set and modifier summary">
+      <section
+        className="locker-summary"
+        aria-label="Route-find set and modifier summary"
+      >
         <div>
           <div className="locker-section-title">
             <strong>Set progress</strong>
@@ -265,6 +272,10 @@ function DropGlyph({ item }: { item: DispatchLockerItem }) {
       {getInitials(item.definition.name)}
     </div>
   );
+}
+
+function getLockerClassName(reducedMotion: boolean): string {
+  return reducedMotion ? "dispatch-locker reduced-motion" : "dispatch-locker";
 }
 
 function getInitials(name: string): string {

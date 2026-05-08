@@ -206,3 +206,8 @@
     animation: none;
   }
 }
+
+.dispatch-locker.reduced-motion .drop-reveal-card {
+  animation: none;
+  transform: none;
+}

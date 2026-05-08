@@ -9,7 +9,7 @@ describe("DispatchLockerPanel", () => {
     renderLocker(createInitialGameState(0));
 
     expect(screen.getByLabelText("Dispatch Locker")).toBeTruthy();
-    expect(screen.getByText("Locked")).toBeTruthy();
+    expect(screen.getByText("Route finds locked")).toBeTruthy();
     expect(screen.getByText("TEXT PLACEHOLDER")).toBeTruthy();
     expect(document.querySelector("img")).toBeNull();
   });
@@ -23,8 +23,8 @@ describe("DispatchLockerPanel", () => {
       }
     });
 
-    expect(screen.getByText("Drops and reveals")).toBeTruthy();
-    expect(screen.getByText("Routes are ready. No drop has come home yet.")).toBeTruthy();
+    expect(screen.getByText("Route finds")).toBeTruthy();
+    expect(screen.getByText("Routes are ready. No route find has come home yet.")).toBeTruthy();
   });
 
   it("renders inventory, reveal queue, and calls text-only click handlers", () => {
@@ -41,7 +41,13 @@ describe("DispatchLockerPanel", () => {
     expect(screen.getByText("New route finds")).toBeTruthy();
     expect(screen.getAllByText("Silt Glass").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Canal Spool").length).toBeGreaterThan(0);
-    expect(screen.getByText("3 drops")).toBeTruthy();
+    expect(screen.getByText("3 finds")).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Market Alley Ruins crew brought back a common lens from the rainline workbench."
+      )
+    ).toBeTruthy();
+    expect(screen.getByText("Canal Silt set / +4 departure prep")).toBeTruthy();
     expect(document.querySelector("img")).toBeNull();
 
     fireEvent.click(screen.getAllByRole("button", { name: "Seen" })[0]);
@@ -78,15 +84,32 @@ describe("DispatchLockerPanel", () => {
       }
     });
 
-    expect(screen.getByText("Selected drop")).toBeTruthy();
+    expect(screen.getByText("Selected find")).toBeTruthy();
     expect(screen.getAllByText("Canal Spool").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Equipped").length).toBeGreaterThan(0);
     expect(screen.queryByText("New route finds")).toBeNull();
   });
+
+  it("marks the text-only locker when explicit reduced motion is enabled", () => {
+    const { container } = renderLocker(
+      withDrops([makeDrop(1, "drop.silt_glass", "common", 2)]),
+      makeHandlers(),
+      true
+    );
+
+    const locker = container.querySelector(".dispatch-locker");
+    expect(locker?.classList.contains("reduced-motion")).toBe(true);
+    expect(locker?.getAttribute("data-reduced-motion")).toBe("true");
+    expect(document.querySelector("img")).toBeNull();
+  });
 });
 
-function renderLocker(game: GameState, handlers = makeHandlers()) {
-  render(
+function renderLocker(
+  game: GameState,
+  handlers = makeHandlers(),
+  reducedMotion = false
+) {
+  return render(
     <DispatchLockerPanel
       game={game}
       onSelectDrop={handlers.onSelectDrop}
@@ -94,6 +117,7 @@ function renderLocker(game: GameState, handlers = makeHandlers()) {
       onAcknowledgeReveal={handlers.onAcknowledgeReveal}
       onAcknowledgeAllReveals={handlers.onAcknowledgeAllReveals}
       onDropRevealEvent={handlers.onDropRevealEvent}
+      reducedMotion={reducedMotion}
     />
   );
 }

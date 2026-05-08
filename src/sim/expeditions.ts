@@ -9,6 +9,7 @@ import {
   isVillageProjectCompleted
 } from "./projects";
 import { generateDropOnRouteReturn } from "./drops";
+import { getDropPresentationCopy } from "./dropPresentation";
 import { randomFromSeed } from "./rng";
 import {
   getRainlineConditionOldDoorLockReason,
@@ -205,6 +206,7 @@ export function finishExpedition(
   const next = cloneState(state);
   const routeNotes: string[] = [];
   const firstClearNotes: string[] = [];
+  const dropNotes: string[] = [];
   let chanceSeed = expeditionSeed;
   const previousCompletionCount =
     state.prestige.lifetimeRouteCompletions[routeId] ?? 0;
@@ -292,6 +294,10 @@ export function finishExpedition(
     if (!next.drops.discoveredDefs.includes(dropResult.newDrop.defId)) {
       next.drops.discoveredDefs.push(dropResult.newDrop.defId);
     }
+    const presentation = getDropPresentationCopy(dropResult.newDrop);
+    if (presentation) {
+      dropNotes.push(presentation.returnNote);
+    }
   }
   next.expedition = createInitialExpeditionState();
   const beaconComplete = isVillageProjectCompleted(
@@ -307,6 +313,7 @@ export function finishExpedition(
     beaconComplete
       ? `Crew returned from ${route.name}: ${returnSummary}. Beacon routing brought them back on a cleaner line.`
       : `Crew returned from ${route.name}: ${returnSummary}. Miri stamps the map before anyone can call it luck.`,
+    ...dropNotes,
     ...(firstClear ? [route.returnFlavor] : []),
     ...firstClearNotes,
     ...routeNotes,

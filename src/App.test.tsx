@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import App, { getLatestRouteReturnSummary } from "./App";
+import { finishExpedition } from "./sim/expeditions";
 import { createInitialGameState } from "./sim/state";
 import { serializeGame } from "./sim/save";
 import type { RunObjective } from "./sim/types";
@@ -311,6 +312,37 @@ describe("route return summary parsing", () => {
       "Recovered intel: Arcology patrol rhythm proves the door can anchor a Major Expedition."
     ]);
     expect(summary?.key).not.toContain("rolled out");
+  });
+
+  it("includes deterministic route finds in the return summary", () => {
+    const completed = finishExpedition(
+      createInitialGameState(),
+      "flooded_server_farm",
+      44
+    );
+    const summary = getLatestRouteReturnSummary(
+      completed.notifications,
+      nextObjective
+    );
+
+    expect(summary?.notes).toEqual(
+      expect.arrayContaining([
+        expect.stringMatching(
+          /^Route find: .+ - (Common|Uncommon) (Lens|Kit|Charm), \+/
+        )
+      ])
+    );
+    expect(summary?.key).toContain("Route find:");
+    expect(
+      summary?.notes.some((note) =>
+        note.startsWith("First clear of Flooded Server Farm:")
+      )
+    ).toBe(true);
+    expect(
+      summary?.notes.some((note) =>
+        note.startsWith("Recovered intel: Server tank labels connect the farm")
+      )
+    ).toBe(true);
   });
 
   it("returns null when no crew-return notification is present", () => {
