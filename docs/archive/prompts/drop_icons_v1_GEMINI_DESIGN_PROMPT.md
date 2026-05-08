@@ -67,7 +67,7 @@ After v1 ships, the EA expansion adds 24 MORE items to reach 48 total + 4 more s
 |---|---|
 | **Generation resolution** | 1024 × 1024 |
 | **Final runtime resolution** | 96 × 96 (downsized post-generation) |
-| **Background** | **Transparent PNG**, alpha = 0 outside subject silhouette. NB2 Pro often returns opaque BG — post-process via the same flood-fill script used for buildings (`scripts/process-building-sprites.py`, color tolerance 60). Alpha-corner check is a HARD reject criterion. |
+| **Background** | **Solid uniform dark ink #080a12** (NOT transparent, NOT checkerboard). Reality: NB2 Pro / Nano Banana via Google AI Studio do not export PNG-with-alpha — they only export JPG. Asking for "transparent background" makes them paint a transparency-indicator checkerboard pattern that bakes into the JPG and cannot be cleanly post-processed (especially for glass/lens subjects where the model renders interior regions checkerboard-transparent too). Workaround: prompt for a **solid dark ink #080a12 background**, then run `scripts/process-building-sprites.py` with `target_color=#080a12` + tolerance 30 to flood-fill the BG to alpha=0. The drop shadow remains because it sits on dark ink #10131f, distinct enough from #080a12 to survive the flood-fill threshold. Alpha-corner check after post-process is a HARD reject criterion. |
 | **Composition** | Single object, ~60–70% of frame, centered. Soft drop shadow on bottom edge ONLY (3–5px feathered, --ink-soft alpha 0.4) — no full-360 floor shadow, no contact ground. |
 | **Lighting** | Key from upper-left, warm amber. Fill from below-right, faint mint or sky-blue depending on item. Rim from upper-right, faint violet at low alpha (0.15–0.20). |
 | **Material vocabulary** | Granular — see §5 per-item theme/material descriptors. NEVER summary words like "fantasy magic item." |
@@ -167,15 +167,19 @@ The "tile + recolor" pipeline applies to the **EA expansion (items 25–48, post
 ### Per-generation prompt template (use for every NB2 Pro shot)
 
 ```
-Single small painted object on a transparent background. Painterly damp style, Stardew × Citizen Sleeper × Disco Elysium. Square 1024×1024 frame, subject occupies ~65% centered with ~10% margin all sides. Subject: <ITEM NAME from §5>, described as: <MATERIAL VOCABULARY from §5>. 
+Single small painted object on a SOLID FLAT DARK INK background — color exactly #080a12, a single uniform color filling the entire frame behind the subject. The background is NOT a transparency checkerboard, NOT a grid, NOT an alpha-indicator pattern, NOT see-through, NOT a gradient — just one solid dark color. Painterly damp style, Stardew × Citizen Sleeper × Disco Elysium. Square 1024×1024 frame, subject occupies ~65% centered with ~10% margin all sides. Subject: <ITEM NAME from §5>, described as: <MATERIAL VOCABULARY from §5>.
 
-Lighting: key from upper-left warm amber (#ffca7a), fill from below-right faint mint (#84f7d5), rim upper-right faint violet (#9aa2ff at 0.18 alpha). Single soft drop shadow at the bottom edge only, 3-5px feathered, dark ink (#10131f at 0.4 alpha). 
+Lighting: key from upper-left warm amber (#ffca7a), fill from below-right faint mint (#84f7d5), rim upper-right faint violet (#9aa2ff at 0.18 alpha). Single soft drop shadow at the bottom edge only, 3-5px feathered, slightly lighter than BG (#10131f at 0.4 alpha) so it remains visible against the solid #080a12 ground.
 
-Palette LOCKED to: ink #080a12, ink-soft #10131f, mint #84f7d5, sky #79d9ff, amber #ffca7a, violet #9aa2ff, coral #ff8c8c (sparing only). NO hue outside this list. NO chrome polish, NO mirror surface, NO clean corporate tech, NO weapons, NO readable English text on the object (suggestive squiggle marks acceptable). NO loot-burst particles, NO holographic gradient, NO foil shimmer.
+Palette LOCKED to: ink #080a12 (background), ink-soft #10131f (drop shadow), mint #84f7d5, sky #79d9ff, amber #ffca7a, violet #9aa2ff, coral #ff8c8c (sparing only). NO hue outside this list. NO chrome polish, NO mirror surface, NO clean corporate tech, NO weapons, NO readable English text on the object (suggestive squiggle marks acceptable). NO loot-burst particles, NO holographic gradient, NO foil shimmer, NO rarity aura, NO magic essence inner glow.
 
-Subject must read clearly at 96×96 thumbnail — silhouette stays legible after downsize. Single object only — no multiple variants in the frame, no contact-sheet, no ornamental border, no decorative scatter around the subject.
+ABSOLUTELY NO palette swatch, color-grid row, color-chip strip, color-reference bar, or color-sample legend anywhere in the image. ABSOLUTELY NO transparency checkerboard pattern, alpha-grid pattern, or design-tool transparency indicator anywhere in the image. The 1024×1024 frame contains ONLY the single subject + its drop shadow + the solid dark ink background. No decorative chrome, no border, no caption, no contact-sheet variants.
 
-Format: PNG with transparent background. Alpha = 0 outside the subject's silhouette.
+For glass / lens / vial subjects: paint the glass interior as cloudy semi-opaque material with visible painted body — NEVER as see-through emptiness revealing the dark background. The glass has its own substance (mint-tinted cloudiness, amber catch-light reflections, water droplets ON the surface). Even when the spec calls for "trapped warmth" or "single highlight inside the glass," that highlight sits ON painted glass material, not on a transparent void.
+
+Subject must read clearly at 96×96 thumbnail — silhouette stays legible after downsize.
+
+Format: JPG output is acceptable. The downstream post-process pipeline converts the solid #080a12 BG to alpha=0 via flood-fill — your job is to deliver the subject cleanly painted on a uniform dark ink BG, not to attempt any transparency effect inside the image itself.
 ```
 
 Substitute `<ITEM NAME>` and `<MATERIAL VOCABULARY>` from §5 per item. Do not paraphrase the material vocabulary — paste the descriptor as-written.
@@ -235,12 +239,13 @@ If a set fails any of (1)–(4), regenerate the offending item(s) before moving 
 ## §10 — Filing + handoff
 
 After approval per item:
-1. Save raw NB2 Pro / Nano Banana output as `_raw_<drop_id>.png` (~1024×1024, possibly opaque BG).
-2. Run alpha-corner flood-fill via existing post-process script (`scripts/process-building-sprites.py` with color tolerance 60), output to `<drop_id>.png`.
+1. Save raw JPG output from Google AI Studio as `_raw_<drop_id>.jpg` (~1024×1024, solid #080a12 BG).
+2. Run flood-fill from corners targeting #080a12 (BG color) with tolerance 30 to convert BG to alpha=0 → output `<drop_id>.png` (1024×1024 with real alpha channel). Use the same `scripts/process-building-sprites.py` script; if it currently hardcodes a different target color or tolerance, adjust those two parameters per asset class. The drop shadow (painted at #10131f at 0.4 alpha) survives because its visible color sits ~30 RGB units away from #080a12 — outside the 30 tolerance threshold.
 3. Place final at `visuals/generated/drops/<drop_id>.png` (1024×1024 master).
-4. Add an entry to `visuals/ASSET_REGISTRY.md` under a new "Drops" section table mirroring the existing structure: ID · class=drop · description · 1024×1024 PNG · tool · status=approved.
-5. Codex slice 0.15 will pick up `visuals/generated/drops/<drop_id>.png` directly — no further manual wiring needed beyond the drop_id matching the slice 0.15 enumeration in `src/sim/drops/`.
-6. After all 24 items land + are filed, write a `project_drop_icons_v1.md` memory entry capturing the per-set evaluation summary, any mid-stream redirects, and the evaluation rubric average.
+4. Verify alpha-corner check: open the PNG and confirm all 4 corners have alpha=0 (visible checkerboard in image viewer = pass; visible solid color = fail = re-run post-process or tighten tolerance).
+5. Add an entry to `visuals/ASSET_REGISTRY.md` under a new "Drops" section table mirroring the existing structure: ID · class=drop · description · 1024×1024 PNG · tool · status=approved.
+6. Codex slice 0.15 will pick up `visuals/generated/drops/<drop_id>.png` directly — no further manual wiring needed beyond the drop_id matching the slice 0.15 enumeration in `src/sim/drops/`.
+7. After all 24 items land + are filed, write a `project_drop_icons_v1.md` memory entry capturing the per-set evaluation summary, any mid-stream redirects, and the evaluation rubric average.
 
 ---
 
