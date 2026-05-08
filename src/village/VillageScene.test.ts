@@ -19,8 +19,9 @@ import {
   VillageScene,
   shouldShowRainlineAtlas
 } from "./VillageScene";
-import { createInitialGameState } from "../sim/state";
+import { createEmptyRouteCompletions, createInitialGameState } from "../sim/state";
 import { deserializeGame, serializeGame } from "../sim/save";
+import type { GameState } from "../sim/types";
 import { getVillageVisualState } from "./visualState";
 import {
   HUB_BUILDING_TARGET_ZONE_IDS,
@@ -447,6 +448,77 @@ describe("VillageScene layout contract", () => {
     expect(gateGraphics.lineBetween).toHaveBeenCalled();
   });
 
+  it("gates the Sister placeholder to post-Watershed Rainline Dock", () => {
+    const scene = new VillageScene(vi.fn(), vi.fn());
+    (scene as unknown as { currentZoneId: HubZoneId }).currentZoneId =
+      "rainline-dock";
+    (scene as unknown as {
+      visualState: ReturnType<typeof getVillageVisualState>;
+    }).visualState = getVillageVisualState(createInitialGameState(0));
+
+    expect(
+      (scene as unknown as { getActiveNpcAnchor: () => unknown })
+        .getActiveNpcAnchor()
+    ).toBeNull();
+
+    (scene as unknown as {
+      visualState: ReturnType<typeof getVillageVisualState>;
+    }).visualState = getVillageVisualState(createPostWatershedState());
+
+    expect(
+      (scene as unknown as {
+        getActiveNpcAnchor: () => { npcId: string; priority: number };
+      }).getActiveNpcAnchor()
+    ).toMatchObject({ npcId: "sister", priority: 10 });
+  });
+
+  it("summarizes dock postcard placeholders only after Atlas reveal", () => {
+    const scene = new VillageScene(vi.fn(), vi.fn());
+    const setVisible = vi.fn();
+    const setText = vi.fn();
+    (scene as unknown as {
+      dockPostcardRack: { setVisible: typeof setVisible };
+      dockPostcardRackText: { setText: typeof setText };
+      visualState: ReturnType<typeof getVillageVisualState>;
+    }).dockPostcardRack = { setVisible };
+    (scene as unknown as {
+      dockPostcardRackText: { setText: typeof setText };
+    }).dockPostcardRackText = { setText };
+
+    (scene as unknown as {
+      visualState: ReturnType<typeof getVillageVisualState>;
+    }).visualState = getVillageVisualState(createInitialGameState(0));
+    (scene as unknown as { updateDockPostcardRackText: () => void })
+      .updateDockPostcardRackText();
+    expect(setVisible).toHaveBeenLastCalledWith(false);
+    expect(setText).toHaveBeenLastCalledWith("");
+
+    (scene as unknown as {
+      visualState: ReturnType<typeof getVillageVisualState>;
+    }).visualState = getVillageVisualState({
+      ...createPostWatershedState(),
+      discoveries: [
+        "market_alley_ruins",
+        "flooded_server_farm",
+        "canal_relay_rooftops"
+      ],
+      prestige: {
+        ...createPostWatershedState().prestige,
+        lifetimeRouteCompletions: {
+          ...createEmptyRouteCompletions(),
+          market_alley_ruins: 2,
+          flooded_server_farm: 1
+        }
+      }
+    });
+    (scene as unknown as { updateDockPostcardRackText: () => void })
+      .updateDockPostcardRackText();
+
+    expect(setVisible).toHaveBeenLastCalledWith(true);
+    expect(setText.mock.calls.at(-1)?.[0]).toContain("Remembered postcards: 2/6");
+    expect(setText.mock.calls.at(-1)?.[0]).toContain("not playable");
+  });
+
   it("does not mount PhaserVillage in strip mode by default from the app shell", () => {
     const appSource = readFileSync(resolve(process.cwd(), "src/App.tsx"), "utf8");
     const phaserSource = readFileSync(
@@ -620,6 +692,21 @@ function createMockPlayer(x: number, y: number) {
     setFlipX: vi.fn(() => player)
   };
   return player;
+}
+
+function createPostWatershedState(): GameState {
+  const state = createInitialGameState(0);
+  return {
+    ...state,
+    prestige: {
+      ...state.prestige,
+      watershed: {
+        ...state.prestige.watershed,
+        generation: 1,
+        lifetimeMarks: 1
+      }
+    }
+  };
 }
 
 function setMovementKeys(

@@ -1,6 +1,6 @@
 # Slice Hub-M4 - NPC Recognition + Dock Atlas Postcards
 
-**Status:** /goal-ready master spec. Created 2026-05-08.
+**Status:** SHIPPED 2026-05-08.
 **Spec ID:** `SLICE_HUB_M4_NPC_ANCHORS_DOCK_ATLAS_POSTCARDS`
 **Depends on:** `docs/SLICE_HUB_M1_ZONE_REGISTRY.md`, `docs/SLICE_HUB_M2_AVATAR_WALK_INTERACTION.md`, `docs/SLICE_HUB_M3_ZONE_VISUAL_REACTIVITY_BINDING.md`.
 **Reference docs:** `docs/RAINLINE_HUB_C_MODEL_GAMEPLAN.md` (Milestone 4), `docs/PHASE_1_PLAN.md`, `docs/HYBRID_ROADMAP_2026_05_07.md`, `docs/INDEX.md`.
@@ -55,72 +55,72 @@ Floor = every acceptance criterion in S1-S8 is green. Do not extend into Hub-M5 
 ### S1. Derived NPC Recognition Contract
 
 Acceptance criteria:
-- [ ] Add a pure helper that maps `VillageTransitionKey[]` plus current `VillageVisualState` into at most 5 recognition events.
-- [ ] Events include `npcId`, `zoneId`, `priority`, `eventId`, `line`, and optional `transitionKey`.
-- [ ] Recognition uses derived visual state/transition keys only and does not write save data.
-- [ ] Tests cover project, route, archive/condition, first Watershed, and objective-change recognition.
+- [x] Add a pure helper that maps `VillageTransitionKey[]` plus current `VillageVisualState` into at most 5 recognition events.
+- [x] Events include `npcId`, `zoneId`, `priority`, `eventId`, `line`, and optional `transitionKey`.
+- [x] Recognition uses derived visual state/transition keys only and does not write save data.
+- [x] Tests cover project, route, archive/condition, first Watershed, and objective-change recognition.
 
 ### S2. Sister Dock Reveal Gate
 
 Acceptance criteria:
-- [ ] Sister placeholder renders only in `rainline-dock` after `visualState.prestige.firstWatershedComplete`.
-- [ ] Sister does not render in pre-Watershed dock fixtures even if a malformed scene enters the dock.
-- [ ] Sister talk/click uses a Sister recognition line, not the Miri default.
-- [ ] Reduced-motion interactions stay instant and do not require an animation.
+- [x] Sister placeholder renders only in `rainline-dock` after `visualState.prestige.firstWatershedComplete`.
+- [x] Sister does not render in pre-Watershed dock fixtures even if a malformed scene enters the dock.
+- [x] Sister talk/click uses a Sister recognition line, not the Miri default.
+- [x] Reduced-motion interactions stay instant and do not require an animation.
 
 ### S3. Miri Zone Anchors And Recognition Lines
 
 Acceptance criteria:
-- [ ] Miri remains anchored in Commons, Project Board Archive, and Lantern Gate.
-- [ ] Miri can comment on current objective/project/route/archive/condition state through derived copy.
-- [ ] NPC prompt/label distinguishes Miri and Sister without adding final portraits or sprites.
-- [ ] Existing Miri panel still renders and no existing talk flow regresses.
+- [x] Miri remains anchored in Commons, Project Board Archive, and Lantern Gate.
+- [x] Miri can comment on current objective/project/route/archive/condition state through derived copy.
+- [x] NPC prompt/label distinguishes Miri and Sister without adding final portraits or sprites.
+- [x] Existing Miri panel still renders and no existing talk flow regresses.
 
 ### S4. Destination Postcard State Derivation
 
 Acceptance criteria:
-- [ ] Add route01-route06 plus Greenline postcard definitions with stable IDs and route bindings.
-- [ ] Derived statuses include `undiscovered`, `discovered`, `remembered`, and `locked-preview`.
-- [ ] Route postcards become `remembered` after at least one lifetime route completion.
-- [ ] Greenline becomes `locked-preview` after first Watershed and never implies playable content.
-- [ ] Tests cover all four statuses from synthesized game states.
+- [x] Add route01-route06 plus Greenline postcard definitions with stable IDs and route bindings.
+- [x] Derived statuses include `undiscovered`, `discovered`, `remembered`, and `locked-preview`.
+- [x] Route postcards become `remembered` after at least one lifetime route completion.
+- [x] Greenline becomes `locked-preview` after first Watershed and never implies playable content.
+- [x] Tests cover all four statuses from synthesized game states.
 
 ### S5. AtlasPanel Text-Only Postcard Ledger
 
 Acceptance criteria:
-- [ ] AtlasPanel renders a text-only postcard ledger/list from the derived postcard state.
-- [ ] Ledger uses existing Atlas surface, not a new top-level panel.
-- [ ] Each row exposes stable `data-postcard-id` and `data-postcard-status` attributes for visual-lane replacement.
-- [ ] Greenline row copy clearly says locked preview, not playable destination.
-- [ ] Existing Greenline postcard image/fallback behavior remains intact.
+- [x] AtlasPanel renders a text-only postcard ledger/list from the derived postcard state.
+- [x] Ledger uses existing Atlas surface, not a new top-level panel.
+- [x] Each row exposes stable `data-postcard-id` and `data-postcard-status` attributes for visual-lane replacement.
+- [x] Greenline row copy clearly says locked preview, not playable destination.
+- [x] Existing Greenline postcard image/fallback behavior remains intact.
 
 ### S6. Rainline Dock Placeholder Surface
 
 Acceptance criteria:
-- [ ] Rainline Dock fallback plate shows a text-only Atlas stand/postcard rack after first Watershed.
-- [ ] Dock rack summarizes remembered route postcards and Greenline locked preview state.
-- [ ] Pre-Watershed dock fixtures remain sparse/locked and do not show Sister or postcard rack.
-- [ ] Placeholder is plain Phaser text/rectangles, not generated art.
+- [x] Rainline Dock fallback plate shows a text-only Atlas stand/postcard rack after first Watershed.
+- [x] Dock rack summarizes remembered route postcards and Greenline locked preview state.
+- [x] Pre-Watershed dock fixtures remain sparse/locked and do not show Sister or postcard rack.
+- [x] Placeholder is plain Phaser text/rectangles, not generated art.
 
 ### S7. No-Save And Scope Guardrails
 
 Acceptance criteria:
-- [ ] No new save fields are added.
-- [ ] Serialized saves do not contain postcard ledger, recognition queue, Sister scene state, or world evidence.
-- [ ] The later v22 migration remains untouched.
-- [ ] Destination copy avoids overpromising playable worlds.
+- [x] No new save fields are added.
+- [x] Serialized saves do not contain postcard ledger, recognition queue, Sister scene state, or world evidence.
+- [x] The later v22 migration remains untouched.
+- [x] Destination copy avoids overpromising playable worlds.
 
 ### S8. Tests And Verification
 
 Acceptance criteria:
-- [ ] New unit tests cover recognition derivation and postcard status derivation.
-- [ ] `src/ui/AtlasPanel.test.tsx` covers the text-only postcard ledger.
-- [ ] `src/village/VillageScene.test.ts` covers Sister/dock placeholder gating.
-- [ ] Targeted tests pass.
-- [ ] `npm.cmd run test` passes.
-- [ ] `npm.cmd run build` passes.
-- [ ] `npm.cmd run balance:sim` passes.
-- [ ] Dev server boot check renders the app with no console errors.
+- [x] New unit tests cover recognition derivation and postcard status derivation.
+- [x] `src/ui/AtlasPanel.test.tsx` covers the text-only postcard ledger.
+- [x] `src/village/VillageScene.test.ts` covers Sister/dock placeholder gating.
+- [x] Targeted tests pass.
+- [x] `npm.cmd run test` passes.
+- [x] `npm.cmd run build` passes.
+- [x] `npm.cmd run balance:sim` passes.
+- [x] Dev server boot check renders the app with no console errors.
 
 ---
 
@@ -160,3 +160,17 @@ Before declaring this slice done, produce a markdown self-evaluation block with:
 - Pre-existing breakage encountered.
 - Final acceptance status.
 - Verification commands and boot result.
+
+---
+
+## Completion Self-Evaluation - 2026-05-08
+
+- Iterations used: 2 implementation passes; the second was a narrow TypeScript tightening pass after `npm.cmd run build` caught widened fixture and anchor-facing types.
+- Leverage areas covered: derived NPC recognition, Sister dock gating, Miri zone copy, route/Greenline postcard state derivation, AtlasPanel text ledger, and Rainline Dock text-only postcard rack.
+- Forks encountered and decisions made: kept recognition and postcards unsaved for M4; used the canonical `flooded_server_farm` route ID from `src/content/expeditionRoutes.ts`; used `npm.cmd` scripts because `pnpm.cmd` is not present in this Windows environment.
+- Honesty check on text-only NPC/postcard placeholders: shipped only labels, rectangles, rows, status text, and procedural Phaser text/graphics. No generated art, no final NPC sprites, and no playable destination scenes were added.
+- No-save guardrail result: no save fields or migrations were added; tests assert serialized saves do not contain postcard, recognition, Sister scene, or world-evidence fields.
+- Destination-overpromise check: Greenline copy is `locked-preview` / `not playable in EA`; route postcards are discovery/remembered records, not destination launch promises.
+- Pre-existing breakage encountered: none. The only unrelated dirty file observed was `src/App.css`, left untouched and unstaged.
+- Final acceptance status: all S1-S8 acceptance criteria are green.
+- Verification commands and boot result: targeted M4 tests passed; `npm.cmd run test` passed; `npm.cmd run build` passed; `npm.cmd run balance:sim` passed; in-app browser booted `http://127.0.0.1:5173/`, clicked `New Village`, rendered `Rainline Commons`, and reported 0 console errors.

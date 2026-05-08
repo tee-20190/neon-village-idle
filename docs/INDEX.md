@@ -108,7 +108,7 @@ Read only for "why did we change direction?" archaeology. Do not act on. Each fi
 
 ## Current critical path (2026-05-07)
 
-**RESUME FROM:** Hub M4 - NPC Anchors + Dock/Atlas Postcards. Spec authored at `docs/SLICE_HUB_M4_NPC_ANCHORS_DOCK_ATLAS_POSTCARDS.md`; implement per `docs/RAINLINE_HUB_C_MODEL_GAMEPLAN.md` Milestone 4.
+**RESUME FROM:** Hub M5 - Polish/Perf/Audio Cohabitation. Author `docs/SLICE_HUB_M5_POLISH_PERF_AUDIO_COHABITATION.md` first if it does not exist, then implement per `docs/RAINLINE_HUB_C_MODEL_GAMEPLAN.md` Milestone 5.
 
 | # | Item | Status |
 |---|---|---|

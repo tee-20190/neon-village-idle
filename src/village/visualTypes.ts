@@ -245,6 +245,7 @@ export interface VillageVisualState {
   readonly activeTransitionKeys: readonly VillageTransitionKey[];
   readonly completedProjectCount: number;
   readonly unlockedRouteCount: number;
+  readonly rememberedRoutePostcardCount: number;
   readonly purchasedSealCount: number;
   readonly purchasedPrimerCount: number;
   readonly filedArchiveCount: number;

@@ -17,6 +17,10 @@ import {
 import { getVillageVisualState } from "./visualState";
 import type { VillageVisualState } from "./visualTypes";
 import {
+  getNpcAmbientLine,
+  type VillageNpcId
+} from "./npcRecognition";
+import {
   DEFAULT_HUB_ZONE_ID,
   HUB_ZONE_REGISTRY,
   getHubZoneForBuilding,
@@ -195,7 +199,12 @@ export class VillageScene extends Phaser.Scene {
   private nearestPanelTrigger: PanelTriggerZone | null = null;
   private nearestTransitionTrigger: TransitionZone | null = null;
   private nearNpc = false;
-  private npcInteractionAnchor: { x: number; y: number; label: string } | null = null;
+  private npcInteractionAnchor: {
+    x: number;
+    y: number;
+    label: string;
+    npcId: VillageNpcId;
+  } | null = null;
   private reducedMotion = false;
   private droneProp?: Phaser.GameObjects.Container;
   private droneBaseY = 0;
@@ -207,6 +216,8 @@ export class VillageScene extends Phaser.Scene {
   private atlasContainer?: Phaser.GameObjects.Container;
   private atlasZone?: Phaser.GameObjects.Zone;
   private atlasTooltip?: Phaser.GameObjects.Text;
+  private dockPostcardRack?: Phaser.GameObjects.Container;
+  private dockPostcardRackText?: Phaser.GameObjects.Text;
   private ambientCuesSuppressed = false;
   private domBackdropActive = false;
   private backdropImage?: Phaser.GameObjects.Image;
@@ -348,8 +359,9 @@ export class VillageScene extends Phaser.Scene {
   setVisualState(state: VillageVisualState) {
     this.visualState = state;
     this.reactionController?.applyVisualState(state);
-    this.npcBubble?.setText(getVisualMiriLine(state));
+    this.updateNpcBubbleLine();
     this.updateRainlineAtlasVisibility();
+    this.updateDockPostcardRackText();
     this.updateTransitionLockStates();
     if (this.reactiveVisuals && this.time) {
       this.updateReactiveVisuals(this.time.now);
@@ -400,6 +412,7 @@ export class VillageScene extends Phaser.Scene {
     this.createZoneTransitionTriggers(zone.transitions);
     if (this.currentZoneId === "rainline-dock") {
       this.createRainlineAtlas();
+      this.createDockPostcardRack();
     }
     this.createNpc();
     this.reactionController?.applyVisualState(this.visualState);
@@ -422,6 +435,8 @@ export class VillageScene extends Phaser.Scene {
     this.atlasContainer = undefined;
     this.atlasZone = undefined;
     this.atlasTooltip = undefined;
+    this.dockPostcardRack = undefined;
+    this.dockPostcardRackText = undefined;
     this.zoneArrivalLabel = undefined;
     this.blockers?.clear(true, true);
   }
@@ -860,6 +875,38 @@ export class VillageScene extends Phaser.Scene {
     this.updateRainlineAtlasVisibility();
   }
 
+  private createDockPostcardRack() {
+    const rack = this.trackZoneObject(
+      this.add
+        .container(500, 418)
+        .setDepth(8)
+        .setName("dock-postcard-rack")
+    );
+    const body = this.add.graphics();
+    body
+      .fillStyle(0x07111e, 0.82)
+      .fillRoundedRect(-150, -36, 300, 72, 8)
+      .lineStyle(3, 0xffca7a, 0.58)
+      .strokeRoundedRect(-150, -36, 300, 72, 8);
+    body.fillStyle(0x84f7d5, 0.28).fillRect(-128, -12, 52, 28);
+    body.fillStyle(0xffca7a, 0.24).fillRect(-62, -12, 52, 28);
+    body.fillStyle(0x79d9ff, 0.22).fillRect(4, -12, 52, 28);
+    const text = this.add
+      .text(70, -18, "", {
+        fontFamily: "Inter, Segoe UI, sans-serif",
+        fontSize: "14px",
+        color: "#ecfff8",
+        lineSpacing: 4,
+        wordWrap: { width: 150 },
+        resolution: 2
+      })
+      .setOrigin(0.5, 0);
+    rack.add([body, text]);
+    this.dockPostcardRack = rack;
+    this.dockPostcardRackText = text;
+    this.updateDockPostcardRackText();
+  }
+
   private updateRainlineAtlasVisibility() {
     const visible = shouldShowRainlineAtlas(this.visualState);
     this.atlasContainer?.setVisible(visible);
@@ -870,6 +917,22 @@ export class VillageScene extends Phaser.Scene {
       this.atlasTooltip?.setAlpha(0);
       this.atlasZone?.disableInteractive();
     }
+  }
+
+  private updateDockPostcardRackText() {
+    const visible = shouldShowRainlineAtlas(this.visualState);
+    this.dockPostcardRack?.setVisible(visible);
+    if (!this.dockPostcardRackText) return;
+    if (!visible) {
+      this.dockPostcardRackText.setText("");
+      return;
+    }
+    this.dockPostcardRackText.setText(
+      [
+        `Remembered postcards: ${Math.min(this.visualState.rememberedRoutePostcardCount, 6)}/6`,
+        "Greenline: locked preview, not playable"
+      ].join("\n")
+    );
   }
 
   private showRainlineAtlasTooltip(visible: boolean) {
@@ -923,18 +986,17 @@ export class VillageScene extends Phaser.Scene {
   }
 
   private createNpc() {
-    const anchor = this.legacyHub
-      ? { anchor: MIRI_NPC_ANCHOR, npcId: "miri" as const, priority: 10 }
-      : HUB_ZONE_REGISTRY[this.currentZoneId].npcAnchors
-          .filter((candidate) => candidate.npcId === "miri")
-          .sort((left, right) => right.priority - left.priority)[0];
-    if (!anchor || anchor.npcId !== "miri") return;
+    const anchor = this.getActiveNpcAnchor();
+    if (!anchor) return;
 
     const { x, y } = anchor.anchor;
-    const npcFacing: HubZoneFacing = "facing" in anchor ? anchor.facing : "down";
+    const npcFacing: HubZoneFacing = anchor.facing;
+    const label = anchor.npcId === "sister" ? "Sister" : "Miri";
+    const bodyColor = anchor.npcId === "sister" ? 0x84f7d5 : 0xffca7a;
+    const haloColor = anchor.npcId === "sister" ? 0xffca7a : 0x9aa2ff;
     const npc = this.trackZoneObject(this.add.graphics().setDepth(5));
-    npc.fillStyle(0x9aa2ff, 0.22).fillCircle(x, y - 4, 18);
-    npc.fillStyle(0xffca7a, 1).fillRect(x - 8, y - 12, 16, 22);
+    npc.fillStyle(haloColor, 0.22).fillCircle(x, y - 4, 18);
+    npc.fillStyle(bodyColor, 1).fillRect(x - 8, y - 12, 16, 22);
     npc.fillStyle(0x10131f, 1).fillRect(x - 4, y - 6, 4, 4);
     npc.fillRect(x + 4, y - 6, 4, 4);
     npc.fillStyle(0x84f7d5, 0.8).fillRect(x - 8, y - 16, 18, 4);
@@ -947,17 +1009,17 @@ export class VillageScene extends Phaser.Scene {
       ));
 
     this.trackZoneObject(this.add
-      .text(x, y + 24, "Miri", {
+      .text(x, y + 24, label, {
         fontFamily: "Inter, Segoe UI, sans-serif",
         fontSize: "16px",
-        color: "#ffca7a",
+        color: anchor.npcId === "sister" ? "#84f7d5" : "#ffca7a",
         resolution: 2
       })
       .setOrigin(0.5)
       .setDepth(7));
 
     this.npcBubble = this.trackZoneObject(this.add
-      .text(x + 84, y - 12, getVisualMiriLine(this.visualState), {
+      .text(x + 84, y - 12, getNpcAmbientLine(anchor.npcId, this.visualState, this.currentZoneId), {
         fontFamily: "Inter, Segoe UI, sans-serif",
         fontSize: "15px",
         color: "#ecfff8",
@@ -968,7 +1030,37 @@ export class VillageScene extends Phaser.Scene {
       })
       .setDepth(7)
       .setAlpha(this.isWalkableMode() ? 0.88 : 0));
-    this.npcInteractionAnchor = { x, y, label: "Miri" };
+    this.npcInteractionAnchor = { x, y, label, npcId: anchor.npcId };
+  }
+
+  private getActiveNpcAnchor():
+    | {
+        readonly anchor: { readonly x: number; readonly y: number };
+        readonly npcId: VillageNpcId;
+        readonly facing: HubZoneFacing;
+        readonly priority: number;
+      }
+    | null {
+    if (this.legacyHub) {
+      return {
+        anchor: MIRI_NPC_ANCHOR,
+        npcId: "miri",
+        facing: "down",
+        priority: 10
+      };
+    }
+    return (
+      HUB_ZONE_REGISTRY[this.currentZoneId].npcAnchors
+        .filter((candidate) => this.shouldRenderNpcAnchor(candidate.npcId))
+        .sort((left, right) => right.priority - left.priority)[0] ?? null
+    );
+  }
+
+  private shouldRenderNpcAnchor(npcId: VillageNpcId): boolean {
+    if (npcId === "sister") {
+      return this.visualState.prestige.firstWatershedComplete;
+    }
+    return true;
   }
 
   private createPlayer() {
@@ -1286,7 +1378,11 @@ export class VillageScene extends Phaser.Scene {
       this.nearestBuilding = null;
       this.nearestPanelTrigger = null;
       this.nearestTransitionTrigger = null;
-      this.prompt.setText(this.getActionPromptText("Talk to Miri"));
+      this.prompt.setText(
+        this.getActionPromptText(
+          `Talk to ${this.npcInteractionAnchor?.label ?? "NPC"}`
+        )
+      );
     } else if (this.nearestPanelTrigger) {
       this.nearestBuilding = null;
       this.nearestTransitionTrigger = null;
@@ -1452,11 +1548,20 @@ export class VillageScene extends Phaser.Scene {
   }
 
   private talkToNpc() {
-    this.onTalkToNpc();
-    this.npcBubble?.setText(getVisualMiriLine(this.visualState));
+    if (this.npcInteractionAnchor?.npcId !== "sister") {
+      this.onTalkToNpc();
+    }
+    this.updateNpcBubbleLine();
     if (!this.reducedMotion) {
       this.cameras.main.flash(90, 255, 202, 122, false);
     }
+  }
+
+  private updateNpcBubbleLine() {
+    const npcId = this.npcInteractionAnchor?.npcId ?? "miri";
+    this.npcBubble?.setText(
+      getNpcAmbientLine(npcId, this.visualState, this.currentZoneId)
+    );
   }
 
   private isTransitionUnlockedForVisualState(
@@ -1510,19 +1615,6 @@ function getSceneRectForHitZone(buildingId: BuildingId): BuildingRenderDefinitio
 function getVillageBuildingLabel(buildingId: BuildingId): string {
   if (buildingId === "project_board") return "Project Board";
   return BUILDINGS[buildingId].displayName;
-}
-
-function getVisualMiriLine(visualState: VillageVisualState): string {
-  if (visualState.prestige.firstWatershedComplete) {
-    return "Miri: The gate remembers the rainline now. That mark did not wash out.";
-  }
-  if (visualState.prestige.majorExpeditionCompleteThisWatershed) {
-    return "Miri: Homecoming flags stay up until the next Watershed takes the run apart.";
-  }
-  if (visualState.purchasedPrimerCount > 0) {
-    return "Miri: The Archive glyphs are subtle, but they are permanent until the sim says otherwise.";
-  }
-  return "Miri: I can fix anything here except the rain's attitude.";
 }
 
 function hexColorToNumber(hex: string): number {

@@ -23,6 +23,12 @@ import {
   type AtlasVisualAssetManifestEntry,
   getAtlasVisualAssetUrl
 } from "../village/visualAssetManifest";
+import {
+  getAtlasPostcardStates,
+  getPostcardRouteLabel,
+  getPostcardStatusLabel,
+  type AtlasPostcardState
+} from "../village/atlasPostcards";
 
 export { ATLAS_VISUAL_ASSET_MANIFEST } from "../village/visualAssetManifest";
 
@@ -53,6 +59,7 @@ export function AtlasPanel({
   const firstRoute = game.world.firstRouteId
     ? ROUTES[game.world.firstRouteId]
     : null;
+  const postcardStates = getAtlasPostcardStates(game);
   const greenlinePostcard = ATLAS_VISUAL_ASSET_MANIFEST.greenlinePostcard;
   const handlePickFirstRoute = (
     event:
@@ -294,7 +301,43 @@ export function AtlasPanel({
         <div className="tt-flavor">{tooltip?.flavor ?? ""}</div>
       </div>
       </main>
+      <PostcardLedger postcards={postcardStates} />
     </>
+  );
+}
+
+function PostcardLedger({
+  postcards
+}: {
+  postcards: readonly AtlasPostcardState[];
+}) {
+  return (
+    <section
+      className="atlas-postcard-ledger"
+      aria-label="Destination postcard ledger"
+    >
+      <div className="atlas-postcard-ledger-header">
+        <span>Postcard line</span>
+        <strong>Expedition discoveries only</strong>
+      </div>
+      <div className="atlas-postcard-list">
+        {postcards.map((postcard) => (
+          <article
+            key={postcard.id}
+            className="atlas-postcard-row"
+            data-postcard-id={postcard.id}
+            data-postcard-status={postcard.status}
+          >
+            <span className="atlas-postcard-status">
+              {getPostcardStatusLabel(postcard.status)}
+            </span>
+            <strong>{postcard.title}</strong>
+            <span>{getPostcardRouteLabel(postcard.routeId)}</span>
+            <p>{postcard.flavor}</p>
+          </article>
+        ))}
+      </div>
+    </section>
   );
 }
 

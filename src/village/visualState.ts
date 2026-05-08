@@ -179,6 +179,12 @@ export function getVillageVisualState(state: GameState): VillageVisualState {
   ];
   const completedProjectCount = Object.values(projects).filter((project) => project.completed).length;
   const unlockedRouteCount = Object.values(routes).filter((route) => route.unlocked).length;
+  const rememberedRoutePostcardCount = ROUTE_VISUAL_KEYS_BY_ORDER.filter((_key, index) => {
+    const routeId = getRouteIdForOrder(index + 1);
+    return Boolean(
+      routeId && (state.prestige.lifetimeRouteCompletions[routeId] ?? 0) > 0
+    );
+  }).length;
   const purchasedSealCount = Object.values(seals).filter((seal) => seal.purchased).length;
   const purchasedPrimerCount = Object.values(primers).filter((primer) => primer.purchased).length;
   const filedArchiveCount = Object.values(archives).filter((archive) => archive.filed).length;
@@ -240,6 +246,7 @@ export function getVillageVisualState(state: GameState): VillageVisualState {
     activeAssetIds,
     completedProjectCount,
     unlockedRouteCount,
+    rememberedRoutePostcardCount,
     purchasedSealCount,
     purchasedPrimerCount,
     filedArchiveCount,

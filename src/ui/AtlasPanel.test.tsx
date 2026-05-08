@@ -30,7 +30,7 @@ describe("AtlasPanel", () => {
 
     expect(screen.getByLabelText("World atlas of Neon Village")).toBeTruthy();
     expect(screen.getByText("Rainline Commons")).toBeTruthy();
-    expect(screen.getByText("The Greenline")).toBeTruthy();
+    expect(screen.getAllByText("The Greenline").length).toBeGreaterThan(0);
     expect(screen.getByText(ROUTES.market_alley_ruins.name)).toBeTruthy();
     expect(screen.getByText(ROUTES.market_alley_ruins.glyph)).toBeTruthy();
     expect(document.querySelector('[data-region="tier-3"]')).toBeTruthy();
@@ -72,6 +72,50 @@ describe("AtlasPanel", () => {
     );
     expect(postcard.getAttribute("src")).not.toContain("?v=2");
     expect(document.querySelector(".postcard-fallback")).toBeNull();
+  });
+
+  it("renders the text-only destination postcard ledger from game state", () => {
+    const game: GameState = {
+      ...withFirstRoute(createInitialGameState(0)),
+      discoveries: ["market_alley_ruins", "flooded_server_farm"],
+      prestige: {
+        ...createInitialGameState(0).prestige,
+        lifetimeRouteCompletions: {
+          ...createInitialGameState(0).prestige.lifetimeRouteCompletions,
+          market_alley_ruins: 1
+        },
+        watershed: {
+          ...createInitialGameState(0).prestige.watershed,
+          generation: 1,
+          lifetimeMarks: 1
+        }
+      }
+    };
+
+    render(<AtlasPanel game={game} onPickFirstRoute={vi.fn()} />);
+
+    expect(screen.getByLabelText("Destination postcard ledger")).toBeTruthy();
+    expect(
+      document.querySelector(
+        '[data-postcard-id="destination_postcard_market_alley_terraces"][data-postcard-status="remembered"]'
+      )
+    ).toBeTruthy();
+    expect(
+      document.querySelector(
+        '[data-postcard-id="destination_postcard_server_farm_dome"][data-postcard-status="discovered"]'
+      )
+    ).toBeTruthy();
+    expect(
+      document.querySelector(
+        '[data-postcard-id="destination_postcard_canal_relay_rooftops"][data-postcard-status="undiscovered"]'
+      )
+    ).toBeTruthy();
+    expect(
+      document.querySelector(
+        '[data-postcard-id="atlas_tier_1_greenline_postcard"][data-postcard-status="locked-preview"]'
+      )
+    ).toBeTruthy();
+    expect(document.body.textContent).toContain("not playable in EA");
   });
 
   it("renders the postcard fallback only after the postcard fails", () => {

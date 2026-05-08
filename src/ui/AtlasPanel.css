@@ -644,3 +644,77 @@
 .atlas-first-route-panel-callout .primary-action {
   justify-self: start;
 }
+
+.atlas-postcard-ledger {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid rgba(132, 247, 213, 0.22);
+  border-radius: 6px;
+  background: rgba(8, 18, 26, 0.74);
+}
+
+.atlas-postcard-ledger-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.atlas-postcard-ledger-header span,
+.atlas-postcard-status {
+  color: #84f7d5;
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.atlas-postcard-ledger-header strong {
+  color: #ecfff8;
+  font-size: 0.92rem;
+}
+
+.atlas-postcard-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 8px;
+}
+
+.atlas-postcard-row {
+  display: grid;
+  gap: 5px;
+  min-height: 132px;
+  padding: 10px;
+  border: 1px solid rgba(236, 255, 248, 0.12);
+  border-radius: 6px;
+  background: rgba(7, 11, 18, 0.58);
+}
+
+.atlas-postcard-row strong {
+  color: #ecfff8;
+  font-size: 0.94rem;
+}
+
+.atlas-postcard-row span:not(.atlas-postcard-status) {
+  color: #ffca7a;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.atlas-postcard-row p {
+  margin: 0;
+  color: rgba(236, 255, 248, 0.82);
+  font-size: 0.82rem;
+  line-height: 1.35;
+}
+
+.atlas-postcard-row[data-postcard-status="undiscovered"] {
+  opacity: 0.72;
+}
+
+.atlas-postcard-row[data-postcard-status="locked-preview"] {
+  border-color: rgba(255, 202, 122, 0.32);
+}
