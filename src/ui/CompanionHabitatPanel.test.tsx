@@ -9,8 +9,9 @@ describe("CompanionHabitatPanel", () => {
     renderHabitat(createInitialGameState(0));
 
     expect(screen.getByLabelText("Companion Habitat")).toBeTruthy();
-    expect(screen.getByText("Habitat locked")).toBeTruthy();
-    expect(screen.getByText("TEXT PLACEHOLDER")).toBeTruthy();
+    expect(screen.getByText("Habitat quiet")).toBeTruthy();
+    expect(screen.getByText("TEXT-ONLY SURFACE")).toBeTruthy();
+    expect(screen.getByText(/Remembered Rows opens this habitat/)).toBeTruthy();
     expect(document.querySelector("img")).toBeNull();
   });
 
@@ -26,11 +27,21 @@ describe("CompanionHabitatPanel", () => {
 
     expect(handlers.onCompanionRevealEvent).toHaveBeenCalledWith(1);
     expect(screen.getByText("New companions")).toBeTruthy();
+    expect(
+      screen.getByText("Rowan Sprout found the warm path back")
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Market Alley Ruins left a remembered visitor for the Glowhouse habitat."
+      )
+    ).toBeTruthy();
     expect(screen.getAllByText("Rowan Sprout").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Dock Mote").length).toBeGreaterThan(0);
     expect(screen.getByText("3 companions")).toBeTruthy();
     expect(screen.getByText("3/12")).toBeTruthy();
     expect(screen.getAllByText("Undiscovered").length).toBe(9);
+    expect(screen.getAllByText("Commons Plaza habitat trace waiting.").length)
+      .toBeGreaterThan(0);
     expect(document.querySelector("img")).toBeNull();
 
     fireEvent.click(screen.getAllByRole("button", { name: "Seen" })[0]);

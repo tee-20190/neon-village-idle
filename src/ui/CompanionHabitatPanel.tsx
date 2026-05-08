@@ -4,6 +4,7 @@ import {
   type CompanionHabitatFilter,
   type CompanionHabitatItem
 } from "../sim/companionHabitat";
+import { COMPANION_SURFACE_COPY } from "../sim/companionPresentation";
 import type { CompanionDisplaySlotIndex } from "../sim/companions";
 import type { GameState } from "../sim/types";
 import "./CompanionHabitatPanel.css";
@@ -58,13 +59,14 @@ export function CompanionHabitatPanel({
         <div className="companion-habitat-header">
           <div>
             <span className="eyebrow">Companion Habitat</span>
-            <h3>Habitat locked</h3>
+            <h3>{COMPANION_SURFACE_COPY.lockedTitle}</h3>
           </div>
-          <span className="companion-habitat-status">TEXT PLACEHOLDER</span>
+          <span className="companion-habitat-status">
+            {COMPANION_SURFACE_COPY.statusLabel}
+          </span>
         </div>
         <p className="companion-habitat-copy">
-          Remembered Rows opens this habitat after the village learns to keep
-          its old routes warm.
+          {COMPANION_SURFACE_COPY.lockedBody}
         </p>
       </section>
     );
@@ -81,7 +83,9 @@ export function CompanionHabitatPanel({
           <span className="eyebrow">Companion Habitat</span>
           <h3>Companion habitat + codex</h3>
         </div>
-        <span className="companion-habitat-status">TEXT PLACEHOLDER</span>
+        <span className="companion-habitat-status">
+          {COMPANION_SURFACE_COPY.statusLabel}
+        </span>
       </div>
 
       {view.revealQueue.length > 0 && (
@@ -101,11 +105,9 @@ export function CompanionHabitatPanel({
             >
               <CompanionInitials item={item} />
               <div>
-                <strong>{item.definition.name}</strong>
-                <span>
-                  Found near {item.originName}. {item.habitatLabel}.
-                </span>
-                <small>{item.modifierLabel}</small>
+                <strong>{item.presentation.revealTitle}</strong>
+                <span>{item.presentation.revealBody}</span>
+                <small>{item.presentation.revealDetail}</small>
               </div>
               <button
                 type="button"
@@ -130,7 +132,7 @@ export function CompanionHabitatPanel({
                 <>
                   <CompanionInitials item={slot.item} />
                   <strong>{slot.item.definition.name}</strong>
-                  <small>{slot.item.modifierLabel}</small>
+                  <small>{slot.item.presentation.displayedDetail}</small>
                   <button
                     type="button"
                     onClick={() => onRemoveDisplayedCompanion(slot.slotIndex)}
@@ -141,8 +143,8 @@ export function CompanionHabitatPanel({
               ) : (
                 <>
                   <div className="companion-initials empty">--</div>
-                  <strong>Empty perch</strong>
-                  <small>No companion displayed here.</small>
+                  <strong>{COMPANION_SURFACE_COPY.emptySlotTitle}</strong>
+                  <small>{COMPANION_SURFACE_COPY.emptySlotDetail}</small>
                   <button
                     type="button"
                     disabled={!selected}
@@ -181,7 +183,7 @@ export function CompanionHabitatPanel({
           </div>
           {visibleGroup.items.length === 0 ? (
             <p className="companion-habitat-copy">
-              No companion has claimed this habitat yet.
+              {COMPANION_SURFACE_COPY.emptyRoster}
             </p>
           ) : (
             <div className="companion-inventory-list">
@@ -203,9 +205,7 @@ export function CompanionHabitatPanel({
                     <CompanionInitials item={item} />
                     <span>
                       <strong>{item.definition.name}</strong>
-                      <small>
-                        {item.habitatLabel} / bond {item.instance.bondLevel}
-                      </small>
+                      <small>{item.presentation.rosterDetail}</small>
                     </span>
                   </button>
                   <button
@@ -231,16 +231,13 @@ export function CompanionHabitatPanel({
             <div>
               <span>Selected companion</span>
               <strong>{selected.definition.name}</strong>
-              <p>{selected.definition.flavor}</p>
-              <small>
-                {selected.habitatLabel} / {selected.originName} /{" "}
-                {selected.modifierLabel}
-              </small>
+              <p>{selected.presentation.selectedBody}</p>
+              <small>{selected.presentation.selectedDetail}</small>
             </div>
           </>
         ) : (
           <p className="companion-habitat-copy">
-            Select a companion to inspect its text contract.
+            {COMPANION_SURFACE_COPY.noSelection}
           </p>
         )}
       </section>
@@ -271,10 +268,8 @@ export function CompanionHabitatPanel({
               >
                 {row.discovered ? row.definition.initials : "??"}
               </div>
-              <strong>
-                {row.discovered ? row.definition.name : "Undiscovered"}
-              </strong>
-              <small>{row.definition.habitat}</small>
+              <strong>{row.presentation.title}</strong>
+              <small>{row.presentation.detail}</small>
             </article>
           ))}
         </div>

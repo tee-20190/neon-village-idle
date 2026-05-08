@@ -12,12 +12,19 @@ import {
   removeDisplayedCompanion,
   type CompanionDisplaySlotIndex
 } from "./companions";
+import {
+  formatCompanionModifierLabel,
+  getCompanionCodexCopy,
+  getCompanionHabitatLabel,
+  getCompanionPresentationCopy,
+  type CompanionCodexCopy,
+  type CompanionPresentationCopy
+} from "./companionPresentation";
 import { cloneState } from "./state";
 import type {
   CompanionHabitatId,
   CompanionInstance,
-  GameState,
-  ModifierChannel
+  GameState
 } from "./types";
 
 export type CompanionHabitatFilter = CompanionHabitatId | "all";
@@ -31,6 +38,7 @@ export interface CompanionHabitatItem {
   readonly habitatLabel: string;
   readonly originName: string;
   readonly modifierLabel: string;
+  readonly presentation: CompanionPresentationCopy;
 }
 
 export interface CompanionDisplayedSlot {
@@ -48,6 +56,7 @@ export interface CompanionCodexRow {
   readonly definition: CompanionDefinition;
   readonly discovered: boolean;
   readonly instance: CompanionInstance | null;
+  readonly presentation: CompanionCodexCopy;
 }
 
 export interface CompanionCodexTierRow {
@@ -107,6 +116,9 @@ export function getCompanionHabitatView(state: GameState): CompanionHabitatView 
     instance:
       inventory.find((item) => item.definition.id === definition.id)?.instance ??
       null
+  })).map((row) => ({
+    ...row,
+    presentation: getCompanionCodexCopy(row.definition, row.instance)
   }));
   const codexProgress = getCompanionCodexProgress(state);
   const unlockedTierIds = new Set(codexProgress.unlockedTierIds);
@@ -208,24 +220,31 @@ function toHabitatItem(
   const displayedSlotIndex = state.companions.displayed.findIndex(
     (instanceId) => instanceId === instance.instanceId
   );
+  const normalizedSlotIndex =
+    displayedSlotIndex >= 0
+      ? (displayedSlotIndex as CompanionDisplaySlotIndex)
+      : null;
+  const presentation = getCompanionPresentationCopy(
+    instance,
+    normalizedSlotIndex
+  );
+  if (!presentation) return null;
 
   return {
     instance,
     definition,
     acknowledged: acknowledgedIds.has(instance.instanceId),
     selected: state.companions.ui.selectedInstanceId === instance.instanceId,
-    displayedSlotIndex:
-      displayedSlotIndex >= 0
-        ? (displayedSlotIndex as CompanionDisplaySlotIndex)
-        : null,
-    habitatLabel: HABITAT_LABELS[definition.habitat],
+    displayedSlotIndex: normalizedSlotIndex,
+    habitatLabel: getCompanionHabitatLabel(definition.habitat),
     originName: instance.discoveredFromRoute
       ? ROUTES[instance.discoveredFromRoute].name
       : "Rainline Commons",
-    modifierLabel: formatModifierLabel(
+    modifierLabel: formatCompanionModifierLabel(
       definition.passiveChannel,
       definition.passiveValue
-    )
+    ),
+    presentation
   };
 }
 
@@ -269,12 +288,4 @@ function addAcknowledgedInstanceId(
   instanceId: number
 ): number[] {
   return Array.from(new Set([...acknowledgedInstanceIds, instanceId]));
-}
-
-function formatModifierLabel(channel: ModifierChannel, value: number): string {
-  return `+${formatModifier(value)} ${channel.replaceAll("_", " ")}`;
-}
-
-function formatModifier(value: number): string {
-  return Number.isInteger(value) ? value.toFixed(0) : value.toFixed(1);
 }

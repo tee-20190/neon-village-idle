@@ -64,6 +64,13 @@
   animation: none;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .companion-reveal-card {
+    animation: none;
+    transform: none;
+  }
+}
+
 .companion-habitat-layout {
   display: grid;
   gap: 14px;
