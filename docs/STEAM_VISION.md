@@ -2,6 +2,10 @@
 
 The path from current state to a shippable Steam title that sells and retains. Written 2026-05-04. Living document; revise when forks resolve.
 
+## Hybrid pivot 2026-05-07
+
+CtS shell + 2 first-class probabilistic families (Expedition Drops + Companion Collection) locked. Finite-cap discipline preserved. See [`docs/HYBRID_ROADMAP_2026_05_07.md`](HYBRID_ROADMAP_2026_05_07.md) for the strategic lock and slice 0.14–0.23 decomposition.
+
 ## Lane lock (2026-05-06)
 
 **Primary EA shape: full-screen cozy expedition-idle.** Player runs the village in a windowed full-screen Electron app, sees the living world react to sim state, sends crews beyond the rainline, and watches discoveries become visible civic upgrades. Worldbuilding via zone-unlocks (no hard reset) is the long arc — see `docs/WORLD_ASCENSION_SPINE.md`.
@@ -22,13 +26,13 @@ The cozy-idle lane on Steam is real and not yet crowded. That's your moat.
 
 ## Design north stars
 
-The user's three favorite idle games. Each anchors a different axis of the design.
+The user's three favorite idle games. Each anchors a **probabilistic-retention emotional model** (reclassified 2026-05-07 hybrid pivot — these are not axis references, they are the engines retention runs on).
 
-- **Cell to Singularity** — *visual/world model.* The world is the UI. Immersion comes from the scene reacting to sim state — new buildings appear, lights turn on, flora grows, weather shifts. **Not walkable.** This is the model for what "visually stunning + cozy" means here.
-- **NGU Idle** — *depth-tolerance model.* Players will excuse ugly UI for systems they can rabbit-hole into. Validates Signal Archive + Watershed + Conditions as long-arc retention.
-- **FAPI (Farmer Against Potatoes Idle)** — *personality + mobile model.* Pixel-cozy with a sharp comic voice. Validates Miri-as-identity-asset and the cozy-mobile bridge.
+- **Cell to Singularity — living-world presentation model.** The world is the UI. Immersion comes from the scene reacting to sim state — new buildings appear, lights turn on, flora grows, weather shifts. **Not walkable.** This is the model for what "visually stunning + cozy" means here.
+- **NGU Idle — probabilistic equipment anticipation model.** Players keep returning for the next drop, not for the next number. Validates Expedition Drops as a first-class family and the Signal Archive + Watershed + Conditions stack as long-arc retention.
+- **FAPI (Farmer Against Potatoes Idle) — collection anticipation model.** Pixel-cozy with a sharp comic voice. Validates Companion Collection as a first-class family and Miri-as-identity-asset.
 
-**Synthesis:** the village must be a *living world* (C2S), the systems beneath must reward rabbit-holing (NGU), and the surface must have personality (FAPI). All three converge on the same execution priority: **the village's visible reaction to sim state is critical-path, not polish.**
+**Synthesis:** the village must be a *living world* (C2S presentation), retention runs on probabilistic anticipation (NGU drops + FAPI collection), and the surface must have personality (FAPI voice). All three converge on the same execution priority: **the village's visible reaction to sim state is critical-path, not polish.**
 
 This is the resolution to Fork 3 below. Walking the character is flavor. Village-as-living-world is the hook.
 
@@ -58,8 +62,10 @@ These four decisions cascaded into everything else. All resolved before Phase 1 
 **3. Walking layer: optional flavor — RESOLVED 2026-05-04.**
 - The design north stars (Cell to Singularity, NGU, FAPI) are all non-walkable. Immersion comes from the *world reacting*, not from traversing it. **Village-as-living-world → critical hook.** Every sim state change must produce a visible village change. Walking the character is optional flavor. Visual asset pipeline is critical-path, not polish.
 
-**4. Audience target: cozy first, depth second — RESOLVED 2026-05-04.**
-- Cozy-idle audience anchors EA pricing ($7.99) and review tone. Existing depth (Memory Primers, Watershed, Signal Archive, Conditions) becomes the moat *inside* a cozy shell — not the lead promise. Locked palette, Miri voice, and visual reactivity all point here.
+**4. Audience target: cozy-first presentation, drop-driven depth retention — RESOLVED 2026-05-04, REFRAMED 2026-05-07.**
+- Cozy-idle audience anchors EA pricing ($7.99) and review tone. Cozy-first presentation is the lead promise; probabilistic Drops + Companion Collection drive depth retention inside the cozy shell. Locked palette, Miri voice, and visual reactivity all point here.
+- **Finite-cap clause (2026-05-07).** Drops + Companions caps ladder into the existing finite-cap system — per-item +8% / channel +20% / set bonus +6% / set total +12% / per-companion +3% / display total +9% / codex completion +8%; aggregate theoretical ceiling ~+49%. BigNumber remains rejected. See [`workstreams/FINITE_CAP_CEILING_0.9.md`](workstreams/FINITE_CAP_CEILING_0.9.md).
+- **Phase 1 path (2026-05-07).** Exactly two new first-class families approved for EA: Expedition Drops + Companion Collection. After they land, content density resumes via multiplication of routes, projects, primers, seals, archive records, conditions, drop tables, and companion rosters. **No additional first-class systems enter EA** — no challenge ladder, no research tree, no crew management, no third family without re-opening the hybrid lock.
 
 ## The path
 

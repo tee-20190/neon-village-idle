@@ -2,7 +2,7 @@
 
 **Single entry point for the Neon Village docs tree.** Read this first; every other doc is reachable from here.
 
-Last updated: 2026-05-07 (post-ambient-cue render completion).
+Last updated: 2026-05-07 (hybrid roadmap LOCKED + slice 0.14 spec authored).
 
 ---
 
@@ -43,6 +43,7 @@ docs/
 | [`STEAM_VISION.md`](STEAM_VISION.md) | Hub — strategy, lane lock, pitch, fork resolutions, realistic timeline. |
 | [`PHASE_1_PLAN.md`](PHASE_1_PLAN.md) | Hub — Phase 1 slice sequencing (0.7 → 0.13). Banner at top notes what's shipped. |
 | [`WORLD_ASCENSION_SPINE.md`](WORLD_ASCENSION_SPINE.md) | Hub — long-arc fiction, 3-tier roadmap, save schema v18. |
+| [`HYBRID_ROADMAP_2026_05_07.md`](HYBRID_ROADMAP_2026_05_07.md) | **LOCKED 2026-05-07** — Drops + Companions hybrid roadmap (slices 0.14–0.23). Triggered revisions to the three hub docs above + `workstreams/FINITE_CAP_CEILING_0.9.md`. |
 | [`STEAM_EA_READINESS_SELF_EVALUATION.md`](STEAM_EA_READINESS_SELF_EVALUATION.md) | Live append-only log of Codex EA-blocker iterations. Latest verdict at bottom. |
 
 ---
@@ -55,6 +56,7 @@ Codex `/goal` targets. Each spec is rigorously written: acceptance criteria, in/
 |---|---|---|
 | [`slices/SLICE_0_13_ASCENSION_SPINE.md`](slices/SLICE_0_13_ASCENSION_SPINE.md) | SHIPPED 2026-05-06 | Save schema v17→v18, full-screen default, diegetic atlas, atlas panel, first-route carryover. Master spec retained as post-ship reference. |
 | [`slices/SLICE_0_13_PARALLEL_PROMPTS.md`](slices/SLICE_0_13_PARALLEL_PROMPTS.md) | In flight | Sibling deliverables (Greenline postcard + Miri lines) that ship via panel fallbacks until they land. |
+| [`slices/SLICE_0_14_DROPS_SIM_FOUNDATION.md`](slices/SLICE_0_14_DROPS_SIM_FOUNDATION.md) | /goal-ready 2026-05-07 | First hybrid slice. Save schema v18→v20, drop engine, pity counter, route-return hook, cap-enforced `getActiveDropModifiers`, 6 starter drop defs + 1 set, simulator assertions. Runs parallel with hub M3–M5. |
 
 **To add a new slice:** write the spec as `slices/SLICE_X_Y_NAME.md` mirroring the 0.13 spec's section structure. Then paste the `/goal` directive from the spec's top into Codex.
 
@@ -102,18 +104,21 @@ Read only for "why did we change direction?" archaeology. Do not act on. Each fi
 
 ---
 
-## Current critical path (2026-05-06)
+## Current critical path (2026-05-07)
 
 | # | Item | Status |
 |---|---|---|
 | 1 | Slice 0.13 — Ascension Spine | SHIPPED `6f1ccc3` |
 | 2 | EA shipping-blocker hardening pass (Codex /goal, 16 iterations) | SHIPPED through `5778d75` |
 | 3 | Slice 0.7a (ambient cadence) | SHIPPED — cues render, suppress, and count in balance |
-| 4 | Slice 0.7b (archive/condition visuals) | NEXT — bind existing archive/condition content to home-scene reactions |
+| 4 | Slice 0.7b (archive/condition visuals) | SHIPPED — code at `src/village/visualState.ts` already derives archives/conditions into visual state hash + asset list (verified 2026-05-07 via subagent audit) |
 | 5 | Greenline postcard + Miri lines | Visual/dialogue workstream — fallbacks already shipped (postcard SHIPPED `b9c46ee`) |
 | 6 | Audio activation (Slice 0.8) | Locked but not started — see [`workstreams/AUDIO_WORKSTREAM_RESEARCH_2026_05.md`](workstreams/AUDIO_WORKSTREAM_RESEARCH_2026_05.md) |
 | 7 | Title screen v1 — Claude.ai artifact | SHIPPED 2026-05-06; awaiting codex wire-up to `src/ui/TitleScreen.tsx`. See [`archive/prompts/artifacts/title_screen_v1_patched.html`](archive/prompts/artifacts/title_screen_v1_patched.html). |
 | 8 | Atlas world map v1 — Claude.ai artifact | SHIPPED 2026-05-06; awaiting codex wire-up replacing AtlasPanel boxed layout. See [`archive/prompts/artifacts/atlas_map_v1_raw.html`](archive/prompts/artifacts/atlas_map_v1_raw.html). |
+| 9 | **Hybrid roadmap LOCKED 2026-05-07** | Drops + Companions hybrid pivot. See [`HYBRID_ROADMAP_2026_05_07.md`](HYBRID_ROADMAP_2026_05_07.md). Triggers revisions to STEAM_VISION/PHASE_1_PLAN/WORLD_ASCENSION_SPINE/FINITE_CAP_CEILING (subagent in flight 2026-05-07). |
+| 10 | Slice 0.14 — Drops Sim Foundation | /goal-READY 2026-05-07; first hybrid slice. See [`slices/SLICE_0_14_DROPS_SIM_FOUNDATION.md`](slices/SLICE_0_14_DROPS_SIM_FOUNDATION.md). Runs parallel with hub M3–M5. |
+| 11 | 5 flagship Claude.ai design prompts | One per week pacing: Dispatch Locker → Companion Habitat → Atlas Evidence/Dock → Reveal/Frame Styleboard → Sister Anchor Scenelet. |
 
 **Dev-only blockers** (not Codex-doable): Steamworks setup, store assets, human playtest, desktop packaging, content approval. See last section of [`STEAM_EA_READINESS_SELF_EVALUATION.md`](STEAM_EA_READINESS_SELF_EVALUATION.md).
 

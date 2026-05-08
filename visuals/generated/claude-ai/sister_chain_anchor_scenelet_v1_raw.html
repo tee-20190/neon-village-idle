@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Sister-Chain Anchor Scenelet — Watershed Recognition</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400;1,9..144,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #080a12;
+    --ink-soft: #10131f;
+    --mint: #84f7d5;
+    --sky: #79d9ff;
+    --coral: #ff8c8c;
+    --amber: #ffca7a;
+    --violet: #9aa2ff;
+    --text: #ecfff8;
+    --text-mute: rgba(236, 255, 248, 0.68);
+    --line: rgba(132, 247, 213, 0.22);
+    --line-strong: rgba(132, 247, 213, 0.52);
+    --time-of-day: 0.85;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body { margin: 0; padding: 0; background: #05060c; }
+
+  body {
+    padding: 12px;
+    display: grid;
+    place-items: center;
+    min-height: 100vh;
+    font-family: "Inter", system-ui, sans-serif;
+    color: var(--text);
+  }
+
+  .scenelet-page {
+    position: relative;
+    width: min(100vw - 24px, 1920px);
+    aspect-ratio: 1920 / 1080;
+    background: var(--ink);
+    border-radius: 4px;
+    overflow: hidden;
+    isolation: isolate;
+    box-shadow: inset 0 0 0 1px rgba(8, 10, 18, 0.6);
+    animation: panel-fade-in 0.6s ease-out both;
+  }
+
+  @keyframes panel-fade-in {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+  }
+
+  /* ============ SKY + HORIZON + RAINLINE ============ */
+  [data-region="sky"] {
+    position: absolute;
+    inset: 0;
+    background:
+      /* dawn-promise warm pool over horizon (left 60%) */
+      radial-gradient(
+        ellipse 38% 22% at 28% 50%,
+        rgba(255, 202, 122, calc(0.08 * var(--time-of-day))) 0%,
+        rgba(255, 202, 122, calc(0.05 * var(--time-of-day))) 35%,
+        rgba(255, 202, 122, 0) 70%
+      ),
+      /* sky vertical grade */
+      linear-gradient(
+        180deg,
+        var(--ink) 0%,
+        var(--ink) 15%,
+        #0a0d18 32%,
+        #10131f 48%,
+        #10131f 58%,
+        var(--ink) 100%
+      );
+  }
+
+  /* subtle vignette to focus eye on silhouette + lanterns */
+  .scenelet-page::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(ellipse 78% 78% at 56% 56%, transparent 60%, rgba(8,10,18,0.92) 100%);
+    z-index: 50;
+  }
+
+  [data-region="rainline-arc"] {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 4;
+  }
+
+  [data-region="distant-pylon"] {
+    position: absolute;
+    left: 18%;
+    top: 44%;
+    width: 0.4%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--violet);
+    opacity: 0.62;
+    box-shadow:
+      0 0 6px 2px rgba(154, 162, 255, 0.22),
+      0 0 14px 4px rgba(154, 162, 255, 0.10);
+    z-index: 5;
+  }
+
+  /* ============ RAIN ============ */
+  [data-region="rain-streaks"] {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 8;
+    overflow: hidden;
+  }
+
+  [data-region="rain-streak"] {
+    position: absolute;
+    width: 1.2px;
+    height: 18px;
+    background: linear-gradient(180deg,
+      rgba(132, 247, 213, 0) 0%,
+      rgba(132, 247, 213, var(--streak-alpha, 0.24)) 40%,
+      rgba(132, 247, 213, var(--streak-alpha, 0.24)) 80%,
+      rgba(132, 247, 213, 0) 100%);
+    transform: rotate(31deg) translateY(-12%);
+    transform-origin: center;
+    animation: rain-fall var(--streak-duration, 1.7s) linear infinite;
+    animation-delay: var(--streak-delay, 0s);
+  }
+
+  @keyframes rain-fall {
+    from { transform: rotate(31deg) translateY(-260%); }
+    to   { transform: rotate(31deg) translateY(900%); }
+  }
+
+  /* ============ WATER ============ */
+  [data-region="water"] {
+    position: absolute;
+    left: 0;
+    top: 58%;
+    width: 66%;
+    height: 42%;
+    background:
+      linear-gradient(
+        180deg,
+        var(--ink-soft) 0%,
+        #0c0e18 50%,
+        var(--ink) 100%
+      );
+    z-index: 6;
+    overflow: hidden;
+  }
+
+  [data-region="water-ripple"] {
+    position: absolute;
+    height: 1px;
+    background:
+      repeating-linear-gradient(
+        90deg,
+        rgba(132, 247, 213, 0.22) 0,
+        rgba(132, 247, 213, 0.22) 6px,
+        transparent 6px,
+        transparent 12px
+      );
+  }
+
+  [data-region="lantern-reflection"] {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(2px);
+    pointer-events: none;
+  }
+
+  /* ============ DOCK ============ */
+  [data-region="dock"] {
+    position: absolute;
+    inset: 0;
+    z-index: 12;
+    pointer-events: none;
+  }
+
+  [data-region="dock-posts"] {
+    position: absolute;
+    inset: 0;
+  }
+
+  .dock-post {
+    position: absolute;
+    bottom: 0;
+    background: var(--ink);
+    border-left: 1px solid rgba(16, 19, 31, 0.9);
+    border-right: 1px solid rgba(16, 19, 31, 0.9);
+  }
+
+  [data-region="dock-railing"] {
+    position: absolute;
+    left: 64%;
+    right: 0;
+    top: 58%;
+    height: 1.5px;
+    background: var(--ink-soft);
+    box-shadow: 0 6% 0 0.5px var(--ink-soft);
+  }
+
+  .dock-rail-lower {
+    position: absolute;
+    left: 64%;
+    right: 0;
+    top: 64%;
+    height: 1px;
+    background: rgba(16, 19, 31, 0.85);
+  }
+
+  /* ============ DOCK LANTERN ============ */
+  [data-region="dock-lantern"] {
+    position: absolute;
+    left: 70.4%;
+    top: 44%;
+    width: 2.5%;
+    height: 6%;
+    z-index: 14;
+  }
+
+  .dock-lantern-frame {
+    position: absolute;
+    inset: 0;
+    background: var(--ink);
+    border: 1px solid var(--ink-soft);
+    border-radius: 1px;
+  }
+
+  .dock-lantern-frame::before {
+    /* horizontal pane lines */
+    content: "";
+    position: absolute;
+    inset: 30% 0;
+    border-top: 1px solid rgba(16, 19, 31, 0.9);
+    border-bottom: 1px solid rgba(16, 19, 31, 0.9);
+  }
+  .dock-lantern-frame::after {
+    /* vertical pane lines */
+    content: "";
+    position: absolute;
+    inset: 0 33%;
+    border-left: 1px solid rgba(16, 19, 31, 0.9);
+    border-right: 1px solid rgba(16, 19, 31, 0.9);
+  }
+
+  /* cross-arm */
+  .dock-lantern-arm {
+    position: absolute;
+    left: -120%;
+    top: -8%;
+    width: 220%;
+    height: 1.5px;
+    background: var(--ink-soft);
+  }
+
+  [data-region="dock-lantern-bulb"] {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 64%;
+    aspect-ratio: 1;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background: radial-gradient(circle,
+      var(--amber) 0%,
+      rgba(255, 202, 122, 0.85) 40%,
+      rgba(255, 202, 122, 0.0) 100%);
+    animation: bulb-pulse-dock 6s ease-in-out infinite;
+    animation-delay: 3s;
+    z-index: 2;
+  }
+
+  [data-region="dock-lantern-halo"] {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 540%;
+    aspect-ratio: 1;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background:
+      radial-gradient(circle,
+        rgba(255, 202, 122, 0.48) 0%,
+        rgba(255, 202, 122, 0.20) 18%,
+        rgba(132, 247, 213, 0.28) 32%,
+        rgba(132, 247, 213, 0.10) 52%,
+        transparent 75%);
+    filter: blur(3px);
+    animation: halo-pulse-dock 6s ease-in-out infinite;
+    animation-delay: 3s;
+    pointer-events: none;
+  }
+
+  @keyframes bulb-pulse-dock {
+    0%, 100% { opacity: 0.86; transform: translate(-50%, -50%) scale(1); }
+    50%      { opacity: 1.00; transform: translate(-50%, -50%) scale(1.06); }
+  }
+  @keyframes halo-pulse-dock {
+    0%, 100% { opacity: 0.42; }
+    50%      { opacity: 0.55; }
+  }
+
+  /* ============ SISTER ============ */
+  [data-region="sister-silhouette"] {
+    position: absolute;
+    left: 73%;
+    top: 35%;
+    width: 14%;
+    height: 58%;
+    z-index: 16;
+    overflow: visible;
+  }
+
+  [data-region="sister-rim-light"] {
+    position: absolute;
+    left: 73%;
+    top: 35%;
+    width: 14%;
+    height: 58%;
+    z-index: 17;
+    pointer-events: none;
+  }
+
+  [data-region="sister-lantern"] {
+    position: absolute;
+    left: 80.6%;
+    top: 33.8%;
+    width: 1.8%;
+    height: 4.4%;
+    z-index: 18;
+  }
+
+  .sister-lantern-frame {
+    position: absolute;
+    inset: 0;
+    background: var(--ink);
+    border: 1px solid var(--ink-soft);
+    border-radius: 1px;
+  }
+  .sister-lantern-frame::before {
+    content: "";
+    position: absolute;
+    inset: 28% 0;
+    border-top: 1px solid rgba(16, 19, 31, 0.9);
+    border-bottom: 1px solid rgba(16, 19, 31, 0.9);
+  }
+  .sister-lantern-frame::after {
+    content: "";
+    position: absolute;
+    inset: 0 33%;
+    border-left: 1px solid rgba(16, 19, 31, 0.9);
+    border-right: 1px solid rgba(16, 19, 31, 0.9);
+  }
+
+  [data-region="sister-lantern-bulb"] {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 64%;
+    aspect-ratio: 1;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background: radial-gradient(circle,
+      var(--amber) 0%,
+      rgba(255, 202, 122, 0.92) 38%,
+      rgba(255, 202, 122, 0.0) 100%);
+    animation: bulb-pulse-sister 6s ease-in-out infinite;
+    z-index: 2;
+  }
+
+  [data-region="sister-lantern-halo"] {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 620%;
+    aspect-ratio: 1;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background:
+      radial-gradient(circle,
+        rgba(255, 202, 122, 0.55) 0%,
+        rgba(255, 202, 122, 0.22) 18%,
+        rgba(132, 247, 213, 0.30) 34%,
+        rgba(132, 247, 213, 0.10) 54%,
+        transparent 78%);
+    filter: blur(3px);
+    animation: halo-pulse-sister 6s ease-in-out infinite;
+    pointer-events: none;
+  }
+
+  @keyframes bulb-pulse-sister {
+    0%, 100% { opacity: 0.90; transform: translate(-50%, -50%) scale(1); }
+    50%      { opacity: 1.00; transform: translate(-50%, -50%) scale(1.06); }
+  }
+  @keyframes halo-pulse-sister {
+    0%, 100% { opacity: 0.45; }
+    50%      { opacity: 0.60; }
+  }
+
+  /* ============ PLANK FLOOR ============ */
+  [data-region="plank-floor"] {
+    position: absolute;
+    left: 70%;
+    top: 74%;
+    right: 0;
+    bottom: 0;
+    z-index: 11;
+    background:
+      linear-gradient(180deg,
+        #0a0c14 0%,
+        var(--ink) 60%,
+        #060810 100%);
+    overflow: hidden;
+  }
+
+  [data-region="plank-line"] {
+    position: absolute;
+    height: 1px;
+    background:
+      repeating-linear-gradient(90deg,
+        var(--ink-soft) 0,
+        var(--ink-soft) 18px,
+        transparent 18px,
+        transparent 26px);
+    box-shadow: 0 -1px 0 rgba(255, 202, 122, 0.14);
+  }
+
+  /* ============ ALTERNATE-STATE INSETS ============ */
+  [data-region="empty-dock-inset"],
+  [data-region="postcard-in-hand-inset"] {
+    position: absolute;
+    width: 22%;
+    aspect-ratio: 16 / 9;
+    background: var(--ink);
+    border-radius: 3px;
+    overflow: hidden;
+    z-index: 60;
+    box-shadow:
+      0 0 0 1px rgba(132, 247, 213, 0.18),
+      0 8px 28px rgba(0, 0, 0, 0.55);
+    isolation: isolate;
+  }
+
+  [data-region="empty-dock-inset"] {
+    right: 1.6%;
+    bottom: 11.4%;
+  }
+
+  [data-region="postcard-in-hand-inset"] {
+    right: 1.6%;
+    bottom: 1.6%;
+  }
+
+  .inset-label {
+    position: absolute;
+    left: 6%;
+    bottom: 6%;
+    font-family: "Caveat", "Fraunces", serif;
+    font-size: 13px;
+    color: var(--line-strong);
+    letter-spacing: 0.02em;
+    z-index: 40;
+    line-height: 1;
+  }
+
+  /* === inset cloned scenelet inner === */
+  .inset-stage {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(
+        ellipse 38% 22% at 28% 50%,
+        rgba(255, 202, 122, 0.08) 0%,
+        rgba(255, 202, 122, 0.05) 35%,
+        rgba(255, 202, 122, 0) 70%
+      ),
+      linear-gradient(
+        180deg,
+        var(--ink) 0%,
+        var(--ink) 15%,
+        #0a0d18 32%,
+        #10131f 48%,
+        #10131f 58%,
+        var(--ink) 100%
+      );
+  }
+
+  .inset-water {
+    position: absolute;
+    left: 0;
+    top: 58%;
+    width: 66%;
+    height: 42%;
+    background: linear-gradient(180deg, var(--ink-soft) 0%, #0c0e18 50%, var(--ink) 100%);
+  }
+  .inset-plank {
+    position: absolute;
+    left: 70%;
+    top: 74%;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(180deg, #0a0c14 0%, var(--ink) 60%, #060810 100%);
+  }
+
+  .inset-pylon {
+    position: absolute;
+    left: 18%;
+    top: 44%;
+    width: 1.8%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--violet);
+    opacity: 0.62;
+    box-shadow: 0 0 4px 1px rgba(154, 162, 255, 0.22);
+  }
+
+  .inset-dock-post {
+    position: absolute;
+    bottom: 0;
+    background: var(--ink);
+  }
+
+  .inset-railing {
+    position: absolute;
+    left: 64%; right: 0; top: 58%;
+    height: 1px; background: var(--ink-soft);
+  }
+  .inset-rail-lower {
+    position: absolute;
+    left: 64%; right: 0; top: 64%;
+    height: 1px; background: rgba(16,19,31,0.85);
+  }
+
+  .inset-lantern {
+    position: absolute;
+    left: 70.4%; top: 44%;
+    width: 2.5%; height: 6%;
+  }
+  .inset-lantern-frame {
+    position: absolute; inset: 0;
+    background: var(--ink);
+    border: 1px solid var(--ink-soft);
+  }
+  .inset-lantern-bulb {
+    position: absolute;
+    left: 50%; top: 50%;
+    width: 64%; aspect-ratio: 1;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--amber) 0%, rgba(255,202,122,0.85) 40%, transparent 100%);
+  }
+  .inset-lantern-halo {
+    position: absolute;
+    left: 50%; top: 50%;
+    width: 540%; aspect-ratio: 1;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background: radial-gradient(circle,
+      rgba(255,202,122,0.48) 0%,
+      rgba(255,202,122,0.20) 18%,
+      rgba(132,247,213,0.28) 32%,
+      rgba(132,247,213,0.10) 52%,
+      transparent 75%);
+    filter: blur(2px);
+  }
+
+  .inset-rainline {
+    position: absolute;
+    left: 0; right: 0; top: 52%;
+    height: 1.5px;
+    background: linear-gradient(90deg,
+      transparent 0%,
+      rgba(132,247,213,0.45) 12%,
+      rgba(132,247,213,0.52) 50%,
+      rgba(132,247,213,0.45) 88%,
+      transparent 100%);
+    box-shadow: 0 0 4px rgba(154, 162, 255, 0.14);
+  }
+
+  .inset-sister {
+    position: absolute;
+    left: 73%; top: 35%;
+    width: 14%; height: 58%;
+  }
+  .inset-sister-lantern {
+    position: absolute;
+    left: 80.6%; top: 33.8%;
+    width: 1.8%; height: 4.4%;
+  }
+  .inset-sister-lantern-bulb {
+    position: absolute;
+    left: 50%; top: 50%;
+    width: 64%; aspect-ratio: 1;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--amber) 0%, rgba(255,202,122,0.92) 38%, transparent 100%);
+  }
+  .inset-sister-lantern-halo {
+    position: absolute;
+    left: 50%; top: 50%;
+    width: 620%; aspect-ratio: 1;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background: radial-gradient(circle,
+      rgba(255,202,122,0.55) 0%,
+      rgba(255,202,122,0.22) 18%,
+      rgba(132,247,213,0.30) 34%,
+      rgba(132,247,213,0.10) 54%,
+      transparent 78%);
+    filter: blur(2px);
+  }
+
+  .inset-reflection {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(1.5px);
+  }
+
+  [data-region="postcard-cue"] {
+    position: absolute;
+    /* hip height of sister silhouette inside inset (right hand at her side) */
+    left: 80.6%;
+    top: 60%;
+    width: 2.4%;
+    height: 3.2%;
+    background: rgba(255, 202, 122, 0.62);
+    border: 1px solid rgba(132, 247, 213, 0.52);
+    transform: rotate(-6deg);
+    z-index: 30;
+    box-shadow: 0 0 5px rgba(255, 202, 122, 0.18);
+  }
+  [data-region="postcard-cue"]::before {
+    content: "";
+    position: absolute;
+    left: 18%; right: 18%;
+    top: 32%;
+    height: 0.8px;
+    background: rgba(8, 10, 18, 0.85);
+    box-shadow:
+      0 4px 0 0 rgba(8, 10, 18, 0.7),
+      0 8px 0 -1px rgba(8, 10, 18, 0.55);
+    transform: rotate(2deg);
+  }
+
+  /* ============ REDUCED MOTION ============ */
+  @media (prefers-reduced-motion: reduce) {
+    .scenelet-page,
+    [data-region="rain-streak"],
+    [data-region="dock-lantern-bulb"],
+    [data-region="dock-lantern-halo"],
+    [data-region="sister-lantern-bulb"],
+    [data-region="sister-lantern-halo"] {
+      animation: none !important;
+    }
+    .scenelet-page { opacity: 1 !important; }
+    [data-region="rain-streak"] { transform: rotate(31deg) translateY(50%) !important; }
+    [data-region="dock-lantern-bulb"]   { opacity: 0.93 !important; transform: translate(-50%, -50%) !important; }
+    [data-region="dock-lantern-halo"]   { opacity: 0.485 !important; }
+    [data-region="sister-lantern-bulb"] { opacity: 0.95 !important; transform: translate(-50%, -50%) !important; }
+    [data-region="sister-lantern-halo"] { opacity: 0.525 !important; }
+  }
+
+  /* ============ MOBILE BREAKPOINT ============ */
+  @media (max-width: 720px) {
+    body { padding: 6px; }
+    .scenelet-page { width: 100%; }
+    [data-region="empty-dock-inset"],
+    [data-region="postcard-in-hand-inset"] {
+      position: relative;
+      right: auto;
+      bottom: auto;
+      width: 100%;
+      margin-top: 8px;
+    }
+    [data-region="empty-dock-inset"]    { display: none; }
+    [data-region="postcard-in-hand-inset"] { display: none; }
+    /* simplify dock detail */
+    .dock-post.dock-post-far { display: none; }
+    /* reduce rain density: hide every 3rd & 5th streak */
+    [data-region="rain-streak"]:nth-child(3n) { display: none; }
+  }
+</style>
+</head>
+<body>
+<main class="scenelet-page" data-region="root" aria-label="Sister-Chain Anchor Scenelet — Watershed Recognition Moment">
+
+  <!-- =========================== SKY + RAINLINE + DISTANT =========================== -->
+  <section data-region="sky" aria-hidden="true">
+    <svg data-region="rainline-arc" viewBox="0 0 1920 1080" preserveAspectRatio="none" aria-hidden="true">
+      <!-- atmospheric violet mist tint along the arc (subtle, wide) -->
+      <path d="M 0 568 Q 960 540 1920 568"
+            fill="none"
+            stroke="rgba(154, 162, 255, 0.13)"
+            stroke-width="6"
+            stroke-linecap="round" />
+      <!-- primary mint hairline arc -->
+      <path d="M 0 562 Q 960 532 1920 562"
+            fill="none"
+            stroke="rgba(132, 247, 213, 0.52)"
+            stroke-width="1.4"
+            stroke-linecap="round" />
+      <!-- faint horizon mist just below the arc -->
+      <path d="M 0 590 Q 960 568 1920 590"
+            fill="none"
+            stroke="rgba(132, 247, 213, 0.14)"
+            stroke-width="1"
+            stroke-linecap="round" />
+    </svg>
+
+    <span data-region="distant-pylon" aria-hidden="true"></span>
+
+    <div data-region="rain-streaks" aria-hidden="true">
+      <!-- 16 streaks total, distributed across upper two-thirds, with per-streak alpha + duration + delay -->
+      <span data-region="rain-streak" style="left: 6%;  top: 4%;  --streak-alpha:0.22; --streak-duration:1.62s; --streak-delay:0.10s;"></span>
+      <span data-region="rain-streak" style="left: 14%; top: 9%;  --streak-alpha:0.28; --streak-duration:1.78s; --streak-delay:0.62s;"></span>
+      <span data-region="rain-streak" style="left: 22%; top: 2%;  --streak-alpha:0.20; --streak-duration:1.50s; --streak-delay:1.10s;"></span>
+      <span data-region="rain-streak" style="left: 30%; top: 12%; --streak-alpha:0.30; --streak-duration:1.92s; --streak-delay:0.30s;"></span>
+      <span data-region="rain-streak" style="left: 38%; top: 6%;  --streak-alpha:0.24; --streak-duration:1.70s; --streak-delay:1.40s;"></span>
+      <span data-region="rain-streak" style="left: 46%; top: 14%; --streak-alpha:0.18; --streak-duration:1.58s; --streak-delay:0.80s;"></span>
+      <span data-region="rain-streak" style="left: 54%; top: 4%;  --streak-alpha:0.32; --streak-duration:1.86s; --streak-delay:0.20s;"></span>
+      <span data-region="rain-streak" style="left: 62%; top: 10%; --streak-alpha:0.22; --streak-duration:1.74s; --streak-delay:1.60s;"></span>
+      <span data-region="rain-streak" style="left: 70%; top: 7%;  --streak-alpha:0.26; --streak-duration:1.66s; --streak-delay:0.50s;"></span>
+      <span data-region="rain-streak" style="left: 78%; top: 16%; --streak-alpha:0.20; --streak-duration:1.54s; --streak-delay:1.20s;"></span>
+      <span data-region="rain-streak" style="left: 86%; top: 5%;  --streak-alpha:0.30; --streak-duration:1.82s; --streak-delay:0.70s;"></span>
+      <span data-region="rain-streak" style="left: 92%; top: 11%; --streak-alpha:0.24; --streak-duration:1.70s; --streak-delay:1.90s;"></span>
+      <span data-region="rain-streak" style="left: 10%; top: 24%; --streak-alpha:0.22; --streak-duration:1.64s; --streak-delay:0.40s;"></span>
+      <span data-region="rain-streak" style="left: 34%; top: 28%; --streak-alpha:0.26; --streak-duration:1.80s; --streak-delay:1.00s;"></span>
+      <span data-region="rain-streak" style="left: 58%; top: 32%; --streak-alpha:0.20; --streak-duration:1.56s; --streak-delay:1.70s;"></span>
+      <span data-region="rain-streak" style="left: 82%; top: 26%; --streak-alpha:0.28; --streak-duration:1.76s; --streak-delay:0.90s;"></span>
+    </div>
+  </section>
+
+  <!-- =========================== WATER =========================== -->
+  <section data-region="water" aria-hidden="true">
+    <span data-region="water-ripple" style="left: 8%;  top: 22%; width: 14%;"></span>
+    <span data-region="water-ripple" style="left: 24%; top: 38%; width: 22%;"></span>
+    <span data-region="water-ripple" style="left: 46%; top: 30%; width: 12%;"></span>
+    <span data-region="water-ripple" style="left: 4%;  top: 52%; width: 18%;"></span>
+    <span data-region="water-ripple" style="left: 38%; top: 64%; width: 16%;"></span>
+    <span data-region="water-ripple" style="left: 60%; top: 48%; width: 8%;"></span>
+
+    <!-- dock-post lantern reflection (water surface, beneath middle post) -->
+    <span data-region="lantern-reflection" data-source="dock-lantern"
+          style="left: 70%; top: 14%; width: 4.5%; height: 6%;
+                 background: radial-gradient(ellipse,
+                   rgba(255,202,122,0.30) 0%,
+                   rgba(255,202,122,0.18) 38%,
+                   rgba(255,202,122,0.0) 100%);"></span>
+  </section>
+
+  <!-- =========================== PLANK FLOOR =========================== -->
+  <section data-region="plank-floor" aria-hidden="true">
+    <span data-region="plank-line" style="left: 0;  right: 0;  top: 22%;"></span>
+    <span data-region="plank-line" style="left: 4%; right: 0;  top: 46%;"></span>
+    <span data-region="plank-line" style="left: 8%; right: 0;  top: 70%;"></span>
+    <span data-region="plank-line" style="left: 12%; right: 0; top: 92%;"></span>
+    <!-- sister-lantern reflection on the wet planks (since sister stands on plank floor) -->
+    <span data-region="lantern-reflection" data-source="sister-lantern"
+          style="left: 35%; top: 6%; width: 12%; height: 8%;
+                 background: radial-gradient(ellipse,
+                   rgba(255,202,122,0.20) 0%,
+                   rgba(255,202,122,0.10) 38%,
+                   rgba(255,202,122,0.0) 100%);"></span>
+  </section>
+
+  <!-- =========================== DOCK =========================== -->
+  <section data-region="dock" aria-hidden="true">
+    <div data-region="dock-posts">
+      <!-- 5 posts: foreground (largest) → distant (smallest) -->
+      <span class="dock-post" style="left: 95%; top: 56%; width: 1.4%; height: 44%;"></span>
+      <span class="dock-post" style="left: 86%; top: 56%; width: 1.1%; height: 44%;"></span>
+      <span class="dock-post" style="left: 71%; top: 38%; width: 0.9%; height: 62%;"></span>
+      <span class="dock-post dock-post-far" style="left: 67%; top: 56%; width: 0.7%; height: 38%;"></span>
+      <span class="dock-post dock-post-far" style="left: 64%; top: 56%; width: 0.5%; height: 30%;"></span>
+    </div>
+
+    <div data-region="dock-railing"></div>
+    <div class="dock-rail-lower" aria-hidden="true"></div>
+
+    <div data-region="dock-lantern" aria-hidden="true">
+      <span class="dock-lantern-arm"></span>
+      <span class="dock-lantern-frame"></span>
+      <span data-region="dock-lantern-halo"></span>
+      <span data-region="dock-lantern-bulb"></span>
+    </div>
+
+    <!-- =========================== SISTER =========================== -->
+    <svg data-region="sister-silhouette"
+         viewBox="0 0 200 580"
+         preserveAspectRatio="xMidYMid meet"
+         aria-label="Sister silhouette at the dock, lantern raised toward the rainline">
+      <!-- Long coat + shoulders + raised arm + head + hat. Three-quarter back view.
+           Path is a single dark mass; rim-light is a separate sibling element. -->
+      <!-- coat / body mass -->
+      <path d="
+        M 70,200
+        C 60,220 52,260 48,310
+        L 40,420
+        C 36,470 38,510 44,560
+        L 92,572
+        C 98,540 100,500 100,460
+        L 100,420
+        L 110,420
+        L 116,470
+        C 118,510 116,540 112,572
+        L 138,572
+        L 142,560
+        C 148,520 148,470 144,420
+        L 138,330
+        C 134,280 128,240 118,212
+        Z"
+        fill="var(--ink)" />
+      <!-- single visible boot toe at lower right of coat hem -->
+      <path d="M 124,572 L 152,576 L 152,580 L 124,580 Z" fill="#04050a" />
+      <!-- shoulders + neck + head (turned ~30° toward rainline at panel-left) -->
+      <path d="
+        M 70,200
+        C 70,180 75,165 84,156
+        L 84,140
+        C 84,120 92,108 106,108
+        C 122,108 132,118 132,140
+        L 132,154
+        C 142,162 150,180 150,200
+        L 150,212
+        L 118,210
+        L 70,200
+        Z"
+        fill="var(--ink)" />
+      <!-- head (smooth dark dome — no facial features) -->
+      <ellipse cx="108" cy="92" rx="26" ry="30" fill="var(--ink)" />
+      <!-- hat / hood — smooth dome extending head upward -->
+      <path d="
+        M 80,86
+        C 78,68 88,52 108,50
+        C 130,50 140,68 138,88
+        C 138,86 130,76 108,76
+        C 88,76 80,86 80,86
+        Z"
+        fill="var(--ink)" />
+      <!-- raised left arm holding lantern (silhouette extends up-left toward lantern) -->
+      <path d="
+        M 78,212
+        C 70,210 62,202 56,186
+        C 50,166 48,140 50,120
+        C 52,98 60,82 70,72
+        C 78,66 88,64 96,68
+        L 100,76
+        C 96,80 90,86 84,98
+        C 78,114 76,140 80,164
+        C 84,182 92,196 100,206
+        Z"
+        fill="var(--ink)" />
+      <!-- subtle vertical center-back coat seam -->
+      <line x1="106" y1="220" x2="100" y2="560"
+            stroke="var(--ink-soft)" stroke-width="0.6" stroke-linecap="round" />
+    </svg>
+
+    <!-- rim-light: --line-strong stroke along the lantern-side (left) edge of shoulder/arm/hat -->
+    <svg data-region="sister-rim-light"
+         viewBox="0 0 200 580"
+         preserveAspectRatio="xMidYMid meet"
+         aria-hidden="true">
+      <!-- arm rim -->
+      <path d="
+        M 96,68
+        C 88,64 78,66 70,72
+        C 60,82 52,98 50,120
+        C 48,140 50,166 56,186"
+        fill="none"
+        stroke="rgba(132, 247, 213, 0.52)"
+        stroke-width="1.4"
+        stroke-linecap="round" />
+      <!-- hat / head left silhouette rim -->
+      <path d="
+        M 80,86
+        C 78,68 88,52 108,50"
+        fill="none"
+        stroke="rgba(132, 247, 213, 0.52)"
+        stroke-width="1.4"
+        stroke-linecap="round" />
+      <!-- shoulder rim -->
+      <path d="
+        M 84,140
+        C 84,120 92,108 106,108"
+        fill="none"
+        stroke="rgba(132, 247, 213, 0.40)"
+        stroke-width="1.2"
+        stroke-linecap="round" />
+    </svg>
+
+    <div data-region="sister-lantern" aria-hidden="true">
+      <span class="sister-lantern-frame"></span>
+      <span data-region="sister-lantern-halo"></span>
+      <span data-region="sister-lantern-bulb"></span>
+    </div>
+  </section>
+
+  <!-- pre-recognition empty-dock variant — codex renders this state when state.sisterScenesSeen is empty AND the player has not yet purchased a Watershed Seal. The dock exists, the lantern hangs, the rainline arcs — but the sister is not at her usual standing place. Reused chrome: dock + posts + railing + dock-post lantern + water + rain + rainline + violet pylon hint + sky gradient; removed: sister silhouette, sister raised lantern, second lantern reflection on planks, rim-light on dock railing facing the sister's lantern. The empty dock is a deliberate "she hasn't shown up yet" rather than "she's gone." -->
+  <aside data-region="empty-dock-inset" aria-label="Pre-recognition empty-dock alternate state" tabindex="0">
+    <div class="inset-stage">
+      <span class="inset-pylon"></span>
+      <div class="inset-rainline"></div>
+      <div class="inset-water"></div>
+      <div class="inset-plank"></div>
+      <span class="inset-dock-post" style="left: 95%; top: 56%; width: 1.4%; height: 44%;"></span>
+      <span class="inset-dock-post" style="left: 86%; top: 56%; width: 1.1%; height: 44%;"></span>
+      <span class="inset-dock-post" style="left: 71%; top: 38%; width: 0.9%; height: 62%;"></span>
+      <span class="inset-dock-post" style="left: 67%; top: 56%; width: 0.7%; height: 38%;"></span>
+      <span class="inset-dock-post" style="left: 64%; top: 56%; width: 0.5%; height: 30%;"></span>
+      <div class="inset-railing"></div>
+      <div class="inset-rail-lower"></div>
+      <div class="inset-lantern">
+        <span class="inset-lantern-frame"></span>
+        <span class="inset-lantern-halo"></span>
+        <span class="inset-lantern-bulb"></span>
+      </div>
+      <span class="inset-reflection"
+            style="left: 70%; top: 64%; width: 4.5%; height: 2.5%;
+                   background: radial-gradient(ellipse,
+                     rgba(255,202,122,0.30) 0%,
+                     rgba(255,202,122,0.18) 38%,
+                     rgba(255,202,122,0.0) 100%);"></span>
+      <!-- NO sister, NO sister lantern, NO sister-lantern reflection on planks -->
+    </div>
+    <span class="inset-label">empty dock — pre-recognition</span>
+  </aside>
+
+  <!-- alt-trigger postcard-in-hand variant — codex renders this state when state.sisterScenesSeen[i].triggerType === 'postcard-discovered' rather than the canonical 'watershed-seal'. Reused chrome: full canonical anchor scene (sister + dock + rainline + lanterns + rain + sky); modified: sister's right hand holds a small folded postcard at hip height (--amber 0.62 alpha rectangle + --line-strong stroke + gestural ink squiggle inside). The postcard alters the recognition cue but preserves the moment's structure. Future sister scenelets in the chain will swap this cue for other diegetic objects (a wax-seal fragment, a small piece of brass glass, etc.) without redrawing the scene. -->
+  <aside data-region="postcard-in-hand-inset" aria-label="Alt-trigger postcard-in-hand alternate state" tabindex="0">
+    <div class="inset-stage">
+      <span class="inset-pylon"></span>
+      <div class="inset-rainline"></div>
+      <div class="inset-water"></div>
+      <div class="inset-plank"></div>
+      <span class="inset-dock-post" style="left: 95%; top: 56%; width: 1.4%; height: 44%;"></span>
+      <span class="inset-dock-post" style="left: 86%; top: 56%; width: 1.1%; height: 44%;"></span>
+      <span class="inset-dock-post" style="left: 71%; top: 38%; width: 0.9%; height: 62%;"></span>
+      <span class="inset-dock-post" style="left: 67%; top: 56%; width: 0.7%; height: 38%;"></span>
+      <span class="inset-dock-post" style="left: 64%; top: 56%; width: 0.5%; height: 30%;"></span>
+      <div class="inset-railing"></div>
+      <div class="inset-rail-lower"></div>
+      <div class="inset-lantern">
+        <span class="inset-lantern-frame"></span>
+        <span class="inset-lantern-halo"></span>
+        <span class="inset-lantern-bulb"></span>
+      </div>
+      <span class="inset-reflection"
+            style="left: 70%; top: 64%; width: 4.5%; height: 2.5%;
+                   background: radial-gradient(ellipse,
+                     rgba(255,202,122,0.30) 0%,
+                     rgba(255,202,122,0.18) 38%,
+                     rgba(255,202,122,0.0) 100%);"></span>
+
+      <!-- inset sister silhouette (reuse SVG with same path, scaled by container) -->
+      <svg class="inset-sister"
+           viewBox="0 0 200 580"
+           preserveAspectRatio="xMidYMid meet"
+           aria-hidden="true">
+        <path d="M 70,200 C 60,220 52,260 48,310 L 40,420 C 36,470 38,510 44,560 L 92,572 C 98,540 100,500 100,460 L 100,420 L 110,420 L 116,470 C 118,510 116,540 112,572 L 138,572 L 142,560 C 148,520 148,470 144,420 L 138,330 C 134,280 128,240 118,212 Z" fill="var(--ink)" />
+        <path d="M 124,572 L 152,576 L 152,580 L 124,580 Z" fill="#04050a" />
+        <path d="M 70,200 C 70,180 75,165 84,156 L 84,140 C 84,120 92,108 106,108 C 122,108 132,118 132,140 L 132,154 C 142,162 150,180 150,200 L 150,212 L 118,210 L 70,200 Z" fill="var(--ink)" />
+        <ellipse cx="108" cy="92" rx="26" ry="30" fill="var(--ink)" />
+        <path d="M 80,86 C 78,68 88,52 108,50 C 130,50 140,68 138,88 C 138,86 130,76 108,76 C 88,76 80,86 80,86 Z" fill="var(--ink)" />
+        <path d="M 78,212 C 70,210 62,202 56,186 C 50,166 48,140 50,120 C 52,98 60,82 70,72 C 78,66 88,64 96,68 L 100,76 C 96,80 90,86 84,98 C 78,114 76,140 80,164 C 84,182 92,196 100,206 Z" fill="var(--ink)" />
+        <!-- rim-light strokes -->
+        <path d="M 96,68 C 88,64 78,66 70,72 C 60,82 52,98 50,120 C 48,140 50,166 56,186"
+              fill="none" stroke="rgba(132, 247, 213, 0.52)" stroke-width="1.4" stroke-linecap="round" />
+        <path d="M 80,86 C 78,68 88,52 108,50"
+              fill="none" stroke="rgba(132, 247, 213, 0.52)" stroke-width="1.4" stroke-linecap="round" />
+      </svg>
+
+      <div class="inset-sister-lantern">
+        <span class="inset-lantern-frame" style="border:1px solid var(--ink-soft);"></span>
+        <span class="inset-sister-lantern-halo"></span>
+        <span class="inset-sister-lantern-bulb"></span>
+      </div>
+
+      <!-- the postcard cue — small folded amber rectangle in sister's right hand at hip height -->
+      <span data-region="postcard-cue"></span>
+    </div>
+    <span class="inset-label">postcard in hand — alt trigger</span>
+  </aside>
+
+</main>
+</body>
+</html>

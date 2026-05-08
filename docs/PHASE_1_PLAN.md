@@ -1,5 +1,13 @@
 # PHASE_1_PLAN.md
 
+## Hybrid pivot 2026-05-07
+
+CtS shell + Drops + Companions hybrid locked. Phase 1 now extends through slice 0.23. Two new first-class families approved (Drops + Companions); 0.11 splits into 0.11a/0.11b/0.11c; 0.14–0.23 add the hybrid arc; 0.8b is a post-0.23 SFX expansion. See [`docs/HYBRID_ROADMAP_2026_05_07.md`](HYBRID_ROADMAP_2026_05_07.md) for the strategic lock and slice decomposition.
+
+**Panel-density guardrail.** New display surfaces default to existing zones — Drops to Lantern Gate / Rainline Dock; Companions to Plaza / Glowhouse. A new top-level panel is disallowed unless it explicitly replaces an overloaded surface. Onboarding density warning from `docs/PLAYER_COMPLAINT_GAMEPLAN_2026_05_08.md` is respected (no two systems unlock on the same in-game beat).
+
+**Equipment-out-of-scope clause supersede.** The equipment-out-of-scope clause in `docs/PLAYER_COMPLAINT_GAMEPLAN_2026_05_08.md` is **superseded for Drops only** — passive expedition-completion equipment with capped modifiers is now in scope. Combat, active gear farming, and uncapped stat inflation remain out of scope.
+
 ## Lane lock (2026-05-06) — read first
 
 The 2026-05-05 companion-lane lock is **superseded** by the hybrid pivot. EA primary is full-screen cozy expedition-idle; companion mode is post-core, optional, not launch identity. See `docs/STEAM_VISION.md` → "Lane lock (2026-05-06)" and `docs/WORLD_ASCENSION_SPINE.md` for the full revision.
@@ -32,7 +40,7 @@ The target implementation is a fully derived visual state object, deterministic 
 
 **0.7a status:** ambient reaction layer is implemented. Existing derived cues now have fallback visual assets, Phaser bursts, modal/reduced-motion suppression, StatusDock cue classes, focused tests, balance-sim proof, and browser smoke coverage.
 
-**0.7b status:** archive/condition visual binding is implemented for the current content set: 8 Signal Archive records and 4 Rainline Conditions. Filed records add Project Board archive pins, active conditions add temporary lighting, completed conditions add gate carvings, and the visual hash/transition keys/HUD counts all update from authoritative sim state.
+**0.7b status:** **SHIPPED.** Archive/condition visual binding is implemented for the current content set: 8 Signal Archive records and 4 Rainline Conditions. Filed records add Project Board archive pins, active conditions add temporary lighting, completed conditions add gate carvings, and the visual hash/transition keys/HUD counts all update from authoritative sim state. Verified in `src/village/visualState.ts` (archive + condition derivation, asset wiring, transition keys). Reconciliation note (2026-05-07): `docs/INDEX.md` previously listed 0.7b as NEXT — the code-side reality is shipped; INDEX is the stale entry and is the one that updates.
 
 Success is not "the art is final." Success is that the player can glance at the village and tell: I finished projects, opened routes, crossed prestige thresholds, and left marks that survived reset. This is the foundation for every future content wave.
 
@@ -92,27 +100,33 @@ This slice should not expand the automation system beyond the already planned sc
 
 ---
 
-## 0.11 — Content density wave 1: more to do, with reactions baked in
+## 0.11 — Content density (split 2026-05-07 into 0.11a/0.11b/0.11c)
 
-**Target effort: 2.0–3.5 AI-multiplied solo-dev weeks.**
+The original 0.11 single-slice "Content density wave 1" cannot reach EA-target counts (18–24 routes/projects, 12–16 primers, 8–12 seals, 24–32 archive records, 10–14 conditions, 300–450 Miri lines) in one 2–3.5 week slice given the hybrid expansion. Split into three waves with hybrid integration baked in: every new route defines drop-table hooks; every primer/condition defines a companion-discovery weight where applicable. Each wave ships its village reactions at the same time as the content — no invisible checklist progression. Simulator runs report visual-state hash deltas per addition. Narrative direction holds: the village is learning to survive the rainline, not conquering it.
 
-Slice 0.11 begins the actual content-density wave after the reactivity/audio/number/automation foundation is in place. The target is to move from roughly 30% EA content density toward a noticeably fuller vertical slice without destabilizing the economy. Every new piece of content must ship with its village reaction defined at the same time; no more invisible checklist progression.
+### 0.11a — Routes + projects density (2.0–2.5 weeks)
+- +5 expedition routes (each defines drop-table weights per rarity tier).
+- +5 village projects (each visibly alters a building, lane, gate, board, skyline, or ambience).
+- +6 Signal Archive records (where they fit existing condition/route narrative).
+- +2 Rainline Conditions.
+- +50 Miri/state-reactive lines.
+- Balance sim reports visual-state hash deltas per content addition.
 
-Targets:
-- +4 expedition routes.
-- +4 village projects.
-- +5 Memory Primers or equivalent carryover choices.
-- +4 Signal Archive records.
-- +3 Rainline Conditions.
-- +1–2 additional upgrade tiers or upgrade branches only if they fit existing systems.
-- No new prestige layer.
-- No new ResourceId unless separately justified and approved in a later slice.
+### 0.11b — Primers + seals density (2.0–2.5 weeks)
+- +5 Memory Primers (each adds a permanent village-memory mark; one defines a companion-discovery weight where applicable).
+- +3 Watershed Seals.
+- +5 Signal Archive records.
+- +2 Rainline Conditions.
+- +50 Miri lines.
 
-Each new route should add both a route-map marker and at least one environmental implication. Each new project should visibly alter a building, lane, gate, board, skyline, or ambient village behavior. Each new primer should add a subtle permanent village-memory mark. Each archive record should connect to an existing visual or audio cue where possible. Each new condition should change village lighting, particles, ambience, or UI tone without forcing a new mechanic.
+### 0.11c — Conditions + remainder (2.0–2.5 weeks)
+- +5 routes, +5 projects, +3 primers, +3 seals, +5 archive records, +4 conditions, +50 Miri lines.
+- Drop-table coverage gap-fill for any 0.11a–0.11c route added without hooks.
+- Companion-discovery weight gap-fill for any primer/condition added without weights.
 
-The content wave should include simulator targets before implementation: first prestige remains in the 60–120 minute range, first Watershed remains in the 3–20 hour range, and post-reset lift remains meaningful without compression. The balance sim should report visual-state hash changes and content milestones, not just resource outcomes.
+**Cumulative outcome by end of 0.11c:** ~16 routes, ~15 projects, ~11 primers, ~9 seals, ~24 archive records, ~12 conditions, ~150 added Miri lines. Hits lower-bound EA targets. Upper-bound expansion is post-EA or via additional waves if scope/time allows.
 
-Narrative direction: the village is learning how to survive the rainline, not conquering it. Content should deepen personality and place: repaired signs, warmer workshops, mapped detours, archive rituals, courier traces, signal lanterns, and remembered routines. The player should feel a growing home, not a spreadsheet with more rows.
+**No new prestige layer. No new ResourceId** unless separately justified in a later slice. First-prestige (60–120 min) and first-Watershed (3–20 h) windows remain.
 
 ---
 
@@ -129,6 +143,45 @@ Narrative direction: the village is learning how to survive the rainline, not co
 **STATUS: SHIPPED 2026-05-06** (commit `6f1ccc3`). Replaced 0.12 as the next code-implementation target. Save schema v17→v18, full-screen layout pass, diegetic atlas object, atlas panel UI, player-pick first-route carryover. Master spec at [`docs/slices/SLICE_0_13_ASCENSION_SPINE.md`](slices/SLICE_0_13_ASCENSION_SPINE.md). Sibling deliverables (Greenline postcard illustration, Miri atlas-reveal lines) ship via panel fallbacks until canonical assets land — see [`docs/slices/SLICE_0_13_PARALLEL_PROMPTS.md`](slices/SLICE_0_13_PARALLEL_PROMPTS.md).
 
 **Follow-on:** EA shipping-blocker hardening pass expanded through 2026-05-07 via Codex `/goal`. 17 iterations resolved, including ambient cue render/suppression completion. Verdict in [`docs/STEAM_EA_READINESS_SELF_EVALUATION.md`](STEAM_EA_READINESS_SELF_EVALUATION.md): no code-side shipping blocker remains; remaining EA work is dev-only (Steamworks setup, store assets, playtest, packaging, content approval).
+
+---
+
+## Hybrid arc — slices 0.14 → 0.23 (added 2026-05-07)
+
+Two new first-class probabilistic families ship in this arc: Expedition Drops (0.14–0.17) and Companion Collection (0.18–0.21), followed by horizon durability (0.22–0.23). Each slice gets its own `slices/SLICE_X_Y_NAME.md` spec authored when it goes active; the summaries below are scope anchors. Numeric anchors (caps, roster counts, pity tuning) live in `docs/HYBRID_ROADMAP_2026_05_07.md` and `workstreams/FINITE_CAP_CEILING_0.9.md`.
+
+### 0.14 — Drops Sim Foundation (2.0–2.5 weeks)
+Drop engine, rarity weights, caps (per-item / channel / set), pity counter, route-return hooks, simulator tests. **DoD:** simulator green; old-save migration v18→v20 + corrupted-inventory tests pass; deterministic roll seeds. **Save schema:** v20 `drops` namespace. **Depends:** Hub M2 stable.
+
+### 0.15 — Drop Roster + Tables (1.5–2.0 weeks)
+24 distinct items, 6 sets, route drop tables, balance-sim report green. Each route from 0.11a–0.11c gets drop-table hooks. **DoD:** roster lands, balance assertions pass, no channel-cap breach. **Save:** none. **Depends:** 0.14.
+
+### 0.16 — Dispatch Locker + Reveals (2.0–2.5 weeks)
+Locker panel inside Lantern Gate (existing zone — no new top-level panel), reveal cards, return-summary integration. **DoD:** locker UI renders 3 active slots (Lens/Kit/Charm), reveal cards fire on return, reduced-motion variants exist. **Save:** none. **Depends:** 0.15.
+
+### 0.17 — Drops Polish + QA (1.0–1.5 weeks)
+Cozy reveal copy, reduced-motion variants, all tests + build green. **DoD:** review-ready Drops loop. **Save:** none. **Depends:** 0.16.
+
+### 0.18 — Companion Sim Foundation (2.0–2.5 weeks)
+Discovery RNG, bond progress (capped per real-time window — anti-AFK), displayed slots, codex completion bonuses. **DoD:** simulator green on bond cap and codex tier bonuses; v20→v21 migration + corrupted-inventory tests pass. **Save:** v21 `companions` namespace. **Depends:** Hub M5 finished, 0.17 live.
+
+### 0.19 — Companion Roster + Tables (1.5–2.0 weeks)
+12 distinct companions, habitat assignments, discovery weight tables. Primers/conditions added in 0.11b–0.11c gain companion-discovery weights where applicable. **DoD:** roster lands, balance assertions pass on +9% display total + +8% codex completion. **Save:** none. **Depends:** 0.18.
+
+### 0.20 — Habitat/Codex UI (2.5–3.0 weeks)
+Habitat/perch surfaces in Glowhouse + Plaza (existing zones), companion codex panel, reveal cards. **DoD:** 3 displayed companions render in-scene, codex grid renders in React, reveal cards fire on discovery. **Save:** none. **Depends:** 0.19.
+
+### 0.21 — Companion Polish + QA (1.0–1.5 weeks)
+Cozy copy, reduced-motion, balance assertions on passive caps. **DoD:** review-ready Companion loop. **Save:** none. **Depends:** 0.20.
+
+### 0.22 — Atlas Evidence + Postcards (2.0–2.5 weeks)
+Atlas Evidence Ledger, Postcard Line Accumulation, Dock/Atlas update. Deepens Greenline preview without unlocking playable Greenline. **DoD:** evidence ledger renders on Atlas, postcards accumulate per Watershed, v21→v22 migration tests pass. **Save:** v22 `worldEvidence`. **Depends:** 0.17 (drops live).
+
+### 0.23 — Sister Recognition Chain (1.5–2.0 weeks)
+Sister scene queue, sister evidence-reactive lines, full QA pass. Onboarding gate: first Watershed Seal purchase. **DoD:** scenes queue and fire, reactive lines respect evidence state, full QA pass green. **Save:** v22 extends `sisterScenesSeen`. **Depends:** 0.22.
+
+### 0.8b — SFX expansion (post-0.23, 0.5–1.0 weeks)
+Follow-on to 0.8 audio activation. Adds hybrid earcons that did not exist when 0.8 shipped: drop reveals per rarity tier, companion discovery, codex tier completion, evidence stingers, postcard fanfares, sister-line earcons. Reuses the audio asset manifest pattern from 0.8.
 
 ---
 

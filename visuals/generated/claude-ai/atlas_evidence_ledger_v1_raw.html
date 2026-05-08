@@ -1,0 +1,1052 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Atlas Evidence Ledger</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400;1,9..144,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ink: #080a12;
+      --ink-soft: #10131f;
+      --mint: #84f7d5;
+      --sky: #79d9ff;
+      --coral: #ff8c8c;
+      --amber: #ffca7a;
+      --violet: #9aa2ff;
+      --text: #ecfff8;
+      --text-mute: rgba(236, 255, 248, 0.68);
+      --paper: #d8c8a4;
+      --paper-warm: #e0d2ad;
+      --paper-cool: #cfc09c;
+      --paper-stain: rgba(216, 200, 164, 0.65);
+      --paper-shadow: rgba(8, 10, 18, 0.35);
+      --paper-ink: rgba(8, 10, 18, 0.78);
+      --paper-ink-mute: rgba(8, 10, 18, 0.52);
+      --paper-tape: rgba(216, 200, 164, 0.78);
+      --line: rgba(132, 247, 213, 0.22);
+      --line-strong: rgba(132, 247, 213, 0.52);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #05060c;
+      color: var(--text);
+      font-family: 'Inter', system-ui, sans-serif;
+      min-height: 100vh;
+    }
+
+    body {
+      display: grid;
+      place-items: center;
+      padding: 12px;
+    }
+
+    /* ===== ROOT PAGE ===== */
+    .ledger-page {
+      position: relative;
+      width: min(100vw, 1280px);
+      aspect-ratio: 1280 / 720;
+      background: #05060c;
+      border-radius: 4px;
+      overflow: hidden;
+      isolation: isolate;
+      box-shadow: 0 30px 80px rgba(0,0,0,0.6);
+      animation: paperFade 0.6s ease-out both;
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+    @keyframes paperFade {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    /* ===== PAPER BACKING ===== */
+    [data-region="paper-backing"] {
+      position: absolute;
+      inset: 28px;
+      background:
+        radial-gradient(ellipse 380px 240px at 92% 22%, rgba(140,120,80,0.45) 0%, transparent 60%),
+        radial-gradient(ellipse 320px 200px at 8% 88%, rgba(140,120,80,0.40) 0%, transparent 65%),
+        radial-gradient(ellipse 600px 400px at 50% 50%, var(--paper-warm) 0%, var(--paper) 60%, var(--paper-cool) 100%);
+      box-shadow:
+        inset 0 0 60px rgba(80,60,30,0.25),
+        inset 0 0 8px rgba(8,10,18,0.4),
+        0 4px 18px rgba(0,0,0,0.5);
+      border-radius: 2px;
+      /* deckle edge on LEFT (mirror of the Atlas's right-side deckle) */
+      clip-path: polygon(
+        3% 0%, 100% 0%, 100% 100%, 3% 100%,
+        2.4% 99%, 1.6% 97.5%, 2.2% 96%, 1% 94.2%,
+        2% 92%, 1.4% 89.8%, 2.6% 87.6%, 1.2% 85.2%,
+        2.4% 82.4%, 1.6% 79.6%, 2.8% 76.8%, 1.4% 73.4%,
+        2.6% 70.4%, 1.8% 67.2%, 2.4% 63.8%, 1.2% 60.2%,
+        2.6% 56.4%, 1.8% 52.6%, 2.4% 48.8%, 1% 44.6%,
+        2.6% 40.4%, 1.6% 36.2%, 2.4% 32%, 1.2% 27.6%,
+        2.4% 23%, 1.4% 18.4%, 2.6% 13.6%, 1.6% 8.4%,
+        2.6% 4%
+      );
+    }
+    /* paper grain */
+    [data-region="paper-backing"]::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image:
+        repeating-linear-gradient(91deg, transparent 0 3px, rgba(80,60,30,0.018) 3px 4px),
+        repeating-linear-gradient(2deg, transparent 0 5px, rgba(80,60,30,0.022) 5px 6px);
+      mix-blend-mode: multiply;
+      pointer-events: none;
+    }
+    /* fold creases at thirds + center vertical (binding spine) on the LEFT edge */
+    [data-region="paper-backing"]::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(180deg, transparent 0, transparent calc(33% - 1px), rgba(80,60,30,0.18) 33%, rgba(255,250,230,0.12) calc(33% + 1px), transparent calc(33% + 2px)),
+        linear-gradient(180deg, transparent 0, transparent calc(66% - 1px), rgba(80,60,30,0.18) 66%, rgba(255,250,230,0.12) calc(66% + 1px), transparent calc(66% + 2px)),
+        linear-gradient(90deg, rgba(80,60,30,0.22) 0, rgba(80,60,30,0.10) 6px, transparent 14px),
+        linear-gradient(90deg, transparent calc(0% + 14px), rgba(255,250,230,0.10) calc(0% + 16px), transparent calc(0% + 22px));
+      opacity: 0.7;
+      pointer-events: none;
+    }
+
+    /* ===== PAGE FRAME DECORATION ===== */
+    [data-region="page-frame-decoration"] {
+      position: absolute;
+      inset: 28px;
+      pointer-events: none;
+      z-index: 5;
+    }
+    .corner-tape {
+      position: absolute;
+      right: -10px;
+      bottom: 18px;
+      width: 92px;
+      height: 22px;
+      transform: rotate(-22deg);
+      transform-origin: right center;
+      filter: drop-shadow(0 1px 1px rgba(8,10,18,0.25));
+    }
+    .corner-tape svg { width: 100%; height: 100%; display: block; }
+
+    /* ===== CONTENT FIELD ===== */
+    .content-field {
+      position: absolute;
+      inset: 28px;
+      padding: 2.4% 4% 2.4% 5.4%;
+      display: grid;
+      grid-template-rows: 30% 36% 28%;
+      gap: 1.6%;
+      z-index: 2;
+    }
+
+    /* ===== REGION A — POSTCARD LINE ===== */
+    [data-region="postcard-line"] {
+      position: relative;
+      padding-top: 14px;
+    }
+    [data-region="postcard-tape"] {
+      position: absolute;
+      left: 1%;
+      right: 1%;
+      top: 6px;
+      height: 16px;
+      transform: rotate(-1.2deg);
+      transform-origin: left center;
+      pointer-events: none;
+      filter: drop-shadow(0 2px 1.4px rgba(8,10,18,0.22));
+      z-index: 1;
+    }
+    [data-region="postcard-tape"] svg {
+      width: 100%; height: 100%; display: block;
+    }
+    .postcard-row {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 14px;
+      height: 100%;
+      padding-top: 10px;
+      z-index: 2;
+    }
+    [data-region="postcard-slot"] {
+      position: relative;
+      transform: rotate(var(--rot, 0deg));
+      transform-origin: center top;
+      transition: transform 220ms ease-out, filter 220ms ease-out;
+      cursor: pointer;
+      outline: none;
+    }
+    [data-region="postcard-slot"]:focus-visible {
+      outline: 2px solid var(--mint);
+      outline-offset: 4px;
+    }
+    [data-region="postcard-slot"]:hover {
+      transform: rotate(calc(var(--rot, 0deg) + 0.5deg)) translateY(-2px);
+    }
+    .slot-tape {
+      position: absolute;
+      left: 50%;
+      top: -6px;
+      transform: translateX(-50%) rotate(var(--tape-rot, 0deg));
+      width: 28px; height: 14px;
+      z-index: 2;
+      filter: drop-shadow(0 1px 1px rgba(8,10,18,0.28));
+      pointer-events: none;
+    }
+    .slot-tape svg { width: 100%; height: 100%; display: block; }
+    .slot-frame {
+      position: relative;
+      height: 100%;
+      background: var(--paper-warm);
+      border: 1px solid var(--paper-cool);
+      box-shadow:
+        inset 0 0 0 1px rgba(8,10,18,0.06),
+        0 4px 8px rgba(8,10,18,0.22),
+        0 1px 1px rgba(8,10,18,0.28);
+      padding: 6px 6px 4px 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      transition: border-color 200ms ease-out;
+      min-height: 0;
+      overflow: hidden;
+    }
+    [data-region="postcard-slot"][data-state="empty"] .slot-frame {
+      border: 1px dashed var(--paper-cool);
+      box-shadow:
+        inset 0 0 0 1px rgba(8,10,18,0.04),
+        0 2px 4px rgba(8,10,18,0.14);
+    }
+    [data-region="postcard-slot"]:hover .slot-frame {
+      border-color: rgba(8,10,18,0.45);
+    }
+    .painterly {
+      position: relative;
+      flex: 1 1 60%;
+      min-height: 0;
+      overflow: hidden;
+      box-shadow: inset 0 0 0 1px rgba(8,10,18,0.18);
+    }
+    .painterly::after {
+      content: "";
+      position: absolute; inset: 0;
+      background-image:
+        repeating-linear-gradient(45deg, transparent 0 2px, rgba(8,10,18,0.04) 2px 3px),
+        repeating-linear-gradient(-30deg, transparent 0 4px, rgba(255,250,230,0.05) 4px 5px);
+      mix-blend-mode: overlay;
+      pointer-events: none;
+    }
+    .painterly--salt {
+      background:
+        radial-gradient(ellipse 70% 40% at 30% 70%, rgba(132,247,213,0.55) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 30% at 70% 30%, rgba(255,202,122,0.40) 0%, transparent 65%),
+        linear-gradient(180deg, rgba(8,10,18,0.55) 0%, rgba(8,10,18,0.20) 50%, rgba(132,247,213,0.18) 100%),
+        linear-gradient(180deg, #b8a988 0%, #8d7e60 100%);
+    }
+    .painterly--dome {
+      background:
+        radial-gradient(ellipse 80% 50% at 50% 75%, rgba(154,162,255,0.50) 0%, transparent 60%),
+        radial-gradient(circle 50% at 52% 45%, rgba(8,10,18,0.70) 0%, rgba(8,10,18,0.30) 60%, transparent 80%),
+        linear-gradient(180deg, rgba(224,210,173,0.55) 0%, rgba(154,162,255,0.20) 60%, rgba(8,10,18,0.50) 100%),
+        linear-gradient(180deg, #c0b08c 0%, #8a7d5e 100%);
+    }
+    .painterly--canal {
+      background:
+        radial-gradient(ellipse 50% 30% at 75% 35%, rgba(255,202,122,0.55) 0%, transparent 65%),
+        radial-gradient(ellipse 70% 50% at 30% 75%, rgba(132,247,213,0.55) 0%, transparent 60%),
+        linear-gradient(180deg, rgba(8,10,18,0.65) 0%, rgba(132,247,213,0.18) 55%, rgba(8,10,18,0.45) 100%),
+        linear-gradient(180deg, #a89878 0%, #6e6048 100%);
+    }
+    .painterly--locked {
+      background:
+        radial-gradient(ellipse 60% 40% at 40% 60%, rgba(132,247,213,0.20) 0%, transparent 65%),
+        linear-gradient(180deg, rgba(216,200,164,0.65) 0%, rgba(176,160,124,0.45) 100%),
+        linear-gradient(180deg, #b8a988 0%, #9d8d6c 100%);
+      filter: saturate(0.6) brightness(0.96);
+    }
+    .painterly-horizon {
+      position: absolute;
+      left: 0; right: 0;
+      bottom: 36%;
+      height: 1px;
+      background: rgba(8,10,18,0.55);
+      box-shadow: 0 1px 0 rgba(255,250,230,0.10);
+    }
+    .painterly-pip {
+      position: absolute;
+      width: 5px; height: 5px;
+      background: var(--amber);
+      border-radius: 50%;
+      box-shadow: 0 0 6px rgba(255,202,122,0.6);
+    }
+    .painterly-pip.p1 { left: 22%; bottom: 40%; }
+    .painterly-pip.p2 { left: 60%; bottom: 38%; width: 3px; height: 3px; opacity: 0.85; }
+    .painterly-pip.p3 { left: 78%; bottom: 41%; width: 4px; height: 4px; opacity: 0.7; }
+
+    .slot-wax {
+      position: absolute;
+      right: 6px;
+      top: 6px;
+      width: 24px; height: 24px;
+      z-index: 3;
+      animation: waxPulse 6s ease-in-out infinite;
+    }
+    .slot-wax svg { width: 100%; height: 100%; display: block; }
+    @keyframes waxPulse {
+      0%, 100% { filter: drop-shadow(0 0 4px rgba(255,202,122,0.30)); }
+      50% { filter: drop-shadow(0 0 7px rgba(255,202,122,0.42)); }
+    }
+
+    .slot-name {
+      font-family: 'Fraunces', serif;
+      font-style: italic;
+      font-weight: 500;
+      font-size: 11.5px;
+      color: var(--paper-ink);
+      line-height: 1.1;
+      transform: rotate(-0.4deg);
+      letter-spacing: 0.01em;
+      padding: 0 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: clip;
+    }
+    .slot-sub {
+      font-family: 'Caveat', cursive;
+      font-size: 14px;
+      color: var(--paper-ink-mute);
+      line-height: 1;
+      transform: rotate(0.6deg);
+      padding: 0 2px;
+    }
+
+    .slot-empty-bracket {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      color: var(--paper-ink-mute);
+      font-family: 'Caveat', cursive;
+      letter-spacing: 0.05em;
+    }
+    .slot-empty-bracket .b1 { font-size: 14px; }
+    .slot-empty-bracket .b2 { font-size: 18px; opacity: 0.8; }
+
+    /* ===== REGION B — EVIDENCE LEDGER ===== */
+    [data-region="evidence-ledger"] {
+      position: relative;
+      padding: 2px 0 0 32px;
+      display: grid;
+      grid-template-rows: 22px minmax(0, 1fr);
+      min-height: 0;
+      overflow: hidden;
+    }
+    [data-region="ledger-capacity"] {
+      justify-self: end;
+      font-family: 'Inter', sans-serif;
+      font-weight: 500;
+      font-size: 10px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--paper-ink-mute);
+      padding-right: 6px;
+    }
+    .ledger-rows {
+      position: relative;
+      display: grid;
+      grid-template-rows: repeat(8, minmax(0, 1fr));
+      row-gap: 3px;
+      padding-top: 2px;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .left-margin-evidence {
+      position: absolute;
+      left: 6px;
+      top: 36px;
+      bottom: 4px;
+      width: 22px;
+      pointer-events: none;
+    }
+    .left-margin-evidence span {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%) rotate(-90deg);
+      font-family: 'Caveat', cursive;
+      font-size: 13px;
+      letter-spacing: 0.16em;
+      color: var(--paper-ink-mute);
+      white-space: nowrap;
+    }
+    [data-region="ledger-row"] {
+      position: relative;
+      display: grid;
+      grid-template-columns: 24px minmax(0, 1fr) 26% 9%;
+      align-items: end;
+      gap: 8px;
+      padding: 0 2px 2px 4px;
+      min-height: 0;
+      overflow: hidden;
+    }
+    [data-region="ledger-row"]::after {
+      /* hand-ruled hairline */
+      content: "";
+      position: absolute;
+      left: 0; right: 0;
+      bottom: 0;
+      height: 1px;
+      background:
+        linear-gradient(90deg,
+          rgba(8,10,18,0.45) 0%,
+          rgba(8,10,18,0.32) 18%,
+          rgba(8,10,18,0.42) 41%,
+          rgba(8,10,18,0.28) 63%,
+          rgba(8,10,18,0.40) 82%,
+          rgba(8,10,18,0.30) 100%);
+      transform: translateY(0.5px) skewY(-0.12deg);
+      filter: blur(0.15px);
+    }
+    [data-region="ledger-row"][data-row-index="2"]::after { transform: translateY(-0.5px) skewY(0.10deg); }
+    [data-region="ledger-row"][data-row-index="4"]::after { transform: translateY(0.4px) skewY(-0.08deg); }
+    [data-region="ledger-row"][data-row-index="6"]::after { transform: translateY(-0.3px) skewY(0.06deg); }
+    .row-glyph {
+      width: 18px; height: 18px;
+      align-self: end;
+      margin-bottom: 2px;
+    }
+    .row-desc {
+      font-family: 'Fraunces', serif;
+      font-style: italic;
+      font-weight: 400;
+      font-size: 13px;
+      color: var(--paper-ink);
+      line-height: 1.1;
+      letter-spacing: 0.005em;
+      padding-bottom: 3px;
+      transform: rotate(-0.15deg);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: clip;
+      min-width: 0;
+    }
+    .row-tag {
+      font-family: 'Caveat', cursive;
+      font-size: 13px;
+      color: var(--paper-ink-mute);
+      text-align: right;
+      padding-bottom: 3px;
+      letter-spacing: 0.01em;
+    }
+    .row-date {
+      font-family: 'Caveat', cursive;
+      font-size: 12px;
+      color: var(--paper-ink-mute);
+      text-align: right;
+      padding-bottom: 3px;
+    }
+    [data-region="ledger-row"][data-state="filled"][data-row-index="6"]::after {
+      background:
+        linear-gradient(90deg,
+          rgba(8,10,18,0.42) 0%,
+          rgba(8,10,18,0.34) 50%,
+          rgba(8,10,18,0.40) 100%);
+      box-shadow: 0 0 4px rgba(132,247,213,0.20);
+    }
+
+    /* ===== REGION C/D LOWER BLOCK ===== */
+    .lower-block {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2.4%;
+      padding-top: 4px;
+    }
+
+    /* ===== REGION C — CHECKLIST ===== */
+    [data-region="checklist"] {
+      position: relative;
+      padding: 8px 14px 8px 14px;
+    }
+    .section-header {
+      font-family: 'Caveat', cursive;
+      font-size: 16px;
+      color: var(--paper-ink);
+      letter-spacing: 0.02em;
+      transform: rotate(-0.6deg);
+      padding-bottom: 6px;
+    }
+    .section-header.dock { transform: rotate(0.4deg); }
+    .checklist-rows {
+      display: grid;
+      grid-template-rows: repeat(5, 1fr);
+      row-gap: 2px;
+    }
+    [data-region="checklist-row"] {
+      display: grid;
+      grid-template-columns: 22px 1fr;
+      align-items: center;
+      gap: 10px;
+      padding: 2px 0;
+    }
+    .check-box {
+      width: 16px; height: 16px;
+      align-self: center;
+    }
+    .check-label {
+      font-family: 'Fraunces', serif;
+      font-style: italic;
+      font-weight: 400;
+      font-size: 14px;
+      color: var(--paper-ink);
+      transform: rotate(-0.2deg);
+      letter-spacing: 0.005em;
+    }
+    [data-region="checklist-row"][data-area-id="spire"] .check-label {
+      color: var(--paper-ink);
+      text-shadow: 0.3px 0 0 rgba(154,162,255,0.18);
+    }
+
+    /* ===== REGION D — SISTER CALLOUT ===== */
+    [data-region="sister-callout"] {
+      position: relative;
+      padding: 8px 14px 8px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .from-dock-margin {
+      font-family: 'Caveat', cursive;
+      font-size: 11px;
+      color: var(--paper-ink-mute);
+      padding-left: 4px;
+      transform: rotate(-0.6deg);
+    }
+    .sister-frame {
+      position: relative;
+      flex: 1;
+      min-height: 70px;
+      padding: 16px 22px 18px 16px;
+      background:
+        linear-gradient(180deg, rgba(216,200,164,0.30) 0%, rgba(216,200,164,0.10) 100%);
+      box-shadow:
+        inset 0 0 0 1px rgba(8,10,18,0.10),
+        0 1px 1px rgba(8,10,18,0.18);
+      display: flex;
+      align-items: center;
+    }
+    .sister-frame::before,
+    .sister-frame::after {
+      /* paper-tape strips top-left and bottom-right */
+      content: "";
+      position: absolute;
+      width: 46px; height: 14px;
+      background: var(--paper-tape);
+      box-shadow:
+        inset 0 0 0 1px rgba(8,10,18,0.06),
+        0 1px 1px rgba(8,10,18,0.16);
+      pointer-events: none;
+    }
+    .sister-frame::before {
+      top: -6px; left: 14px;
+      transform: rotate(-3deg);
+      clip-path: polygon(0 20%, 6% 0, 18% 16%, 30% 4%, 44% 18%, 60% 6%, 74% 16%, 88% 6%, 100% 18%, 96% 80%, 88% 100%, 74% 86%, 58% 100%, 42% 86%, 28% 100%, 14% 86%, 4% 100%);
+    }
+    .sister-frame::after {
+      bottom: -6px; right: 22px;
+      transform: rotate(2deg);
+      clip-path: polygon(0 20%, 8% 4%, 22% 18%, 36% 6%, 50% 16%, 64% 4%, 78% 18%, 92% 6%, 100% 20%, 96% 82%, 88% 100%, 74% 86%, 58% 100%, 42% 86%, 28% 100%, 14% 86%, 4% 100%);
+    }
+    .sister-line {
+      font-family: 'Caveat', cursive;
+      font-style: italic;
+      font-size: 22px;
+      color: rgba(255,202,122,0.78);
+      letter-spacing: 0.01em;
+      line-height: 1.2;
+      text-shadow:
+        0 0 1px rgba(255,202,122,0.30),
+        0.4px 0 0 rgba(8,10,18,0.18);
+      padding-right: 28px;
+      transform: rotate(-0.8deg);
+    }
+    .sister-wax {
+      position: absolute;
+      top: 8px; right: 8px;
+      width: 28px; height: 28px;
+      animation: waxPulse 6s ease-in-out infinite;
+      animation-delay: 1.2s;
+    }
+    .sister-wax svg { width: 100%; height: 100%; display: block; }
+
+    [data-region="sister-callout-empty"] {
+      position: relative;
+      margin-top: 4px;
+      height: 22px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-left: 4px;
+    }
+    .sealed-empty-tape {
+      position: relative;
+      flex: 1;
+      height: 12px;
+      background: var(--paper-tape);
+      opacity: 0.55;
+      box-shadow: inset 0 0 0 1px rgba(8,10,18,0.06);
+      clip-path: polygon(0 20%, 6% 0, 18% 16%, 30% 4%, 44% 18%, 60% 6%, 74% 16%, 88% 6%, 100% 18%, 96% 80%, 88% 100%, 74% 86%, 58% 100%, 42% 86%, 28% 100%, 14% 86%, 4% 100%);
+      transform: rotate(-0.6deg);
+    }
+    .sealed-empty-wax {
+      width: 18px; height: 18px;
+      animation: waxPulse 6s ease-in-out infinite;
+      animation-delay: 2.4s;
+    }
+    .sealed-empty-wax svg { width: 100%; height: 100%; display: block; }
+    .sealed-empty-note {
+      font-family: 'Caveat', cursive;
+      font-size: 10px;
+      color: var(--paper-ink-mute);
+      letter-spacing: 0.06em;
+      text-transform: lowercase;
+    }
+
+    /* ===== REDUCED MOTION ===== */
+    @media (prefers-reduced-motion: reduce) {
+      .ledger-page { animation: none !important; }
+      .slot-wax, .sister-wax, .sealed-empty-wax { animation: none !important; }
+      [data-region="postcard-slot"]:hover {
+        transform: rotate(var(--rot, 0deg));
+      }
+      [data-region="postcard-slot"] { transition: none !important; }
+    }
+
+    /* ===== MOBILE / NARROW ===== */
+    @media (max-width: 720px) {
+      .ledger-page {
+        font-size: 90%;
+      }
+      .postcard-row {
+        grid-template-columns: repeat(3, 1fr);
+        grid-auto-rows: 1fr;
+        row-gap: 16px;
+      }
+      [data-region="postcard-slot"] { transform: rotate(calc(var(--rot, 0deg) * 0.5)); }
+      .ledger-rows { grid-template-rows: repeat(6, 1fr); }
+      [data-region="ledger-row"][data-row-index="6"],
+      [data-region="ledger-row"][data-row-index="7"] { display: none; }
+      .lower-block {
+        grid-template-columns: 1fr;
+        grid-auto-rows: auto;
+      }
+      .row-desc { font-size: 13px; }
+      .check-label { font-size: 12.6px; }
+      .sister-line { font-size: 20px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="ledger-page" data-region="root" aria-label="Atlas Evidence Ledger">
+
+    <section data-region="paper-backing" aria-hidden="true"></section>
+
+    <section data-region="page-frame-decoration" aria-hidden="true">
+      <div class="corner-tape" aria-hidden="true">
+        <svg viewBox="0 0 92 22" preserveAspectRatio="none">
+          <path d="M 1.4 4.2 Q 6 2.6 12 3.4 L 22 2.0 L 32 3.6 L 44 1.8 L 56 3.4 L 68 2.0 L 80 3.8 L 90.6 2.4 L 90.6 18.4 L 81 20.6 L 70 18.8 L 58 20.4 L 46 19.0 L 34 20.6 L 22 19.0 L 12 20.4 L 2 19.0 Z"
+            fill="rgba(216,200,164,0.78)" stroke="rgba(8,10,18,0.10)" stroke-width="0.6"/>
+        </svg>
+      </div>
+    </section>
+
+    <div class="content-field">
+
+      <!-- ============== REGION A — POSTCARD LINE ============== -->
+      <section data-region="postcard-line" aria-label="Postcards from beyond the rainline">
+        <div data-region="postcard-tape" aria-hidden="true">
+          <svg viewBox="0 0 1000 16" preserveAspectRatio="none">
+            <path d="M 2 4 L 30 2.6 L 60 4.2 L 92 2.4 L 124 4.0 L 158 2.6 L 190 4.4 L 224 2.6 L 258 4.2 L 292 2.6 L 326 4.4 L 360 2.6 L 396 4.2 L 432 2.6 L 470 4.4 L 506 2.6 L 542 4.2 L 580 2.6 L 618 4.4 L 656 2.6 L 696 4.2 L 736 2.6 L 776 4.4 L 818 2.6 L 860 4.2 L 902 2.6 L 944 4.4 L 982 2.6 L 998 4.0 L 998 12.0 L 962 13.4 L 920 11.8 L 880 13.6 L 838 11.8 L 796 13.4 L 754 11.8 L 712 13.6 L 670 11.8 L 628 13.4 L 586 11.8 L 544 13.6 L 502 11.8 L 460 13.4 L 418 11.8 L 376 13.6 L 334 11.8 L 292 13.4 L 250 11.8 L 208 13.6 L 166 11.8 L 124 13.4 L 82 11.8 L 40 13.6 L 2 12.0 Z"
+              fill="rgba(216,200,164,0.82)" stroke="rgba(8,10,18,0.10)" stroke-width="0.6"/>
+          </svg>
+        </div>
+
+        <div class="postcard-row">
+
+          <!-- SLOT 0 — Salt Path / discovered -->
+          <article data-region="postcard-slot" data-slot-index="0" data-state="discovered"
+                   tabindex="0"
+                   style="--rot: -2.4deg;"
+                   aria-label="Postcard: Salt Path, discovered">
+            <div class="slot-tape" style="--tape-rot: 4deg;" aria-hidden="true">
+              <svg viewBox="0 0 28 14" preserveAspectRatio="none">
+                <path d="M 0.6 3 L 5 1.4 L 10 2.8 L 16 1.2 L 22 2.6 L 27.4 1.4 L 27.4 11 L 22 12.8 L 16 11.4 L 10 12.8 L 4 11.4 L 0.6 12.6 Z"
+                  fill="rgba(216,200,164,0.85)" stroke="rgba(8,10,18,0.18)" stroke-width="0.5"/>
+              </svg>
+            </div>
+            <div class="slot-frame">
+              <div class="painterly painterly--salt">
+                <div class="painterly-horizon"></div>
+                <span class="painterly-pip p1"></span>
+                <span class="painterly-pip p2"></span>
+              </div>
+              <div class="slot-name">Salt Path</div>
+              <div class="slot-sub">discovered: east run</div>
+            </div>
+          </article>
+
+          <!-- SLOT 1 — Server Farm Dome / discovered -->
+          <article data-region="postcard-slot" data-slot-index="1" data-state="discovered"
+                   tabindex="0"
+                   style="--rot: 1.8deg;"
+                   aria-label="Postcard: Server Farm Dome, discovered">
+            <div class="slot-tape" style="--tape-rot: -3deg;" aria-hidden="true">
+              <svg viewBox="0 0 28 14" preserveAspectRatio="none">
+                <path d="M 0.6 2.4 L 6 1.6 L 12 2.8 L 18 1.4 L 24 2.6 L 27.4 1.6 L 27.4 11.2 L 22 12.6 L 16 11.4 L 10 12.8 L 4 11.6 L 0.6 12.4 Z"
+                  fill="rgba(216,200,164,0.85)" stroke="rgba(8,10,18,0.18)" stroke-width="0.5"/>
+              </svg>
+            </div>
+            <div class="slot-frame">
+              <div class="painterly painterly--dome">
+                <div class="painterly-horizon" style="bottom: 30%;"></div>
+                <span class="painterly-pip p2"></span>
+                <span class="painterly-pip p3"></span>
+              </div>
+              <div class="slot-name">Server Farm Dome</div>
+              <div class="slot-sub">discovered: salt path</div>
+            </div>
+          </article>
+
+          <!-- SLOT 2 — Canal Relay Rooftops / discovered -->
+          <article data-region="postcard-slot" data-slot-index="2" data-state="discovered"
+                   tabindex="0"
+                   style="--rot: -1.2deg;"
+                   aria-label="Postcard: Canal Relay Rooftops, discovered">
+            <div class="slot-tape" style="--tape-rot: 2deg;" aria-hidden="true">
+              <svg viewBox="0 0 28 14" preserveAspectRatio="none">
+                <path d="M 0.6 3 L 5 1.4 L 11 2.8 L 17 1.4 L 23 2.6 L 27.4 1.6 L 27.4 11.4 L 22 12.6 L 16 11.4 L 10 12.6 L 4 11.4 L 0.6 12.6 Z"
+                  fill="rgba(216,200,164,0.85)" stroke="rgba(8,10,18,0.18)" stroke-width="0.5"/>
+              </svg>
+            </div>
+            <div class="slot-frame">
+              <div class="painterly painterly--canal">
+                <div class="painterly-horizon" style="bottom: 42%;"></div>
+                <span class="painterly-pip p1"></span>
+                <span class="painterly-pip p3"></span>
+              </div>
+              <div class="slot-name">Canal Relay Rooftops</div>
+              <div class="slot-sub">discovered: lantern lift</div>
+            </div>
+          </article>
+
+          <!-- SLOT 3 — The Greenline / locked-future -->
+          <article data-region="postcard-slot" data-slot-index="3" data-state="locked-future"
+                   tabindex="0"
+                   style="--rot: 2.6deg;"
+                   aria-label="Postcard: The Greenline, locked future">
+            <div class="slot-tape" style="--tape-rot: -2deg;" aria-hidden="true">
+              <svg viewBox="0 0 28 14" preserveAspectRatio="none">
+                <path d="M 0.6 2.6 L 6 1.4 L 12 2.6 L 18 1.4 L 24 2.6 L 27.4 1.4 L 27.4 11.0 L 22 12.6 L 16 11.4 L 10 12.6 L 4 11.4 L 0.6 12.6 Z"
+                  fill="rgba(216,200,164,0.85)" stroke="rgba(8,10,18,0.18)" stroke-width="0.5"/>
+              </svg>
+            </div>
+            <div class="slot-frame">
+              <div class="painterly painterly--locked">
+                <div class="painterly-horizon" style="bottom: 38%; opacity: 0.6;"></div>
+              </div>
+              <div class="slot-wax" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="10" fill="rgba(255,202,122,0.95)" stroke="rgba(8,10,18,0.55)" stroke-width="0.8"/>
+                  <circle cx="9.6" cy="9.6" r="3.4" fill="rgba(255,250,230,0.18)" />
+                  <text x="12" y="16" text-anchor="middle"
+                    font-family="Fraunces, serif" font-style="italic" font-weight="600"
+                    font-size="11" fill="rgba(8,10,18,0.85)">G</text>
+                </svg>
+              </div>
+              <div class="slot-name">The Greenline</div>
+              <div class="slot-sub">coming soon —</div>
+            </div>
+          </article>
+
+          <!-- empty-postcard-slot variant — codex renders this state when state.worldEvidence.postcards[index] === null. Reused chrome: same slot frame, same tape clip; removed: painted area, destination name, "discovered" sub-line; replaced: solid border → dashed border; added: bracket placeholder + question annotation. -->
+
+          <!-- SLOT 4 — empty -->
+          <article data-region="postcard-slot" data-slot-index="4" data-state="empty"
+                   tabindex="0"
+                   style="--rot: -0.8deg;"
+                   aria-label="Postcard: empty slot, undiscovered">
+            <div class="slot-tape" style="--tape-rot: 3deg;" aria-hidden="true">
+              <svg viewBox="0 0 28 14" preserveAspectRatio="none">
+                <path d="M 0.6 3.0 L 6 1.6 L 12 2.6 L 18 1.4 L 24 2.6 L 27.4 1.6 L 27.4 11.2 L 22 12.6 L 16 11.4 L 10 12.6 L 4 11.4 L 0.6 12.6 Z"
+                  fill="rgba(216,200,164,0.78)" stroke="rgba(8,10,18,0.14)" stroke-width="0.5"/>
+              </svg>
+            </div>
+            <div class="slot-frame">
+              <div class="slot-empty-bracket">
+                <span class="b1">—— ——</span>
+                <span class="b2">?</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- SLOT 5 — empty -->
+          <article data-region="postcard-slot" data-slot-index="5" data-state="empty"
+                   tabindex="0"
+                   style="--rot: 1.4deg;"
+                   aria-label="Postcard: empty slot, undiscovered">
+            <div class="slot-tape" style="--tape-rot: -1deg;" aria-hidden="true">
+              <svg viewBox="0 0 28 14" preserveAspectRatio="none">
+                <path d="M 0.6 2.6 L 6 1.4 L 12 2.6 L 18 1.4 L 24 2.6 L 27.4 1.6 L 27.4 11.0 L 22 12.6 L 16 11.4 L 10 12.6 L 4 11.4 L 0.6 12.6 Z"
+                  fill="rgba(216,200,164,0.78)" stroke="rgba(8,10,18,0.14)" stroke-width="0.5"/>
+              </svg>
+            </div>
+            <div class="slot-frame">
+              <div class="slot-empty-bracket">
+                <span class="b1">—— ——</span>
+                <span class="b2">?</span>
+              </div>
+            </div>
+          </article>
+
+        </div>
+      </section>
+
+      <!-- ============== REGION B — EVIDENCE LEDGER ============== -->
+      <section data-region="evidence-ledger" aria-label="Evidence brought back by expeditions">
+        <header data-region="ledger-capacity">7 entries — last updated 5/6</header>
+
+        <div class="left-margin-evidence" aria-hidden="true"><span>evidence</span></div>
+
+        <div class="ledger-rows">
+
+          <!-- ROW 0 — drop / charm -->
+          <article data-region="ledger-row" data-row-index="0" data-state="filled"
+                   aria-label="Evidence: a glowing seam in the canal wall — could be wiring, could be moss">
+            <svg class="row-glyph" viewBox="0 0 18 18" aria-hidden="true">
+              <path d="M 9 2 C 11.5 5 14 8 14 11.2 A 5 5 0 0 1 4 11.2 C 4 8 6.5 5 9 2 Z"
+                fill="none" stroke="rgba(8,10,18,0.78)" stroke-width="1.1" stroke-linejoin="round"/>
+              <circle cx="9" cy="11" r="1.4" fill="rgba(255,202,122,0.92)"/>
+            </svg>
+            <div class="row-desc">a glowing seam in the canal wall — could be wiring, could be moss</div>
+            <div class="row-tag">salt path · early run</div>
+            <div class="row-date">5/2</div>
+          </article>
+
+          <!-- ROW 1 — condition (zigzag wave) -->
+          <article data-region="ledger-row" data-row-index="1" data-state="filled"
+                   aria-label="Evidence: salt crust on every door handle past mile 4">
+            <svg class="row-glyph" viewBox="0 0 18 18" aria-hidden="true">
+              <path d="M 1.5 11 L 4 8.5 L 6.2 11 L 8.6 8.5 L 11 11 L 13.2 8.5 L 16.5 11"
+                fill="none" stroke="rgba(8,10,18,0.78)" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M 3 14 L 5.4 12 L 8 14 L 10.4 12 L 13 14 L 15.4 12"
+                fill="none" stroke="rgba(8,10,18,0.40)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <div class="row-desc">salt crust on every door handle past mile 4</div>
+            <div class="row-tag">east run</div>
+            <div class="row-date">5/3</div>
+          </article>
+
+          <!-- ROW 2 — companion paw -->
+          <article data-region="ledger-row" data-row-index="2" data-state="filled"
+                   aria-label="Evidence: a tin sparrow followed the crew most of the way home">
+            <svg class="row-glyph" viewBox="0 0 18 18" aria-hidden="true">
+              <ellipse cx="9" cy="11" rx="2.6" ry="2" fill="none" stroke="rgba(8,10,18,0.78)" stroke-width="1.0"/>
+              <ellipse cx="5.4" cy="6.6" rx="1.3" ry="1.6" fill="none" stroke="rgba(8,10,18,0.78)" stroke-width="1.0"/>
+              <ellipse cx="9" cy="5.0" rx="1.3" ry="1.7" fill="none" stroke="rgba(8,10,18,0.78)" stroke-width="1.0"/>
+              <ellipse cx="12.6" cy="6.6" rx="1.3" ry="1.6" fill="none" stroke="rgba(8,10,18,0.78)" stroke-width="1.0"/>
+            </svg>
+            <div class="row-desc">a tin sparrow followed the crew most of the way home</div>
+            <div class="row-tag">companion: Tin Sparrow</div>
+            <div class="row-date">5/3</div>
+          </article>
+
+          <!-- ROW 3 — weather (cloud + rain) -->
+          <article data-region="ledger-row" data-row-index="3" data-state="filled"
+                   aria-label="Evidence: the rainline thinned an hour earlier than the chart">
+            <svg class="row-glyph" viewBox="0 0 18 18" aria-hidden="true">
+              <path d="M 4 9 Q 3 6.6 5.6 6 Q 6.6 4 9 4.4 Q 11.4 4 12.6 6 Q 15 6.4 14.4 9 Z"
+                fill="none" stroke="rgba(8,10,18,0.78)" stroke-width="1.0" stroke-linejoin="round"/>
+              <path d="M 6.4 11 L 5.4 14" stroke="rgba(8,10,18,0.62)" stroke-width="0.9" stroke-linecap="round"/>
+              <path d="M 9.2 11 L 8.2 14.6" stroke="rgba(8,10,18,0.62)" stroke-width="0.9" stroke-linecap="round"/>
+              <path d="M 12 11 L 11 14" stroke="rgba(8,10,18,0.62)" stroke-width="0.9" stroke-linecap="round"/>
+            </svg>
+            <div class="row-desc">the rainline thinned an hour earlier than the chart</div>
+            <div class="row-tag">[no route]</div>
+            <div class="row-date">5/4</div>
+          </article>
+
+          <!-- ROW 4 — salvage-note (folded paper) -->
+          <article data-region="ledger-row" data-row-index="4" data-state="filled"
+                   aria-label="Evidence: a postcard left at the dock, no return address">
+            <svg class="row-glyph" viewBox="0 0 18 18" aria-hidden="true">
+              <path d="M 3.4 3.4 L 12 3.4 L 14.6 6 L 14.6 14.6 L 3.4 14.6 Z"
+                fill="none" stroke="rgba(8,10,18,0.78)" stroke-width="1.0" stroke-linejoin="round"/>
+              <path d="M 12 3.4 L 12 6 L 14.6 6"
+                fill="none" stroke="rgba(8,10,18,0.78)" stroke-width="1.0" stroke-linejoin="round"/>
+              <path d="M 5.6 9.4 L 12 9.4 M 5.6 11.6 L 11 11.6"
+                stroke="rgba(8,10,18,0.46)" stroke-width="0.8" stroke-linecap="round"/>
+            </svg>
+            <div class="row-desc">a postcard left at the dock, no return address</div>
+            <div class="row-tag">[no route]</div>
+            <div class="row-date">—</div>
+          </article>
+
+          <!-- ROW 5 — condition / signal pylon -->
+          <article data-region="ledger-row" data-row-index="5" data-state="filled"
+                   aria-label="Evidence: signal pylon hum changed pitch at dusk">
+            <svg class="row-glyph" viewBox="0 0 18 18" aria-hidden="true">
+              <path d="M 9 2.4 L 9 14" stroke="rgba(8,10,18,0.78)" stroke-width="1.1" stroke-linecap="round"/>
+              <path d="M 5 5.4 L 13 5.4 M 5.4 8.4 L 12.6 8.4 M 6 11.4 L 12 11.4"
+                stroke="rgba(8,10,18,0.62)" stroke-width="0.9" stroke-linecap="round"/>
+              <circle cx="9" cy="2.4" r="1.1" fill="rgba(154,162,255,0.45)" stroke="rgba(8,10,18,0.78)" stroke-width="0.6"/>
+            </svg>
+            <div class="row-desc">signal pylon hum changed pitch at dusk</div>
+            <div class="row-tag">east run · 2nd return</div>
+            <div class="row-date">5/5</div>
+          </article>
+
+          <!-- ROW 6 — drop / brass glass (highlighted hairline w/ mint glow per spec) -->
+          <article data-region="ledger-row" data-row-index="6" data-state="filled"
+                   aria-label="Evidence: brass glass found near the relay rooftop — set marker">
+            <svg class="row-glyph" viewBox="0 0 18 18" aria-hidden="true">
+              <circle cx="9" cy="9" r="4.8" fill="none" stroke="rgba(8,10,18,0.78)" stroke-width="1.1"/>
+              <circle cx="9" cy="9" r="2.2" fill="rgba(255,202,122,0.55)" stroke="rgba(8,10,18,0.5)" stroke-width="0.6"/>
+              <path d="M 12.6 12.6 L 15.4 15.4" stroke="rgba(8,10,18,0.78)" stroke-width="1.1" stroke-linecap="round"/>
+            </svg>
+            <div class="row-desc">brass glass found near the relay rooftop — set marker</div>
+            <div class="row-tag">drop: Brass Glass</div>
+            <div class="row-date">5/5</div>
+          </article>
+
+          <!-- empty-ledger-row variant — codex renders this when iterating evidence beyond state.worldEvidence.entries.length. Reused chrome: same ruled hairline; removed: all four content elements. The line is structural; the content is conditional. -->
+
+          <!-- ROW 7 — empty -->
+          <article data-region="ledger-row" data-row-index="7" data-state="empty"
+                   aria-label="Empty ledger row">
+          </article>
+
+        </div>
+      </section>
+
+      <!-- ============== REGIONS C + D — LOWER BLOCK ============== -->
+      <div class="lower-block">
+
+        <!-- ============== REGION C — CHECKLIST ============== -->
+        <section data-region="checklist" aria-label="What we know about beyond the rainline">
+          <div class="section-header">what we know</div>
+          <div class="checklist-rows">
+
+            <!-- ROW: rainline / known -->
+            <article data-region="checklist-row" data-area-id="rainline" data-state="known"
+                     aria-label="The rainline: known">
+              <svg class="check-box" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M 1.4 1.6 L 14.6 1.4 L 14.4 14.6 L 1.6 14.4 Z"
+                  fill="rgba(8,10,18,0.38)" stroke="rgba(8,10,18,0.55)" stroke-width="0.9" stroke-linejoin="round"/>
+                <path d="M 3.6 8.4 Q 6 11.4 7.6 12 Q 9.4 9 13.4 4.2"
+                  fill="none" stroke="rgba(132,247,213,0.85)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <div class="check-label">the rainline</div>
+            </article>
+
+            <!-- partial-checkbox variant — codex renders this when state.worldEvidence.investigationDepth[area] is between 0 and 1 (exclusive). Reused chrome: same square stroke; added: half-shade + diagonal slash. The state encodes "some evidence, not enough." -->
+
+            <!-- ROW: coast / partial -->
+            <article data-region="checklist-row" data-area-id="coast" data-state="partial"
+                     aria-label="The flooded coast: partial">
+              <svg class="check-box" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M 1.4 1.6 L 14.6 1.4 L 14.4 14.6 L 1.6 14.4 Z"
+                  fill="none" stroke="rgba(8,10,18,0.55)" stroke-width="0.9" stroke-linejoin="round"/>
+                <path d="M 1.6 1.6 L 14.4 14.4 L 1.6 14.4 Z" fill="rgba(8,10,18,0.22)"/>
+                <path d="M 2.4 2.6 L 13.4 13.4"
+                  stroke="rgba(8,10,18,0.55)" stroke-width="0.7" stroke-linecap="round"/>
+              </svg>
+              <div class="check-label">the flooded coast</div>
+            </article>
+
+            <!-- ROW: cradle / unknown -->
+            <article data-region="checklist-row" data-area-id="cradle" data-state="unknown"
+                     aria-label="The lagoon cradle: unknown">
+              <svg class="check-box" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M 1.4 1.6 L 14.6 1.4 L 14.4 14.6 L 1.6 14.4 Z"
+                  fill="none" stroke="rgba(8,10,18,0.52)" stroke-width="0.8" stroke-linejoin="round"/>
+              </svg>
+              <div class="check-label">the lagoon cradle</div>
+            </article>
+
+            <!-- ROW: spire / unknown (Tier-3 hint via violet stroke whisper) -->
+            <article data-region="checklist-row" data-area-id="spire" data-state="unknown"
+                     aria-label="The glasswake spire: unknown">
+              <svg class="check-box" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M 1.4 1.6 L 14.6 1.4 L 14.4 14.6 L 1.6 14.4 Z"
+                  fill="none" stroke="rgba(8,10,18,0.52)" stroke-width="0.8" stroke-linejoin="round"/>
+                <circle cx="8" cy="8" r="0.9" fill="rgba(154,162,255,0.30)"/>
+              </svg>
+              <div class="check-label">the glasswake spire</div>
+            </article>
+
+            <!-- locked-future-checkbox variant — codex renders this for areas reserved for post-EA reveal (Greenline). Reused chrome: square stroke; added: full shade + amber wax-seal "G" stamp. NOT the same as KNOWN — the seal communicates "reserved, not investigated." -->
+
+            <!-- ROW: greenline / locked-future -->
+            <article data-region="checklist-row" data-area-id="greenline" data-state="locked-future"
+                     aria-label="The greenline: reserved">
+              <svg class="check-box" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M 1.4 1.6 L 14.6 1.4 L 14.4 14.6 L 1.6 14.4 Z"
+                  fill="rgba(8,10,18,0.30)" stroke="rgba(8,10,18,0.55)" stroke-width="0.8" stroke-linejoin="round"/>
+                <circle cx="11.4" cy="4.6" r="3.8" fill="rgba(255,202,122,0.95)" stroke="rgba(8,10,18,0.55)" stroke-width="0.6"/>
+                <text x="11.4" y="6.4" text-anchor="middle"
+                  font-family="Fraunces, serif" font-style="italic" font-weight="600"
+                  font-size="4.6" fill="rgba(8,10,18,0.85)">G</text>
+              </svg>
+              <div class="check-label">the greenline</div>
+            </article>
+
+          </div>
+        </section>
+
+        <!-- ============== REGION D — SISTER CALLOUT ============== -->
+        <section data-region="sister-callout" aria-live="polite" aria-label="From the dock">
+          <div class="section-header dock">from the dock</div>
+          <div class="from-dock-margin">from the dock —</div>
+
+          <!-- forward-compat sister-recognition variant — slice 0.23 will bind state.sisterScenesSeen and rotate the line through a small library of recognition phrases keyed off route discovery and Watershed completion. For v1, the artifact ships ONE placeholder line + the wax-seal chrome. The callout box stays present even when no sister line is active — codex passes a fallback ("—" or no line) and the box renders as a sealed-empty variant. The wax seal reads "reserved" in fallback. -->
+
+          <div class="sister-frame">
+            <div data-region="sister-line" class="sister-line">she said you'd find it.</div>
+            <div class="sister-wax" aria-hidden="true">
+              <svg viewBox="0 0 28 28">
+                <circle cx="14" cy="14" r="11.6" fill="rgba(255,202,122,0.95)" stroke="rgba(8,10,18,0.55)" stroke-width="0.9"/>
+                <circle cx="11.4" cy="11.4" r="3.8" fill="rgba(255,250,230,0.18)"/>
+                <path d="M 14 7 L 15.6 12 L 21 12 L 16.6 14.8 L 18.2 19.8 L 14 16.6 L 9.8 19.8 L 11.4 14.8 L 7 12 L 12.4 12 Z"
+                  fill="rgba(8,10,18,0.78)"/>
+              </svg>
+            </div>
+          </div>
+
+          <div data-region="sister-callout-empty" aria-label="Sealed empty sister line, reserved">
+            <div class="sealed-empty-tape" aria-hidden="true"></div>
+            <div class="sealed-empty-wax" aria-hidden="true">
+              <svg viewBox="0 0 18 18">
+                <circle cx="9" cy="9" r="7.4" fill="rgba(255,202,122,0.85)" stroke="rgba(8,10,18,0.5)" stroke-width="0.7"/>
+                <path d="M 9 4.4 L 10 7.4 L 13.4 7.4 L 10.6 9.2 L 11.6 12.4 L 9 10.4 L 6.4 12.4 L 7.4 9.2 L 4.6 7.4 L 8 7.4 Z"
+                  fill="rgba(8,10,18,0.72)"/>
+              </svg>
+            </div>
+            <div class="sealed-empty-note">reserved</div>
+          </div>
+        </section>
+
+      </div>
+
+    </div>
+
+  </main>
+</body>
+</html>

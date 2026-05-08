@@ -2,6 +2,20 @@
 
 Created 2026-05-06 as part of the hybrid lane pivot (`docs/STEAM_VISION.md` → Lane lock). Defines the long-arc worldbuilding spine: each major prestige unlocks a new village/world tier, previous villages persist (no hard reset), and the player accumulates a visible cross-world atlas. This document scopes EA *minimally* and parks the ambition list as post-EA roadmap. **Revised 2026-05-06 round 2** after GPT 5.5 Pro Extended adversarial audit — cut to 3 active tiers, postcard illustration locked, Miri voice direction locked, save fields namespaced, first-route mechanism = player-pick.
 
+## Hybrid pivot 2026-05-07
+
+Drops + Companions added as first-class families; EA-ship boundary unchanged (Rainline Commons + locked Greenline preview). Atlas Evidence Ledger / Postcard Line Accumulation / Sister Recognition Chain deepen the preview without unlocking playable Greenline. See [`docs/HYBRID_ROADMAP_2026_05_07.md`](HYBRID_ROADMAP_2026_05_07.md).
+
+### Save schema bumps
+
+- **v18** (current, shipped slice 0.13). Namespaced `state.world` object.
+- **v19** — *intentionally reserved.* Slot held for any in-flight emergency migration (corruption fix, balance hotfix, telemetry recovery). Skip is intentional; do not auto-fill.
+- **v20** — Drops (slice 0.14). Adds `drops` namespace (item instances: definition ID + rarity + roll seed + count + refinement level; channel modifiers; pity counter).
+- **v21** — Companions (slice 0.18). Adds `companions` namespace (discovered set, bond progress, displayed slots, codex completion tier).
+- **v22** — Evidence + Sister (slice 0.22). Adds `worldEvidence` namespace and extends `sisterScenesSeen` for the recognition chain (slice 0.23).
+
+Each migration ships old-save and corrupted-inventory tests in its slice. Migrations are forward-only; downgrades are not supported.
+
 ## Anti-scope (read first)
 
 - **EA does not ship multiple playable villages.** EA scope = Rainline Commons complete + one next-village *preview/tease* beat. Period.

@@ -1,5 +1,9 @@
 # Finite-cap ceiling - Slice 0.9
 
+## Hybrid pivot 2026-05-07
+
+Workstream extended to cover Drops + Companions modifier caps. BigNumber still rejected. See [`../HYBRID_ROADMAP_2026_05_07.md`](../HYBRID_ROADMAP_2026_05_07.md).
+
 ## Decision
 
 Phase 1 uses finite numeric caps for every resource. The BigNumber fork is rejected for this slice because Rainline Commons is aimed at a cozy idle lane where readable stores, expedition readiness, village capacity, and memory preservation matter more than endless suffix escalation. These caps are both implementation guardrails and design identity constraints: Steam Early Access should stay legible with normal JavaScript numbers.
@@ -35,3 +39,38 @@ Finite caps: worst headroom 75%; highest peak routeMemory at 25% of cap; cap hit
 ## Post-EA escape hatch
 
 If actual post-EA player behavior proves that endless escalation is core to the product, BigNumber can be revisited as a later fork. Slice 0.9 intentionally avoids arbitrary precision so Phase 1 can ship with readable resources, calmer saves, and strategically legible progression.
+
+## Hybrid families — modifier caps (added 2026-05-07)
+
+Drops and Companions modifier caps are part of the same finite-cap discipline. Aggregate ceiling stays inside the readable range; simulator assertions enforce.
+
+### Expedition Drops (slice 0.14 → 0.17)
+
+| Cap | Value | Notes |
+| --- | ---: | --- |
+| Per-item primary modifier | +8% | Hard cap at roll time. |
+| Channel cap (sum of all item modifiers on one channel) | +20% | Computed across active 3 slots (Lens, Kit, Charm). |
+| Set bonus per completed set | +6% | One per fully-equipped set. |
+| Total active set-bonus cap | +12% | Sum across all completed sets currently active. |
+
+### Companion Collection (slice 0.18 → 0.21)
+
+| Cap | Value | Notes |
+| --- | ---: | --- |
+| Per-companion passive | +3% | Each of 3 displayed slots. |
+| Active-display total | +9% | Sum across the 3 displayed slots. |
+| Codex completion permanent bonus | +8% | Across all completion tiers (25% / 50% / 75% / 100%). |
+
+### Aggregate ceiling
+
+Stacked at EA-ship roster completion (48 drops / 30 companions), the theoretical maximum total active modifier is **~+49%**. Realistic mid-game stack is well below. This is comfortably inside finite-cap discipline — no resource cap from the table above is threatened by a +49% throughput modifier across reasonable EA playtimes.
+
+### Simulator assertions (slice 0.14 + 0.18)
+
+The balance simulator gains assertions in the Drops + Companions slices verifying:
+
+1. No single channel ever exceeds its +20% cap, even with full-set + best-roll stacks.
+2. Aggregate active modifier never exceeds the +49% theoretical ceiling.
+3. Resource peaks under sustained max-modifier stacks remain under the existing per-resource cap-table headroom (4x rule preserved).
+4. Roll-seed determinism: same seed reproduces same drop sequence (regression guard for save migration v20).
+5. Bond progress per real-time window stays inside the cap (anti-AFK exploit guard, slice 0.18).
