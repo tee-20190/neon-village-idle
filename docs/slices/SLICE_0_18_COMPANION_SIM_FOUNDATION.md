@@ -1,6 +1,6 @@
 # Slice 0.18 - Companion Sim Foundation
 
-**Status:** /goal-ready master spec. Created 2026-05-08.
+**Status:** SHIPPED 2026-05-08. Created 2026-05-08.
 **Position in critical path:** First Companion Collection slice after Drops are review-ready.
 **Reference docs:** `docs/HYBRID_ROADMAP_2026_05_07.md`, `docs/PHASE_1_PLAN.md`, `docs/INDEX.md`, `docs/workstreams/FINITE_CAP_CEILING_0.9.md`, `docs/slices/SLICE_0_14_DROPS_SIM_FOUNDATION.md`.
 **Execution model:** Codex `/goal` bundled run. Non-visual simulation/save work only; visual lane replaces future habitat, sprite, codex, and reveal surfaces later.
@@ -110,16 +110,16 @@ Default state: locked, empty inventory/discovered list, three null displayed slo
 Input normalization on load: displayed `instanceId` not present in inventory -> `null`; duplicate displayed IDs collapse to the first slot; unknown companion definitions drop with one console warning; bond values are clamped to finite non-negative values; `routeReturnsSinceDiscovery` is clamped to a small finite range; claimed codex tier IDs are filtered to known tiers.
 
 **Acceptance criteria:**
-- [ ] `SAVE_VERSION === 21` everywhere it appears.
-- [ ] `SUPPORTED_SAVE_VERSIONS` includes 20 and 21.
-- [ ] `GameState` includes a typed `companions` namespace with no `any` leaks.
-- [ ] `createInitialGameState` includes default companion state.
-- [ ] `cloneState` deep-clones companion state.
-- [ ] A synthesized v20 save loads into v21 with `companions` populated to defaults. Test asserts deep equality.
-- [ ] A v21 save round-trips serialize->deserialize unchanged.
-- [ ] A v21 save with malformed displayed instance IDs normalizes to valid IDs or `null`. Test asserts.
-- [ ] A v21 save with an unknown companion definition drops it with one console warning. Test asserts.
-- [ ] No save-related tests regress. Full suite passes.
+- [x] `SAVE_VERSION === 21` everywhere it appears.
+- [x] `SUPPORTED_SAVE_VERSIONS` includes 20 and 21.
+- [x] `GameState` includes a typed `companions` namespace with no `any` leaks.
+- [x] `createInitialGameState` includes default companion state.
+- [x] `cloneState` deep-clones companion state.
+- [x] A synthesized v20 save loads into v21 with `companions` populated to defaults. Test asserts deep equality.
+- [x] A v21 save round-trips serialize->deserialize unchanged.
+- [x] A v21 save with malformed displayed instance IDs normalizes to valid IDs or `null`. Test asserts.
+- [x] A v21 save with an unknown companion definition drops it with one console warning. Test asserts.
+- [x] No save-related tests regress. Full suite passes.
 
 ### S2. Companion definitions and starter discovery tables
 
@@ -143,12 +143,12 @@ interface CompanionDefinition {
 Exports: `COMPANION_CODEX_TIERS`, `getCompanionDefinition(id)`, `getAllCompanionDefinitions()`, `getCompanionDiscoveryTable(state)`, `getCompanionCodexTierStatus(state)`.
 
 **Acceptance criteria:**
-- [ ] `src/content/companionDefinitions.ts` exists and exports typed helper functions.
-- [ ] Starter definitions are unique by ID and name.
-- [ ] Every starter passive value is `<= 3`.
-- [ ] Every starter definition has an affinity, passive channel, positive discovery weight, initials, and flavor.
-- [ ] Discovery table helpers can incorporate existing `COMPANION_DISCOVERY_WEIGHT_PLACEHOLDERS` without requiring 0.19 roster data.
-- [ ] Unit tests cover lookup-by-id, unknown ID fallback, passive cap, and codex tier metadata.
+- [x] `src/content/companionDefinitions.ts` exists and exports typed helper functions.
+- [x] Starter definitions are unique by ID and name.
+- [x] Every starter passive value is `<= 3`.
+- [x] Every starter definition has an affinity, passive channel, positive discovery weight, initials, and flavor.
+- [x] Discovery table helpers can incorporate existing `COMPANION_DISCOVERY_WEIGHT_PLACEHOLDERS` without requiring 0.19 roster data.
+- [x] Unit tests cover lookup-by-id, unknown ID fallback, passive cap, and codex tier metadata.
 
 ### S3. Unlock gate and route-return discovery RNG
 
@@ -165,15 +165,15 @@ function applyCompanionRouteReturn(state: GameState, routeId: RouteId, seed: num
 Discovery records are instance-based so 0.20 reveal UI can animate a specific newly discovered companion. Duplicate definitions are allowed only when the helper explicitly decides to convert duplicates into bond progress; the 0.18 default should prefer undiscovered starter definitions until the starter table is exhausted.
 
 **Acceptance criteria:**
-- [ ] Companions stay locked until `remembered_rows` is purchased.
-- [ ] Purchasing `remembered_rows` unlocks the namespace through an additive sim hook.
-- [ ] Locked state never discovers companions and does not mutate discovery counters.
-- [ ] First eligible post-unlock route return creates one starter companion and sets `unlockGuaranteeFired`.
-- [ ] Later route returns use deterministic seed-derived weighted RNG.
-- [ ] Identical state + route + seed produce identical discovery output.
-- [ ] Discovery updates `inventory`, `discoveredDefs`, `nextInstanceId`, and displayed slots if a free slot exists.
-- [ ] Route-return hook does not mention missing art/audio assets.
-- [ ] Focused tests cover locked, unlock, guarantee, deterministic hit/miss, and starter-table exhaustion.
+- [x] Companions stay locked until `remembered_rows` is purchased.
+- [x] Purchasing `remembered_rows` unlocks the namespace through an additive sim hook.
+- [x] Locked state never discovers companions and does not mutate discovery counters.
+- [x] First eligible post-unlock route return creates one starter companion and sets `unlockGuaranteeFired`.
+- [x] Later route returns use deterministic seed-derived weighted RNG.
+- [x] Identical state + route + seed produce identical discovery output.
+- [x] Discovery updates `inventory`, `discoveredDefs`, `nextInstanceId`, and displayed slots if a free slot exists.
+- [x] Route-return hook does not mention missing art/audio assets.
+- [x] Focused tests cover locked, unlock, guarantee, deterministic hit/miss, and starter-table exhaustion.
 
 ### S4. Bond progress with anti-AFK cap
 
@@ -187,13 +187,13 @@ Implementation anchors:
 - Bond level is derived from bond XP with small finite thresholds.
 
 **Acceptance criteria:**
-- [ ] `advanceGame` or an equivalent sim path grants capped idle/display bond only after companions unlock.
-- [ ] Route returns grant bounded bond to displayed companions.
-- [ ] A 24h idle/AFK advance cannot exceed the per-window cap. Test asserts.
-- [ ] Repeated route returns cannot push `progressThisWindow` above the cap. Test asserts.
-- [ ] Bond XP and bond level are finite, non-negative, and monotonic.
-- [ ] Bond progress does not require React, Phaser, DOM, or localStorage.
-- [ ] Balance sim exposes a bond-cap report proving the exploit is closed.
+- [x] `advanceGame` or an equivalent sim path grants capped idle/display bond only after companions unlock.
+- [x] Route returns grant bounded bond to displayed companions.
+- [x] A 24h idle/AFK advance cannot exceed the per-window cap. Test asserts.
+- [x] Repeated route returns cannot push `progressThisWindow` above the cap. Test asserts.
+- [x] Bond XP and bond level are finite, non-negative, and monotonic.
+- [x] Bond progress does not require React, Phaser, DOM, or localStorage.
+- [x] Balance sim exposes a bond-cap report proving the exploit is closed.
 
 ### S5. Displayed slots and active companion passives
 
@@ -208,43 +208,43 @@ function getActiveCompanionModifiers(state: GameState): CompanionModifierReport;
 ```
 
 **Acceptance criteria:**
-- [ ] Exactly three displayed slots exist.
-- [ ] Display helper rejects unknown instance IDs by leaving state unchanged.
-- [ ] Display helper avoids duplicate displayed instance IDs.
-- [ ] Remove helper clears one slot without touching inventory.
-- [ ] `getActiveCompanionModifiers` clamps each passive to `<= 3`.
-- [ ] `getActiveCompanionModifiers` clamps displayed total to `<= 9`.
-- [ ] Tests cover display, remove, duplicate prevention, unknown ID handling, and cap math.
+- [x] Exactly three displayed slots exist.
+- [x] Display helper rejects unknown instance IDs by leaving state unchanged.
+- [x] Display helper avoids duplicate displayed instance IDs.
+- [x] Remove helper clears one slot without touching inventory.
+- [x] `getActiveCompanionModifiers` clamps each passive to `<= 3`.
+- [x] `getActiveCompanionModifiers` clamps displayed total to `<= 9`.
+- [x] Tests cover display, remove, duplicate prevention, unknown ID handling, and cap math.
 
 ### S6. Codex completion tiers and permanent bonus cap
 
 **Spec.** Codex completion is derived from unique discovered companion definitions against the current companion definition table. Tiers are 25% / 50% / 75% / 100%; total codex-completion permanent bonus is capped at +8%. 0.18 ships the math and save contract, not the UI.
 
 **Acceptance criteria:**
-- [ ] `getCompanionCodexProgress` returns discovered count, total count, ratio, unlocked tiers, and total bonus.
-- [ ] Tier thresholds are exactly 25%, 50%, 75%, and 100%.
-- [ ] Total codex-completion bonus is `<= 8`.
-- [ ] Claimed tier IDs normalize through save/load.
-- [ ] Codex bonus is included in companion modifier reporting.
-- [ ] Tests cover zero progress, partial progress, full progress, duplicate discovered IDs, and cap math.
+- [x] `getCompanionCodexProgress` returns discovered count, total count, ratio, unlocked tiers, and total bonus.
+- [x] Tier thresholds are exactly 25%, 50%, 75%, and 100%.
+- [x] Total codex-completion bonus is `<= 8`.
+- [x] Claimed tier IDs normalize through save/load.
+- [x] Codex bonus is included in companion modifier reporting.
+- [x] Tests cover zero progress, partial progress, full progress, duplicate discovered IDs, and cap math.
 
 ### S7. Simulator, documentation, and self-evaluation
 
 **Spec.** Extend the existing balance simulator to report companion cap health alongside the current aggregate modifier ceiling. The aggregate ceiling remains +49% from the hybrid roadmap. Update `docs/INDEX.md` after implementation with 0.18 shipped status and a `RESUME FROM` note naming 0.19. Produce the self-evaluation block before declaring done.
 
 **Acceptance criteria:**
-- [ ] Balance sim reports companion displayed total, codex bonus, and bond cap status.
-- [ ] Balance sim asserts per-companion passive `<= 3`.
-- [ ] Balance sim asserts displayed companion total `<= 9`.
-- [ ] Balance sim asserts codex completion bonus `<= 8`.
-- [ ] Balance sim asserts aggregate modifier ceiling `<= +49%`.
-- [ ] `npm.cmd run test` passes.
-- [ ] `npm.cmd run build` passes.
-- [ ] `npm.cmd run balance:sim` passes.
-- [ ] Browser boot check passes with no console errors.
-- [ ] `docs/INDEX.md` marks 0.18 shipped and names 0.19 as the resume point.
-- [ ] Self-evaluation covers iterations, leverage areas, forks, pattern fit, bundling, pre-existing breakage, acceptance count, and cap math.
-- [ ] Slice commit subject includes `SLICE_0_18`.
+- [x] Balance sim reports companion displayed total, codex bonus, and bond cap status.
+- [x] Balance sim asserts per-companion passive `<= 3`.
+- [x] Balance sim asserts displayed companion total `<= 9`.
+- [x] Balance sim asserts codex completion bonus `<= 8`.
+- [x] Balance sim asserts aggregate modifier ceiling `<= +49%`.
+- [x] `npm.cmd run test` passes.
+- [x] `npm.cmd run build` passes.
+- [x] `npm.cmd run balance:sim` passes.
+- [x] Browser boot check passes with no console errors.
+- [x] `docs/INDEX.md` marks 0.18 shipped and names 0.19 as the resume point.
+- [x] Self-evaluation covers iterations, leverage areas, forks, pattern fit, bundling, pre-existing breakage, acceptance count, and cap math.
+- [x] Slice commit subject includes `SLICE_0_18`.
 
 ---
 
@@ -286,3 +286,14 @@ Before declaring done, produce:
 6. **Pre-existing breakage.** List tests already broken on `main`, if any.
 7. **Final acceptance count.** Green/amber/red count across criteria.
 8. **Cap math sanity.** Report displayed companion total, codex bonus, aggregate modifier, and bond cap status.
+
+## Completion self-evaluation (2026-05-08)
+
+1. **Iterations used.** Four passes: spec authoring, save/type/content foundation, sim hooks plus balance reporting, and verification/docs hardening.
+2. **Distinct leverage areas.** Pass 1 covered the S1-S7 contract. Pass 2 implemented S1-S2. Pass 3 implemented S3-S6 and route-return/idle hooks. Pass 4 completed S7 with full suite, build, balance sim, browser boot, index update, and this self-evaluation.
+3. **Forks encountered.** Shipped four starter companions instead of the full 12 so codex tiers can be exercised without stealing 0.19 roster work. Moved the companion-unlock notification behind the existing Memory Primer tutorial lines to preserve the prior tutorial contract.
+4. **Honesty check on pattern fit.** The Drops save/normalization pattern fit cleanly. The companion bond cap needed a new shared window because raw idle time would otherwise create an AFK exploit.
+5. **Bundling call.** Save migration, discovery, bond, display slots, codex bonuses, and simulator assertions had to ship together because each one depends on the same persistent `companions` namespace.
+6. **Pre-existing breakage.** No tests were broken on `main` during this slice. `src/App.css` was already dirty and was left untouched.
+7. **Final acceptance count.** 56 green, 0 amber, 0 red.
+8. **Cap math sanity.** `npm.cmd run balance:sim` observed companion displayed `+4.5% / +9%`, codex `+8% / +8%`, bond window `120 / 120 PASS`, and aggregate modifier `+12.5% / +49% PASS`.

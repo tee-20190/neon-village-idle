@@ -20,6 +20,7 @@ import {
   getAutomationSummary,
   setAutomationConfig
 } from "./automation";
+import { advanceCompanionBondForElapsed } from "./companions";
 import {
   canCompleteMajorExpedition,
   completeWatershed,
@@ -174,6 +175,7 @@ export {
   createInitialAchievementState,
   createInitialAutomationState,
   createInitialBuildingStates,
+  createInitialCompanionsState,
   createInitialDropsState,
   createInitialGameState,
   createInitialMemoryPrimerState,
@@ -183,6 +185,17 @@ export {
   createInitialVillageProjects,
   createInitialWorldState
 } from "./state";
+export {
+  advanceCompanionBondForElapsed,
+  applyCompanionRouteReturn,
+  displayCompanion,
+  generateCompanionOnRouteReturn,
+  getActiveCompanionModifiers,
+  getCompanionBalanceReport,
+  getCompanionCodexProgress,
+  removeDisplayedCompanion,
+  unlockCompanionsIfEligible
+} from "./companions";
 export {
   canChooseFirstRoute,
   chooseFirstRoute,
@@ -222,6 +235,7 @@ export function advanceGame(
 
   const previousElapsedMs = next.totalElapsedMs;
   next.totalElapsedMs += clampedMs;
+  next = advanceCompanionBondForElapsed(next, clampedMs);
   next.resources.biomass += rates.biomassPerSecond * seconds;
 
   if (next.expedition.active) {

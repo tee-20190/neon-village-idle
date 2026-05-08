@@ -22,6 +22,7 @@ import {
   getSignalArchiveRouteMemoryBonus,
   isRainlineConditionRunSatisfied
 } from "./signalArchive";
+import { unlockCompanionsIfEligible } from "./companions";
 import {
   cloneMemoryPrimerState,
   cloneRouteCompletions,
@@ -146,19 +147,24 @@ export function purchaseMemoryPrimerUpgrade(
   if (!canPurchaseMemoryPrimerUpgrade(state, upgradeId)) return state;
 
   const upgrade = MEMORY_PRIMER_UPGRADES[upgradeId];
-  const next = cloneState(state);
+  let next = cloneState(state);
+  const companionsUnlockedBefore = next.companions.unlocked;
   spendCosts(next.resources, [upgrade.cost]);
   next.prestige.memoryPrimer = completeMemoryPrimerUpgrade(
     next.prestige.memoryPrimer,
     upgradeId
   );
   applyMemoryPrimerRunStart(next);
+  next = unlockCompanionsIfEligible(next);
   next.notifications = [
     `Route memory learned: ${upgrade.name}. ${getCompoundedMemoryPrimerEffectText(
       next,
       upgradeId
     )}`,
     getMemoryPrimerVisibleEffectNotification(next, upgradeId),
+    ...(!companionsUnlockedBefore && next.companions.unlocked
+      ? ["Companion habitat awake: Remembered Rows gives visitors a place to return."]
+      : []),
     "Route memory is permanent, spendable, and now changes the next run.",
     ...next.notifications
   ].slice(0, 8);

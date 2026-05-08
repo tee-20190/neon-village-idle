@@ -44,6 +44,10 @@ import {
   type FiniteCapSimReport
 } from "./finiteCap";
 import { getActiveDropModifiers } from "./drops";
+import {
+  getCompanionBalanceReport,
+  type CompanionBalanceReport
+} from "./companions";
 import { cloneState } from "./state";
 import { formatDurationCompact } from "./timeFormat";
 import { RESOURCE_LABELS, formatResourceAmount } from "../ui/format";
@@ -187,6 +191,7 @@ export interface BalanceSimulationResult {
   postPrestigeRecovery: PostPrestigeRecoveryComparison;
   finiteCapReport: FiniteCapSimReport;
   dropModifierCeiling: DropModifierCeilingReport;
+  companionBalance: CompanionBalanceReport;
   villageVisualState: VillageVisualSimReport;
   postWatershedCycle: PostWatershedCycleComparison;
   repeatedClearStrategicReason: string;
@@ -485,6 +490,7 @@ export function runBalanceSimulation(
     watershed,
     postPrestigeRecovery: comparePostPrestigeRecovery(),
     finiteCapReport: main.finiteCapReport,
+    companionBalance: getCompanionBalanceReport(main.state),
     dropModifierCeiling: getDropModifierCeilingReport(main.state),
     villageVisualState: main.villageVisualState,
     postWatershedCycle,
@@ -543,6 +549,7 @@ export function formatBalanceSimulationReport(
     "",
     "Finite-cap headroom:",
     finiteCapSummary(result.finiteCapReport),
+    companionBalanceSummary(result.companionBalance),
     dropModifierCeilingSummary(result.dropModifierCeiling),
     "",
     villageVisualSummary(result.villageVisualState),
@@ -2062,13 +2069,25 @@ function villageVisualSummary(report: VillageVisualSimReport): string {
 function getDropModifierCeilingReport(
   state: GameState
 ): DropModifierCeilingReport {
-  const modifiers = getActiveDropModifiers(state);
+  const dropModifiers = getActiveDropModifiers(state);
+  const companionModifiers = getCompanionBalanceReport(state);
+  const aggregateMaxApplied =
+    dropModifiers.aggregateMaxApplied + companionModifiers.aggregateMaxApplied;
   return {
-    aggregateMaxApplied: modifiers.aggregateMaxApplied,
+    aggregateMaxApplied,
     theoreticalCeiling: THEORETICAL_AGGREGATE_MODIFIER_CEILING,
-    passes:
-      modifiers.aggregateMaxApplied <= THEORETICAL_AGGREGATE_MODIFIER_CEILING
+    passes: aggregateMaxApplied <= THEORETICAL_AGGREGATE_MODIFIER_CEILING
   };
+}
+
+function companionBalanceSummary(report: CompanionBalanceReport): string {
+  return `Companion caps: displayed +${fmt(
+    report.displayedTotal
+  )}% / +9%, codex +${fmt(
+    report.codexCompletionBonus
+  )}% / +8%, bond window ${fmt(report.bondWindowProgress)} / ${fmt(
+    report.bondWindowCap
+  )} ${report.passes ? "PASS" : "FAIL"}.`;
 }
 
 function dropModifierCeilingSummary(

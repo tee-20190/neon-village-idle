@@ -10,6 +10,10 @@ import {
 } from "./balance";
 import { clampResourceBag } from "./finiteCap";
 import { SAVE_VERSION } from "./saveVersion";
+import {
+  COMPANION_CODEX_TIERS,
+  getCompanionDefinition
+} from "../content/companionDefinitions";
 import { getDropDefinition } from "../content/dropDefinitions";
 import type { HubZoneId } from "../village/hubZones";
 import {
@@ -18,6 +22,7 @@ import {
   createEmptyRouteCompletions,
   createInitialAutomationState,
   createInitialBuildingStates,
+  createInitialCompanionsState,
   createInitialDropsState,
   createInitialMemoryPrimerState,
   createInitialOnboardingState,
@@ -31,6 +36,10 @@ import type {
   AchievementState,
   BuildingId,
   BuildingState,
+  CompanionCodexTierId,
+  CompanionDefId,
+  CompanionInstance,
+  CompanionsState,
   DropDefId,
   DropInstance,
   DropsState,
@@ -104,6 +113,7 @@ const ONBOARDING_ACTION_SAVE_VERSION = 17;
 const WORLD_ASCENSION_SAVE_VERSION = 18;
 const ACHIEVEMENTS_SAVE_VERSION = 19;
 const DROPS_SAVE_VERSION = 20;
+const COMPANIONS_SAVE_VERSION = 21;
 
 const SAVE_MIGRATIONS: SaveMigration[] = [
   {
@@ -145,6 +155,10 @@ const SAVE_MIGRATIONS: SaveMigration[] = [
   {
     version: DROPS_SAVE_VERSION,
     migrate: migrateDropsState
+  },
+  {
+    version: COMPANIONS_SAVE_VERSION,
+    migrate: migrateCompanionsState
   }
 ];
 
@@ -323,6 +337,13 @@ function migrateDropsState(rawState: RawGameState): RawGameState {
   };
 }
 
+function migrateCompanionsState(rawState: RawGameState): RawGameState {
+  return {
+    ...rawState,
+    companions: rawState.companions ?? createInitialCompanionsState()
+  };
+}
+
 function normalizeGameState(rawState: RawGameState, now: number): GameState {
   const fresh = createInitialGameState(now);
   const legacyResources = rawState.resources as
@@ -365,6 +386,7 @@ function normalizeGameState(rawState: RawGameState, now: number): GameState {
     ),
     expedition: normalizeExpedition(rawState.expedition, totalElapsedMs, fresh),
     drops: normalizeDropsState(rawState.drops, fresh.drops),
+    companions: normalizeCompanionsState(rawState.companions, fresh.companions),
     automation: normalizeAutomation(rawState.automation),
     achievements: normalizeAchievements(rawState.achievements),
     prestige,
@@ -717,6 +739,155 @@ function normalizeDropRarity(rarity: string | undefined): DropInstance["rolledRa
     default:
       return "common";
   }
+}
+
+const COMPANION_DISPLAY_SLOT_COUNT = 3;
+const MAX_COMPANION_BOND_SAVE_WINDOW = 120;
+const COMPANION_CODEX_TIER_IDS = COMPANION_CODEX_TIERS.map((tier) => tier.id);
+
+function normalizeCompanionsState(
+  rawCompanions: Partial<CompanionsState> | undefined,
+  fresh: CompanionsState
+): CompanionsState {
+  const inventory: CompanionInstance[] = [];
+  for (const rawCompanion of Array.isArray(rawCompanions?.inventory)
+    ? rawCompanions.inventory
+    : []) {
+    const normalized = normalizeCompanionInstance(rawCompanion);
+    if (normalized) inventory.push(normalized);
+  }
+
+  const inventoryIds = new Set(
+    inventory.map((companion) => companion.instanceId)
+  );
+  const discoveredDefs = Array.from(
+    new Set(
+      [
+        ...(Array.isArray(rawCompanions?.discoveredDefs)
+          ? rawCompanions.discoveredDefs
+          : []),
+        ...inventory.map((companion) => companion.defId)
+      ]
+        .map(normalizeCompanionDefId)
+        .filter((defId): defId is CompanionDefId => Boolean(defId))
+    )
+  );
+  const nextInstanceId = Math.max(
+    fresh.nextInstanceId,
+    nonNegativeInteger(rawCompanions?.nextInstanceId, fresh.nextInstanceId),
+    ...inventory.map((companion) => companion.instanceId + 1)
+  );
+  const routeReturnsSinceDiscovery = Math.min(
+    10,
+    nonNegativeInteger(
+      rawCompanions?.discovery?.routeReturnsSinceDiscovery,
+      fresh.discovery.routeReturnsSinceDiscovery
+    )
+  );
+  const claimedTierIds = Array.from(
+    new Set(
+      (Array.isArray(rawCompanions?.codex?.claimedTierIds)
+        ? rawCompanions.codex.claimedTierIds
+        : fresh.codex.claimedTierIds
+      ).filter((tierId): tierId is CompanionCodexTierId =>
+        COMPANION_CODEX_TIER_IDS.includes(tierId as CompanionCodexTierId)
+      )
+    )
+  );
+
+  return {
+    unlocked: Boolean(rawCompanions?.unlocked),
+    inventory,
+    discoveredDefs,
+    displayed: normalizeDisplayedCompanionSlots(
+      rawCompanions?.displayed,
+      inventoryIds
+    ),
+    nextInstanceId,
+    discovery: {
+      routeReturnsSinceDiscovery,
+      unlockGuaranteeFired: Boolean(
+        rawCompanions?.discovery?.unlockGuaranteeFired
+      )
+    },
+    bond: {
+      windowStartedAtMs: nonNegativeInteger(
+        rawCompanions?.bond?.windowStartedAtMs,
+        fresh.bond.windowStartedAtMs
+      ),
+      progressThisWindow: Math.min(
+        MAX_COMPANION_BOND_SAVE_WINDOW,
+        normalizeFiniteNumber(
+          rawCompanions?.bond?.progressThisWindow,
+          fresh.bond.progressThisWindow
+        )
+      )
+    },
+    codex: {
+      claimedTierIds
+    }
+  };
+}
+
+function normalizeDisplayedCompanionSlots(
+  rawDisplayed: unknown,
+  inventoryIds: Set<number>
+): CompanionsState["displayed"] {
+  const displayed = [null, null, null] as CompanionsState["displayed"];
+  const seen = new Set<number>();
+  const rawSlots = Array.isArray(rawDisplayed) ? rawDisplayed : [];
+  for (let index = 0; index < COMPANION_DISPLAY_SLOT_COUNT; index += 1) {
+    const rawInstanceId = rawSlots[index];
+    const instanceId = normalizeInventoryInstanceId(rawInstanceId, inventoryIds);
+    if (instanceId === null || seen.has(instanceId)) {
+      displayed[index] = null;
+    } else {
+      displayed[index] = instanceId;
+      seen.add(instanceId);
+    }
+  }
+  return displayed;
+}
+
+function normalizeCompanionInstance(
+  rawCompanion: Partial<CompanionInstance>
+): CompanionInstance | null {
+  const rawDefId =
+    typeof rawCompanion.defId === "string" ? rawCompanion.defId : null;
+  const defId = normalizeCompanionDefId(rawDefId);
+  if (!defId) {
+    console.warn(
+      `Dropped unknown companion definition from save: ${rawDefId ?? "missing"}`
+    );
+    return null;
+  }
+  const bondXp = normalizeFiniteNumber(rawCompanion.bondXp, 0);
+
+  return {
+    instanceId: Math.max(1, nonNegativeInteger(rawCompanion.instanceId, 1)),
+    defId,
+    bondXp,
+    bondLevel: nonNegativeInteger(rawCompanion.bondLevel, 0),
+    discoveredAt: nonNegativeInteger(rawCompanion.discoveredAt, 0),
+    discoveredFromRoute: normalizeRouteId(rawCompanion.discoveredFromRoute) ?? null,
+    lastBondedAt:
+      typeof rawCompanion.lastBondedAt === "number" &&
+      Number.isFinite(rawCompanion.lastBondedAt)
+        ? Math.max(0, Math.floor(rawCompanion.lastBondedAt))
+        : null
+  };
+}
+
+function normalizeCompanionDefId(
+  defId: string | null | undefined
+): CompanionDefId | null {
+  return defId && getCompanionDefinition(defId) ? defId : null;
+}
+
+function normalizeFiniteNumber(value: unknown, fallback: number): number {
+  return typeof value === "number" && Number.isFinite(value)
+    ? Math.max(0, value)
+    : fallback;
 }
 
 function normalizeUpgrades(

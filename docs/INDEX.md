@@ -2,7 +2,7 @@
 
 **Single entry point for the Neon Village docs tree.** Read this first; every other doc is reachable from here.
 
-Last updated: 2026-05-08 (Slice 0.17 shipped; resume from Slice 0.18).
+Last updated: 2026-05-08 (Slice 0.18 shipped; resume from Slice 0.19).
 
 ---
 
@@ -68,7 +68,7 @@ Codex `/goal` targets. Each spec is rigorously written: acceptance criteria, in/
 | [`slices/SLICE_0_15_DROP_ROSTER_TABLES.md`](slices/SLICE_0_15_DROP_ROSTER_TABLES.md) | SHIPPED 2026-05-08 | Full non-visual Drops roster: 24 canonical IDs, six set tables, route-specific drop tables, cap assertions, and v20 legacy starter normalization. |
 | [`slices/SLICE_0_16_DISPATCH_LOCKER_REVEALS.md`](slices/SLICE_0_16_DISPATCH_LOCKER_REVEALS.md) | SHIPPED 2026-05-08 | Text-only Dispatch Locker and drop reveals: save-backed locker state, pure equip/reveal helpers, placeholder UI, and audio TODO hook. |
 | [`slices/SLICE_0_17_DROPS_POLISH_QA.md`](slices/SLICE_0_17_DROPS_POLISH_QA.md) | SHIPPED 2026-05-08 | Final non-visual Drops hardening: cozy route-find copy, return-summary integration, reduced-motion variants, and QA guardrails. |
-| [`slices/SLICE_0_18_COMPANION_SIM_FOUNDATION.md`](slices/SLICE_0_18_COMPANION_SIM_FOUNDATION.md) | /goal-ready 2026-05-08 | Companion simulation foundation: v21 save namespace, deterministic discovery RNG, capped bond progress, displayed slots, codex completion bonuses, and simulator cap assertions. |
+| [`slices/SLICE_0_18_COMPANION_SIM_FOUNDATION.md`](slices/SLICE_0_18_COMPANION_SIM_FOUNDATION.md) | SHIPPED 2026-05-08 | Companion simulation foundation: v21 save namespace, deterministic discovery RNG, capped bond progress, displayed slots, codex completion bonuses, and simulator cap assertions. |
 
 **To add a new slice:** write the spec as `slices/SLICE_X_Y_NAME.md` mirroring the 0.13 spec's section structure. Then paste the `/goal` directive from the spec's top into Codex.
 
@@ -118,7 +118,7 @@ Read only for "why did we change direction?" archaeology. Do not act on. Each fi
 
 ## Current critical path (2026-05-08)
 
-**RESUME FROM:** Slice 0.18 - Companion Sim Foundation. Author `docs/slices/SLICE_0_18_COMPANION_SIM_FOUNDATION.md` if missing, mirror the 0.13/0.14 structure, then ship discovery RNG, bond progress with anti-AFK cap, displayed slots, codex completion bonuses, v20->v21 migration tests, simulator assertions, full suite, build, balance sim, and browser boot. Do not block on companion sprites or habitat art.
+**RESUME FROM:** Slice 0.19 - Companion Roster + Tables. Author `docs/slices/SLICE_0_19_COMPANION_ROSTER_TABLES.md` if missing, mirror the 0.13/0.14 structure, then expand the starter companion definitions to 12 distinct companions, add habitat assignments and differentiated discovery weights, cover primer/condition weight gap-fill, assert +9% displayed total and +8% codex completion, and verify targeted tests, full suite, build, balance sim, and browser boot. Do not block on companion sprites or habitat art.
 
 | # | Item | Status |
 |---|---|---|
@@ -139,7 +139,8 @@ Read only for "why did we change direction?" archaeology. Do not act on. Each fi
 | 15 | Slice 0.15 - Drop Roster + Tables | SHIPPED 2026-05-08 - 24 canonical Drop IDs, six sets, route drop-table differentiation, cap assertions, no-bump v20 legacy starter normalization, full suite/build/balance/browser proof. See [`slices/SLICE_0_15_DROP_ROSTER_TABLES.md`](slices/SLICE_0_15_DROP_ROSTER_TABLES.md). |
 | 16 | Slice 0.16 - Dispatch Locker + Reveals | SHIPPED 2026-05-08 - text-only locker/reveal UI, additive v20 locker state, pure helpers, CSS-only fades, silent audio hook TODO, full suite/build/balance/browser proof. See [`slices/SLICE_0_16_DISPATCH_LOCKER_REVEALS.md`](slices/SLICE_0_16_DISPATCH_LOCKER_REVEALS.md). |
 | 17 | Slice 0.17 - Drops polish + QA | SHIPPED 2026-05-08 - cozy route-find copy, drop-found return-summary integration, explicit reduced-motion locker behavior, focused QA tests, full suite/build/balance/browser proof. See [`slices/SLICE_0_17_DROPS_POLISH_QA.md`](slices/SLICE_0_17_DROPS_POLISH_QA.md). |
-| 18 | Slice 0.18 - Companion Sim Foundation | /goal-ready 2026-05-08 - spec authored for v21 save namespace, deterministic discovery RNG, capped bond progress, displayed slots, codex completion bonuses, and simulator cap assertions. See [`slices/SLICE_0_18_COMPANION_SIM_FOUNDATION.md`](slices/SLICE_0_18_COMPANION_SIM_FOUNDATION.md). |
+| 18 | Slice 0.18 - Companion Sim Foundation | SHIPPED 2026-05-08 - v21 save namespace, deterministic starter discovery RNG, anti-AFK bond cap, three displayed slots, codex completion bonuses, and simulator cap assertions. See [`slices/SLICE_0_18_COMPANION_SIM_FOUNDATION.md`](slices/SLICE_0_18_COMPANION_SIM_FOUNDATION.md). |
+| 19 | Slice 0.19 - Companion Roster + Tables | NEXT - author `docs/slices/SLICE_0_19_COMPANION_ROSTER_TABLES.md` before implementation. |
 
 **Dev-only blockers** (not Codex-doable): Steamworks setup, store assets, human playtest, desktop packaging, content approval. See last section of [`STEAM_EA_READINESS_SELF_EVALUATION.md`](STEAM_EA_READINESS_SELF_EVALUATION.md).
 

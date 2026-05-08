@@ -43,7 +43,7 @@ describe("drops balance and save fixtures", () => {
     );
   });
 
-  it("round-trips a golden v20 drops save with 12 inventory entries", () => {
+  it("round-trips a golden current-version drops save with 12 inventory entries", () => {
     const savedAt = 5_000;
     const goldenPayload = {
       version: SAVE_VERSION,

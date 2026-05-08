@@ -3,6 +3,7 @@ import {
   completeMajorExpedition,
   completeWatershed,
   createEmptyRouteCompletions,
+  createInitialCompanionsState,
   createInitialDropsState,
   createInitialGameState,
   getRouteIntelStatus,
@@ -17,6 +18,7 @@ import { createInitialWatershedSealLevels } from "./state";
 import type {
   AchievementId,
   AutomationState,
+  CompanionInstance,
   DropInstance,
   GameState,
   RainlineConditionId,
@@ -27,10 +29,11 @@ import type {
 } from "./types";
 
 describe("save and migration contracts", () => {
-  it("uses save version 20 for the drops schema", () => {
-    expect(SAVE_VERSION).toBe(20);
+  it("uses save version 21 for the companion schema", () => {
+    expect(SAVE_VERSION).toBe(21);
     expect(SUPPORTED_SAVE_VERSIONS).toContain(19);
     expect(SUPPORTED_SAVE_VERSIONS).toContain(20);
+    expect(SUPPORTED_SAVE_VERSIONS).toContain(21);
   });
 
   it("creates initial world ascension state", () => {
@@ -41,9 +44,10 @@ describe("save and migration contracts", () => {
     });
   });
 
-  it("migrates v18 saves into v20 drops and achievement defaults", () => {
+  it("migrates v18 saves into v21 drops, companions, and achievement defaults", () => {
     const {
       achievements: _achievements,
+      companions: _companions,
       drops: _drops,
       ...legacyState
     } = createInitialGameState(1_000);
@@ -61,10 +65,29 @@ describe("save and migration contracts", () => {
     expect(loaded.version).toBe(SAVE_VERSION);
     expect(loaded.achievements).toEqual({ unlockedIds: [] });
     expect(loaded.drops).toEqual(createInitialDropsState());
+    expect(loaded.companions).toEqual(createInitialCompanionsState());
   });
 
-  it("round-trips v20 world, achievement, and drops state through save/load", () => {
+  it("migrates a synthesized v20 save into v21 companion defaults", () => {
+    const { companions: _companions, ...v20State } = createInitialGameState(1_000);
+    const raw = JSON.stringify({
+      version: 20,
+      lastSavedAt: 1_000,
+      state: {
+        ...v20State,
+        version: 20
+      }
+    });
+
+    const loaded = deserializeGame(raw, 1_000);
+
+    expect(loaded.version).toBe(SAVE_VERSION);
+    expect(loaded.companions).toEqual(createInitialCompanionsState());
+  });
+
+  it("round-trips v21 world, achievement, drops, and companions state through save/load", () => {
     const drop = makeDrop(1, "drop.silt_glass");
+    const companion = makeCompanion(1, "companion.rowan_sprout");
     const state = {
       ...createInitialGameState(1_000),
       drops: {
@@ -89,6 +112,25 @@ describe("save and migration contracts", () => {
           lastRevealInstanceId: 1
         }
       },
+      companions: {
+        ...createInitialCompanionsState(),
+        unlocked: true,
+        inventory: [companion],
+        discoveredDefs: ["companion.rowan_sprout"],
+        displayed: [1, null, null] as [number | null, number | null, number | null],
+        nextInstanceId: 2,
+        discovery: {
+          routeReturnsSinceDiscovery: 2,
+          unlockGuaranteeFired: true
+        },
+        bond: {
+          windowStartedAtMs: 1_000,
+          progressThisWindow: 45
+        },
+        codex: {
+          claimedTierIds: ["tier_25" as const]
+        }
+      },
       world: {
         worldTier: 0,
         currentVillageId: "rainline-commons" as const,
@@ -100,6 +142,70 @@ describe("save and migration contracts", () => {
 
     expect(loaded.world).toEqual(state.world);
     expect(loaded.drops).toEqual(state.drops);
+    expect(loaded.companions).toEqual(state.companions);
+  });
+
+  it("normalizes malformed companion displayed instance ids", () => {
+    const raw = JSON.stringify({
+      version: SAVE_VERSION,
+      lastSavedAt: 1_000,
+      state: {
+        ...createInitialGameState(1_000),
+        companions: {
+          ...createInitialCompanionsState(),
+          unlocked: true,
+          inventory: [
+            makeCompanion(1, "companion.rowan_sprout"),
+            makeCompanion(2, "companion.dock_mote")
+          ],
+          discoveredDefs: [
+            "companion.rowan_sprout",
+            "companion.dock_mote",
+            "missing.companion"
+          ],
+          displayed: [1, 1, 999],
+          nextInstanceId: 3,
+          codex: {
+            claimedTierIds: ["tier_25", "bad_tier"]
+          }
+        }
+      }
+    });
+
+    const loaded = deserializeGame(raw, 1_000);
+
+    expect(loaded.companions.displayed).toEqual([1, null, null]);
+    expect(loaded.companions.discoveredDefs).toEqual([
+      "companion.rowan_sprout",
+      "companion.dock_mote"
+    ]);
+    expect(loaded.companions.codex.claimedTierIds).toEqual(["tier_25"]);
+  });
+
+  it("drops unknown companion definitions from saves with one warning", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const raw = JSON.stringify({
+      version: SAVE_VERSION,
+      lastSavedAt: 1_000,
+      state: {
+        ...createInitialGameState(1_000),
+        companions: {
+          ...createInitialCompanionsState(),
+          unlocked: true,
+          inventory: [makeCompanion(1, "missing.companion")],
+          discoveredDefs: ["missing.companion"],
+          displayed: [1, null, null],
+          nextInstanceId: 2
+        }
+      }
+    });
+
+    const loaded = deserializeGame(raw, 1_000);
+
+    expect(loaded.companions.inventory).toEqual([]);
+    expect(loaded.companions.displayed).toEqual([null, null, null]);
+    expect(warn).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
   });
 
   it("defaults missing v20 drop locker state safely", () => {
@@ -926,6 +1032,18 @@ function makeDrop(instanceId: number, defId: string): DropInstance {
     refinementLevel: 0,
     acquiredAt: 1_000,
     acquiredRoute: "market_alley_ruins"
+  };
+}
+
+function makeCompanion(instanceId: number, defId: string): CompanionInstance {
+  return {
+    instanceId,
+    defId,
+    bondXp: 25,
+    bondLevel: 0,
+    discoveredAt: 1_000,
+    discoveredFromRoute: "market_alley_ruins",
+    lastBondedAt: null
   };
 }
 

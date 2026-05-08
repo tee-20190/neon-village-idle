@@ -1,10 +1,10 @@
-export const SAVE_VERSION = 20;
+export const SAVE_VERSION = 21;
 export type SaveVersion = typeof SAVE_VERSION;
 
 // v19 remains a supported bridge slot from the 0.13 -> 0.14 window; v20 is
-// the first save schema that persists the namespaced drops state.
+// the first save schema that persists drops; v21 persists companions.
 export const SUPPORTED_SAVE_VERSIONS = [
-  1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, SAVE_VERSION
+  1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, SAVE_VERSION
 ] as const;
 
 export type SupportedSaveVersion = (typeof SUPPORTED_SAVE_VERSIONS)[number];

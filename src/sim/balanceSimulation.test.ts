@@ -209,6 +209,12 @@ describe("balance simulation script", () => {
     expect(formatBalanceSimulationReport(result)).toContain(
       "Aggregate modifier ceiling"
     );
+    expect(formatBalanceSimulationReport(result)).toContain("Companion caps");
+    expect(result.companionBalance.maxPassiveValue).toBeLessThanOrEqual(3);
+    expect(result.companionBalance.displayedTotal).toBeLessThanOrEqual(9);
+    expect(result.companionBalance.codexCompletionBonus).toBeLessThanOrEqual(8);
+    expect(result.companionBalance.bondCapBreached).toBe(false);
+    expect(result.companionBalance.passes).toBe(true);
     expect(result.dropModifierCeiling.theoreticalCeiling).toBe(49);
     expect(result.dropModifierCeiling.passes).toBe(true);
     expect(result.postWatershedCycle.routeMemoryPerMinuteLift ?? 0)

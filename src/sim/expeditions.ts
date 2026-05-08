@@ -10,6 +10,7 @@ import {
 } from "./projects";
 import { generateDropOnRouteReturn } from "./drops";
 import { getDropPresentationCopy } from "./dropPresentation";
+import { applyCompanionRouteReturn } from "./companions";
 import { randomFromSeed } from "./rng";
 import {
   getRainlineConditionOldDoorLockReason,
@@ -203,7 +204,7 @@ export function finishExpedition(
   const route = ROUTES[routeId];
   const multiplier = getRates(state).expeditionMultiplier;
 
-  const next = cloneState(state);
+  let next = cloneState(state);
   const routeNotes: string[] = [];
   const firstClearNotes: string[] = [];
   const dropNotes: string[] = [];
@@ -299,6 +300,7 @@ export function finishExpedition(
       dropNotes.push(presentation.returnNote);
     }
   }
+  next = applyCompanionRouteReturn(next, routeId, expeditionSeed);
   next.expedition = createInitialExpeditionState();
   const beaconComplete = isVillageProjectCompleted(
     next,

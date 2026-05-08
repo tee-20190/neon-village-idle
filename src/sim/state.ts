@@ -17,6 +17,7 @@ import type {
   AchievementState,
   BuildingId,
   BuildingState,
+  CompanionsState,
   DropsState,
   AutomationState,
   GameState,
@@ -106,6 +107,27 @@ export function createInitialDropsState(): DropsState {
   };
 }
 
+export function createInitialCompanionsState(): CompanionsState {
+  return {
+    unlocked: false,
+    inventory: [],
+    discoveredDefs: [],
+    displayed: [null, null, null],
+    nextInstanceId: 1,
+    discovery: {
+      routeReturnsSinceDiscovery: 0,
+      unlockGuaranteeFired: false
+    },
+    bond: {
+      windowStartedAtMs: 0,
+      progressThisWindow: 0
+    },
+    codex: {
+      claimedTierIds: []
+    }
+  };
+}
+
 export function createInitialAutomationState(): AutomationState {
   return {
     autoPressParts: false,
@@ -133,6 +155,7 @@ export function createInitialGameState(now = Date.now()): GameState {
     villageProjects: createInitialVillageProjects(),
     expedition: createInitialExpeditionState(),
     drops: createInitialDropsState(),
+    companions: createInitialCompanionsState(),
     automation: createInitialAutomationState(),
     achievements: createInitialAchievementState(),
     prestige: {
@@ -251,6 +274,7 @@ export function cloneState<TState extends GameState>(state: TState): TState {
       cost: { ...state.expedition.cost }
     },
     drops: cloneDropsState(state.drops),
+    companions: cloneCompanionsState(state.companions),
     automation: cloneAutomationState(state.automation),
     achievements: cloneAchievementState(state.achievements),
     prestige: {
@@ -288,6 +312,21 @@ export function cloneDropsState(drops: DropsState): DropsState {
       selectedInstanceId: drops.locker.selectedInstanceId,
       acknowledgedInstanceIds: [...drops.locker.acknowledgedInstanceIds],
       lastRevealInstanceId: drops.locker.lastRevealInstanceId
+    }
+  };
+}
+
+export function cloneCompanionsState(companions: CompanionsState): CompanionsState {
+  return {
+    unlocked: companions.unlocked,
+    inventory: companions.inventory.map((companion) => ({ ...companion })),
+    discoveredDefs: [...companions.discoveredDefs],
+    displayed: [...companions.displayed] as CompanionsState["displayed"],
+    nextInstanceId: companions.nextInstanceId,
+    discovery: { ...companions.discovery },
+    bond: { ...companions.bond },
+    codex: {
+      claimedTierIds: [...companions.codex.claimedTierIds]
     }
   };
 }

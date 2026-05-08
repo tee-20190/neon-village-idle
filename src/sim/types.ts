@@ -143,6 +143,21 @@ export type DropDefId = string;
 
 export type SetId = string;
 
+export type CompanionDefId = string;
+
+export type CompanionAffinity =
+  | "glowhouse"
+  | "dock"
+  | "solder_nook"
+  | "archive"
+  | "gate";
+
+export type CompanionCodexTierId =
+  | "tier_25"
+  | "tier_50"
+  | "tier_75"
+  | "tier_100";
+
 export interface DropInstance {
   instanceId: number;
   defId: DropDefId;
@@ -171,6 +186,35 @@ export interface DropsState {
   unlocked: boolean;
   nextInstanceId: number;
   locker: DropLockerState;
+}
+
+export interface CompanionInstance {
+  instanceId: number;
+  defId: CompanionDefId;
+  bondXp: number;
+  bondLevel: number;
+  discoveredAt: number;
+  discoveredFromRoute: RouteId | null;
+  lastBondedAt: number | null;
+}
+
+export interface CompanionsState {
+  unlocked: boolean;
+  inventory: CompanionInstance[];
+  discoveredDefs: CompanionDefId[];
+  displayed: [number | null, number | null, number | null];
+  nextInstanceId: number;
+  discovery: {
+    routeReturnsSinceDiscovery: number;
+    unlockGuaranteeFired: boolean;
+  };
+  bond: {
+    windowStartedAtMs: number;
+    progressThisWindow: number;
+  };
+  codex: {
+    claimedTierIds: CompanionCodexTierId[];
+  };
 }
 
 export type VillageId =
@@ -309,6 +353,7 @@ export interface GameState {
   villageProjects: VillageProjectState;
   expedition: ExpeditionState;
   drops: DropsState;
+  companions: CompanionsState;
   automation: AutomationState;
   achievements: AchievementState;
   prestige: {
