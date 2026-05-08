@@ -72,7 +72,7 @@ Codex `/goal` targets. Each spec is rigorously written: acceptance criteria, in/
 | [`slices/SLICE_0_19_COMPANION_ROSTER_TABLES.md`](slices/SLICE_0_19_COMPANION_ROSTER_TABLES.md) | SHIPPED 2026-05-08 | Companion first-ship roster and tables: 12 companion records, habitat metadata, route-context discovery weights, primer/condition gap-fill coverage, and cap assertions. |
 | [`slices/SLICE_0_20_HABITAT_CODEX_UI.md`](slices/SLICE_0_20_HABITAT_CODEX_UI.md) | SHIPPED 2026-05-08 | Text-only Companion Habitat/Codex UI: Glowhouse/Plaza placeholder habitats, displayed companions, codex grid, reveal cards, panel state, and CSS-only reveal fades. |
 | [`slices/SLICE_0_21_COMPANION_POLISH_QA.md`](slices/SLICE_0_21_COMPANION_POLISH_QA.md) | SHIPPED 2026-05-08 | Companion polish + QA: cozy copy helper, text-only Habitat/Codex polish, reduced-motion fallback, cap assertions, and final companion-loop QA. |
-| [`slices/SLICE_0_22_ATLAS_EVIDENCE_POSTCARDS.md`](slices/SLICE_0_22_ATLAS_EVIDENCE_POSTCARDS.md) | NEXT - spec not yet authored | Atlas Evidence + Postcards: v22 worldEvidence/sisterScenesSeen migration, text-only evidence ledger, postcard accumulation, Dock/Atlas handoff, and visual-lane placeholder contract. |
+| [`slices/SLICE_0_22_ATLAS_EVIDENCE_POSTCARDS.md`](slices/SLICE_0_22_ATLAS_EVIDENCE_POSTCARDS.md) | /goal-ready 2026-05-08 | Atlas Evidence + Postcards: v22 worldEvidence/sisterScenesSeen migration, text-only evidence ledger, postcard accumulation, Dock/Atlas handoff, and visual-lane placeholder contract. |
 
 **To add a new slice:** write the spec as `slices/SLICE_X_Y_NAME.md` mirroring the 0.13 spec's section structure. Then paste the `/goal` directive from the spec's top into Codex.
 
@@ -122,7 +122,7 @@ Read only for "why did we change direction?" archaeology. Do not act on. Each fi
 
 ## Current critical path (2026-05-08)
 
-**RESUME FROM:** Slice 0.22 - Atlas Evidence + Postcards. Author `docs/slices/SLICE_0_22_ATLAS_EVIDENCE_POSTCARDS.md` first, then ship v21->v22 `worldEvidence`/`sisterScenesSeen` migration tests, text-only Atlas Evidence ledger, postcard accumulation, Dock/Atlas handoff, and visual-lane placeholder contracts. Do not block on postcard illustrations, Atlas art, Sister scenelets, or audio masters.
+**RESUME FROM:** Slice 0.22 - Atlas Evidence + Postcards. Implement `docs/slices/SLICE_0_22_ATLAS_EVIDENCE_POSTCARDS.md`: ship v21->v22 `worldEvidence`/`sisterScenesSeen` migration tests, saved evidence/postcard accumulation, text-only Atlas Evidence ledger, Dock handoff, and visual-lane placeholder contracts. Do not block on postcard illustrations, Atlas art, Sister scenelets, Greenline gameplay, or audio masters.
 
 | # | Item | Status |
 |---|---|---|
@@ -147,7 +147,7 @@ Read only for "why did we change direction?" archaeology. Do not act on. Each fi
 | 19 | Slice 0.19 - Companion Roster + Tables | SHIPPED 2026-05-08 - 12 companion records, habitat metadata, route-context discovery weights, primer/condition gap-fill coverage, cap assertions, full suite/build/balance/browser proof. See [`slices/SLICE_0_19_COMPANION_ROSTER_TABLES.md`](slices/SLICE_0_19_COMPANION_ROSTER_TABLES.md). |
 | 20 | Slice 0.20 - Habitat/Codex UI | SHIPPED 2026-05-08 - text-only Glowhouse/Commons Plaza habitats, three displayed companion placeholders, codex grid, reveal cards, save-backed companion UI state, full suite/build/balance/browser proof. See [`slices/SLICE_0_20_HABITAT_CODEX_UI.md`](slices/SLICE_0_20_HABITAT_CODEX_UI.md). |
 | 21 | Slice 0.21 - Companion Polish + QA | SHIPPED 2026-05-08 - cozy companion presentation helper, text-only Habitat/Codex polish, reduced-motion CSS fallback, static placeholder guardrails, cap assertions, full suite/build/balance/browser proof. See [`slices/SLICE_0_21_COMPANION_POLISH_QA.md`](slices/SLICE_0_21_COMPANION_POLISH_QA.md). |
-| 22 | Slice 0.22 - Atlas Evidence + Postcards | NEXT - author spec first, then ship v22 world evidence migration, text-only evidence ledger/postcard surfaces, Dock/Atlas handoff, and browser proof. |
+| 22 | Slice 0.22 - Atlas Evidence + Postcards | /goal-ready 2026-05-08 - spec authored for v22 world evidence migration, text-only evidence ledger/postcard surfaces, Dock/Atlas handoff, and browser proof. See [`slices/SLICE_0_22_ATLAS_EVIDENCE_POSTCARDS.md`](slices/SLICE_0_22_ATLAS_EVIDENCE_POSTCARDS.md). |
 
 **Dev-only blockers** (not Codex-doable): Steamworks setup, store assets, human playtest, desktop packaging, content approval. See last section of [`STEAM_EA_READINESS_SELF_EVALUATION.md`](STEAM_EA_READINESS_SELF_EVALUATION.md).
 
