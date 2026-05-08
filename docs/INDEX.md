@@ -64,6 +64,7 @@ Codex `/goal` targets. Each spec is rigorously written: acceptance criteria, in/
 | [`SLICE_HUB_M5_POLISH_PERF_AUDIO_COHABITATION.md`](SLICE_HUB_M5_POLISH_PERF_AUDIO_COHABITATION.md) | SHIPPED 2026-05-08 | Hub Model C M5. Zone lifecycle diagnostics, audio cohabitation contract, and store screenshot candidate metadata. |
 | [`slices/SLICE_0_11A_ROUTES_PROJECTS_DENSITY.md`](slices/SLICE_0_11A_ROUTES_PROJECTS_DENSITY.md) | SHIPPED 2026-05-08 | Routes/projects density wave: five routes, five projects, archive/condition support, Miri lines, text-only reactions. |
 | [`slices/SLICE_0_11B_PRIMERS_SEALS_DENSITY.md`](slices/SLICE_0_11B_PRIMERS_SEALS_DENSITY.md) | SHIPPED 2026-05-08 | Primers/seals density wave: five primers, three seals, archive/condition support, companion placeholder weights, Miri lines, text-only reactions. |
+| [`slices/SLICE_0_11C_CONDITIONS_REMAINDER_DENSITY.md`](slices/SLICE_0_11C_CONDITIONS_REMAINDER_DENSITY.md) | /goal-ready 2026-05-08 | Conditions/remainder density wave: five routes, five projects, three primers, three seals, archive/condition support, hybrid gap-fill data, Miri lines, text-only reactions. |
 
 **To add a new slice:** write the spec as `slices/SLICE_X_Y_NAME.md` mirroring the 0.13 spec's section structure. Then paste the `/goal` directive from the spec's top into Codex.
 
