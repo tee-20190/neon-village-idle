@@ -36,11 +36,14 @@ import type {
   VillageAmbientCueVisualState,
   VillageArchiveVisualKey,
   VillageConditionVisualKey,
+  VillageConditionVisualOrder,
   VillageLightingMode,
   VillagePrestigeVisualKey,
   VillageObjectiveVisualState,
   VillageProjectVisualKey,
   VillageProjectVisualState,
+  VillageArchiveVisualOrder,
+  VillageRouteVisualOrder,
   VillageTransitionKey,
   VillageVisualState
 } from "./visualTypes";
@@ -48,10 +51,12 @@ export type {
   VillageAmbientVisualState,
   VillageArchiveRecordVisualState,
   VillageArchiveVisualKey,
+  VillageArchiveVisualOrder,
   VillageAssetId,
   VillageAssetKind,
   VillageConditionVisualState,
   VillageConditionVisualKey,
+  VillageConditionVisualOrder,
   VillageLightingMode,
   VillageObjectiveVisualState,
   VillagePrestigeVisualKey,
@@ -60,6 +65,7 @@ export type {
   VillageProjectVisualKey,
   VillageProjectVisualState,
   VillageRouteMarkerVisualState,
+  VillageRouteVisualOrder,
   VillageRouteVisualKey,
   VillageSealCarvingVisualState,
   VillageSealVisualKey,
@@ -70,22 +76,12 @@ export type {
 export { getVillageVisualStateHash } from "./visualHash";
 
 export function getVillageVisualState(state: GameState): VillageVisualState {
-  const projects: VillageVisualState["projects"] = {
-    skylights: getProjectVisualState(state, PROJECT_VISUAL_KEYS.skylights),
-    beacon: getProjectVisualState(state, PROJECT_VISUAL_KEYS.beacon),
-    mapSwitchyard: getProjectVisualState(
-      state,
-      PROJECT_VISUAL_KEYS.mapSwitchyard
-    ),
-    archiveDeparturePlans: getProjectVisualState(
-      state,
-      PROJECT_VISUAL_KEYS.archiveDeparturePlans
-    ),
-    causewayChimes: getProjectVisualState(
-      state,
-      PROJECT_VISUAL_KEYS.causewayChimes
-    )
-  };
+  const projects = Object.fromEntries(
+    Object.values(PROJECT_VISUAL_KEYS).map((key) => [
+      key,
+      getProjectVisualState(state, key)
+    ])
+  ) as VillageVisualState["projects"];
   const routes = Object.fromEntries(
     ROUTE_VISUAL_KEYS_BY_ORDER.map((key, index) => {
       const routeId = getRouteIdForOrder(index + 1);
@@ -95,7 +91,7 @@ export function getVillageVisualState(state: GameState): VillageVisualState {
         {
           unlocked,
           routeId,
-          order: (index + 1) as 1 | 2 | 3 | 4 | 5 | 6,
+          order: (index + 1) as VillageRouteVisualOrder,
           markerAssetId: ROUTE_MARKER_ASSETS[key],
           pulse: unlocked
         }
@@ -138,7 +134,7 @@ export function getVillageVisualState(state: GameState): VillageVisualState {
         {
           filed: state.prestige.signalArchive.purchasedRecordIds.includes(recordId),
           recordId,
-          archiveIndex: (index + 1) as 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8,
+          archiveIndex: (index + 1) as VillageArchiveVisualOrder,
           assetId: ARCHIVE_RECORD_ASSETS[key],
           permanent: true
         }
@@ -154,7 +150,7 @@ export function getVillageVisualState(state: GameState): VillageVisualState {
           active: state.prestige.signalArchive.activeConditionId === conditionId,
           completed: state.prestige.signalArchive.completedConditionIds.includes(conditionId),
           conditionId,
-          conditionIndex: (index + 1) as 1 | 2 | 3 | 4,
+          conditionIndex: (index + 1) as VillageConditionVisualOrder,
           activeAssetId: CONDITION_ACTIVE_ASSETS[key],
           completedAssetId: CONDITION_COMPLETED_ASSETS[key]
         }

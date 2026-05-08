@@ -22,11 +22,11 @@ const EXISTING_RESOURCES: ReadonlySet<ResourceId> = new Set([
 ]);
 
 describe("Slice 0.11.1 route expansion", () => {
-  it("registers Signal Lantern Causeway as the sixth route", () => {
+  it("keeps Signal Lantern Causeway registered as the baseline sixth route", () => {
     const route = ROUTES[ROUTE_ID];
 
-    expect(ROUTE_ORDER.at(-1)).toBe(ROUTE_ID);
-    expect(ROUTE_ORDER).toHaveLength(6);
+    expect(ROUTE_ORDER[5]).toBe(ROUTE_ID);
+    expect(ROUTE_ORDER.length).toBeGreaterThanOrEqual(6);
     expect(route.name).toBe("Signal Lantern Causeway");
     expect(route.unlock?.discovery).toBe("old_arcology_door");
     expect(Object.keys(route.cost)).toEqual(["supplies"]);

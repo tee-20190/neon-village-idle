@@ -35,6 +35,7 @@ export interface SetDefinition {
 /** Per-route drop chance and weighted item entries used by the sim engine. */
 export interface DropTable {
   baseChance: number;
+  rarityWeights: Record<DropRarity, number>;
   weights: Array<{ defId: DropDefId; weight: number }>;
 }
 
@@ -137,12 +138,21 @@ const STARTER_DROP_WEIGHTS = STARTER_DROP_DEFINITIONS.map((definition) => ({
   weight: 1
 }));
 
+const STARTER_RARITY_WEIGHTS: Record<DropRarity, number> = {
+  common: 52,
+  uncommon: 28,
+  rare: 14,
+  epic: 5,
+  legendary: 1
+};
+
 /** Minimal 0.14 drop tables; 0.15 differentiates per-route weights. */
 export const DROP_TABLES: ReadonlyMap<RouteId, DropTable> = new Map(
   ROUTE_ORDER.map((routeId) => [
     routeId,
     {
       baseChance: 0.15,
+      rarityWeights: STARTER_RARITY_WEIGHTS,
       weights: STARTER_DROP_WEIGHTS
     }
   ])

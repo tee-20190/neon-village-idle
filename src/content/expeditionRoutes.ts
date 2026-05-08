@@ -1,12 +1,21 @@
 import type { RouteDefinition, RouteId } from "../sim/types";
 
+export const SLICE_0_11A_ROUTE_IDS = [
+  "mirror_lane_underpass",
+  "stormglass_transit_yard",
+  "aqueduct_signal_spine",
+  "blackout_market_roofs",
+  "civic_pumpworks_gallery"
+] as const satisfies readonly RouteId[];
+
 export const ROUTE_ORDER: RouteId[] = [
   "market_alley_ruins",
   "flooded_server_farm",
   "canal_relay_rooftops",
   "neon_drain_switchyard",
   "old_arcology_door",
-  "signal_lantern_causeway"
+  "signal_lantern_causeway",
+  ...SLICE_0_11A_ROUTE_IDS
 ];
 
 export const ROUTES: Record<RouteId, RouteDefinition> = {
@@ -221,6 +230,213 @@ export const ROUTES: Record<RouteId, RouteDefinition> = {
         chance: 0.05,
         notification:
           "Causeway side cache: lantern timing tags add a little route data."
+      }
+    ]
+  },
+  mirror_lane_underpass: {
+    id: "mirror_lane_underpass",
+    name: "Mirror Lane Underpass",
+    glyph: "R07",
+    description:
+      "A post-causeway crawl through tiled service lanes where the water reflects old guide arrows twice.",
+    returnFlavor:
+      "The crew comes home with mirror-tile braces and a route sketch that only lines up when held under dry light.",
+    firstClearIntel:
+      "Mirror Lane braces prove the causeway can branch safely; next, follow transit-yard rain shelters beyond the underpass.",
+    durationMs: 680_000,
+    unlock: {
+      discovery: "signal_lantern_causeway",
+      description: "Discover Signal Lantern Causeway."
+    },
+    cost: {
+      supplies: 13
+    },
+    guaranteedRewards: {
+      scrap: 90,
+      routeData: 7,
+      blueprints: 1
+    },
+    firstClearRewards: [
+      {
+        resource: "routeData",
+        amount: 4,
+        notification:
+          "Mirror Lane first clear: doubled service arrows become usable route data."
+      }
+    ],
+    chanceRewards: [
+      {
+        resource: "scrap",
+        amount: 20,
+        chance: 0.05,
+        notification:
+          "Mirror Lane side cache: brace plates shake loose from a tiled alcove."
+      }
+    ]
+  },
+  stormglass_transit_yard: {
+    id: "stormglass_transit_yard",
+    name: "Stormglass Transit Yard",
+    glyph: "R08",
+    description:
+      "A rain-shelter route through old transit bays, cracked stormglass, and timetable boards that still hum.",
+    returnFlavor:
+      "The transit crew returns with stormglass chips, shelter marks, and one timetable that keeps correcting itself.",
+    firstClearIntel:
+      "Stormglass bay timings prove the Aqueduct Signal Spine can route high water; next, trace the signal gutters upstream.",
+    durationMs: 760_000,
+    unlock: {
+      discovery: "mirror_lane_underpass",
+      description: "Discover Mirror Lane Underpass."
+    },
+    cost: {
+      supplies: 14
+    },
+    guaranteedRewards: {
+      scrap: 102,
+      routeData: 7,
+      blueprints: 1
+    },
+    firstClearRewards: [
+      {
+        resource: "routeData",
+        amount: 5,
+        notification:
+          "Stormglass Transit Yard first clear: dry departure slots join the route board."
+      }
+    ],
+    chanceRewards: [
+      {
+        resource: "routeData",
+        amount: 2,
+        chance: 0.05,
+        notification:
+          "Transit Yard side cache: a shelter timetable adds extra route data."
+      }
+    ]
+  },
+  aqueduct_signal_spine: {
+    id: "aqueduct_signal_spine",
+    name: "Aqueduct Signal Spine",
+    glyph: "R09",
+    description:
+      "A high-water route along aqueduct ribs, signal gutters, and relay plates that keep blinking upstream.",
+    returnFlavor:
+      "The aqueduct crew drips into the gate with gutter rubbings and a signal spine map folded around a dry battery.",
+    firstClearIntel:
+      "Aqueduct signal rubrics connect cleanly to market roof awnings; next, scout the blackout blocks from sheltered signs.",
+    durationMs: 840_000,
+    unlock: {
+      discovery: "stormglass_transit_yard",
+      description: "Discover Stormglass Transit Yard."
+    },
+    cost: {
+      supplies: 15
+    },
+    guaranteedRewards: {
+      scrap: 108,
+      routeData: 8,
+      blueprints: 1
+    },
+    firstClearRewards: [
+      {
+        resource: "routeData",
+        amount: 5,
+        notification:
+          "Aqueduct Signal Spine first clear: route rubrics dry flat on the Board."
+      },
+      { resource: "blueprints", amount: 1 }
+    ],
+    chanceRewards: [
+      {
+        resource: "blueprints",
+        amount: 1,
+        chance: 0.05,
+        notification:
+          "Aqueduct side cache: a gutter bracket pattern still scans as a blueprint."
+      }
+    ]
+  },
+  blackout_market_roofs: {
+    id: "blackout_market_roofs",
+    name: "Blackout Market Roofs",
+    glyph: "R10",
+    description:
+      "A roofline run across dark market blocks, pinned awnings, and signs that only light when stepped around.",
+    returnFlavor:
+      "The roof crew comes back with awning pins, ledger strips, and a better opinion of quiet rooftops.",
+    firstClearIntel:
+      "Blackout Market ledgers prove the pumpworks gallery can be pressure-safe; next, read the civic valve tags before the water rises.",
+    durationMs: 920_000,
+    unlock: {
+      discovery: "aqueduct_signal_spine",
+      description: "Discover Aqueduct Signal Spine."
+    },
+    cost: {
+      supplies: 16
+    },
+    guaranteedRewards: {
+      scrap: 124,
+      routeData: 8,
+      blueprints: 1
+    },
+    firstClearRewards: [
+      {
+        resource: "routeData",
+        amount: 6,
+        notification:
+          "Blackout Market Roofs first clear: awning ledgers turn into shelter math."
+      }
+    ],
+    chanceRewards: [
+      {
+        resource: "scrap",
+        amount: 24,
+        chance: 0.05,
+        notification:
+          "Blackout Market side cache: awning brackets come home as dry scrap."
+      }
+    ]
+  },
+  civic_pumpworks_gallery: {
+    id: "civic_pumpworks_gallery",
+    name: "Civic Pumpworks Gallery",
+    glyph: "R11",
+    description:
+      "A long pressure-gallery route past civic pumps, valve tags, and water gauges that do not like visitors.",
+    returnFlavor:
+      "The pumpworks crew returns with valve tags clipped to every sleeve and a pressure map nobody wants near soup.",
+    firstClearIntel:
+      "Pumpworks pressure notes prove backwash can be planned around; next, file the pressure map before harder condition runs.",
+    durationMs: 1_020_000,
+    unlock: {
+      discovery: "blackout_market_roofs",
+      description: "Discover Blackout Market Roofs."
+    },
+    cost: {
+      supplies: 18
+    },
+    guaranteedRewards: {
+      scrap: 138,
+      routeData: 9,
+      blueprints: 2
+    },
+    firstClearRewards: [
+      {
+        resource: "routeData",
+        amount: 6,
+        notification:
+          "Civic Pumpworks Gallery first clear: pressure notes become route board evidence."
+      },
+      { resource: "blueprints", amount: 1 }
+    ],
+    chanceRewards: [
+      {
+        resource: "routeData",
+        amount: 3,
+        chance: 0.05,
+        notification:
+          "Pumpworks side cache: a valve tag ledger adds extra route data."
       }
     ]
   }

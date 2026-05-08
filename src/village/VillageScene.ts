@@ -32,6 +32,7 @@ import {
   type HubZonePanelTrigger,
   type HubZoneTransitionTrigger
 } from "./hubZones";
+import { ROUTE_VISUAL_KEYS_BY_ORDER } from "./visualSelectors";
 
 export const HUB_BACKDROP_TEXTURE_KEY = "hub_backdrop";
 export const HUB_BACKDROP_URL = new URL(
@@ -802,13 +803,13 @@ export class VillageScene extends Phaser.Scene {
       return;
     }
 
-    const x = 570;
+    const x = 610;
     const y = 424;
     graphics.lineStyle(4, 0x79d9ff, 0.38);
-    graphics.lineBetween(x - 86, y, x + 76, y);
+    graphics.lineBetween(x - 138, y, x + 126, y);
     graphics.lineStyle(2, 0x9aa2ff, 0.32);
-    for (let i = 0; i < 6; i += 1) {
-      const knotX = x - 64 + i * 24;
+    for (let i = 0; i < ROUTE_ORDER.length; i += 1) {
+      const knotX = x - 116 + i * 24;
       graphics.lineBetween(knotX, y - 6, knotX + 8, y + 8);
     }
     graphics.fillStyle(0x07111e, 0.72);
@@ -822,7 +823,7 @@ export class VillageScene extends Phaser.Scene {
 
   private getCompletedRouteIds(): RouteId[] {
     return ROUTE_ORDER.filter((_routeId, index) => {
-      const key = `route0${index + 1}` as keyof VillageVisualState["routes"];
+      const key = ROUTE_VISUAL_KEYS_BY_ORDER[index];
       return this.visualState.routes[key].unlocked;
     });
   }

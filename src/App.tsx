@@ -139,6 +139,26 @@ const ROUTE_ART_URLS = {
   signal_lantern_causeway: new URL(
     "../visuals/generated/runtime/rainline_map_960.jpg",
     import.meta.url
+  ).href,
+  mirror_lane_underpass: new URL(
+    "../visuals/generated/runtime/rainline_map_960.jpg",
+    import.meta.url
+  ).href,
+  stormglass_transit_yard: new URL(
+    "../visuals/generated/runtime/rainline_map_960.jpg",
+    import.meta.url
+  ).href,
+  aqueduct_signal_spine: new URL(
+    "../visuals/generated/runtime/rainline_map_960.jpg",
+    import.meta.url
+  ).href,
+  blackout_market_roofs: new URL(
+    "../visuals/generated/runtime/rainline_map_960.jpg",
+    import.meta.url
+  ).href,
+  civic_pumpworks_gallery: new URL(
+    "../visuals/generated/runtime/rainline_map_960.jpg",
+    import.meta.url
   ).href
 } as const satisfies Record<RouteId, string>;
 

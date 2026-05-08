@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { ACHIEVEMENT_ORDER } from "./balance";
+import {
+  ACHIEVEMENT_ORDER,
+  RAINLINE_CONDITION_ORDER,
+  ROUTE_ORDER
+} from "./balance";
 import {
   createEmptyRouteCompletions,
   createInitialGameState,
@@ -25,12 +29,7 @@ describe("local achievement scaffold", () => {
         runs: 1,
         lifetimeRouteCompletions: {
           ...createEmptyRouteCompletions(),
-          market_alley_ruins: 1,
-          flooded_server_farm: 1,
-          canal_relay_rooftops: 1,
-          neon_drain_switchyard: 1,
-          old_arcology_door: 1,
-          signal_lantern_causeway: 1
+          ...Object.fromEntries(ROUTE_ORDER.map((routeId) => [routeId, 1]))
         },
         memoryPrimer: {
           purchasedUpgradeIds: ["remembered_rows"]
@@ -46,12 +45,7 @@ describe("local achievement scaffold", () => {
         signalArchive: {
           purchasedRecordIds: ["rainline_markers"],
           activeConditionId: null,
-          completedConditionIds: [
-            "switchyard_blackout",
-            "thin_supplies",
-            "flood_season",
-            "no_beacon_run"
-          ]
+          completedConditionIds: [...RAINLINE_CONDITION_ORDER]
         }
       }
     });

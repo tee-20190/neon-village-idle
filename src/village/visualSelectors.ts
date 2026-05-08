@@ -31,7 +31,12 @@ export const PROJECT_VISUAL_KEYS = {
   beacon: "beacon",
   mapSwitchyard: "mapSwitchyard",
   archiveDeparturePlans: "archiveDeparturePlans",
-  causewayChimes: "causewayChimes"
+  causewayChimes: "causewayChimes",
+  mirrorLaneBraces: "mirrorLaneBraces",
+  transitBeacons: "transitBeacons",
+  aqueductGutters: "aqueductGutters",
+  blackoutAwnings: "blackoutAwnings",
+  pumpworksValves: "pumpworksValves"
 } as const;
 
 export const ROUTE_VISUAL_KEYS_BY_ORDER = [
@@ -40,7 +45,12 @@ export const ROUTE_VISUAL_KEYS_BY_ORDER = [
   "route03",
   "route04",
   "route05",
-  "route06"
+  "route06",
+  "route07",
+  "route08",
+  "route09",
+  "route10",
+  "route11"
 ] as const;
 
 export const SEAL_VISUAL_KEYS_BY_ORDER = [
@@ -84,14 +94,22 @@ export const ARCHIVE_VISUAL_KEYS_BY_ORDER = [
   "archive05",
   "archive06",
   "archive07",
-  "archive08"
+  "archive08",
+  "archive09",
+  "archive10",
+  "archive11",
+  "archive12",
+  "archive13",
+  "archive14"
 ] as const satisfies readonly VillageArchiveVisualKey[];
 
 export const CONDITION_VISUAL_KEYS_BY_ORDER = [
   "condition01",
   "condition02",
   "condition03",
-  "condition04"
+  "condition04",
+  "condition05",
+  "condition06"
 ] as const satisfies readonly VillageConditionVisualKey[];
 
 export const ARCHIVE_RECORD_ASSETS: Record<
@@ -105,7 +123,13 @@ export const ARCHIVE_RECORD_ASSETS: Record<
   archive05: "building_overlay_archive_pin_05",
   archive06: "building_overlay_archive_pin_06",
   archive07: "building_overlay_archive_pin_07",
-  archive08: "building_overlay_archive_pin_08"
+  archive08: "building_overlay_archive_pin_08",
+  archive09: "building_overlay_archive_pin_09",
+  archive10: "building_overlay_archive_pin_10",
+  archive11: "building_overlay_archive_pin_11",
+  archive12: "building_overlay_archive_pin_12",
+  archive13: "building_overlay_archive_pin_13",
+  archive14: "building_overlay_archive_pin_14"
 };
 
 export const CONDITION_ACTIVE_ASSETS: Record<
@@ -115,7 +139,9 @@ export const CONDITION_ACTIVE_ASSETS: Record<
   condition01: "lighting_change_condition_active_01",
   condition02: "lighting_change_condition_active_02",
   condition03: "lighting_change_condition_active_03",
-  condition04: "lighting_change_condition_active_04"
+  condition04: "lighting_change_condition_active_04",
+  condition05: "lighting_change_condition_active_05",
+  condition06: "lighting_change_condition_active_06"
 };
 
 export const CONDITION_COMPLETED_ASSETS: Record<
@@ -125,7 +151,9 @@ export const CONDITION_COMPLETED_ASSETS: Record<
   condition01: "gate_carving_condition_complete_01",
   condition02: "gate_carving_condition_complete_02",
   condition03: "gate_carving_condition_complete_03",
-  condition04: "gate_carving_condition_complete_04"
+  condition04: "gate_carving_condition_complete_04",
+  condition05: "gate_carving_condition_complete_05",
+  condition06: "gate_carving_condition_complete_06"
 };
 
 export const BUILDING_VARIANT_ASSETS = {
@@ -164,8 +192,49 @@ export const PROJECT_VISUAL_ID_HINTS = {
     "tune-causeway-wind-chimes",
     "causeway",
     "chime"
+  ],
+  mirrorLaneBraces: [
+    "brace-mirror-lane-underpass",
+    "mirror-lane",
+    "underpass"
+  ],
+  transitBeacons: [
+    "tune-transit-yard-beacons",
+    "transit-yard",
+    "beacon"
+  ],
+  aqueductGutters: [
+    "fit-aqueduct-signal-gutters",
+    "aqueduct",
+    "gutter"
+  ],
+  blackoutAwnings: [
+    "pin-blackout-market-awnings",
+    "blackout-market",
+    "awning"
+  ],
+  pumpworksValves: [
+    "restore-pumpworks-gallery-valves",
+    "pumpworks",
+    "valve"
   ]
 } as const;
+
+export const PROJECT_IDS_BY_VISUAL_KEY: Record<
+  VillageProjectVisualKey,
+  VillageProjectId
+> = {
+  skylights: "patch-glowhouse-skylights",
+  beacon: "rig-lantern-gate-beacon",
+  mapSwitchyard: "map-the-switchyard",
+  archiveDeparturePlans: "archive-departure-plans",
+  causewayChimes: "tune-causeway-wind-chimes",
+  mirrorLaneBraces: "brace-mirror-lane-underpass",
+  transitBeacons: "tune-transit-yard-beacons",
+  aqueductGutters: "fit-aqueduct-signal-gutters",
+  blackoutAwnings: "pin-blackout-market-awnings",
+  pumpworksValves: "restore-pumpworks-gallery-valves"
+};
 
 export const PROJECT_ASSETS: Record<VillageProjectVisualKey, VillageAssetId[]> = {
   skylights: [
@@ -188,6 +257,21 @@ export const PROJECT_ASSETS: Record<VillageProjectVisualKey, VillageAssetId[]> =
   ],
   causewayChimes: [
     "building_overlay_causeway_wind_chimes"
+  ],
+  mirrorLaneBraces: [
+    "building_overlay_mirror_lane_braces"
+  ],
+  transitBeacons: [
+    "building_overlay_transit_beacon_labels"
+  ],
+  aqueductGutters: [
+    "building_overlay_aqueduct_signal_gutters"
+  ],
+  blackoutAwnings: [
+    "building_overlay_blackout_market_awnings"
+  ],
+  pumpworksValves: [
+    "building_overlay_pumpworks_valve_tags"
   ]
 };
 
@@ -197,7 +281,12 @@ export const ROUTE_MARKER_ASSETS: Record<VillageRouteVisualKey, VillageAssetId> 
   route03: "route_marker_r03_switchyard_arrow",
   route04: "route_marker_r04_rooftop_flag",
   route05: "route_marker_r05_departure_waystone",
-  route06: "route_marker_r06_signal_lantern_pin"
+  route06: "route_marker_r06_signal_lantern_pin",
+  route07: "route_marker_r07_mirror_underpass_pin",
+  route08: "route_marker_r08_stormglass_yard_pin",
+  route09: "route_marker_r09_aqueduct_spine_pin",
+  route10: "route_marker_r10_blackout_market_pin",
+  route11: "route_marker_r11_pumpworks_gallery_pin"
 };
 
 export const SEAL_CARVING_ASSETS: Record<VillageSealVisualKey, VillageAssetId> = {
@@ -213,16 +302,28 @@ export function getProjectVisualKey(
   if (projectId === "rig-lantern-gate-beacon") return "beacon";
   if (projectId === "map-the-switchyard") return "mapSwitchyard";
   if (projectId === "tune-causeway-wind-chimes") return "causewayChimes";
+  if (projectId === "brace-mirror-lane-underpass") return "mirrorLaneBraces";
+  if (projectId === "tune-transit-yard-beacons") return "transitBeacons";
+  if (projectId === "fit-aqueduct-signal-gutters") return "aqueductGutters";
+  if (projectId === "pin-blackout-market-awnings") return "blackoutAwnings";
+  if (projectId === "restore-pumpworks-gallery-valves") {
+    return "pumpworksValves";
+  }
   return "archiveDeparturePlans";
 }
 
 export function getProjectIdForVisualKey(
   key: VillageProjectVisualKey
 ): VillageProjectId | null {
+  const explicitProjectId = PROJECT_IDS_BY_VISUAL_KEY[key];
+  if (PROJECT_ORDER.includes(explicitProjectId)) return explicitProjectId;
+
   const hints = PROJECT_VISUAL_ID_HINTS[key];
-  return PROJECT_ORDER.find((projectId) =>
-    hints.some((hint) => projectId.includes(hint))
-  ) ?? null;
+  return (
+    PROJECT_ORDER.find((projectId) =>
+      hints.some((hint) => projectId.includes(hint))
+    ) ?? null
+  );
 }
 
 export function getRouteVisualKey(routeId: RouteId): VillageRouteVisualKey {

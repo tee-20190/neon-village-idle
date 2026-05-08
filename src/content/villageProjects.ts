@@ -1,11 +1,20 @@
 import type { ProjectDefinition, VillageProjectId } from "../sim/types";
 
+export const SLICE_0_11A_PROJECT_IDS = [
+  "brace-mirror-lane-underpass",
+  "tune-transit-yard-beacons",
+  "fit-aqueduct-signal-gutters",
+  "pin-blackout-market-awnings",
+  "restore-pumpworks-gallery-valves"
+] as const satisfies readonly VillageProjectId[];
+
 export const PROJECT_ORDER: VillageProjectId[] = [
   "patch-glowhouse-skylights",
   "rig-lantern-gate-beacon",
   "map-the-switchyard",
   "archive-departure-plans",
-  "tune-causeway-wind-chimes"
+  "tune-causeway-wind-chimes",
+  ...SLICE_0_11A_PROJECT_IDS
 ];
 
 export const PROJECTS: Record<VillageProjectId, ProjectDefinition> = {
@@ -130,6 +139,134 @@ export const PROJECTS: Record<VillageProjectId, ProjectDefinition> = {
     effects: [
       "Expedition route data yield is 5% higher.",
       "Hangs lantern-glass wind chimes near the Lantern Gate."
+    ]
+  },
+  "brace-mirror-lane-underpass": {
+    id: "brace-mirror-lane-underpass",
+    name: "Brace Mirror Lane Underpass",
+    shortName: "Mirror Braces",
+    role: "Route upgrade",
+    boardPurpose:
+      "Route upgrade: turns Mirror Lane's double-reflection route notes into stable underpass braces the gate crew can label.",
+    description:
+      "Bolt recovered mirror-lane plates under the service tiles and mark which reflections lie.",
+    completionFeedLine:
+      "Mirror Lane braces set: the underpass route now has labeled supports instead of lucky guesses.",
+    unlock: {
+      routeId: "mirror_lane_underpass",
+      routeCompletions: 1,
+      description: "Clear Mirror Lane Underpass once."
+    },
+    cost: [
+      { resource: "scrap", amount: 130 },
+      { resource: "routeData", amount: 20 }
+    ],
+    effects: [
+      "Adds brace labels to the underpass route notes.",
+      "Adds a text-only underpass brace marker to the village."
+    ]
+  },
+  "tune-transit-yard-beacons": {
+    id: "tune-transit-yard-beacons",
+    name: "Tune Transit Yard Beacons",
+    shortName: "Transit Beacons",
+    role: "Route upgrade",
+    boardPurpose:
+      "Route upgrade: tunes stormglass shelter beacons so late-route crews can read departure slots in the rain.",
+    description:
+      "Wire stormglass shards into quiet beacon tags and set them against the old timetable rhythm.",
+    completionFeedLine:
+      "Transit yard beacons tuned: the route board now marks dry shelter slots in careful green text.",
+    unlock: {
+      routeId: "stormglass_transit_yard",
+      routeCompletions: 1,
+      description: "Clear Stormglass Transit Yard once."
+    },
+    cost: [
+      { resource: "scrap", amount: 150 },
+      { resource: "routeData", amount: 24 }
+    ],
+    effects: [
+      "Adds transit beacon labels to the route board.",
+      "Adds a text-only stormglass beacon marker to the village."
+    ]
+  },
+  "fit-aqueduct-signal-gutters": {
+    id: "fit-aqueduct-signal-gutters",
+    name: "Fit Aqueduct Signal Gutters",
+    shortName: "Aqueduct Gutters",
+    role: "Route upgrade",
+    boardPurpose:
+      "Route upgrade: converts aqueduct signal rubrics into gutter labels crews can read before water climbs.",
+    description:
+      "Fit narrow gutters along the signal-spine sketches and paint the safe-flow marks in dry ink.",
+    completionFeedLine:
+      "Aqueduct signal gutters fitted: the Board stops treating high water like a surprise.",
+    unlock: {
+      routeId: "aqueduct_signal_spine",
+      routeCompletions: 1,
+      description: "Clear Aqueduct Signal Spine once."
+    },
+    cost: [
+      { resource: "scrap", amount: 170 },
+      { resource: "routeData", amount: 28 },
+      { resource: "blueprints", amount: 1 }
+    ],
+    effects: [
+      "Adds aqueduct gutter labels to route planning.",
+      "Adds a text-only aqueduct gutter marker to the village."
+    ]
+  },
+  "pin-blackout-market-awnings": {
+    id: "pin-blackout-market-awnings",
+    name: "Pin Blackout Market Awnings",
+    shortName: "Market Awnings",
+    role: "Route upgrade",
+    boardPurpose:
+      "Route upgrade: pins blackout-market awning paths so sheltered supply scouting has a remembered lane.",
+    description:
+      "Sort the awning brackets, mark which roof signs still hold, and pin the dry market lane on the Board.",
+    completionFeedLine:
+      "Blackout Market awnings pinned: the commons has a sheltered route label for the next ugly rain.",
+    unlock: {
+      routeId: "blackout_market_roofs",
+      routeCompletions: 1,
+      description: "Clear Blackout Market Roofs once."
+    },
+    cost: [
+      { resource: "scrap", amount: 190 },
+      { resource: "routeData", amount: 32 },
+      { resource: "blueprints", amount: 1 }
+    ],
+    effects: [
+      "Adds awning labels to blackout-market route notes.",
+      "Adds a text-only market awning marker to the village."
+    ]
+  },
+  "restore-pumpworks-gallery-valves": {
+    id: "restore-pumpworks-gallery-valves",
+    name: "Restore Pumpworks Gallery Valves",
+    shortName: "Pumpworks Valves",
+    role: "Route upgrade",
+    boardPurpose:
+      "Route upgrade: turns pumpworks pressure tags into valve labels the village can trust before later conditions.",
+    description:
+      "Clean civic valve tags, line them up with the pressure map, and hang the safe-turn order by the Board.",
+    completionFeedLine:
+      "Pumpworks valves restored: pressure tags now sit where crews can read them before the water argues.",
+    unlock: {
+      routeId: "civic_pumpworks_gallery",
+      routeCompletions: 1,
+      description: "Clear Civic Pumpworks Gallery once."
+    },
+    cost: [
+      { resource: "scrap", amount: 220 },
+      { resource: "routeData", amount: 38 },
+      { resource: "blueprints", amount: 2 }
+    ],
+    effects: [
+      "Adds valve labels to pumpworks route planning.",
+      "Adds a text-only pumpworks valve marker to the village."
     ]
   }
 };

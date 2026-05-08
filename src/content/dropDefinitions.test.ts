@@ -43,6 +43,13 @@ describe("drop definition taxonomy", () => {
 
       expect(table?.baseChance).toBeGreaterThan(0);
       expect(table?.baseChance).toBeLessThanOrEqual(1);
+      expect(table?.rarityWeights).toEqual({
+        common: 52,
+        uncommon: 28,
+        rare: 14,
+        epic: 5,
+        legendary: 1
+      });
       expect(table?.weights).toHaveLength(6);
       expect(
         table?.weights.every(

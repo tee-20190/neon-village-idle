@@ -26,11 +26,11 @@ const EXISTING_RESOURCES: ReadonlySet<ResourceId> = new Set([
 ]);
 
 describe("Slice 0.11.2 project expansion", () => {
-  it("registers Tune Causeway Wind Chimes as the fifth project", () => {
+  it("keeps Tune Causeway Wind Chimes registered as the baseline fifth project", () => {
     const project = PROJECTS[PROJECT_ID];
 
-    expect(PROJECT_ORDER.at(-1)).toBe(PROJECT_ID);
-    expect(PROJECT_ORDER).toHaveLength(5);
+    expect(PROJECT_ORDER[4]).toBe(PROJECT_ID);
+    expect(PROJECT_ORDER.length).toBeGreaterThanOrEqual(5);
     expect(project.name).toBe("Tune Causeway Wind Chimes");
     expect(project.unlock).toEqual({
       routeId: ROUTE_ID,

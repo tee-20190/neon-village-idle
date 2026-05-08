@@ -182,6 +182,11 @@ describe("balance simulation script", () => {
     expect(formatBalanceSimulationReport(result)).toContain(
       "Finite-cap headroom"
     );
+    expect(formatBalanceSimulationReport(result)).toContain(
+      "Aggregate modifier ceiling"
+    );
+    expect(result.dropModifierCeiling.theoreticalCeiling).toBe(49);
+    expect(result.dropModifierCeiling.passes).toBe(true);
     expect(result.postWatershedCycle.routeMemoryPerMinuteLift ?? 0)
       .toBeGreaterThanOrEqual(0.1);
     expect(formatBalanceSimulationReport(result)).toContain(

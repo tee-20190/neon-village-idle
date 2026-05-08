@@ -348,6 +348,11 @@ export const HUB_ZONE_ASSET_COVERAGE: Readonly<
   particle_switchyard_signal_sparks: { primaryZone: "project-board-archive" },
   building_overlay_archive_plan_shelves: { primaryZone: "solder-nook-interior", echoZones: ["project-board-archive"] },
   building_overlay_causeway_wind_chimes: { primaryZone: "lantern-gate-plaza" },
+  building_overlay_mirror_lane_braces: { primaryZone: "lantern-gate-plaza", echoZones: ["project-board-archive"] },
+  building_overlay_transit_beacon_labels: { primaryZone: "lantern-gate-plaza", echoZones: ["project-board-archive"] },
+  building_overlay_aqueduct_signal_gutters: { primaryZone: "project-board-archive", echoZones: ["lantern-gate-plaza"] },
+  building_overlay_blackout_market_awnings: { primaryZone: "project-board-archive", echoZones: ["commons-plaza"] },
+  building_overlay_pumpworks_valve_tags: { primaryZone: "solder-nook-interior", echoZones: ["project-board-archive"] },
   particle_archive_paper_drift: { primaryZone: "project-board-archive", echoZones: ["solder-nook-interior"] },
   route_marker_r01_rain_puddle_pin: { primaryZone: "lantern-gate-plaza", echoZones: ["project-board-archive"] },
   route_marker_r02_lantern_post: { primaryZone: "lantern-gate-plaza", echoZones: ["project-board-archive"] },
@@ -355,6 +360,11 @@ export const HUB_ZONE_ASSET_COVERAGE: Readonly<
   route_marker_r04_rooftop_flag: { primaryZone: "lantern-gate-plaza", echoZones: ["project-board-archive"] },
   route_marker_r05_departure_waystone: { primaryZone: "lantern-gate-plaza", echoZones: ["project-board-archive"] },
   route_marker_r06_signal_lantern_pin: { primaryZone: "lantern-gate-plaza", echoZones: ["project-board-archive"] },
+  route_marker_r07_mirror_underpass_pin: { primaryZone: "lantern-gate-plaza", echoZones: ["project-board-archive"] },
+  route_marker_r08_stormglass_yard_pin: { primaryZone: "lantern-gate-plaza", echoZones: ["project-board-archive"] },
+  route_marker_r09_aqueduct_spine_pin: { primaryZone: "lantern-gate-plaza", echoZones: ["project-board-archive"] },
+  route_marker_r10_blackout_market_pin: { primaryZone: "lantern-gate-plaza", echoZones: ["project-board-archive"] },
+  route_marker_r11_pumpworks_gallery_pin: { primaryZone: "lantern-gate-plaza", echoZones: ["project-board-archive"] },
   gate_carving_seal_01_leafline: { primaryZone: "lantern-gate-plaza" },
   gate_carving_seal_02_circuit: { primaryZone: "lantern-gate-plaza" },
   gate_carving_seal_03_rainstar: { primaryZone: "lantern-gate-plaza" },
@@ -377,14 +387,24 @@ export const HUB_ZONE_ASSET_COVERAGE: Readonly<
   building_overlay_archive_pin_06: { primaryZone: "project-board-archive" },
   building_overlay_archive_pin_07: { primaryZone: "project-board-archive" },
   building_overlay_archive_pin_08: { primaryZone: "project-board-archive" },
+  building_overlay_archive_pin_09: { primaryZone: "project-board-archive" },
+  building_overlay_archive_pin_10: { primaryZone: "project-board-archive" },
+  building_overlay_archive_pin_11: { primaryZone: "project-board-archive" },
+  building_overlay_archive_pin_12: { primaryZone: "project-board-archive" },
+  building_overlay_archive_pin_13: { primaryZone: "project-board-archive" },
+  building_overlay_archive_pin_14: { primaryZone: "project-board-archive" },
   lighting_change_condition_active_01: { primaryZone: "lantern-gate-plaza" },
   lighting_change_condition_active_02: { primaryZone: "solder-nook-interior" },
   lighting_change_condition_active_03: { primaryZone: "commons-plaza", echoZones: ["rainline-dock"] },
   lighting_change_condition_active_04: { primaryZone: "lantern-gate-plaza" },
+  lighting_change_condition_active_05: { primaryZone: "lantern-gate-plaza", echoZones: ["project-board-archive"] },
+  lighting_change_condition_active_06: { primaryZone: "solder-nook-interior", echoZones: ["rainline-dock"] },
   gate_carving_condition_complete_01: { primaryZone: "lantern-gate-plaza" },
   gate_carving_condition_complete_02: { primaryZone: "lantern-gate-plaza" },
   gate_carving_condition_complete_03: { primaryZone: "lantern-gate-plaza" },
-  gate_carving_condition_complete_04: { primaryZone: "lantern-gate-plaza" }
+  gate_carving_condition_complete_04: { primaryZone: "lantern-gate-plaza" },
+  gate_carving_condition_complete_05: { primaryZone: "lantern-gate-plaza" },
+  gate_carving_condition_complete_06: { primaryZone: "lantern-gate-plaza" }
 };
 
 export const HUB_ZONE_HIGH_RISK_SURFACE_ASSETS = {
@@ -395,7 +415,9 @@ export const HUB_ZONE_HIGH_RISK_SURFACE_ASSETS = {
     "gate_carving_condition_complete_01",
     "gate_carving_condition_complete_02",
     "gate_carving_condition_complete_03",
-    "gate_carving_condition_complete_04"
+    "gate_carving_condition_complete_04",
+    "gate_carving_condition_complete_05",
+    "gate_carving_condition_complete_06"
   ],
   boardPins: [
     "building_overlay_archive_pin_01",
@@ -405,7 +427,13 @@ export const HUB_ZONE_HIGH_RISK_SURFACE_ASSETS = {
     "building_overlay_archive_pin_05",
     "building_overlay_archive_pin_06",
     "building_overlay_archive_pin_07",
-    "building_overlay_archive_pin_08"
+    "building_overlay_archive_pin_08",
+    "building_overlay_archive_pin_09",
+    "building_overlay_archive_pin_10",
+    "building_overlay_archive_pin_11",
+    "building_overlay_archive_pin_12",
+    "building_overlay_archive_pin_13",
+    "building_overlay_archive_pin_14"
   ],
   glowhouseMotes: [
     "particle_skylights_window_motes",

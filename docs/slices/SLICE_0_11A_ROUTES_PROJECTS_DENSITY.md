@@ -260,20 +260,20 @@ Fill this before declaring Slice 0.11a done:
 
 ```
 Slice 0.11a self-evaluation
-- Routes added:
-- Projects added:
-- Archive records added:
-- Rainline Conditions added:
-- Miri/state-reactive lines added:
-- Save version unchanged:
-- Drop-table coverage:
-- Visual-state hash delta evidence:
-- Aggregate modifier ceiling observed:
-- Targeted tests:
-- Full test suite:
-- Build:
-- Balance sim:
-- Browser boot:
-- Known risks:
-- Next slice:
+- Routes added: `mirror_lane_underpass`, `stormglass_transit_yard`, `aqueduct_signal_spine`, `blackout_market_roofs`, `civic_pumpworks_gallery`.
+- Projects added: `brace-mirror-lane-underpass`, `tune-transit-yard-beacons`, `fit-aqueduct-signal-gutters`, `pin-blackout-market-awnings`, `restore-pumpworks-gallery-valves`.
+- Archive records added: `causeway_branch_index`, `mirror_lane_bracing_notes`, `stormglass_departure_slots`, `aqueduct_signal_rubrics`, `blackout_market_ledgers`, `pumpworks_pressure_map`.
+- Rainline Conditions added: `mirror_lane_echoes`, `pumpworks_backwash`.
+- Miri/state-reactive lines added: 50 tagged 0.11a lines, split into 25 primary and 25 panel/context lines.
+- Save version unchanged: `SAVE_VERSION` remains 20; route/project/archive/condition normalization covers additive keys without a migration.
+- Drop-table coverage: all 11 routes have table entries and rarity weights; 0.11a routes reuse the starter roster until Slice 0.15 expands the 24-drop roster.
+- Visual-state hash delta evidence: `npm.cmd run balance:sim` reports `contentDeltas=10/10` for the five routes and five projects.
+- Aggregate modifier ceiling observed: `+0% / +49% PASS` in `npm.cmd run balance:sim`.
+- Targeted tests: `npm.cmd run test -- src/sim/core.test.ts src/sim/contentDensity0_11a.test.ts`; `npm.cmd run test -- src/sim/balanceSimulation.test.ts src/sim/contentDensity0_11a.test.ts src/sim/drops.balance.test.ts`.
+- Full test suite: `npm.cmd run test` passed, 56 files / 414 tests.
+- Build: `npm.cmd run build` passed.
+- Balance sim: `npm.cmd run balance:sim` passed.
+- Browser boot: dev server at `http://127.0.0.1:5173/`, New Village entered, `Rainline Commons` visible, console error count 0.
+- Known risks: no new visual art by contract; route cards use existing map fallback art and text-only manifest markers; the representative scripted sim records explicit visual-state content deltas rather than naturally traversing the full post-causeway route chain.
+- Next slice: Slice 0.11b - Primers + Seals Density.
 ```

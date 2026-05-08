@@ -28,7 +28,9 @@ import {
   ARCHIVE_RECORD_ASSETS,
   BUILDING_VARIANT_ASSETS,
   CONDITION_ACTIVE_ASSETS,
-  CONDITION_COMPLETED_ASSETS
+  CONDITION_COMPLETED_ASSETS,
+  PROJECT_ASSETS,
+  ROUTE_MARKER_ASSETS
 } from "./visualSelectors";
 import {
   getVillageVisualState,
@@ -390,10 +392,11 @@ describe("village visual state", () => {
       "particle_skylights_window_motes", "building_overlay_beacon_lit_lens",
       "ambient_loop_beacon_slow_sweep", "lighting_change_beacon_warm_pool",
       "building_overlay_switchyard_map_board", "route_marker_switchyard_stringlines",
-      "particle_switchyard_signal_sparks", "building_overlay_archive_plan_shelves",
-      "particle_archive_paper_drift", "route_marker_r01_rain_puddle_pin",
-      "route_marker_r02_lantern_post", "route_marker_r03_switchyard_arrow",
-      "route_marker_r04_rooftop_flag", "route_marker_r05_departure_waystone",
+      "particle_switchyard_signal_sparks",
+      ...Object.values(PROJECT_ASSETS).flat(),
+      "building_overlay_archive_plan_shelves",
+      "particle_archive_paper_drift",
+      ...Object.values(ROUTE_MARKER_ASSETS),
       "gate_carving_seal_01_leafline", "gate_carving_seal_02_circuit",
       "gate_carving_seal_03_rainstar", "ambient_loop_major_expedition_homecoming_flags",
       "lighting_change_major_expedition_dawn_rim", "lighting_change_watershed_reset_blue_sheen",

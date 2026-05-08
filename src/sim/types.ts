@@ -44,13 +44,21 @@ export type SignalArchiveRecordId =
   | "condition_ledger"
   | "ration_schedule"
   | "floodplain_notches"
-  | "backup_beacon_protocol";
+  | "backup_beacon_protocol"
+  | "causeway_branch_index"
+  | "mirror_lane_bracing_notes"
+  | "stormglass_departure_slots"
+  | "aqueduct_signal_rubrics"
+  | "blackout_market_ledgers"
+  | "pumpworks_pressure_map";
 
 export type RainlineConditionId =
   | "switchyard_blackout"
   | "thin_supplies"
   | "flood_season"
-  | "no_beacon_run";
+  | "no_beacon_run"
+  | "mirror_lane_echoes"
+  | "pumpworks_backwash";
 
 export type AchievementId =
   | "first_crew_home"
@@ -72,7 +80,12 @@ export type RouteId =
   | "canal_relay_rooftops"
   | "neon_drain_switchyard"
   | "old_arcology_door"
-  | "signal_lantern_causeway";
+  | "signal_lantern_causeway"
+  | "mirror_lane_underpass"
+  | "stormglass_transit_yard"
+  | "aqueduct_signal_spine"
+  | "blackout_market_roofs"
+  | "civic_pumpworks_gallery";
 
 export type DropRarity =
   | "common"
@@ -129,7 +142,12 @@ export type VillageProjectId =
   | "rig-lantern-gate-beacon"
   | "map-the-switchyard"
   | "archive-departure-plans"
-  | "tune-causeway-wind-chimes";
+  | "tune-causeway-wind-chimes"
+  | "brace-mirror-lane-underpass"
+  | "tune-transit-yard-beacons"
+  | "fit-aqueduct-signal-gutters"
+  | "pin-blackout-market-awnings"
+  | "restore-pumpworks-gallery-valves";
 
 export type RouteCompletionState = Record<RouteId, number>;
 

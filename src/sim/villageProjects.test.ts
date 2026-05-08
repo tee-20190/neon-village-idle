@@ -61,6 +61,36 @@ describe("village project contracts", () => {
         role: "Route upgrade",
         purpose:
           "Route upgrade: tunes signal lanterns into a chime line so courier returns carry a little more route memory home."
+      },
+      {
+        id: "brace-mirror-lane-underpass",
+        role: "Route upgrade",
+        purpose:
+          "Route upgrade: turns Mirror Lane's double-reflection route notes into stable underpass braces the gate crew can label."
+      },
+      {
+        id: "tune-transit-yard-beacons",
+        role: "Route upgrade",
+        purpose:
+          "Route upgrade: tunes stormglass shelter beacons so late-route crews can read departure slots in the rain."
+      },
+      {
+        id: "fit-aqueduct-signal-gutters",
+        role: "Route upgrade",
+        purpose:
+          "Route upgrade: converts aqueduct signal rubrics into gutter labels crews can read before water climbs."
+      },
+      {
+        id: "pin-blackout-market-awnings",
+        role: "Route upgrade",
+        purpose:
+          "Route upgrade: pins blackout-market awning paths so sheltered supply scouting has a remembered lane."
+      },
+      {
+        id: "restore-pumpworks-gallery-valves",
+        role: "Route upgrade",
+        purpose:
+          "Route upgrade: turns pumpworks pressure tags into valve labels the village can trust before later conditions."
       }
     ]);
 
@@ -68,7 +98,7 @@ describe("village project contracts", () => {
       const project = PROJECTS[projectId];
       expect(project.boardPurpose).toContain(project.role);
       expect(project.boardPurpose).toMatch(
-        /\b(home|route|Expedition|expedition|Major Expedition|Old Door|route memory)\b/
+        /\b(home|Route|route|Expedition|expedition|Major Expedition|Old Door|route memory)\b/
       );
     }
   });

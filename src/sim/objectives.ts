@@ -527,6 +527,18 @@ function getSignalArchiveRecordName(recordId: SignalArchiveRecordId): string {
       return "Floodplain Notches";
     case "backup_beacon_protocol":
       return "Backup Beacon Protocol";
+    case "causeway_branch_index":
+      return "Causeway Branch Index";
+    case "mirror_lane_bracing_notes":
+      return "Mirror Lane Bracing Notes";
+    case "stormglass_departure_slots":
+      return "Stormglass Departure Slots";
+    case "aqueduct_signal_rubrics":
+      return "Aqueduct Signal Rubrics";
+    case "blackout_market_ledgers":
+      return "Blackout Market Ledgers";
+    case "pumpworks_pressure_map":
+      return "Pumpworks Pressure Map";
   }
 }
 

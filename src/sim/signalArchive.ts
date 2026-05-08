@@ -238,6 +238,10 @@ export function getRainlineConditionOldDoorLockReason(
 export function getRainlineConditionSupplyCostMultiplier(
   state: GameState
 ): number {
+  if (hasActiveRainlineCondition(state, "mirror_lane_echoes")) {
+    return SIGNAL_ARCHIVE_EFFECTS.mirrorLaneEchoesSupplyMultiplier;
+  }
+
   return hasActiveRainlineCondition(state, "thin_supplies")
     ? SIGNAL_ARCHIVE_EFFECTS.thinSuppliesSupplyMultiplier
     : 1;
@@ -246,6 +250,10 @@ export function getRainlineConditionSupplyCostMultiplier(
 export function getRainlineConditionRouteDurationMultiplier(
   state: GameState
 ): number {
+  if (hasActiveRainlineCondition(state, "pumpworks_backwash")) {
+    return SIGNAL_ARCHIVE_EFFECTS.pumpworksBackwashDurationMultiplier;
+  }
+
   return hasActiveRainlineCondition(state, "flood_season")
     ? SIGNAL_ARCHIVE_EFFECTS.floodSeasonDurationMultiplier
     : 1;
@@ -258,7 +266,10 @@ export function getRainlineConditionRouteRewardMultiplier(
   return resource === "routeData" &&
     hasActiveRainlineCondition(state, "flood_season")
     ? SIGNAL_ARCHIVE_EFFECTS.floodSeasonRouteDataMultiplier
-    : 1;
+    : resource === "routeData" &&
+        hasActiveRainlineCondition(state, "pumpworks_backwash")
+      ? SIGNAL_ARCHIVE_EFFECTS.pumpworksBackwashRouteDataMultiplier
+      : 1;
 }
 
 export function isRainlineConditionRunSatisfied(state: GameState): boolean {

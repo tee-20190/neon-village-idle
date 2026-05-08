@@ -37,7 +37,136 @@ export interface MiriDialogueDefinition {
   condition: MiriDialogueCondition;
 }
 
+export const SLICE_0_11A_PRIMARY_DIALOGUE: MiriDialogueDefinition[] = [
+  {
+    id: "slice-0-11a-primary-route-mirror-lane",
+    text: "Miri: Mirror Lane is logged. If the route reflects twice, trust the one with boot mud.",
+    condition: { kind: "route_completed", routeId: "mirror_lane_underpass", min: 1 }
+  },
+  {
+    id: "slice-0-11a-primary-route-stormglass",
+    text: "Miri: Stormglass Transit Yard still keeps a timetable. Rude, but useful.",
+    condition: { kind: "route_completed", routeId: "stormglass_transit_yard", min: 1 }
+  },
+  {
+    id: "slice-0-11a-primary-route-aqueduct",
+    text: "Miri: The aqueduct spine has rules. Water hates rules. Write them down anyway.",
+    condition: { kind: "route_completed", routeId: "aqueduct_signal_spine", min: 1 }
+  },
+  {
+    id: "slice-0-11a-primary-route-blackout-market",
+    text: "Miri: Blackout Market Roofs are mapped. Dark signs, dry awnings, fewer bad guesses.",
+    condition: { kind: "route_completed", routeId: "blackout_market_roofs", min: 1 }
+  },
+  {
+    id: "slice-0-11a-primary-route-pumpworks",
+    text: "Miri: Pumpworks Gallery is real. The pressure tags are bossy, which I respect.",
+    condition: { kind: "route_completed", routeId: "civic_pumpworks_gallery", min: 1 }
+  },
+  {
+    id: "slice-0-11a-primary-project-ready-mirror",
+    text: "Miri: Mirror Lane braces are ready. The underpass can stop making us squint.",
+    condition: { kind: "project_available", projectId: "brace-mirror-lane-underpass" }
+  },
+  {
+    id: "slice-0-11a-primary-project-ready-transit",
+    text: "Miri: Transit beacons are ready. Stormglass looks dramatic, but it still conducts.",
+    condition: { kind: "project_available", projectId: "tune-transit-yard-beacons" }
+  },
+  {
+    id: "slice-0-11a-primary-project-ready-aqueduct",
+    text: "Miri: Aqueduct gutters are ready. High water gets one less excuse.",
+    condition: { kind: "project_available", projectId: "fit-aqueduct-signal-gutters" }
+  },
+  {
+    id: "slice-0-11a-primary-project-ready-market",
+    text: "Miri: Market awnings are ready. A roof is a plan if you pin it hard enough.",
+    condition: { kind: "project_available", projectId: "pin-blackout-market-awnings" }
+  },
+  {
+    id: "slice-0-11a-primary-project-ready-pumpworks",
+    text: "Miri: Pumpworks valves are ready. Try not to make the water feel consulted.",
+    condition: { kind: "project_available", projectId: "restore-pumpworks-gallery-valves" }
+  },
+  {
+    id: "slice-0-11a-primary-project-built-mirror",
+    text: "Miri: Mirror Lane braces are in. The underpass now lies in labeled sections.",
+    condition: { kind: "project_completed", projectId: "brace-mirror-lane-underpass" }
+  },
+  {
+    id: "slice-0-11a-primary-project-built-transit",
+    text: "Miri: Transit beacons are tuned. The yard can blink like it means it.",
+    condition: { kind: "project_completed", projectId: "tune-transit-yard-beacons" }
+  },
+  {
+    id: "slice-0-11a-primary-project-built-aqueduct",
+    text: "Miri: Aqueduct gutters are fitted. The route board looks smug and drier.",
+    condition: { kind: "project_completed", projectId: "fit-aqueduct-signal-gutters" }
+  },
+  {
+    id: "slice-0-11a-primary-project-built-market",
+    text: "Miri: Blackout Market awnings are pinned. Sheltered scouting is still scouting.",
+    condition: { kind: "project_completed", projectId: "pin-blackout-market-awnings" }
+  },
+  {
+    id: "slice-0-11a-primary-project-built-pumpworks",
+    text: "Miri: Pumpworks valves are tagged. The pressure map stopped looking like a dare.",
+    condition: { kind: "project_completed", projectId: "restore-pumpworks-gallery-valves" }
+  },
+  {
+    id: "slice-0-11a-primary-archive-causeway-branch",
+    text: "Miri: Causeway Branch Index is filed. The lantern paths finally admit they fork.",
+    condition: { kind: "signal_archive_record", recordId: "causeway_branch_index" }
+  },
+  {
+    id: "slice-0-11a-primary-archive-mirror-notes",
+    text: "Miri: Mirror Lane Bracing Notes are filed. The false reflection gets no vote.",
+    condition: { kind: "signal_archive_record", recordId: "mirror_lane_bracing_notes" }
+  },
+  {
+    id: "slice-0-11a-primary-archive-stormglass-slots",
+    text: "Miri: Stormglass Departure Slots are filed. The timetable can be useful and haunted.",
+    condition: { kind: "signal_archive_record", recordId: "stormglass_departure_slots" }
+  },
+  {
+    id: "slice-0-11a-primary-archive-aqueduct-rubrics",
+    text: "Miri: Aqueduct Signal Rubrics are filed. High water has handwriting now.",
+    condition: { kind: "signal_archive_record", recordId: "aqueduct_signal_rubrics" }
+  },
+  {
+    id: "slice-0-11a-primary-archive-market-ledgers",
+    text: "Miri: Blackout Market Ledgers are filed. Dark roofs, dry math, small mercy.",
+    condition: { kind: "signal_archive_record", recordId: "blackout_market_ledgers" }
+  },
+  {
+    id: "slice-0-11a-primary-archive-pumpworks-map",
+    text: "Miri: Pumpworks Pressure Map is filed. The valves are still rude, but now specific.",
+    condition: { kind: "signal_archive_record", recordId: "pumpworks_pressure_map" }
+  },
+  {
+    id: "slice-0-11a-primary-condition-mirror-active",
+    text: "Miri: Mirror Lane Echoes is active. Count supplies once, then count the reflection.",
+    condition: { kind: "rainline_condition_active", conditionId: "mirror_lane_echoes" }
+  },
+  {
+    id: "slice-0-11a-primary-condition-mirror-mastered",
+    text: "Miri: Mirror Lane Echoes is mastered. The underpass tried to duplicate the bill and failed.",
+    condition: { kind: "rainline_condition_completed", conditionId: "mirror_lane_echoes" }
+  },
+  {
+    id: "slice-0-11a-primary-condition-pumpworks-active",
+    text: "Miri: Pumpworks Backwash is active. Slower routes, better notes, wetter socks.",
+    condition: { kind: "rainline_condition_active", conditionId: "pumpworks_backwash" }
+  },
+  {
+    id: "slice-0-11a-primary-condition-pumpworks-mastered",
+    text: "Miri: Pumpworks Backwash is mastered. Pressure is not the same as panic.",
+    condition: { kind: "rainline_condition_completed", conditionId: "pumpworks_backwash" }
+  }
+];
+
 export const MIRI_PRIMARY_DIALOGUE: MiriDialogueDefinition[] = [
+  ...SLICE_0_11A_PRIMARY_DIALOGUE,
   {
     id: "condition-no-beacon-run",
     text: "Miri: No Beacon Run is mastered. The gate went quiet and you came back anyway.",
@@ -255,7 +384,136 @@ export const MIRI_PRIMARY_DIALOGUE: MiriDialogueDefinition[] = [
   }
 ];
 
+export const SLICE_0_11A_PANEL_DIALOGUE: MiriDialogueDefinition[] = [
+  {
+    id: "slice-0-11a-panel-route-mirror-lane",
+    text: "Mirror Lane Underpass adds a post-causeway branch and underpass brace notes.",
+    condition: { kind: "route_completed", routeId: "mirror_lane_underpass", min: 1 }
+  },
+  {
+    id: "slice-0-11a-panel-route-stormglass",
+    text: "Stormglass Transit Yard adds shelter timing and transit beacon planning.",
+    condition: { kind: "route_completed", routeId: "stormglass_transit_yard", min: 1 }
+  },
+  {
+    id: "slice-0-11a-panel-route-aqueduct",
+    text: "Aqueduct Signal Spine turns high-water gutter marks into route rules.",
+    condition: { kind: "route_completed", routeId: "aqueduct_signal_spine", min: 1 }
+  },
+  {
+    id: "slice-0-11a-panel-route-blackout-market",
+    text: "Blackout Market Roofs adds sheltered scouting and awning-ledger route notes.",
+    condition: { kind: "route_completed", routeId: "blackout_market_roofs", min: 1 }
+  },
+  {
+    id: "slice-0-11a-panel-route-pumpworks",
+    text: "Civic Pumpworks Gallery adds pressure-map preparation for later condition runs.",
+    condition: { kind: "route_completed", routeId: "civic_pumpworks_gallery", min: 1 }
+  },
+  {
+    id: "slice-0-11a-panel-ready-mirror",
+    text: "Brace Mirror Lane Underpass is available after the first Mirror Lane clear.",
+    condition: { kind: "project_available", projectId: "brace-mirror-lane-underpass" }
+  },
+  {
+    id: "slice-0-11a-panel-ready-transit",
+    text: "Tune Transit Yard Beacons is available after the first Stormglass clear.",
+    condition: { kind: "project_available", projectId: "tune-transit-yard-beacons" }
+  },
+  {
+    id: "slice-0-11a-panel-ready-aqueduct",
+    text: "Fit Aqueduct Signal Gutters is available after the first Aqueduct clear.",
+    condition: { kind: "project_available", projectId: "fit-aqueduct-signal-gutters" }
+  },
+  {
+    id: "slice-0-11a-panel-ready-market",
+    text: "Pin Blackout Market Awnings is available after the first Blackout Market clear.",
+    condition: { kind: "project_available", projectId: "pin-blackout-market-awnings" }
+  },
+  {
+    id: "slice-0-11a-panel-ready-pumpworks",
+    text: "Restore Pumpworks Gallery Valves is available after the first Pumpworks clear.",
+    condition: { kind: "project_available", projectId: "restore-pumpworks-gallery-valves" }
+  },
+  {
+    id: "slice-0-11a-panel-built-mirror",
+    text: "Mirror braces add a text-only underpass marker for the later visual lane.",
+    condition: { kind: "project_completed", projectId: "brace-mirror-lane-underpass" }
+  },
+  {
+    id: "slice-0-11a-panel-built-transit",
+    text: "Transit beacons add a text-only stormglass marker for the later visual lane.",
+    condition: { kind: "project_completed", projectId: "tune-transit-yard-beacons" }
+  },
+  {
+    id: "slice-0-11a-panel-built-aqueduct",
+    text: "Aqueduct gutters add a text-only signal gutter marker for the later visual lane.",
+    condition: { kind: "project_completed", projectId: "fit-aqueduct-signal-gutters" }
+  },
+  {
+    id: "slice-0-11a-panel-built-market",
+    text: "Market awnings add a text-only shelter marker for the later visual lane.",
+    condition: { kind: "project_completed", projectId: "pin-blackout-market-awnings" }
+  },
+  {
+    id: "slice-0-11a-panel-built-pumpworks",
+    text: "Pumpworks valves add a text-only pressure tag marker for the later visual lane.",
+    condition: { kind: "project_completed", projectId: "restore-pumpworks-gallery-valves" }
+  },
+  {
+    id: "slice-0-11a-panel-archive-causeway",
+    text: "Causeway Branch Index starts the post-causeway archive chain.",
+    condition: { kind: "signal_archive_record", recordId: "causeway_branch_index" }
+  },
+  {
+    id: "slice-0-11a-panel-archive-mirror",
+    text: "Mirror Lane Bracing Notes unlock Mirror Lane Echoes.",
+    condition: { kind: "signal_archive_record", recordId: "mirror_lane_bracing_notes" }
+  },
+  {
+    id: "slice-0-11a-panel-archive-stormglass",
+    text: "Stormglass Departure Slots keeps late-route shelter timing visible.",
+    condition: { kind: "signal_archive_record", recordId: "stormglass_departure_slots" }
+  },
+  {
+    id: "slice-0-11a-panel-archive-aqueduct",
+    text: "Aqueduct Signal Rubrics keeps high-water signal rules visible.",
+    condition: { kind: "signal_archive_record", recordId: "aqueduct_signal_rubrics" }
+  },
+  {
+    id: "slice-0-11a-panel-archive-market",
+    text: "Blackout Market Ledgers connect sheltered supply scouting to the archive.",
+    condition: { kind: "signal_archive_record", recordId: "blackout_market_ledgers" }
+  },
+  {
+    id: "slice-0-11a-panel-archive-pumpworks",
+    text: "Pumpworks Pressure Map unlocks Pumpworks Backwash.",
+    condition: { kind: "signal_archive_record", recordId: "pumpworks_pressure_map" }
+  },
+  {
+    id: "slice-0-11a-panel-condition-mirror-active",
+    text: "Mirror Lane Echoes makes route supply costs 15% higher for the active run.",
+    condition: { kind: "rainline_condition_active", conditionId: "mirror_lane_echoes" }
+  },
+  {
+    id: "slice-0-11a-panel-condition-mirror-mastered",
+    text: "Mastered Mirror Lane Echoes stays filed as a permanent condition proof.",
+    condition: { kind: "rainline_condition_completed", conditionId: "mirror_lane_echoes" }
+  },
+  {
+    id: "slice-0-11a-panel-condition-pumpworks-active",
+    text: "Pumpworks Backwash slows routes by 12% and raises route-data rewards by 12%.",
+    condition: { kind: "rainline_condition_active", conditionId: "pumpworks_backwash" }
+  },
+  {
+    id: "slice-0-11a-panel-condition-pumpworks-mastered",
+    text: "Mastered Pumpworks Backwash stays filed as a permanent condition proof.",
+    condition: { kind: "rainline_condition_completed", conditionId: "pumpworks_backwash" }
+  }
+];
+
 export const MIRI_PANEL_DIALOGUE: MiriDialogueDefinition[] = [
+  ...SLICE_0_11A_PANEL_DIALOGUE,
   {
     id: "panel-condition-ledger",
     text: "Condition Ledger turns mastered Rainline Conditions into extra route-memory value at departure.",

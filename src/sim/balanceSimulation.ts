@@ -22,8 +22,11 @@ import {
 import {
   MEMORY_PRIMER_ORDER,
   PRESTIGE_REQUIREMENTS,
+  PROJECT_ORDER,
   ROUTE_ORDER,
   ROUTES,
+  SLICE_0_11A_PROJECT_IDS,
+  SLICE_0_11A_ROUTE_IDS,
   SIGNAL_ARCHIVE_RECORDS,
   UPGRADE_DEFS,
   WATERSHED_CONFIG,
@@ -34,6 +37,7 @@ import {
   createFiniteCapSimTracker,
   type FiniteCapSimReport
 } from "./finiteCap";
+import { getActiveDropModifiers } from "./drops";
 import { cloneState } from "./state";
 import { formatDurationCompact } from "./timeFormat";
 import { RESOURCE_LABELS, formatResourceAmount } from "../ui/format";
@@ -53,6 +57,7 @@ import type {
   RunObjective,
   SignalArchiveRecordId,
   UpgradeId,
+  VillageProjectId,
   WatershedSealId,
   WatershedUpgradeId
 } from "./types";
@@ -72,6 +77,7 @@ const WATERSHED_MIN_MS = 3 * HOUR;
 const WATERSHED_MAX_MS = 20 * HOUR;
 const WATERSHED_SEARCH_LIMIT_MS = 30 * HOUR;
 const FIRST_RUN_REACTION_EVENTS_PER_HOUR_TARGET = 8;
+const THEORETICAL_AGGREGATE_MODIFIER_CEILING = 49;
 
 const FORCE_UPGRADE_ORDER: UpgradeId[] = [
   "better_grow_lights",
@@ -174,6 +180,7 @@ export interface BalanceSimulationResult {
   watershed: WatershedSimulationReport;
   postPrestigeRecovery: PostPrestigeRecoveryComparison;
   finiteCapReport: FiniteCapSimReport;
+  dropModifierCeiling: DropModifierCeilingReport;
   villageVisualState: VillageVisualSimReport;
   postWatershedCycle: PostWatershedCycleComparison;
   repeatedClearStrategicReason: string;
@@ -327,12 +334,28 @@ export interface VillageVisualSimReport {
   readonly finalHash: string;
   readonly hashChangeCount: number;
   readonly uniqueHashCount: number;
+  readonly contentHashDeltas: readonly VillageVisualContentHashDelta[];
   readonly firstRunVisibleReactionEventCount: number;
   readonly firstRunVisibleReactionEventsPerHour: number;
   readonly passesFirstRunReactionDensityTarget: boolean;
   readonly maxActiveAssetCount: number;
   readonly firstChangeAtSeconds: number | null;
   readonly finalDescription: string;
+}
+
+export interface DropModifierCeilingReport {
+  readonly aggregateMaxApplied: number;
+  readonly theoreticalCeiling: number;
+  readonly passes: boolean;
+}
+
+export interface VillageVisualContentHashDelta {
+  readonly contentType: "route" | "project";
+  readonly contentId: RouteId | VillageProjectId;
+  readonly beforeHash: string;
+  readonly afterHash: string;
+  readonly changed: boolean;
+  readonly transitionKeys: readonly string[];
 }
 
 interface LockedRoutineViolation {
@@ -452,6 +475,7 @@ export function runBalanceSimulation(
     watershed,
     postPrestigeRecovery: comparePostPrestigeRecovery(),
     finiteCapReport: main.finiteCapReport,
+    dropModifierCeiling: getDropModifierCeilingReport(main.state),
     villageVisualState: main.villageVisualState,
     postWatershedCycle,
     repeatedClearStrategicReason: describeRepeatedClearStrategy(main)
@@ -505,6 +529,7 @@ export function formatBalanceSimulationReport(
     "",
     "Finite-cap headroom:",
     finiteCapSummary(result.finiteCapReport),
+    dropModifierCeilingSummary(result.dropModifierCeiling),
     "",
     villageVisualSummary(result.villageVisualState),
     "",
@@ -573,6 +598,7 @@ export function createVillageVisualSimTracker(): {
         finalHash,
         hashChangeCount,
         uniqueHashCount: uniqueHashes.size,
+        contentHashDeltas: createSlice011AContentHashDeltas(),
         firstRunVisibleReactionEventCount,
         firstRunVisibleReactionEventsPerHour,
         passesFirstRunReactionDensityTarget:
@@ -596,6 +622,73 @@ function countVisibleReactionEvents(
     (key) => !key.startsWith("asset:") && !key.startsWith("ambientCue:")
   );
   return ambientCueEvents.size + (hasNonAmbientSemanticEvent ? 1 : 0);
+}
+
+function createSlice011AContentHashDeltas(): VillageVisualContentHashDelta[] {
+  let state = createInitialGameState(0);
+  const deltas: VillageVisualContentHashDelta[] = [];
+
+  for (const routeId of SLICE_0_11A_ROUTE_IDS) {
+    const before = getVillageVisualState(state);
+    state = withRouteVisualContent(state, routeId);
+    const after = getVillageVisualState(state);
+    deltas.push({
+      contentType: "route",
+      contentId: routeId,
+      beforeHash: before.hash,
+      afterHash: after.hash,
+      changed: before.hash !== after.hash,
+      transitionKeys: getVillageVisualTransitionKeys(before, after)
+    });
+  }
+
+  for (const projectId of SLICE_0_11A_PROJECT_IDS) {
+    const before = getVillageVisualState(state);
+    state = withProjectVisualContent(state, projectId);
+    const after = getVillageVisualState(state);
+    deltas.push({
+      contentType: "project",
+      contentId: projectId,
+      beforeHash: before.hash,
+      afterHash: after.hash,
+      changed: before.hash !== after.hash,
+      transitionKeys: getVillageVisualTransitionKeys(before, after)
+    });
+  }
+
+  return deltas;
+}
+
+function withRouteVisualContent(state: GameState, routeId: RouteId): GameState {
+  const next = cloneState(state);
+  if (!next.discoveries.includes(routeId)) {
+    next.discoveries.push(routeId);
+  }
+  next.prestige.currentRunRouteCompletions[routeId] = Math.max(
+    1,
+    next.prestige.currentRunRouteCompletions[routeId] ?? 0
+  );
+  next.prestige.lifetimeRouteCompletions[routeId] = Math.max(
+    1,
+    next.prestige.lifetimeRouteCompletions[routeId] ?? 0
+  );
+  return next;
+}
+
+function withProjectVisualContent(
+  state: GameState,
+  projectId: VillageProjectId
+): GameState {
+  const completedProjectIds = new Set(state.villageProjects.completedProjectIds);
+  completedProjectIds.add(projectId);
+  return {
+    ...cloneState(state),
+    villageProjects: {
+      completedProjectIds: PROJECT_ORDER.filter((id) =>
+        completedProjectIds.has(id)
+      )
+    }
+  };
 }
 
 export function comparePostPrestigeRecovery(
@@ -1873,7 +1966,36 @@ function villageVisualSummary(report: VillageVisualSimReport): string {
     report.firstChangeAtSeconds === null
       ? "--"
       : formatDurationCompact(report.firstChangeAtSeconds);
-  return `Village visual state: hashChanges=${report.hashChangeCount} unique=${report.uniqueHashCount} firstRunVisibleEvents=${report.firstRunVisibleReactionEventCount} firstRunEventsPerHour=${fmt(report.firstRunVisibleReactionEventsPerHour)} target>=${FIRST_RUN_REACTION_EVENTS_PER_HOUR_TARGET} ${report.passesFirstRunReactionDensityTarget ? "PASS" : "FAIL"} maxAssets=${report.maxActiveAssetCount} firstChange=${firstChange} final="${report.finalDescription}"`;
+  const passedContentDeltas = report.contentHashDeltas.filter(
+    (delta) => delta.changed
+  ).length;
+  const firstContentDelta = report.contentHashDeltas[0];
+  const contentDeltaSummary = firstContentDelta
+    ? `${passedContentDeltas}/${report.contentHashDeltas.length} first=${firstContentDelta.contentType}:${firstContentDelta.contentId}`
+    : "0/0";
+  return `Village visual state: hashChanges=${report.hashChangeCount} unique=${report.uniqueHashCount} contentDeltas=${contentDeltaSummary} firstRunVisibleEvents=${report.firstRunVisibleReactionEventCount} firstRunEventsPerHour=${fmt(report.firstRunVisibleReactionEventsPerHour)} target>=${FIRST_RUN_REACTION_EVENTS_PER_HOUR_TARGET} ${report.passesFirstRunReactionDensityTarget ? "PASS" : "FAIL"} maxAssets=${report.maxActiveAssetCount} firstChange=${firstChange} final="${report.finalDescription}"`;
+}
+
+function getDropModifierCeilingReport(
+  state: GameState
+): DropModifierCeilingReport {
+  const modifiers = getActiveDropModifiers(state);
+  return {
+    aggregateMaxApplied: modifiers.aggregateMaxApplied,
+    theoreticalCeiling: THEORETICAL_AGGREGATE_MODIFIER_CEILING,
+    passes:
+      modifiers.aggregateMaxApplied <= THEORETICAL_AGGREGATE_MODIFIER_CEILING
+  };
+}
+
+function dropModifierCeilingSummary(
+  report: DropModifierCeilingReport
+): string {
+  return `Aggregate modifier ceiling: observed +${fmt(
+    report.aggregateMaxApplied
+  )}% / +${fmt(report.theoreticalCeiling)}% ${
+    report.passes ? "PASS" : "FAIL"
+  }.`;
 }
 
 function finiteCapSummary(report: FiniteCapSimReport): string {

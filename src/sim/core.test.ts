@@ -75,22 +75,8 @@ describe("simulation core", () => {
     expect(start.prestige).toEqual({
       runs: 0,
       currentRunBlueprints: 0,
-      currentRunRouteCompletions: {
-        market_alley_ruins: 0,
-        flooded_server_farm: 0,
-        canal_relay_rooftops: 0,
-        neon_drain_switchyard: 0,
-        old_arcology_door: 0,
-        signal_lantern_causeway: 0
-      },
-      lifetimeRouteCompletions: {
-        market_alley_ruins: 0,
-        flooded_server_farm: 0,
-        canal_relay_rooftops: 0,
-        neon_drain_switchyard: 0,
-        old_arcology_door: 0,
-        signal_lantern_causeway: 0
-      },
+      currentRunRouteCompletions: createEmptyRouteCompletions(),
+      lifetimeRouteCompletions: createEmptyRouteCompletions(),
       memoryPrimer: {
         purchasedUpgradeIds: []
       },
@@ -162,7 +148,17 @@ describe("simulation core", () => {
       old_arcology_door:
         "Arcology patrol rhythm proves the door can anchor a Major Expedition; next, finish six Old Arcology Door returns to launch.",
       signal_lantern_causeway:
-        "Causeway lantern spacing proves the old routes can branch without losing home; courier traces point toward denser village work beyond the rainline."
+        "Causeway lantern spacing proves the old routes can branch without losing home; courier traces point toward denser village work beyond the rainline.",
+      mirror_lane_underpass:
+        "Mirror Lane braces prove the causeway can branch safely; next, follow transit-yard rain shelters beyond the underpass.",
+      stormglass_transit_yard:
+        "Stormglass bay timings prove the Aqueduct Signal Spine can route high water; next, trace the signal gutters upstream.",
+      aqueduct_signal_spine:
+        "Aqueduct signal rubrics connect cleanly to market roof awnings; next, scout the blackout blocks from sheltered signs.",
+      blackout_market_roofs:
+        "Blackout Market ledgers prove the pumpworks gallery can be pressure-safe; next, read the civic valve tags before the water rises.",
+      civic_pumpworks_gallery:
+        "Pumpworks pressure notes prove backwash can be planned around; next, file the pressure map before harder condition runs."
     };
 
     for (const routeId of ROUTE_ORDER) {

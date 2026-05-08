@@ -859,6 +859,12 @@ function normalizeSignalArchiveRecordId(
     case "ration_schedule":
     case "floodplain_notches":
     case "backup_beacon_protocol":
+    case "causeway_branch_index":
+    case "mirror_lane_bracing_notes":
+    case "stormglass_departure_slots":
+    case "aqueduct_signal_rubrics":
+    case "blackout_market_ledgers":
+    case "pumpworks_pressure_map":
       return recordId;
     default:
       return null;
@@ -873,6 +879,8 @@ function normalizeRainlineConditionId(
     case "thin_supplies":
     case "flood_season":
     case "no_beacon_run":
+    case "mirror_lane_echoes":
+    case "pumpworks_backwash":
       return conditionId;
     default:
       return null;
@@ -953,6 +961,11 @@ function normalizeRouteId(routeId: string | null | undefined): RouteId | null {
     case "neon_drain_switchyard":
     case "old_arcology_door":
     case "signal_lantern_causeway":
+    case "mirror_lane_underpass":
+    case "stormglass_transit_yard":
+    case "aqueduct_signal_spine":
+    case "blackout_market_roofs":
+    case "civic_pumpworks_gallery":
       return routeId;
     case "drizzle_market":
       return "market_alley_ruins";
@@ -991,6 +1004,11 @@ function normalizeVillageProjectId(
     case "map-the-switchyard":
     case "archive-departure-plans":
     case "tune-causeway-wind-chimes":
+    case "brace-mirror-lane-underpass":
+    case "tune-transit-yard-beacons":
+    case "fit-aqueduct-signal-gutters":
+    case "pin-blackout-market-awnings":
+    case "restore-pumpworks-gallery-valves":
       return projectId;
     case "market_string_lights":
       return "patch-glowhouse-skylights";

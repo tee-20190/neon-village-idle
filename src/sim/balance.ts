@@ -5,7 +5,8 @@ export {
 export { BUILDING_ORDER, BUILDINGS } from "../content/buildings";
 export {
   ROUTE_ORDER,
-  ROUTES
+  ROUTES,
+  SLICE_0_11A_ROUTE_IDS
 } from "../content/expeditionRoutes";
 export {
   MIRI_PANEL_DIALOGUE,
@@ -29,7 +30,8 @@ export {
 } from "../content/prestige";
 export {
   PROJECT_ORDER,
-  PROJECTS
+  PROJECTS,
+  SLICE_0_11A_PROJECT_IDS
 } from "../content/villageProjects";
 export {
   RAINLINE_CONDITION_ORDER,

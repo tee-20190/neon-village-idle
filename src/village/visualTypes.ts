@@ -14,7 +14,12 @@ export type VillageProjectVisualKey =
   | "beacon"
   | "mapSwitchyard"
   | "archiveDeparturePlans"
-  | "causewayChimes";
+  | "causewayChimes"
+  | "mirrorLaneBraces"
+  | "transitBeacons"
+  | "aqueductGutters"
+  | "blackoutAwnings"
+  | "pumpworksValves";
 
 export type VillageRouteVisualKey =
   | "route01"
@@ -22,7 +27,25 @@ export type VillageRouteVisualKey =
   | "route03"
   | "route04"
   | "route05"
-  | "route06";
+  | "route06"
+  | "route07"
+  | "route08"
+  | "route09"
+  | "route10"
+  | "route11";
+
+export type VillageRouteVisualOrder =
+  | 1
+  | 2
+  | 3
+  | 4
+  | 5
+  | 6
+  | 7
+  | 8
+  | 9
+  | 10
+  | 11;
 
 export type VillageSealVisualKey = "seal01" | "seal02" | "seal03";
 
@@ -50,13 +73,39 @@ export type VillageArchiveVisualKey =
   | "archive05"
   | "archive06"
   | "archive07"
-  | "archive08";
+  | "archive08"
+  | "archive09"
+  | "archive10"
+  | "archive11"
+  | "archive12"
+  | "archive13"
+  | "archive14";
 
 export type VillageConditionVisualKey =
   | "condition01"
   | "condition02"
   | "condition03"
-  | "condition04";
+  | "condition04"
+  | "condition05"
+  | "condition06";
+
+export type VillageArchiveVisualOrder =
+  | 1
+  | 2
+  | 3
+  | 4
+  | 5
+  | 6
+  | 7
+  | 8
+  | 9
+  | 10
+  | 11
+  | 12
+  | 13
+  | 14;
+
+export type VillageConditionVisualOrder = 1 | 2 | 3 | 4 | 5 | 6;
 
 export type VillageLightingMode =
   | "baselineRain"
@@ -97,6 +146,11 @@ export type VillageAssetId =
   | "particle_switchyard_signal_sparks"
   | "building_overlay_archive_plan_shelves"
   | "building_overlay_causeway_wind_chimes"
+  | "building_overlay_mirror_lane_braces"
+  | "building_overlay_transit_beacon_labels"
+  | "building_overlay_aqueduct_signal_gutters"
+  | "building_overlay_blackout_market_awnings"
+  | "building_overlay_pumpworks_valve_tags"
   | "particle_archive_paper_drift"
   | "route_marker_r01_rain_puddle_pin"
   | "route_marker_r02_lantern_post"
@@ -104,6 +158,11 @@ export type VillageAssetId =
   | "route_marker_r04_rooftop_flag"
   | "route_marker_r05_departure_waystone"
   | "route_marker_r06_signal_lantern_pin"
+  | "route_marker_r07_mirror_underpass_pin"
+  | "route_marker_r08_stormglass_yard_pin"
+  | "route_marker_r09_aqueduct_spine_pin"
+  | "route_marker_r10_blackout_market_pin"
+  | "route_marker_r11_pumpworks_gallery_pin"
   | "gate_carving_seal_01_leafline"
   | "gate_carving_seal_02_circuit"
   | "gate_carving_seal_03_rainstar"
@@ -126,14 +185,24 @@ export type VillageAssetId =
   | "building_overlay_archive_pin_06"
   | "building_overlay_archive_pin_07"
   | "building_overlay_archive_pin_08"
+  | "building_overlay_archive_pin_09"
+  | "building_overlay_archive_pin_10"
+  | "building_overlay_archive_pin_11"
+  | "building_overlay_archive_pin_12"
+  | "building_overlay_archive_pin_13"
+  | "building_overlay_archive_pin_14"
   | "lighting_change_condition_active_01"
   | "lighting_change_condition_active_02"
   | "lighting_change_condition_active_03"
   | "lighting_change_condition_active_04"
+  | "lighting_change_condition_active_05"
+  | "lighting_change_condition_active_06"
   | "gate_carving_condition_complete_01"
   | "gate_carving_condition_complete_02"
   | "gate_carving_condition_complete_03"
-  | "gate_carving_condition_complete_04";
+  | "gate_carving_condition_complete_04"
+  | "gate_carving_condition_complete_05"
+  | "gate_carving_condition_complete_06";
 
 export type VillageTransitionKey =
   | `project:${VillageProjectVisualKey}`
@@ -155,7 +224,7 @@ export interface VillageProjectVisualState {
 export interface VillageRouteMarkerVisualState {
   readonly unlocked: boolean;
   readonly routeId: RouteId | null;
-  readonly order: 1 | 2 | 3 | 4 | 5 | 6;
+  readonly order: VillageRouteVisualOrder;
   readonly markerAssetId: VillageAssetId;
   readonly pulse: boolean;
 }
@@ -200,7 +269,7 @@ export interface VillageAmbientCueVisualState {
 export interface VillageArchiveRecordVisualState {
   readonly filed: boolean;
   readonly recordId: SignalArchiveRecordId;
-  readonly archiveIndex: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+  readonly archiveIndex: VillageArchiveVisualOrder;
   readonly assetId: VillageAssetId;
   readonly permanent: true;
 }
@@ -209,7 +278,7 @@ export interface VillageConditionVisualState {
   readonly active: boolean;
   readonly completed: boolean;
   readonly conditionId: RainlineConditionId;
-  readonly conditionIndex: 1 | 2 | 3 | 4;
+  readonly conditionIndex: VillageConditionVisualOrder;
   readonly activeAssetId: VillageAssetId;
   readonly completedAssetId: VillageAssetId;
 }
