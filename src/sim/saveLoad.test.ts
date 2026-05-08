@@ -1,8 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   completeMajorExpedition,
   completeWatershed,
   createEmptyRouteCompletions,
+  createInitialDropsState,
   createInitialGameState,
   getRouteIntelStatus,
   getWatershedReadiness
@@ -11,9 +12,11 @@ import { PRESTIGE_REQUIREMENTS, SAVE_VERSION, WATERSHED_CONFIG } from "./balance
 import { RESOURCE_HARD_CAPS } from "./finiteCap";
 import { getRoutineRowDescriptors } from "./automation";
 import { deserializeGame, serializeGame } from "./save";
+import { SUPPORTED_SAVE_VERSIONS } from "./saveVersion";
 import type {
   AchievementId,
   AutomationState,
+  DropInstance,
   GameState,
   RainlineConditionId,
   RouteId,
@@ -23,8 +26,10 @@ import type {
 } from "./types";
 
 describe("save and migration contracts", () => {
-  it("uses save version 19 for the local achievement schema", () => {
-    expect(SAVE_VERSION).toBe(19);
+  it("uses save version 20 for the drops schema", () => {
+    expect(SAVE_VERSION).toBe(20);
+    expect(SUPPORTED_SAVE_VERSIONS).toContain(19);
+    expect(SUPPORTED_SAVE_VERSIONS).toContain(20);
   });
 
   it("creates initial world ascension state", () => {
@@ -35,9 +40,10 @@ describe("save and migration contracts", () => {
     });
   });
 
-  it("migrates v18 saves into v19 achievement defaults", () => {
+  it("migrates v18 saves into v20 drops and achievement defaults", () => {
     const {
       achievements: _achievements,
+      drops: _drops,
       ...legacyState
     } = createInitialGameState(1_000);
     const raw = JSON.stringify({
@@ -53,11 +59,29 @@ describe("save and migration contracts", () => {
 
     expect(loaded.version).toBe(SAVE_VERSION);
     expect(loaded.achievements).toEqual({ unlockedIds: [] });
+    expect(loaded.drops).toEqual(createInitialDropsState());
   });
 
-  it("round-trips v19 world and achievement state through save/load", () => {
+  it("round-trips v20 world, achievement, and drops state through save/load", () => {
+    const drop = makeDrop(1, "silt_glass_lens");
     const state = {
       ...createInitialGameState(1_000),
+      drops: {
+        inventory: [drop],
+        equipped: {
+          lens: 1,
+          kit: null,
+          charm: null
+        },
+        pity: {
+          routeReturnsSinceRare: 3,
+          nextGuaranteedRareAt: 20,
+          unlockGuaranteeFired: true
+        },
+        discoveredDefs: ["silt_glass_lens"],
+        unlocked: true,
+        nextInstanceId: 2
+      },
       world: {
         worldTier: 0,
         currentVillageId: "rainline-commons" as const,
@@ -68,6 +92,57 @@ describe("save and migration contracts", () => {
     const loaded = deserializeGame(serializeGame(state, 2_000), 2_000);
 
     expect(loaded.world).toEqual(state.world);
+    expect(loaded.drops).toEqual(state.drops);
+  });
+
+  it("normalizes equipped drop ids that are absent from inventory", () => {
+    const state = {
+      ...createInitialGameState(1_000),
+      drops: {
+        ...createInitialDropsState(),
+        equipped: {
+          lens: 9999,
+          kit: null,
+          charm: null
+        },
+        unlocked: true
+      }
+    };
+
+    const loaded = deserializeGame(serializeGame(state, 2_000), 2_000);
+
+    expect(loaded.drops.equipped.lens).toBeNull();
+  });
+
+  it("drops unknown inventory definitions with a single warning on load", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const raw = JSON.stringify({
+      version: SAVE_VERSION,
+      lastSavedAt: 1_000,
+      state: {
+        ...createInitialGameState(1_000),
+        drops: {
+          ...createInitialDropsState(),
+          inventory: [makeDrop(1, "unknown_drop_def")],
+          discoveredDefs: ["unknown_drop_def"],
+          unlocked: "yes",
+          pity: {
+            routeReturnsSinceRare: 99,
+            nextGuaranteedRareAt: 20,
+            unlockGuaranteeFired: false
+          }
+        }
+      }
+    });
+
+    const loaded = deserializeGame(raw, 1_000);
+
+    expect(loaded.drops.inventory).toEqual([]);
+    expect(loaded.drops.discoveredDefs).toEqual([]);
+    expect(loaded.drops.unlocked).toBe(true);
+    expect(loaded.drops.pity.routeReturnsSinceRare).toBe(25);
+    expect(warn).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
   });
 
   it("persists the current hub zone through save/load", () => {
@@ -721,6 +796,18 @@ function withMemoryPrimer(
         )
       }
     }
+  };
+}
+
+function makeDrop(instanceId: number, defId: string): DropInstance {
+  return {
+    instanceId,
+    defId,
+    rolledRarity: "common",
+    rolledModifierValue: 2,
+    refinementLevel: 0,
+    acquiredAt: 1_000,
+    acquiredRoute: "market_alley_ruins"
   };
 }
 

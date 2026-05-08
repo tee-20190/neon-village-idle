@@ -9,6 +9,7 @@ import {
   getRouteIntelStatus,
   startExpedition
 } from "./core";
+import { finishExpedition } from "./expeditions";
 import { PROJECTS } from "./balance";
 import type { GameState, ResourceId } from "./types";
 
@@ -112,6 +113,58 @@ describe("expedition completion contracts", () => {
 
     const completed = advanceGame(running, running.expedition.durationMs);
     expect(completed.notifications[0]).toContain("Beacon routing brought them back");
+  });
+
+  it("keeps drops locked through repeated non-Flooded Server Farm returns", () => {
+    let state = createInitialGameState();
+
+    for (let index = 0; index < 100; index += 1) {
+      state = finishExpedition(state, "market_alley_ruins", index + 1);
+    }
+
+    expect(state.drops.unlocked).toBe(false);
+    expect(state.drops.inventory).toHaveLength(0);
+  });
+
+  it("unlocks drops on first Flooded Server Farm clear and fires the guarantee", () => {
+    const completed = finishExpedition(
+      createInitialGameState(),
+      "flooded_server_farm",
+      44
+    );
+
+    expect(completed.drops.unlocked).toBe(true);
+    expect(completed.drops.inventory).toHaveLength(1);
+    expect(["common", "uncommon"]).toContain(
+      completed.drops.inventory[0].rolledRarity
+    );
+    expect(completed.drops.pity.unlockGuaranteeFired).toBe(true);
+  });
+
+  it("runs post-unlock pity through expedition returns", () => {
+    let state = {
+      ...createInitialGameState(),
+      drops: {
+        ...createInitialGameState().drops,
+        unlocked: true,
+        pity: {
+          routeReturnsSinceRare: 0,
+          nextGuaranteedRareAt: 20,
+          unlockGuaranteeFired: true
+        }
+      }
+    };
+
+    for (let index = 0; index < 20; index += 1) {
+      state = finishExpedition(state, "market_alley_ruins", 1);
+    }
+    state = finishExpedition(state, "market_alley_ruins", 2);
+
+    expect(state.drops.inventory).toHaveLength(1);
+    expect(["rare", "epic", "legendary"]).toContain(
+      state.drops.inventory[0].rolledRarity
+    );
+    expect(state.drops.pity.routeReturnsSinceRare).toBe(0);
   });
 });
 

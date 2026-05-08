@@ -74,6 +74,50 @@ export type RouteId =
   | "old_arcology_door"
   | "signal_lantern_causeway";
 
+export type DropRarity =
+  | "common"
+  | "uncommon"
+  | "rare"
+  | "epic"
+  | "legendary";
+
+export type DropSlot = "lens" | "kit" | "charm";
+
+export type ModifierChannel =
+  | "route_yield"
+  | "route_duration"
+  | "condition_tolerance"
+  | "rare_evidence_chance"
+  | "major_expedition_prep"
+  | "supply_refund_chance";
+
+export type DropDefId = string;
+
+export type SetId = string;
+
+export interface DropInstance {
+  instanceId: number;
+  defId: DropDefId;
+  rolledRarity: DropRarity;
+  rolledModifierValue: number;
+  refinementLevel: number;
+  acquiredAt: number;
+  acquiredRoute: RouteId | null;
+}
+
+export interface DropsState {
+  inventory: DropInstance[];
+  equipped: Record<DropSlot, number | null>;
+  pity: {
+    routeReturnsSinceRare: number;
+    nextGuaranteedRareAt: number;
+    unlockGuaranteeFired: boolean;
+  };
+  discoveredDefs: DropDefId[];
+  unlocked: boolean;
+  nextInstanceId: number;
+}
+
 export type VillageId =
   | "rainline-commons"
   | "greenline"
@@ -199,6 +243,7 @@ export interface GameState {
   discoveries: RouteId[];
   villageProjects: VillageProjectState;
   expedition: ExpeditionState;
+  drops: DropsState;
   automation: AutomationState;
   achievements: AchievementState;
   prestige: {

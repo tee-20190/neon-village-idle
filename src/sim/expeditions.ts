@@ -4,6 +4,7 @@ import {
   getProjectAdjustedRouteRewardAmount,
   isVillageProjectCompleted
 } from "./projects";
+import { generateDropOnRouteReturn } from "./drops";
 import { randomFromSeed } from "./rng";
 import {
   getRainlineConditionOldDoorLockReason,
@@ -276,6 +277,18 @@ export function finishExpedition(
 
   next.prestige.currentRunRouteCompletions[routeId] += 1;
   next.prestige.lifetimeRouteCompletions[routeId] += 1;
+  if (routeId === "flooded_server_farm" && !next.drops.unlocked) {
+    next.drops.unlocked = true;
+  }
+  const dropResult = generateDropOnRouteReturn(next, routeId, expeditionSeed);
+  next.drops.pity = dropResult.updatedPity;
+  next.drops.nextInstanceId = dropResult.updatedNextInstanceId;
+  if (dropResult.newDrop) {
+    next.drops.inventory.push(dropResult.newDrop);
+    if (!next.drops.discoveredDefs.includes(dropResult.newDrop.defId)) {
+      next.drops.discoveredDefs.push(dropResult.newDrop.defId);
+    }
+  }
   next.expedition = createInitialExpeditionState();
   const beaconComplete = isVillageProjectCompleted(
     next,

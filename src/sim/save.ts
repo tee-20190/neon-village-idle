@@ -9,6 +9,7 @@ import {
 } from "./balance";
 import { clampResourceBag } from "./finiteCap";
 import { SAVE_VERSION } from "./saveVersion";
+import { getDropDefinition } from "../content/dropDefinitions";
 import type { HubZoneId } from "../village/hubZones";
 import {
   applyOfflineProgress,
@@ -16,6 +17,7 @@ import {
   createEmptyRouteCompletions,
   createInitialAutomationState,
   createInitialBuildingStates,
+  createInitialDropsState,
   createInitialMemoryPrimerState,
   createInitialOnboardingState,
   createInitialSignalArchiveState,
@@ -28,6 +30,9 @@ import type {
   AchievementState,
   BuildingId,
   BuildingState,
+  DropInstance,
+  DropsState,
+  DropSlot,
   ExpeditionState,
   GameState,
   MemoryPrimerState,
@@ -96,6 +101,7 @@ const WATERSHED_CEREMONY_SAVE_VERSION = 15;
 const ONBOARDING_ACTION_SAVE_VERSION = 17;
 const WORLD_ASCENSION_SAVE_VERSION = 18;
 const ACHIEVEMENTS_SAVE_VERSION = 19;
+const DROPS_SAVE_VERSION = 20;
 
 const SAVE_MIGRATIONS: SaveMigration[] = [
   {
@@ -133,6 +139,10 @@ const SAVE_MIGRATIONS: SaveMigration[] = [
   {
     version: ACHIEVEMENTS_SAVE_VERSION,
     migrate: migrateAchievementState
+  },
+  {
+    version: DROPS_SAVE_VERSION,
+    migrate: migrateDropsState
   }
 ];
 
@@ -304,6 +314,13 @@ function migrateAchievementState(rawState: RawGameState): RawGameState {
   };
 }
 
+function migrateDropsState(rawState: RawGameState): RawGameState {
+  return {
+    ...rawState,
+    drops: rawState.drops ?? createInitialDropsState()
+  };
+}
+
 function normalizeGameState(rawState: RawGameState, now: number): GameState {
   const fresh = createInitialGameState(now);
   const legacyResources = rawState.resources as
@@ -345,6 +362,7 @@ function normalizeGameState(rawState: RawGameState, now: number): GameState {
       rawState.projects
     ),
     expedition: normalizeExpedition(rawState.expedition, totalElapsedMs, fresh),
+    drops: normalizeDropsState(rawState.drops, fresh.drops),
     automation: normalizeAutomation(rawState.automation),
     achievements: normalizeAchievements(rawState.achievements),
     prestige,
@@ -522,6 +540,115 @@ function normalizeAchievements(
       unlockedIds.has(achievementId)
     )
   };
+}
+
+const DROP_SLOTS: DropSlot[] = ["lens", "kit", "charm"];
+
+function normalizeDropsState(
+  rawDrops: Partial<DropsState> | undefined,
+  fresh: DropsState
+): DropsState {
+  const inventory: DropInstance[] = [];
+  for (const rawDrop of Array.isArray(rawDrops?.inventory)
+    ? rawDrops.inventory
+    : []) {
+    const normalized = normalizeDropInstance(rawDrop);
+    if (normalized) inventory.push(normalized);
+  }
+
+  const inventoryIds = new Set(inventory.map((drop) => drop.instanceId));
+  const equipped = Object.fromEntries(
+    DROP_SLOTS.map((slot) => {
+      const rawInstanceId = rawDrops?.equipped?.[slot];
+      const instanceId =
+        typeof rawInstanceId === "number" &&
+        Number.isFinite(rawInstanceId) &&
+        inventoryIds.has(Math.floor(rawInstanceId))
+          ? Math.floor(rawInstanceId)
+          : null;
+      return [slot, instanceId];
+    })
+  ) as DropsState["equipped"];
+  const nextGuaranteedRareAt = nonNegativeInteger(
+    rawDrops?.pity?.nextGuaranteedRareAt,
+    fresh.pity.nextGuaranteedRareAt
+  );
+  const maxPityCount = nextGuaranteedRareAt + 5;
+  const routeReturnsSinceRare = Math.min(
+    maxPityCount,
+    nonNegativeInteger(
+      rawDrops?.pity?.routeReturnsSinceRare,
+      fresh.pity.routeReturnsSinceRare
+    )
+  );
+  const discoveredDefs = Array.from(
+    new Set(
+      (Array.isArray(rawDrops?.discoveredDefs)
+        ? rawDrops.discoveredDefs
+        : []
+      ).filter((defId) => getDropDefinition(defId))
+    )
+  );
+  const nextInstanceId = Math.max(
+    fresh.nextInstanceId,
+    nonNegativeInteger(rawDrops?.nextInstanceId, fresh.nextInstanceId),
+    ...inventory.map((drop) => drop.instanceId + 1)
+  );
+
+  return {
+    inventory,
+    equipped,
+    pity: {
+      routeReturnsSinceRare,
+      nextGuaranteedRareAt,
+      unlockGuaranteeFired: Boolean(rawDrops?.pity?.unlockGuaranteeFired)
+    },
+    discoveredDefs,
+    unlocked: Boolean(rawDrops?.unlocked),
+    nextInstanceId
+  };
+}
+
+function normalizeDropInstance(rawDrop: Partial<DropInstance>): DropInstance | null {
+  const defId = typeof rawDrop.defId === "string" ? rawDrop.defId : null;
+  if (!defId || !getDropDefinition(defId)) {
+    console.warn(
+      `Dropped unknown expedition drop definition from save: ${defId ?? "missing"}`
+    );
+    return null;
+  }
+
+  return {
+    instanceId: Math.max(1, nonNegativeInteger(rawDrop.instanceId, 1)),
+    defId,
+    rolledRarity: normalizeDropRarity(rawDrop.rolledRarity),
+    rolledModifierValue: Math.min(
+      8,
+      Math.max(
+        0,
+        typeof rawDrop.rolledModifierValue === "number" &&
+          Number.isFinite(rawDrop.rolledModifierValue)
+          ? rawDrop.rolledModifierValue
+          : 0
+      )
+    ),
+    refinementLevel: nonNegativeInteger(rawDrop.refinementLevel, 0),
+    acquiredAt: nonNegativeInteger(rawDrop.acquiredAt, 0),
+    acquiredRoute: normalizeRouteId(rawDrop.acquiredRoute) ?? null
+  };
+}
+
+function normalizeDropRarity(rarity: string | undefined): DropInstance["rolledRarity"] {
+  switch (rarity) {
+    case "common":
+    case "uncommon":
+    case "rare":
+    case "epic":
+    case "legendary":
+      return rarity;
+    default:
+      return "common";
+  }
 }
 
 function normalizeUpgrades(

@@ -165,6 +165,7 @@ export {
   createInitialAchievementState,
   createInitialAutomationState,
   createInitialBuildingStates,
+  createInitialDropsState,
   createInitialGameState,
   createInitialMemoryPrimerState,
   createInitialOnboardingState,

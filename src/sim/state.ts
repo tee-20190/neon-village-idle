@@ -17,6 +17,7 @@ import type {
   AchievementState,
   BuildingId,
   BuildingState,
+  DropsState,
   AutomationState,
   GameState,
   MemoryPrimerState,
@@ -81,6 +82,25 @@ export function createInitialExpeditionState(): GameState["expedition"] {
   };
 }
 
+export function createInitialDropsState(): DropsState {
+  return {
+    inventory: [],
+    equipped: {
+      lens: null,
+      kit: null,
+      charm: null
+    },
+    pity: {
+      routeReturnsSinceRare: 0,
+      nextGuaranteedRareAt: 20,
+      unlockGuaranteeFired: false
+    },
+    discoveredDefs: [],
+    unlocked: false,
+    nextInstanceId: 1
+  };
+}
+
 export function createInitialAutomationState(): AutomationState {
   return {
     autoPressParts: false,
@@ -107,6 +127,7 @@ export function createInitialGameState(now = Date.now()): GameState {
     discoveries: ["market_alley_ruins"],
     villageProjects: createInitialVillageProjects(),
     expedition: createInitialExpeditionState(),
+    drops: createInitialDropsState(),
     automation: createInitialAutomationState(),
     achievements: createInitialAchievementState(),
     prestige: {
@@ -224,6 +245,7 @@ export function cloneState<TState extends GameState>(state: TState): TState {
       ...state.expedition,
       cost: { ...state.expedition.cost }
     },
+    drops: cloneDropsState(state.drops),
     automation: cloneAutomationState(state.automation),
     achievements: cloneAchievementState(state.achievements),
     prestige: {
@@ -246,6 +268,17 @@ export function cloneState<TState extends GameState>(state: TState): TState {
           resourcesCappedTo: { ...state.offlineReport.resourcesCappedTo }
         }
       : null
+  };
+}
+
+export function cloneDropsState(drops: DropsState): DropsState {
+  return {
+    inventory: drops.inventory.map((drop) => ({ ...drop })),
+    equipped: { ...drops.equipped },
+    pity: { ...drops.pity },
+    discoveredDefs: [...drops.discoveredDefs],
+    unlocked: drops.unlocked,
+    nextInstanceId: drops.nextInstanceId
   };
 }
 
