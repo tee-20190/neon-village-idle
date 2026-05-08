@@ -1,6 +1,6 @@
 # Slice Hub-M2 - Avatar Walk + Interaction Contract
 
-**Status:** /goal-ready master spec. Created 2026-05-08.
+**Status:** SHIPPED 2026-05-08.
 **Spec ID:** `SLICE_HUB_M2_AVATAR_WALK_INTERACTION`
 **Depends on:** `docs/SLICE_HUB_M1_ZONE_REGISTRY.md` shipped on `main`.
 **Reference docs:** `docs/RAINLINE_HUB_C_MODEL_GAMEPLAN.md` (Milestone 2), `docs/PHASE_1_PLAN.md`, `docs/HYBRID_ROADMAP_2026_05_07.md`, `docs/INDEX.md`.
@@ -143,3 +143,15 @@ Before declaring this slice done, produce a markdown self-evaluation block with:
 - Pre-existing breakage encountered.
 - Final acceptance status.
 - Verification commands and boot result.
+
+---
+
+## Completion Self-Evaluation - 2026-05-08
+
+- **Iterations used:** 2 implementation passes after the spec commit. Pass 1 added the movement/interaction contract and targeted tests. Pass 2 fixed TypeScript-only build gaps caught after Vitest passed.
+- **Leverage areas covered:** S1 avatar placeholder contract; S2 click-to-walk; S3 deferred building/panel/transition/Atlas/Miri actions; S4 reduced-motion instant path; S5 facing/prompt coherence; S6 one-shot zone labels; S7 targeted/full/build/browser verification.
+- **Forks encountered:** Chose deterministic straight-line movement over pathfinding because M2 only needs interaction feel on static 960x540 plates. Chose procedural 64x96 avatar canvas over new assets to keep the visual lane unblocked.
+- **Honesty check:** The avatar is a placeholder silhouette with left/right flip only; it satisfies the code contract but is not final animation. Straight-line movement can still bump against current blockers rather than routing around them; that is acceptable until authored collision masks or pathfinding are justified.
+- **Pre-existing breakage encountered:** None. Baseline `npm.cmd run test`, `npm.cmd run build`, and `npm.cmd run balance:sim` were green before implementation. `pnpm.cmd` was unavailable on PATH, so npm script equivalents were used.
+- **Final acceptance status:** S1-S7 green. No new save schema, sim economy, visual assets, or top-level panels were added.
+- **Verification:** `npm.cmd run test -- src/village/VillageScene.test.ts`, `npm.cmd run test`, `npm.cmd run build`, `npm.cmd run balance:sim`, and in-app browser boot at `http://127.0.0.1:5173/` all passed. Browser title was `Neon Village Idle`; game view rendered `Rainline Commons`; console error count was 0.

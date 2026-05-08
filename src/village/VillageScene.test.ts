@@ -14,6 +14,8 @@ import {
   HUB_BACKDROP_TEXTURE_KEY,
   HUB_BACKDROP_URL,
   PAINTED_HIT_ZONES,
+  PLAYER_AVATAR_TEXTURE_HEIGHT,
+  PLAYER_AVATAR_TEXTURE_WIDTH,
   VillageScene,
   shouldShowRainlineAtlas
 } from "./VillageScene";
@@ -24,7 +26,8 @@ import {
   HUB_BUILDING_TARGET_ZONE_IDS,
   HUB_ZONE_REGISTRY,
   getPanelTriggerForBuilding,
-  type HubZoneId
+  type HubZoneId,
+  type HubZonePanelTrigger
 } from "./hubZones";
 
 vi.mock("phaser", () => ({
@@ -217,6 +220,163 @@ describe("VillageScene layout contract", () => {
     expect((fullScene as unknown as { mode: string }).mode).toBe("full");
   });
 
+  it("keeps the procedural avatar placeholder on the M2 runtime contract", () => {
+    const source = readFileSync(
+      resolve(process.cwd(), "src/village/VillageScene.ts"),
+      "utf8"
+    );
+
+    expect(PLAYER_AVATAR_TEXTURE_WIDTH).toBe(64);
+    expect(PLAYER_AVATAR_TEXTURE_HEIGHT).toBe(96);
+    expect(source).toContain("width: 28");
+    expect(source).toContain("height: 18");
+    expect(source).toContain("offsetY: 72");
+    expect(source).not.toContain("fillText");
+  });
+
+  it("creates click-to-walk targets and cancels them on keyboard movement", () => {
+    const scene = new VillageScene(vi.fn(), vi.fn());
+    const player = createMockPlayer(0, 0);
+    (scene as unknown as { player: ReturnType<typeof createMockPlayer> })
+      .player = player;
+    setMovementKeys(scene, {});
+
+    scene.walkTo(100, 20);
+    expect((scene as unknown as { walkTarget: unknown }).walkTarget).toEqual({
+      x: 100,
+      y: 20
+    });
+
+    (scene as unknown as { updatePlayer: (delta: number) => void })
+      .updatePlayer(100);
+    expect(player.setVelocity).toHaveBeenLastCalledWith(
+      expect.any(Number),
+      expect.any(Number)
+    );
+
+    setMovementKeys(scene, { right: true });
+    (scene as unknown as { updatePlayer: (delta: number) => void })
+      .updatePlayer(16);
+
+    expect((scene as unknown as { walkTarget: unknown }).walkTarget).toBeNull();
+    expect(player.setVelocity).toHaveBeenLastCalledWith(
+      expect.any(Number),
+      0
+    );
+  });
+
+  it("defers plaza building entry until the avatar reaches the entry point", () => {
+    const scene = new VillageScene(vi.fn(), vi.fn());
+    const player = createMockPlayer(0, 0);
+    const enterZone = vi.fn();
+    (scene as unknown as { player: ReturnType<typeof createMockPlayer> })
+      .player = player;
+    (scene as unknown as { enterZone: typeof enterZone }).enterZone = enterZone;
+    setMovementKeys(scene, {});
+
+    const transition = HUB_ZONE_REGISTRY["commons-plaza"].transitions.find(
+      (candidate) => candidate.sourceBuildingId === "greenhouse"
+    )!;
+    (scene as unknown as { enterZoneFromBuilding: (building: unknown) => void })
+      .enterZoneFromBuilding({ id: "greenhouse" });
+
+    expect(enterZone).not.toHaveBeenCalled();
+    expect((scene as unknown as { walkTarget: unknown }).walkTarget).toEqual(
+      transition.entryPoint
+    );
+
+    player.x = transition.entryPoint.x;
+    player.y = transition.entryPoint.y;
+    (scene as unknown as { updatePlayer: (delta: number) => void })
+      .updatePlayer(16);
+
+    expect(enterZone).toHaveBeenCalledWith("glowhouse-interior");
+  });
+
+  it("defers in-zone panel opening until the avatar reaches the object", () => {
+    const onVisitBuilding = vi.fn();
+    const scene = new VillageScene(onVisitBuilding, vi.fn());
+    const player = createMockPlayer(0, 0);
+    const flash = vi.fn();
+    (scene as unknown as { player: ReturnType<typeof createMockPlayer> })
+      .player = player;
+    (scene as unknown as { cameras: { main: { flash: typeof flash } } })
+      .cameras = { main: { flash } };
+    setMovementKeys(scene, {});
+
+    const trigger = HUB_ZONE_REGISTRY["glowhouse-interior"].panelTriggers[0];
+    (scene as unknown as {
+      enterPanelFromTrigger: (
+        trigger: HubZonePanelTrigger,
+        x: number,
+        y: number
+      ) => void;
+    }).enterPanelFromTrigger(trigger, trigger.anchor.x, trigger.anchor.y);
+
+    expect(onVisitBuilding).not.toHaveBeenCalled();
+
+    player.x = trigger.anchor.x;
+    player.y = trigger.anchor.y;
+    (scene as unknown as { updatePlayer: (delta: number) => void })
+      .updatePlayer(16);
+
+    expect(onVisitBuilding).toHaveBeenCalledWith("greenhouse");
+  });
+
+  it("keeps reduced-motion pointer interactions instant", () => {
+    const onVisitBuilding = vi.fn();
+    const run = vi.fn();
+    const enterZone = vi.fn();
+    const flash = vi.fn();
+    const scene = new VillageScene(onVisitBuilding, vi.fn(), {
+      reducedMotion: true
+    });
+    (scene as unknown as { enterZone: typeof enterZone }).enterZone = enterZone;
+    (scene as unknown as { cameras: { main: { flash: typeof flash } } })
+      .cameras = { main: { flash } };
+
+    (scene as unknown as { enterZoneFromBuilding: (building: unknown) => void })
+      .enterZoneFromBuilding({ id: "greenhouse" });
+    const trigger = HUB_ZONE_REGISTRY["glowhouse-interior"].panelTriggers[0];
+    (scene as unknown as {
+      enterPanelFromTrigger: (
+        trigger: HubZonePanelTrigger,
+        x: number,
+        y: number
+      ) => void;
+    }).enterPanelFromTrigger(trigger, trigger.anchor.x, trigger.anchor.y);
+    (scene as unknown as {
+      queueInteractionAt: (
+        x: number,
+        y: number,
+        facing: "up",
+        run: () => void
+      ) => void;
+    }).queueInteractionAt(1, 1, "up", run);
+
+    expect(enterZone).toHaveBeenCalledWith("glowhouse-interior");
+    expect(onVisitBuilding).toHaveBeenCalledWith("greenhouse");
+    expect(run).toHaveBeenCalledTimes(1);
+    expect(flash).not.toHaveBeenCalled();
+  });
+
+  it("shows each zone arrival label only once per scene", () => {
+    const scene = new VillageScene(vi.fn(), vi.fn());
+    const text = vi.fn(() => chain({}));
+    (scene as unknown as { add: { text: typeof text } }).add = { text };
+
+    (scene as unknown as { showZoneArrivalLabel: () => void })
+      .showZoneArrivalLabel();
+    (scene as unknown as { showZoneArrivalLabel: () => void })
+      .showZoneArrivalLabel();
+    (scene as unknown as { currentZoneId: HubZoneId }).currentZoneId =
+      "lantern-gate-plaza";
+    (scene as unknown as { showZoneArrivalLabel: () => void })
+      .showZoneArrivalLabel();
+
+    expect(text).toHaveBeenCalledTimes(2);
+  });
+
   it("does not mount PhaserVillage in strip mode by default from the app shell", () => {
     const appSource = readFileSync(resolve(process.cwd(), "src/App.tsx"), "utf8");
     const phaserSource = readFileSync(
@@ -375,6 +535,44 @@ describe("VillageScene layout contract", () => {
 
 interface MockZone {
   handlers: Record<string, () => void>;
+}
+
+function createMockPlayer(x: number, y: number) {
+  const player = {
+    x,
+    y,
+    setVelocity: vi.fn(() => player),
+    setPosition: vi.fn((nextX: number, nextY: number) => {
+      player.x = nextX;
+      player.y = nextY;
+      return player;
+    }),
+    setFlipX: vi.fn(() => player)
+  };
+  return player;
+}
+
+function setMovementKeys(
+  scene: VillageScene,
+  pressed: Partial<Record<"left" | "right" | "up" | "down", boolean>>
+) {
+  (scene as unknown as {
+    cursors: Record<"left" | "right" | "up" | "down", { isDown: boolean }>;
+    keys: Record<"A" | "D" | "W" | "S", { isDown: boolean }>;
+  }).cursors = {
+    left: { isDown: Boolean(pressed.left) },
+    right: { isDown: Boolean(pressed.right) },
+    up: { isDown: Boolean(pressed.up) },
+    down: { isDown: Boolean(pressed.down) }
+  };
+  (scene as unknown as {
+    keys: Record<"A" | "D" | "W" | "S", { isDown: boolean }>;
+  }).keys = {
+    A: { isDown: Boolean(pressed.left) },
+    D: { isDown: Boolean(pressed.right) },
+    W: { isDown: Boolean(pressed.up) },
+    S: { isDown: Boolean(pressed.down) }
+  };
 }
 
 function createMockAdd(zones: MockZone[]) {

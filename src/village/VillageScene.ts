@@ -21,6 +21,7 @@ import {
   HUB_ZONE_REGISTRY,
   getHubZoneTransitionsFrom,
   isHubZoneId,
+  type HubZoneFacing,
   type HubZoneId,
   type HubZonePanelTrigger,
   type HubZoneTransitionTrigger
@@ -32,6 +33,18 @@ export const HUB_BACKDROP_URL = new URL(
   import.meta.url
 ).href;
 export const EXPANDED_KEY_BINDINGS = "W,A,S,D,E";
+export const PLAYER_AVATAR_TEXTURE_KEY = "player-avatar";
+export const PLAYER_AVATAR_TEXTURE_WIDTH = 64;
+export const PLAYER_AVATAR_TEXTURE_HEIGHT = 96;
+
+const AVATAR_WALK_SPEED = 260;
+const WALK_TARGET_EPSILON = 5;
+const PLAYER_FOOT_COLLIDER = {
+  width: 28,
+  height: 18,
+  offsetX: 18,
+  offsetY: 72
+} as const;
 
 const sprite = (key: string, url: string) => ({ key, url });
 
@@ -99,6 +112,16 @@ interface TransitionZone {
   y: number;
   zone: Phaser.GameObjects.Zone;
   locked: boolean;
+}
+
+interface WalkTarget {
+  readonly x: number;
+  readonly y: number;
+}
+
+interface PendingInteraction extends WalkTarget {
+  readonly facing: HubZoneFacing;
+  readonly run: () => void;
 }
 
 interface BuildingRenderDefinition {
@@ -185,6 +208,11 @@ export class VillageScene extends Phaser.Scene {
   private ambientCuesSuppressed = false;
   private domBackdropActive = false;
   private backdropImage?: Phaser.GameObjects.Image;
+  private walkTarget: WalkTarget | null = null;
+  private pendingInteraction: PendingInteraction | null = null;
+  private avatarFacing: HubZoneFacing = "down";
+  private readonly visitedZoneLabels = new Set<HubZoneId>();
+  private zoneArrivalLabel?: Phaser.GameObjects.Text;
 
   constructor(
     private readonly onVisitBuilding: (buildingId: BuildingId) => void,
@@ -260,12 +288,14 @@ export class VillageScene extends Phaser.Scene {
         })
         .setOrigin(0.5)
         .setDepth(20);
+      this.registerGroundClickHandler();
+      this.showZoneArrivalLabel();
     }
   }
 
   update(time: number, delta: number) {
     if (this.isWalkableMode()) {
-      this.updatePlayer();
+      this.updatePlayer(delta);
       this.updateInteractionPrompt();
     }
     this.updateReactiveVisuals(time);
@@ -295,7 +325,7 @@ export class VillageScene extends Phaser.Scene {
       this.keys &&
       Phaser.Input.Keyboard.JustDown(this.keys.E)
     ) {
-      this.enterZoneFromTransition(this.nearestTransitionTrigger.trigger);
+      this.resolveTransition(this.nearestTransitionTrigger.trigger);
       return;
     }
 
@@ -307,7 +337,7 @@ export class VillageScene extends Phaser.Scene {
       if (this.legacyHub) {
         this.visitBuilding(this.nearestBuilding);
       } else {
-        this.enterZoneFromBuilding(this.nearestBuilding);
+        this.enterZoneFromBuildingImmediately(this.nearestBuilding);
       }
     }
   }
@@ -388,6 +418,7 @@ export class VillageScene extends Phaser.Scene {
     this.atlasContainer = undefined;
     this.atlasZone = undefined;
     this.atlasTooltip = undefined;
+    this.zoneArrivalLabel = undefined;
     this.blockers?.clear(true, true);
   }
 
@@ -485,7 +516,7 @@ export class VillageScene extends Phaser.Scene {
           .setName(`panel-trigger-hit-zone:${trigger.opensPanelFor}`)
           .setDepth(12)
           .setInteractive({ useHandCursor: true })
-          .on("pointerdown", () => this.visitBuilding(trigger.opensPanelFor))
+          .on("pointerdown", () => this.enterPanelFromTrigger(trigger, x, y))
       );
       this.panelTriggers.push({ trigger, x, y, zone });
     }
@@ -530,7 +561,7 @@ export class VillageScene extends Phaser.Scene {
           .setName(`transition-hit-zone:${trigger.fromZone}->${trigger.toZone}`)
           .setDepth(12)
           .setInteractive({ useHandCursor: true })
-          .on("pointerdown", () => this.enterZoneFromTransition(trigger))
+          .on("pointerdown", () => this.enterZoneFromTransition(trigger, anchor))
       );
       this.transitionTriggers.push({
         trigger,
@@ -762,7 +793,9 @@ export class VillageScene extends Phaser.Scene {
       .setInteractive({ useHandCursor: true })
       .on("pointerover", () => this.showRainlineAtlasTooltip(true))
       .on("pointerout", () => this.showRainlineAtlasTooltip(false))
-      .on("pointerdown", () => this.openRainlineAtlas()));
+      .on("pointerdown", () =>
+        this.queueInteractionAt(x, y, "up", () => this.openRainlineAtlas())
+      ));
 
     this.atlasTooltip = this.trackZoneObject(this.add
       .text(x, y - height / 2 - 12, "Rainline Atlas", {
@@ -852,6 +885,7 @@ export class VillageScene extends Phaser.Scene {
     if (!anchor || anchor.npcId !== "miri") return;
 
     const { x, y } = anchor.anchor;
+    const npcFacing: HubZoneFacing = "facing" in anchor ? anchor.facing : "down";
     const npc = this.trackZoneObject(this.add.graphics().setDepth(5));
     npc.fillStyle(0x9aa2ff, 0.22).fillCircle(x, y - 4, 18);
     npc.fillStyle(0xffca7a, 1).fillRect(x - 8, y - 12, 16, 22);
@@ -862,7 +896,9 @@ export class VillageScene extends Phaser.Scene {
       .zone(x, y, 64, 72)
       .setDepth(8)
       .setInteractive({ useHandCursor: true })
-      .on("pointerdown", () => this.talkToNpc()));
+      .on("pointerdown", () =>
+        this.queueInteractionAt(x, y, npcFacing, () => this.talkToNpc())
+      ));
 
     this.trackZoneObject(this.add
       .text(x, y + 24, "Miri", {
@@ -890,43 +926,47 @@ export class VillageScene extends Phaser.Scene {
   }
 
   private createPlayer() {
-    if (this.textures.exists("player-avatar")) {
-      this.textures.remove("player-avatar");
+    if (this.textures.exists(PLAYER_AVATAR_TEXTURE_KEY)) {
+      this.textures.remove(PLAYER_AVATAR_TEXTURE_KEY);
     }
 
-    const texture = this.textures.createCanvas("player-avatar", 64, 80);
+    const texture = this.textures.createCanvas(
+      PLAYER_AVATAR_TEXTURE_KEY,
+      PLAYER_AVATAR_TEXTURE_WIDTH,
+      PLAYER_AVATAR_TEXTURE_HEIGHT
+    );
     const ctx = texture!.getContext();
 
     ctx.shadowColor = "#84f7d5";
     ctx.shadowBlur = 20;
     ctx.fillStyle = "rgba(132, 247, 213, 0.28)";
-    ctx.fillRect(8, 8, 48, 64);
+    ctx.fillRect(8, 10, 48, 76);
     ctx.shadowBlur = 0;
 
     ctx.strokeStyle = "#ffca7a";
     ctx.lineWidth = 4;
-    ctx.strokeRect(6, 6, 52, 68);
+    ctx.strokeRect(6, 8, 52, 80);
     ctx.fillStyle = "#07111e";
-    ctx.fillRect(18, 6, 28, 24);
-    ctx.fillRect(14, 30, 36, 42);
+    ctx.fillRect(18, 8, 28, 24);
+    ctx.fillRect(14, 34, 36, 50);
     ctx.fillStyle = "#84f7d5";
-    ctx.fillRect(22, 10, 20, 16);
+    ctx.fillRect(22, 12, 20, 16);
     ctx.fillStyle = "#20263a";
-    ctx.fillRect(18, 30, 28, 36);
+    ctx.fillRect(18, 34, 28, 44);
     ctx.fillStyle = "#ffca7a";
-    ctx.fillRect(24, 40, 6, 8);
-    ctx.fillRect(36, 40, 6, 8);
+    ctx.fillRect(24, 46, 6, 10);
+    ctx.fillRect(36, 46, 6, 10);
     ctx.fillStyle = "#ecfff8";
-    ctx.fillRect(26, 14, 4, 4);
-    ctx.fillRect(36, 14, 4, 4);
+    ctx.fillRect(26, 16, 4, 4);
+    ctx.fillRect(36, 16, 4, 4);
     ctx.strokeStyle = "#84f7d5";
     ctx.lineWidth = 4;
-    ctx.strokeRect(16, 28, 32, 40);
+    ctx.strokeRect(16, 32, 32, 48);
     ctx.fillStyle = "#ffca7a";
     ctx.beginPath();
-    ctx.moveTo(32, 78);
-    ctx.lineTo(20, 68);
-    ctx.lineTo(44, 68);
+    ctx.moveTo(32, 94);
+    ctx.lineTo(20, 82);
+    ctx.lineTo(44, 82);
     ctx.closePath();
     ctx.fill();
     texture!.refresh();
@@ -934,8 +974,14 @@ export class VillageScene extends Phaser.Scene {
     const spawn = this.legacyHub
       ? PLAYER_SPAWN
       : HUB_ZONE_REGISTRY[this.currentZoneId].defaultSpawnPoint;
-    this.player = this.physics.add.sprite(spawn.x, spawn.y, "player-avatar");
-    this.player.setSize(36, 48).setOffset(14, 20);
+    this.player = this.physics.add.sprite(
+      spawn.x,
+      spawn.y,
+      PLAYER_AVATAR_TEXTURE_KEY
+    );
+    this.player
+      .setSize(PLAYER_FOOT_COLLIDER.width, PLAYER_FOOT_COLLIDER.height)
+      .setOffset(PLAYER_FOOT_COLLIDER.offsetX, PLAYER_FOOT_COLLIDER.offsetY);
     this.player.setDepth(10);
     this.player.setCollideWorldBounds(true);
   }
@@ -957,20 +1003,167 @@ export class VillageScene extends Phaser.Scene {
     }
   }
 
-  private updatePlayer() {
-    if (!this.player || !this.cursors || !this.keys) return;
-    const speed = 312;
+  private registerGroundClickHandler() {
+    this.input.on(
+      "pointerdown",
+      (
+        pointer: Phaser.Input.Pointer,
+        currentlyOver: Phaser.GameObjects.GameObject[] = []
+      ) => {
+        if (
+          this.reducedMotion ||
+          currentlyOver.length > 0 ||
+          !this.isWalkableMode()
+        ) {
+          return;
+        }
+        this.walkTo(pointer.worldX ?? pointer.x, pointer.worldY ?? pointer.y);
+      }
+    );
+  }
+
+  walkTo(x: number, y: number) {
+    this.pendingInteraction = null;
+    this.walkTarget = {
+      x: clamp(x, 0, VILLAGE_SCENE_WIDTH),
+      y: clamp(y, 0, VILLAGE_SCENE_HEIGHT)
+    };
+  }
+
+  private queueInteractionAt(
+    x: number,
+    y: number,
+    facing: HubZoneFacing,
+    run: () => void
+  ) {
+    if (this.reducedMotion || !this.player || !this.isWalkableMode()) {
+      this.clearWalkTarget();
+      this.setAvatarFacing(facing);
+      run();
+      return;
+    }
+
+    const target = {
+      x: clamp(x, 0, VILLAGE_SCENE_WIDTH),
+      y: clamp(y, 0, VILLAGE_SCENE_HEIGHT)
+    };
+    this.pendingInteraction = { ...target, facing, run };
+    this.walkTarget = target;
+  }
+
+  private clearWalkTarget() {
+    this.walkTarget = null;
+    this.pendingInteraction = null;
+  }
+
+  private moveTowardWalkTarget(delta: number) {
+    if (!this.player || !this.walkTarget) return;
+
+    const dx = this.walkTarget.x - this.player.x;
+    const dy = this.walkTarget.y - this.player.y;
+    const distance = Math.hypot(dx, dy);
+    const maxStep = AVATAR_WALK_SPEED * (delta / 1000);
+
+    if (distance <= Math.max(WALK_TARGET_EPSILON, maxStep)) {
+      const pendingInteraction = this.pendingInteraction;
+      this.player.setVelocity(0, 0);
+      this.player.setPosition(this.walkTarget.x, this.walkTarget.y);
+      this.walkTarget = null;
+      this.pendingInteraction = null;
+      if (pendingInteraction) {
+        this.setAvatarFacing(pendingInteraction.facing);
+        pendingInteraction.run();
+      }
+      return;
+    }
+
+    this.setAvatarFacing(this.getFacingFromDelta(dx, dy));
+    this.player.setVelocity(
+      (dx / distance) * AVATAR_WALK_SPEED,
+      (dy / distance) * AVATAR_WALK_SPEED
+    );
+  }
+
+  private getFacingFromDelta(dx: number, dy: number): HubZoneFacing {
+    if (Math.abs(dx) > Math.abs(dy)) {
+      return dx < 0 ? "left" : "right";
+    }
+    return dy < 0 ? "up" : "down";
+  }
+
+  private setAvatarFacing(facing: HubZoneFacing) {
+    this.avatarFacing = facing;
+    if (!this.player) return;
+    this.player.setFlipX?.(facing === "left");
+  }
+
+  private showZoneArrivalLabel() {
+    if (!this.isWalkableMode() || this.visitedZoneLabels.has(this.currentZoneId)) {
+      return;
+    }
+    const add = this.add as Phaser.GameObjects.GameObjectFactory | undefined;
+    if (!add?.text) return;
+
+    this.visitedZoneLabels.add(this.currentZoneId);
+    const label = this.trackZoneObject(
+      add
+        .text(
+          VILLAGE_SCENE_WIDTH / 2,
+          46,
+          this.reducedMotion
+            ? HUB_ZONE_REGISTRY[this.currentZoneId].displayName
+            : `Entered ${HUB_ZONE_REGISTRY[this.currentZoneId].displayName}`,
+          {
+            fontFamily: "Inter, Segoe UI, sans-serif",
+            fontSize: this.reducedMotion ? "17px" : "18px",
+            color: "#ecfff8",
+            backgroundColor: "rgba(7, 11, 18, 0.76)",
+            padding: { x: 12, y: 6 },
+            resolution: 2
+          }
+        )
+        .setOrigin(0.5)
+        .setDepth(22)
+        .setAlpha(0.94)
+    );
+    this.zoneArrivalLabel = label;
+
+    if (!this.reducedMotion) {
+      this.tweens?.add({
+        targets: label,
+        alpha: 0,
+        delay: 1600,
+        duration: 450
+      });
+    }
+  }
+
+  private updatePlayer(delta = 16) {
+    if (!this.player) return;
+    const speed = AVATAR_WALK_SPEED;
     let vx = 0;
     let vy = 0;
 
-    if (this.cursors.left.isDown || this.keys.A.isDown) vx -= speed;
-    if (this.cursors.right.isDown || this.keys.D.isDown) vx += speed;
-    if (this.cursors.up.isDown || this.keys.W.isDown) vy -= speed;
-    if (this.cursors.down.isDown || this.keys.S.isDown) vy += speed;
+    if (this.cursors?.left.isDown || this.keys?.A?.isDown) vx -= speed;
+    if (this.cursors?.right.isDown || this.keys?.D?.isDown) vx += speed;
+    if (this.cursors?.up.isDown || this.keys?.W?.isDown) vy -= speed;
+    if (this.cursors?.down.isDown || this.keys?.S?.isDown) vy += speed;
 
     if (vx !== 0 && vy !== 0) {
       vx *= 0.707;
       vy *= 0.707;
+    }
+
+    if (vx !== 0 || vy !== 0) {
+      this.clearWalkTarget();
+      this.setAvatarFacing(this.getFacingFromDelta(vx, vy));
+      this.player.setVelocity(vx, vy);
+      return;
+    }
+
+    if (this.walkTarget) {
+      this.moveTowardWalkTarget(delta);
+      return;
     }
 
     this.player.setVelocity(vx, vy);
@@ -1089,12 +1282,12 @@ export class VillageScene extends Phaser.Scene {
     if (this.prefersTapPrompts()) {
       return this.legacyHub
         ? "Tap buildings for quick access."
-        : `${HUB_ZONE_REGISTRY[this.currentZoneId].displayName} - tap objects or exits.`;
+        : `${HUB_ZONE_REGISTRY[this.currentZoneId].displayName} - tap ground or objects.`;
     }
 
     return this.legacyHub
       ? "WASD/arrows - visit buildings for quick access."
-      : `${HUB_ZONE_REGISTRY[this.currentZoneId].displayName} - click objects or exits.`;
+      : `${HUB_ZONE_REGISTRY[this.currentZoneId].displayName} - click ground to walk.`;
   }
 
   private prefersTapPrompts(): boolean {
@@ -1124,16 +1317,58 @@ export class VillageScene extends Phaser.Scene {
   }
 
   enterZoneFromBuilding(building: BuildingZone) {
-    const transition = getHubZoneTransitionsFrom("commons-plaza").find(
-      (candidate) =>
-        candidate.triggerKind === "building_hit_zone" &&
-        candidate.sourceBuildingId === building.id
-    );
+    if (this.legacyHub) {
+      this.visitBuilding(building);
+      return;
+    }
+    const transition = this.getTransitionForBuilding(building.id);
     if (!transition) return;
+    this.queueInteractionAt(
+      transition.entryPoint.x,
+      transition.entryPoint.y,
+      transition.facing,
+      () => this.enterZone(transition.toZone)
+    );
+  }
+
+  private enterZoneFromBuildingImmediately(building: BuildingZone) {
+    const transition = this.getTransitionForBuilding(building.id);
+    if (!transition) return;
+    this.setAvatarFacing(transition.facing);
     this.enterZone(transition.toZone);
   }
 
-  private enterZoneFromTransition(trigger: HubZoneTransitionTrigger) {
+  private getTransitionForBuilding(
+    buildingId: BuildingId
+  ): HubZoneTransitionTrigger | undefined {
+    const transition = getHubZoneTransitionsFrom("commons-plaza").find(
+      (candidate) =>
+        candidate.triggerKind === "building_hit_zone" &&
+        candidate.sourceBuildingId === buildingId
+    );
+    return transition;
+  }
+
+  private enterPanelFromTrigger(
+    trigger: HubZonePanelTrigger,
+    x: number,
+    y: number
+  ) {
+    this.queueInteractionAt(x, y, "up", () =>
+      this.visitBuilding(trigger.opensPanelFor)
+    );
+  }
+
+  private enterZoneFromTransition(
+    trigger: HubZoneTransitionTrigger,
+    anchor = this.getTransitionAnchor(trigger)
+  ) {
+    this.queueInteractionAt(anchor.x, anchor.y, trigger.facing, () =>
+      this.resolveTransition(trigger)
+    );
+  }
+
+  private resolveTransition(trigger: HubZoneTransitionTrigger) {
     if (!this.isTransitionUnlockedForVisualState(trigger)) {
       if (!this.reducedMotion) {
         this.cameras.main.flash(90, 255, 202, 122, false);
@@ -1148,6 +1383,7 @@ export class VillageScene extends Phaser.Scene {
     options: { persist?: boolean } = { persist: true }
   ) {
     if (!isHubZoneId(zoneId)) return;
+    this.clearWalkTarget();
     this.currentZoneId = zoneId;
     if (options.persist !== false) {
       this.onEnterZone(zoneId);
@@ -1155,6 +1391,7 @@ export class VillageScene extends Phaser.Scene {
     this.buildActiveZone();
     const spawn = HUB_ZONE_REGISTRY[zoneId].defaultSpawnPoint;
     this.player?.setPosition(spawn.x, spawn.y);
+    this.showZoneArrivalLabel();
     if (!this.reducedMotion) {
       this.cameras.main.flash(90, 132, 247, 213, false);
     }
@@ -1246,4 +1483,8 @@ function hexColorToNumber(hex: string): number {
   const normalized = hex.replace("#", "");
   const parsed = Number.parseInt(normalized, 16);
   return Number.isFinite(parsed) ? parsed : 0x16202a;
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, value));
 }
