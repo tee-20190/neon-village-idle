@@ -106,7 +106,7 @@ export function getVillageVisualState(state: GameState): VillageVisualState {
         key,
         {
           purchased: Boolean(sealId && (state.prestige.watershed.sealLevels[sealId] ?? 0) > 0),
-          sealIndex: (index + 1) as 1 | 2 | 3 | 4 | 5 | 6,
+          sealIndex: (index + 1) as 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9,
           carvingAssetId: SEAL_CARVING_ASSETS[key],
           permanent: true
         }
@@ -123,7 +123,7 @@ export function getVillageVisualState(state: GameState): VillageVisualState {
             primerId &&
               state.prestige.memoryPrimer.purchasedUpgradeIds.includes(primerId)
           ),
-          primerIndex: (index + 1) as 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8,
+          primerIndex: (index + 1) as 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11,
           glyphAssetId: PRIMER_GLYPH_ASSETS[key],
           permanent: true
         }

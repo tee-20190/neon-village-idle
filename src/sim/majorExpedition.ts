@@ -368,6 +368,49 @@ export function getRainlinePostcardRoutineRouteDataMultiplier(
   );
 }
 
+export function getRainTickIndexSpeedBonus(state: GameState): number {
+  return hasMemoryPrimerUpgrade(state, "rain_tick_index")
+    ? MEMORY_PRIMER_EFFECTS.rainTickIndexSpeedBonus *
+        getBoundedLatePrimerScale(state, "rain_tick_index")
+    : 0;
+}
+
+export function getCrewLanternChecklistSuppliesFloor(
+  state: GameState
+): number {
+  return hasMemoryPrimerUpgrade(state, "crew_lantern_checklist")
+    ? Math.ceil(
+        MEMORY_PRIMER_EFFECTS.crewLanternChecklistSupplies *
+          getBoundedLatePrimerScale(state, "crew_lantern_checklist")
+      )
+    : 0;
+}
+
+export function getMudprintSortingRitualRouteDataMultiplier(
+  state: GameState
+): number {
+  if (!hasMemoryPrimerUpgrade(state, "mudprint_sorting_ritual")) return 1;
+  return (
+    1 +
+    (MEMORY_PRIMER_EFFECTS.mudprintSortingRitualRouteDataMultiplier - 1) *
+      getBoundedLatePrimerScale(state, "mudprint_sorting_ritual")
+  );
+}
+
+export function getMudprintSortingRitualRouteMemoryBonus(
+  state: GameState
+): number {
+  return hasMemoryPrimerUpgrade(state, "mudprint_sorting_ritual")
+    ? Math.max(
+        1,
+        Math.floor(
+          MEMORY_PRIMER_EFFECTS.mudprintSortingRitualRouteMemory *
+            getBoundedLatePrimerScale(state, "mudprint_sorting_ritual")
+        )
+      )
+    : 0;
+}
+
 export function getMajorExpeditionReadiness(
   state: GameState
 ): MajorExpeditionReadiness {
@@ -497,6 +540,7 @@ export function calculateRouteMemoryReward(state: GameState): number {
     ) +
     archiveBonus +
     getArchiveMarginCodesRouteMemoryBonus(state) +
+    getMudprintSortingRitualRouteMemoryBonus(state) +
     getSignalArchiveRouteMemoryBonus(state);
 
   return Math.max(
@@ -628,6 +672,11 @@ function applyMemoryPrimerRunStart(state: GameState): void {
   if (partsFloor > 0) {
     state.resources.parts = Math.max(state.resources.parts, partsFloor);
   }
+
+  const suppliesFloor = getCrewLanternChecklistSuppliesFloor(state);
+  if (suppliesFloor > 0) {
+    state.resources.supplies = Math.max(state.resources.supplies, suppliesFloor);
+  }
 }
 
 function getMemoryPrimerVisibleEffectNotification(
@@ -657,6 +706,15 @@ function getMemoryPrimerVisibleEffectNotification(
       return "Visible now: Major Expedition route-memory rewards keep a small archive-margin bonus.";
     case "rainline_postcard_routine":
       return "Visible now: route-data returns keep a small postcard-planning bonus.";
+    case "rain_tick_index":
+      return "Visible now: Lantern Gate crews keep a small rain-tick route-timer advantage.";
+    case "crew_lantern_checklist":
+      return `Visible now: future runs recover to at least ${formatResourceAmount(
+        "supplies",
+        getCrewLanternChecklistSuppliesFloor(state)
+      )} supplies.`;
+    case "mudprint_sorting_ritual":
+      return "Visible now: route-data returns and Major Expedition rewards keep a small mudprint-sorting bonus.";
   }
 }
 
@@ -813,6 +871,60 @@ function getCompoundedMemoryPrimerEffectText(
           1) *
           100
       )}% stronger on future runs.`;
+    case "rain_tick_index":
+      return `Expedition crews are ${formatShort(
+        getRainTickIndexSpeedBonus({
+          ...state,
+          prestige: {
+            ...state.prestige,
+            memoryPrimer: completeMemoryPrimerUpgrade(
+              state.prestige.memoryPrimer,
+              "rain_tick_index"
+            )
+          }
+        }) * 100
+      )}% faster on future runs.`;
+    case "crew_lantern_checklist":
+      return `Each run starts with ${formatResourceAmount(
+        "supplies",
+        getCrewLanternChecklistSuppliesFloor({
+          ...state,
+          prestige: {
+            ...state.prestige,
+            memoryPrimer: completeMemoryPrimerUpgrade(
+              state.prestige.memoryPrimer,
+              "crew_lantern_checklist"
+            )
+          }
+        })
+      )} supplies.`;
+    case "mudprint_sorting_ritual":
+      return `Route-data rewards are ${formatShort(
+        (getMudprintSortingRitualRouteDataMultiplier({
+          ...state,
+          prestige: {
+            ...state.prestige,
+            memoryPrimer: completeMemoryPrimerUpgrade(
+              state.prestige.memoryPrimer,
+              "mudprint_sorting_ritual"
+            )
+          }
+        }) -
+          1) *
+          100
+      )}% stronger and Major Expedition rewards gain ${formatResourceAmount(
+        "routeMemory",
+        getMudprintSortingRitualRouteMemoryBonus({
+          ...state,
+          prestige: {
+            ...state.prestige,
+            memoryPrimer: completeMemoryPrimerUpgrade(
+              state.prestige.memoryPrimer,
+              "mudprint_sorting_ritual"
+            )
+          }
+        })
+      )}.`;
   }
 }
 
@@ -856,6 +968,13 @@ function getWatershedPrimerEffectMultiplierForUpgrade(
 }
 
 function getBoundedSlice011BPrimerScale(
+  state: GameState,
+  upgradeId: RouteMemoryUpgradeId
+): number {
+  return Math.min(2.25, getWatershedPrimerEffectMultiplierForUpgrade(state, upgradeId));
+}
+
+function getBoundedLatePrimerScale(
   state: GameState,
   upgradeId: RouteMemoryUpgradeId
 ): number {

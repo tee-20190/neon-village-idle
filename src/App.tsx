@@ -159,6 +159,26 @@ const ROUTE_ART_URLS = {
   civic_pumpworks_gallery: new URL(
     "../visuals/generated/runtime/rainline_map_960.jpg",
     import.meta.url
+  ).href,
+  sump_orchard_walkway: new URL(
+    "../visuals/generated/runtime/rainline_map_960.jpg",
+    import.meta.url
+  ).href,
+  kettle_bridge_service: new URL(
+    "../visuals/generated/runtime/rainline_map_960.jpg",
+    import.meta.url
+  ).href,
+  lamplit_ticket_hall: new URL(
+    "../visuals/generated/runtime/rainline_map_960.jpg",
+    import.meta.url
+  ).href,
+  dripline_observatory_steps: new URL(
+    "../visuals/generated/runtime/rainline_map_960.jpg",
+    import.meta.url
+  ).href,
+  north_pump_causeway: new URL(
+    "../visuals/generated/runtime/rainline_map_960.jpg",
+    import.meta.url
   ).href
 } as const satisfies Record<RouteId, string>;
 

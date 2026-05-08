@@ -32,7 +32,10 @@ export type RouteMemoryUpgradeId =
   | "dockhand_return_drill"
   | "solder_label_habit"
   | "archive_margin_codes"
-  | "rainline_postcard_routine";
+  | "rainline_postcard_routine"
+  | "rain_tick_index"
+  | "crew_lantern_checklist"
+  | "mudprint_sorting_ritual";
 
 export type WatershedSealId =
   | "rows_under_glass"
@@ -40,7 +43,10 @@ export type WatershedSealId =
   | "dry_salvage_ledger"
   | "seed_cache_vellum"
   | "dock_return_knot"
-  | "archive_margin_stamp";
+  | "archive_margin_stamp"
+  | "rain_tick_bell"
+  | "lantern_checklist_wick"
+  | "mudprint_stamp";
 
 export type WatershedUpgradeId = WatershedSealId;
 
@@ -63,7 +69,12 @@ export type SignalArchiveRecordId =
   | "seal_carving_index"
   | "glowhouse_seed_rainbook"
   | "dockhand_return_notches"
-  | "archive_margin_stampbook";
+  | "archive_margin_stampbook"
+  | "sump_orchard_waterlist"
+  | "kettle_bridge_brace_notes"
+  | "ticket_hall_stub_index"
+  | "observatory_rainlog"
+  | "north_pump_causeway_roll";
 
 export type RainlineConditionId =
   | "switchyard_blackout"
@@ -73,7 +84,11 @@ export type RainlineConditionId =
   | "mirror_lane_echoes"
   | "pumpworks_backwash"
   | "primer_fog"
-  | "seal_weight";
+  | "seal_weight"
+  | "orchard_overflow"
+  | "bridge_crosswind"
+  | "ticket_static"
+  | "observatory_downpour";
 
 export type AchievementId =
   | "first_crew_home"
@@ -100,7 +115,12 @@ export type RouteId =
   | "stormglass_transit_yard"
   | "aqueduct_signal_spine"
   | "blackout_market_roofs"
-  | "civic_pumpworks_gallery";
+  | "civic_pumpworks_gallery"
+  | "sump_orchard_walkway"
+  | "kettle_bridge_service"
+  | "lamplit_ticket_hall"
+  | "dripline_observatory_steps"
+  | "north_pump_causeway";
 
 export type DropRarity =
   | "common"
@@ -162,7 +182,12 @@ export type VillageProjectId =
   | "tune-transit-yard-beacons"
   | "fit-aqueduct-signal-gutters"
   | "pin-blackout-market-awnings"
-  | "restore-pumpworks-gallery-valves";
+  | "restore-pumpworks-gallery-valves"
+  | "stake-sump-orchard-walkway"
+  | "brace-kettle-bridge-service"
+  | "sort-ticket-hall-stubs"
+  | "calibrate-observatory-rainmarks"
+  | "seal-north-pump-causeway";
 
 export type RouteCompletionState = Record<RouteId, number>;
 

@@ -2,7 +2,7 @@
 
 **Single entry point for the Neon Village docs tree.** Read this first; every other doc is reachable from here.
 
-Last updated: 2026-05-08 (Slice 0.11b shipped; resume from Slice 0.11c).
+Last updated: 2026-05-08 (Slice 0.11c shipped; resume from Slice 0.15).
 
 ---
 
@@ -64,7 +64,7 @@ Codex `/goal` targets. Each spec is rigorously written: acceptance criteria, in/
 | [`SLICE_HUB_M5_POLISH_PERF_AUDIO_COHABITATION.md`](SLICE_HUB_M5_POLISH_PERF_AUDIO_COHABITATION.md) | SHIPPED 2026-05-08 | Hub Model C M5. Zone lifecycle diagnostics, audio cohabitation contract, and store screenshot candidate metadata. |
 | [`slices/SLICE_0_11A_ROUTES_PROJECTS_DENSITY.md`](slices/SLICE_0_11A_ROUTES_PROJECTS_DENSITY.md) | SHIPPED 2026-05-08 | Routes/projects density wave: five routes, five projects, archive/condition support, Miri lines, text-only reactions. |
 | [`slices/SLICE_0_11B_PRIMERS_SEALS_DENSITY.md`](slices/SLICE_0_11B_PRIMERS_SEALS_DENSITY.md) | SHIPPED 2026-05-08 | Primers/seals density wave: five primers, three seals, archive/condition support, companion placeholder weights, Miri lines, text-only reactions. |
-| [`slices/SLICE_0_11C_CONDITIONS_REMAINDER_DENSITY.md`](slices/SLICE_0_11C_CONDITIONS_REMAINDER_DENSITY.md) | /goal-ready 2026-05-08 | Conditions/remainder density wave: five routes, five projects, three primers, three seals, archive/condition support, hybrid gap-fill data, Miri lines, text-only reactions. |
+| [`slices/SLICE_0_11C_CONDITIONS_REMAINDER_DENSITY.md`](slices/SLICE_0_11C_CONDITIONS_REMAINDER_DENSITY.md) | SHIPPED 2026-05-08 | Conditions/remainder density wave: five routes, five projects, three primers, three seals, archive/condition support, hybrid gap-fill data, 50 tagged Miri lines, text-only reactions, cap/balance assertions, and browser boot proof. |
 
 **To add a new slice:** write the spec as `slices/SLICE_X_Y_NAME.md` mirroring the 0.13 spec's section structure. Then paste the `/goal` directive from the spec's top into Codex.
 
@@ -114,7 +114,7 @@ Read only for "why did we change direction?" archaeology. Do not act on. Each fi
 
 ## Current critical path (2026-05-07)
 
-**RESUME FROM:** Slice 0.11c - Conditions + Remainder Density. Author `docs/slices/SLICE_0_11C_CONDITIONS_REMAINDER_DENSITY.md` if missing, then implement the remaining 0.11c contract from `docs/PHASE_1_PLAN.md` and `docs/HYBRID_ROADMAP_2026_05_07.md`: final Phase 1 density wave, condition/remainder support, text-only visual-state reactions, focused tests, full suite, build, balance sim, and browser boot.
+**RESUME FROM:** Slice 0.15 - Drop Roster + Tables. Author `docs/slices/SLICE_0_15_DROP_ROSTER_TABLES.md` if missing, then implement the 24 Drop IDs from `docs/archive/prompts/drop_icons_v1_GEMINI_DESIGN_PROMPT.md` section 5, six set tables, route drop-table differentiation, cap assertions, focused tests, full suite, build, balance sim, and browser boot.
 
 | # | Item | Status |
 |---|---|---|
@@ -131,6 +131,7 @@ Read only for "why did we change direction?" archaeology. Do not act on. Each fi
 | 11 | 5 flagship Claude.ai design prompts | One per week pacing: Dispatch Locker → Companion Habitat → Atlas Evidence/Dock → Reveal/Frame Styleboard → Sister Anchor Scenelet. |
 | 12 | Slice 0.11a - Routes + Projects Density | SHIPPED 2026-05-08 - added five routes, five projects, six archive records, two Rainline Conditions, 50 tagged Miri lines, route drop hooks, text-only visual-state markers, cap/balance assertions, and browser boot proof. See [`slices/SLICE_0_11A_ROUTES_PROJECTS_DENSITY.md`](slices/SLICE_0_11A_ROUTES_PROJECTS_DENSITY.md). |
 | 13 | Slice 0.11b - Primers + Seals Density | SHIPPED 2026-05-08 - added five Memory Primers, three Watershed Seals, five Signal Archive records, two Rainline Conditions, companion placeholder weights, 50 tagged Miri lines, text-only visual-state markers, cap/balance assertions, and browser boot proof. See [`slices/SLICE_0_11B_PRIMERS_SEALS_DENSITY.md`](slices/SLICE_0_11B_PRIMERS_SEALS_DENSITY.md). |
+| 14 | Slice 0.11c - Conditions + Remainder Density | SHIPPED 2026-05-08 - added five routes, five projects, three Memory Primers, three Watershed Seals, five Signal Archive records, four Rainline Conditions, 0.11a-0.11c drop-hook coverage, 0.11b-0.11c companion placeholder weights, 50 tagged Miri lines, text-only visual-state markers, cap/balance assertions, and browser boot proof. See [`slices/SLICE_0_11C_CONDITIONS_REMAINDER_DENSITY.md`](slices/SLICE_0_11C_CONDITIONS_REMAINDER_DENSITY.md). |
 
 **Dev-only blockers** (not Codex-doable): Steamworks setup, store assets, human playtest, desktop packaging, content approval. See last section of [`STEAM_EA_READINESS_SELF_EVALUATION.md`](STEAM_EA_READINESS_SELF_EVALUATION.md).
 

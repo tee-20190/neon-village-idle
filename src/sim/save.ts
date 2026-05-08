@@ -869,6 +869,11 @@ function normalizeSignalArchiveRecordId(
     case "glowhouse_seed_rainbook":
     case "dockhand_return_notches":
     case "archive_margin_stampbook":
+    case "sump_orchard_waterlist":
+    case "kettle_bridge_brace_notes":
+    case "ticket_hall_stub_index":
+    case "observatory_rainlog":
+    case "north_pump_causeway_roll":
       return recordId;
     default:
       return null;
@@ -887,6 +892,10 @@ function normalizeRainlineConditionId(
     case "pumpworks_backwash":
     case "primer_fog":
     case "seal_weight":
+    case "orchard_overflow":
+    case "bridge_crosswind":
+    case "ticket_static":
+    case "observatory_downpour":
       return conditionId;
     default:
       return null;
@@ -927,6 +936,9 @@ function normalizeRouteMemoryUpgradeId(
     case "solder_label_habit":
     case "archive_margin_codes":
     case "rainline_postcard_routine":
+    case "rain_tick_index":
+    case "crew_lantern_checklist":
+    case "mudprint_sorting_ritual":
       return upgradeId;
     default:
       return null;
@@ -977,6 +989,11 @@ function normalizeRouteId(routeId: string | null | undefined): RouteId | null {
     case "aqueduct_signal_spine":
     case "blackout_market_roofs":
     case "civic_pumpworks_gallery":
+    case "sump_orchard_walkway":
+    case "kettle_bridge_service":
+    case "lamplit_ticket_hall":
+    case "dripline_observatory_steps":
+    case "north_pump_causeway":
       return routeId;
     case "drizzle_market":
       return "market_alley_ruins";
@@ -1020,6 +1037,11 @@ function normalizeVillageProjectId(
     case "fit-aqueduct-signal-gutters":
     case "pin-blackout-market-awnings":
     case "restore-pumpworks-gallery-valves":
+    case "stake-sump-orchard-walkway":
+    case "brace-kettle-bridge-service":
+    case "sort-ticket-hall-stubs":
+    case "calibrate-observatory-rainmarks":
+    case "seal-north-pump-causeway":
       return projectId;
     case "market_string_lights":
       return "patch-glowhouse-skylights";

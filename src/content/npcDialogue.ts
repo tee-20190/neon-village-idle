@@ -297,7 +297,136 @@ export const SLICE_0_11B_PRIMARY_DIALOGUE: MiriDialogueDefinition[] = [
   }
 ];
 
+export const SLICE_0_11C_PRIMARY_DIALOGUE: MiriDialogueDefinition[] = [
+  {
+    id: "slice-0-11c-primary-route-sump-orchard",
+    text: "Miri: Sump Orchard Walkway is logged. The fruit tags are route notes now. Nobody taste-tests evidence.",
+    condition: { kind: "route_completed", routeId: "sump_orchard_walkway", min: 1 }
+  },
+  {
+    id: "slice-0-11c-primary-route-kettle-bridge",
+    text: "Miri: Kettle Bridge is mapped. Crosswind gets less mysterious when you bolt notes down.",
+    condition: { kind: "route_completed", routeId: "kettle_bridge_service", min: 1 }
+  },
+  {
+    id: "slice-0-11c-primary-route-ticket-hall",
+    text: "Miri: Ticket Hall stubs are sorted. The old queue finally did one useful thing.",
+    condition: { kind: "route_completed", routeId: "lamplit_ticket_hall", min: 1 }
+  },
+  {
+    id: "slice-0-11c-primary-route-observatory",
+    text: "Miri: Observatory Steps are real. A rain gauge is just a clock that complains.",
+    condition: { kind: "route_completed", routeId: "dripline_observatory_steps", min: 1 }
+  },
+  {
+    id: "slice-0-11c-primary-route-north-pump",
+    text: "Miri: North Pump Causeway is pinned. That's the map edge, not an invitation to sprint past it.",
+    condition: { kind: "route_completed", routeId: "north_pump_causeway", min: 1 }
+  },
+  {
+    id: "slice-0-11c-primary-project-sump-ready",
+    text: "Miri: Orchard stakes are ready. Overflow is easier to respect when it has little signs.",
+    condition: { kind: "project_available", projectId: "stake-sump-orchard-walkway" }
+  },
+  {
+    id: "slice-0-11c-primary-project-bridge-ready",
+    text: "Miri: Kettle Bridge braces are ready. The wind can object in writing.",
+    condition: { kind: "project_available", projectId: "brace-kettle-bridge-service" }
+  },
+  {
+    id: "slice-0-11c-primary-project-ticket-ready",
+    text: "Miri: Ticket stubs are ready to sort. Somehow the damp paper has standards.",
+    condition: { kind: "project_available", projectId: "sort-ticket-hall-stubs" }
+  },
+  {
+    id: "slice-0-11c-primary-project-observatory-ready",
+    text: "Miri: Observatory rainmarks are ready. Let us make the sky cite sources.",
+    condition: { kind: "project_available", projectId: "calibrate-observatory-rainmarks" }
+  },
+  {
+    id: "slice-0-11c-primary-project-north-pump-ready",
+    text: "Miri: North Pump sealant is ready. A dry edge is still an edge.",
+    condition: { kind: "project_available", projectId: "seal-north-pump-causeway" }
+  },
+  {
+    id: "slice-0-11c-primary-primer-rain-tick",
+    text: "Miri: Rain-Tick Index learned. The gate is counting weather like it owes us parts.",
+    condition: { kind: "memory_primer", upgradeId: "rain_tick_index" }
+  },
+  {
+    id: "slice-0-11c-primary-primer-lantern-checklist",
+    text: "Miri: Crew Lantern Checklist learned. Starting prepared is less dramatic and better.",
+    condition: { kind: "memory_primer", upgradeId: "crew_lantern_checklist" }
+  },
+  {
+    id: "slice-0-11c-primary-primer-mudprint",
+    text: "Miri: Mudprint Sorting Ritual learned. We have promoted footprints into accounting.",
+    condition: { kind: "memory_primer", upgradeId: "mudprint_sorting_ritual" }
+  },
+  {
+    id: "slice-0-11c-primary-seal-rain-tick",
+    text: "Miri: Rain-Tick Bell is set. If the rain gets rhythm, we get a schedule.",
+    condition: { kind: "watershed_seal", sealId: "rain_tick_bell" }
+  },
+  {
+    id: "slice-0-11c-primary-seal-lantern-wick",
+    text: "Miri: Lantern Checklist Wick is set. The first pack step now survives the ceremony.",
+    condition: { kind: "watershed_seal", sealId: "lantern_checklist_wick" }
+  },
+  {
+    id: "slice-0-11c-primary-seal-mudprint",
+    text: "Miri: Mudprint Stamp is set. The boot tray has become an archive, which tracks.",
+    condition: { kind: "watershed_seal", sealId: "mudprint_stamp" }
+  },
+  {
+    id: "slice-0-11c-primary-archive-sump",
+    text: "Miri: Sump Orchard Waterlist filed. Overflow gets one less excuse.",
+    condition: { kind: "signal_archive_record", recordId: "sump_orchard_waterlist" }
+  },
+  {
+    id: "slice-0-11c-primary-archive-bridge",
+    text: "Miri: Kettle Bridge Brace Notes filed. The crosswind has been annotated.",
+    condition: { kind: "signal_archive_record", recordId: "kettle_bridge_brace_notes" }
+  },
+  {
+    id: "slice-0-11c-primary-archive-ticket",
+    text: "Miri: Ticket Hall Stub Index filed. Old transit bureaucracy finally paid rent.",
+    condition: { kind: "signal_archive_record", recordId: "ticket_hall_stub_index" }
+  },
+  {
+    id: "slice-0-11c-primary-archive-observatory",
+    text: "Miri: Observatory Rainlog filed. Downpour math is still math.",
+    condition: { kind: "signal_archive_record", recordId: "observatory_rainlog" }
+  },
+  {
+    id: "slice-0-11c-primary-archive-north-pump",
+    text: "Miri: North Pump Causeway Roll filed. Rainline Commons has a dry edge.",
+    condition: { kind: "signal_archive_record", recordId: "north_pump_causeway_roll" }
+  },
+  {
+    id: "slice-0-11c-primary-condition-orchard",
+    text: "Miri: Orchard Overflow mastered. The stakes held, and nobody had to pretend floating was strategy.",
+    condition: { kind: "rainline_condition_completed", conditionId: "orchard_overflow" }
+  },
+  {
+    id: "slice-0-11c-primary-condition-bridge",
+    text: "Miri: Bridge Crosswind mastered. Slower, yes. Guessier, no.",
+    condition: { kind: "rainline_condition_completed", conditionId: "bridge_crosswind" }
+  },
+  {
+    id: "slice-0-11c-primary-condition-ticket",
+    text: "Miri: Ticket Static mastered. The stubs were noisy, but they paid out.",
+    condition: { kind: "rainline_condition_completed", conditionId: "ticket_static" }
+  },
+  {
+    id: "slice-0-11c-primary-condition-observatory",
+    text: "Miri: Observatory Downpour mastered. The rainlog got smug. It also got useful.",
+    condition: { kind: "rainline_condition_completed", conditionId: "observatory_downpour" }
+  }
+];
+
 export const MIRI_PRIMARY_DIALOGUE: MiriDialogueDefinition[] = [
+  ...SLICE_0_11C_PRIMARY_DIALOGUE,
   ...SLICE_0_11B_PRIMARY_DIALOGUE,
   ...SLICE_0_11A_PRIMARY_DIALOGUE,
   {
@@ -773,7 +902,136 @@ export const SLICE_0_11B_PANEL_DIALOGUE: MiriDialogueDefinition[] = [
   }
 ];
 
+export const SLICE_0_11C_PANEL_DIALOGUE: MiriDialogueDefinition[] = [
+  {
+    id: "slice-0-11c-panel-route-sump",
+    text: "Sump Orchard Walkway logged: stake overflow before it becomes a surprise.",
+    condition: { kind: "route_completed", routeId: "sump_orchard_walkway", min: 1 }
+  },
+  {
+    id: "slice-0-11c-panel-route-bridge",
+    text: "Kettle Bridge Service logged: crosswind notes need braces, not optimism.",
+    condition: { kind: "route_completed", routeId: "kettle_bridge_service", min: 1 }
+  },
+  {
+    id: "slice-0-11c-panel-route-ticket",
+    text: "Lamplit Ticket Hall logged: stub dates can become route dates.",
+    condition: { kind: "route_completed", routeId: "lamplit_ticket_hall", min: 1 }
+  },
+  {
+    id: "slice-0-11c-panel-route-observatory",
+    text: "Dripline Observatory logged: rainmarks are now board marks.",
+    condition: { kind: "route_completed", routeId: "dripline_observatory_steps", min: 1 }
+  },
+  {
+    id: "slice-0-11c-panel-route-north-pump",
+    text: "North Pump Causeway logged: lower-bound Rainline Commons route set is closed.",
+    condition: { kind: "route_completed", routeId: "north_pump_causeway", min: 1 }
+  },
+  {
+    id: "slice-0-11c-panel-project-sump",
+    text: "Stake Sump Orchard Walkway is available; build the text-only orchard stake marker.",
+    condition: { kind: "project_available", projectId: "stake-sump-orchard-walkway" }
+  },
+  {
+    id: "slice-0-11c-panel-project-bridge",
+    text: "Brace Kettle Bridge Service is available; build the text-only bridge brace marker.",
+    condition: { kind: "project_available", projectId: "brace-kettle-bridge-service" }
+  },
+  {
+    id: "slice-0-11c-panel-project-ticket",
+    text: "Sort Ticket Hall Stubs is available; build the text-only ticket sorter marker.",
+    condition: { kind: "project_available", projectId: "sort-ticket-hall-stubs" }
+  },
+  {
+    id: "slice-0-11c-panel-project-observatory",
+    text: "Calibrate Observatory Rainmarks is available; build the text-only rainmark marker.",
+    condition: { kind: "project_available", projectId: "calibrate-observatory-rainmarks" }
+  },
+  {
+    id: "slice-0-11c-panel-project-north-pump",
+    text: "Seal North Pump Causeway is available; build the text-only north pump marker.",
+    condition: { kind: "project_available", projectId: "seal-north-pump-causeway" }
+  },
+  {
+    id: "slice-0-11c-panel-primer-rain-tick",
+    text: "Rain-Tick Index: route timers keep a small remembered cadence.",
+    condition: { kind: "memory_primer", upgradeId: "rain_tick_index" }
+  },
+  {
+    id: "slice-0-11c-panel-primer-checklist",
+    text: "Crew Lantern Checklist: future runs begin with a small supply floor.",
+    condition: { kind: "memory_primer", upgradeId: "crew_lantern_checklist" }
+  },
+  {
+    id: "slice-0-11c-panel-primer-mudprint",
+    text: "Mudprint Sorting Ritual: route-data and route-memory planning get a small lift.",
+    condition: { kind: "memory_primer", upgradeId: "mudprint_sorting_ritual" }
+  },
+  {
+    id: "slice-0-11c-panel-seal-rain-tick",
+    text: "Rain-Tick Bell set: the rain cadence survives Watershed wash.",
+    condition: { kind: "watershed_seal", sealId: "rain_tick_bell" }
+  },
+  {
+    id: "slice-0-11c-panel-seal-wick",
+    text: "Lantern Checklist Wick set: the checklist starts lit next generation.",
+    condition: { kind: "watershed_seal", sealId: "lantern_checklist_wick" }
+  },
+  {
+    id: "slice-0-11c-panel-seal-mudprint",
+    text: "Mudprint Stamp set: sorted boot marks persist as planning marks.",
+    condition: { kind: "watershed_seal", sealId: "mudprint_stamp" }
+  },
+  {
+    id: "slice-0-11c-panel-archive-sump",
+    text: "Archive filed: Sump Orchard Waterlist unlocks Orchard Overflow.",
+    condition: { kind: "signal_archive_record", recordId: "sump_orchard_waterlist" }
+  },
+  {
+    id: "slice-0-11c-panel-archive-bridge",
+    text: "Archive filed: Kettle Bridge Brace Notes unlocks Bridge Crosswind.",
+    condition: { kind: "signal_archive_record", recordId: "kettle_bridge_brace_notes" }
+  },
+  {
+    id: "slice-0-11c-panel-archive-ticket",
+    text: "Archive filed: Ticket Hall Stub Index unlocks Ticket Static.",
+    condition: { kind: "signal_archive_record", recordId: "ticket_hall_stub_index" }
+  },
+  {
+    id: "slice-0-11c-panel-archive-observatory",
+    text: "Archive filed: Observatory Rainlog unlocks Observatory Downpour.",
+    condition: { kind: "signal_archive_record", recordId: "observatory_rainlog" }
+  },
+  {
+    id: "slice-0-11c-panel-archive-north-pump",
+    text: "Archive filed: North Pump Causeway Roll closes the 0.11c evidence chain.",
+    condition: { kind: "signal_archive_record", recordId: "north_pump_causeway_roll" }
+  },
+  {
+    id: "slice-0-11c-panel-condition-orchard",
+    text: "Condition mastered: Orchard Overflow.",
+    condition: { kind: "rainline_condition_completed", conditionId: "orchard_overflow" }
+  },
+  {
+    id: "slice-0-11c-panel-condition-bridge",
+    text: "Condition mastered: Bridge Crosswind.",
+    condition: { kind: "rainline_condition_completed", conditionId: "bridge_crosswind" }
+  },
+  {
+    id: "slice-0-11c-panel-condition-ticket",
+    text: "Condition mastered: Ticket Static.",
+    condition: { kind: "rainline_condition_completed", conditionId: "ticket_static" }
+  },
+  {
+    id: "slice-0-11c-panel-condition-observatory",
+    text: "Condition mastered: Observatory Downpour.",
+    condition: { kind: "rainline_condition_completed", conditionId: "observatory_downpour" }
+  }
+];
+
 export const MIRI_PANEL_DIALOGUE: MiriDialogueDefinition[] = [
+  ...SLICE_0_11C_PANEL_DIALOGUE,
   ...SLICE_0_11B_PANEL_DIALOGUE,
   ...SLICE_0_11A_PANEL_DIALOGUE,
   {

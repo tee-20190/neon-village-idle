@@ -51,7 +51,7 @@ import type {
 
 describe("Slice 0.11b primer and seal density", () => {
   it("extends Memory Primers with bounded deterministic effects", () => {
-    expect(MEMORY_PRIMER_ORDER.slice(-5)).toEqual([
+    expect(MEMORY_PRIMER_ORDER.slice(3, 8)).toEqual([
       ...SLICE_0_11B_MEMORY_PRIMER_IDS
     ]);
 
@@ -140,7 +140,7 @@ describe("Slice 0.11b primer and seal density", () => {
   });
 
   it("extends Watershed Seals and scales paired new primers", () => {
-    expect(WATERSHED_SEAL_ORDER.slice(-3)).toEqual([
+    expect(WATERSHED_SEAL_ORDER.slice(3, 6)).toEqual([
       ...SLICE_0_11B_WATERSHED_SEAL_IDS
     ]);
 
@@ -191,10 +191,10 @@ describe("Slice 0.11b primer and seal density", () => {
   });
 
   it("adds primer and seal archive records plus two bounded conditions", () => {
-    expect(SIGNAL_ARCHIVE_ORDER.slice(-5)).toEqual([
+    expect(SIGNAL_ARCHIVE_ORDER.slice(14, 19)).toEqual([
       ...SLICE_0_11B_SIGNAL_ARCHIVE_RECORD_IDS
     ]);
-    expect(RAINLINE_CONDITION_ORDER.slice(-2)).toEqual([
+    expect(RAINLINE_CONDITION_ORDER.slice(6, 8)).toEqual([
       ...SLICE_0_11B_RAINLINE_CONDITION_IDS
     ]);
 

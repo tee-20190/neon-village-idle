@@ -24,7 +24,12 @@ export const SIGNAL_ARCHIVE_ORDER = [
   "seal_carving_index",
   "glowhouse_seed_rainbook",
   "dockhand_return_notches",
-  "archive_margin_stampbook"
+  "archive_margin_stampbook",
+  "sump_orchard_waterlist",
+  "kettle_bridge_brace_notes",
+  "ticket_hall_stub_index",
+  "observatory_rainlog",
+  "north_pump_causeway_roll"
 ] as const satisfies SignalArchiveRecordId[];
 
 export const SLICE_0_11B_SIGNAL_ARCHIVE_RECORD_IDS = [
@@ -35,6 +40,14 @@ export const SLICE_0_11B_SIGNAL_ARCHIVE_RECORD_IDS = [
   "archive_margin_stampbook"
 ] as const satisfies SignalArchiveRecordId[];
 
+export const SLICE_0_11C_SIGNAL_ARCHIVE_RECORD_IDS = [
+  "sump_orchard_waterlist",
+  "kettle_bridge_brace_notes",
+  "ticket_hall_stub_index",
+  "observatory_rainlog",
+  "north_pump_causeway_roll"
+] as const satisfies SignalArchiveRecordId[];
+
 export const RAINLINE_CONDITION_ORDER = [
   "switchyard_blackout",
   "thin_supplies",
@@ -43,12 +56,23 @@ export const RAINLINE_CONDITION_ORDER = [
   "mirror_lane_echoes",
   "pumpworks_backwash",
   "primer_fog",
-  "seal_weight"
+  "seal_weight",
+  "orchard_overflow",
+  "bridge_crosswind",
+  "ticket_static",
+  "observatory_downpour"
 ] as const satisfies RainlineConditionId[];
 
 export const SLICE_0_11B_RAINLINE_CONDITION_IDS = [
   "primer_fog",
   "seal_weight"
+] as const satisfies RainlineConditionId[];
+
+export const SLICE_0_11C_RAINLINE_CONDITION_IDS = [
+  "orchard_overflow",
+  "bridge_crosswind",
+  "ticket_static",
+  "observatory_downpour"
 ] as const satisfies RainlineConditionId[];
 
 export const SIGNAL_ARCHIVE_COPY = {
@@ -91,7 +115,16 @@ export const SIGNAL_ARCHIVE_EFFECTS = {
   primerFogRouteDataMultiplier: 1.04,
   primerFogRouteMemoryReward: 4,
   sealWeightSupplyMultiplier: 1.06,
-  sealWeightRouteMemoryReward: 4
+  sealWeightRouteMemoryReward: 4,
+  orchardOverflowSupplyMultiplier: 1.05,
+  orchardOverflowRouteMemoryReward: 4,
+  bridgeCrosswindDurationMultiplier: 1.05,
+  bridgeCrosswindRouteMemoryReward: 4,
+  ticketStaticRouteDataMultiplier: 1.05,
+  ticketStaticRouteMemoryReward: 4,
+  observatoryDownpourDurationMultiplier: 1.08,
+  observatoryDownpourRouteDataMultiplier: 1.08,
+  observatoryDownpourRouteMemoryReward: 5
 } as const;
 
 export const SIGNAL_ARCHIVE_RECORDS: Record<
@@ -438,6 +471,116 @@ export const SIGNAL_ARCHIVE_RECORDS: Record<
       watershedSeals: ["archive_margin_stamp"]
     },
     unlocksConditionId: "seal_weight"
+  },
+  sump_orchard_waterlist: {
+    id: "sump_orchard_waterlist",
+    name: "Sump Orchard Waterlist",
+    description:
+      "Overflow stake notes copied into a route table so orchard water stops surprising crews.",
+    effect:
+      "Unlocks Orchard Overflow, a light supply-pressure condition for late-route runs.",
+    cost: [
+      { resource: "routeMemory", amount: 2 },
+      { resource: "routeData", amount: 48 },
+      { resource: "blueprints", amount: 2 }
+    ],
+    requires: {
+      prestigeRuns: 1,
+      recordId: "pumpworks_pressure_map",
+      routeIntel: ["sump_orchard_walkway"],
+      lifetimeRouteCompletions: {
+        sump_orchard_walkway: 1
+      }
+    },
+    unlocksConditionId: "orchard_overflow"
+  },
+  kettle_bridge_brace_notes: {
+    id: "kettle_bridge_brace_notes",
+    name: "Kettle Bridge Brace Notes",
+    description:
+      "Crosswind brace marks translated into a bridge service sheet the Board can keep clipped.",
+    effect:
+      "Unlocks Bridge Crosswind, a light route-duration condition for bridge-heavy plans.",
+    cost: [
+      { resource: "routeMemory", amount: 2 },
+      { resource: "routeData", amount: 52 },
+      { resource: "blueprints", amount: 2 }
+    ],
+    requires: {
+      prestigeRuns: 1,
+      recordId: "sump_orchard_waterlist",
+      routeIntel: ["kettle_bridge_service"],
+      lifetimeRouteCompletions: {
+        kettle_bridge_service: 1
+      }
+    },
+    unlocksConditionId: "bridge_crosswind"
+  },
+  ticket_hall_stub_index: {
+    id: "ticket_hall_stub_index",
+    name: "Ticket Hall Stub Index",
+    description:
+      "Ticket-stub dates sorted into a quiet index of which lamplit hall paths still count.",
+    effect:
+      "Unlocks Ticket Static, a route-data condition for stub-indexed runs.",
+    cost: [
+      { resource: "routeMemory", amount: 2 },
+      { resource: "routeData", amount: 56 },
+      { resource: "blueprints", amount: 2 }
+    ],
+    requires: {
+      prestigeRuns: 1,
+      recordId: "kettle_bridge_brace_notes",
+      routeIntel: ["lamplit_ticket_hall"],
+      lifetimeRouteCompletions: {
+        lamplit_ticket_hall: 1
+      }
+    },
+    unlocksConditionId: "ticket_static"
+  },
+  observatory_rainlog: {
+    id: "observatory_rainlog",
+    name: "Observatory Rainlog",
+    description:
+      "Rain gauge rows and step rubbings filed together so downpour math becomes route math.",
+    effect:
+      "Unlocks Observatory Downpour, a heavier route-data condition for late runs.",
+    cost: [
+      { resource: "routeMemory", amount: 3 },
+      { resource: "routeData", amount: 62 },
+      { resource: "blueprints", amount: 3 }
+    ],
+    requires: {
+      prestigeRuns: 1,
+      recordId: "ticket_hall_stub_index",
+      routeIntel: ["dripline_observatory_steps"],
+      lifetimeRouteCompletions: {
+        dripline_observatory_steps: 1
+      }
+    },
+    unlocksConditionId: "observatory_downpour"
+  },
+  north_pump_causeway_roll: {
+    id: "north_pump_causeway_roll",
+    name: "North Pump Causeway Roll",
+    description:
+      "The final lower-bound Rainline Commons route roll, sealed as evidence instead of expansion bait.",
+    effect:
+      "Closes the 0.11c archive chain and gives later Atlas evidence work a stable Rainline Commons endpoint.",
+    cost: [
+      { resource: "routeMemory", amount: 3 },
+      { resource: "routeData", amount: 68 },
+      { resource: "blueprints", amount: 3 }
+    ],
+    requires: {
+      prestigeRuns: 1,
+      recordId: "observatory_rainlog",
+      routeIntel: ["north_pump_causeway"],
+      lifetimeRouteCompletions: {
+        north_pump_causeway: 1
+      },
+      completedConditionIds: ["observatory_downpour"]
+    }
   }
 };
 
@@ -580,5 +723,73 @@ export const RAINLINE_CONDITIONS: Record<
       }
     ],
     requiresRecordId: "archive_margin_stampbook"
+  },
+  orchard_overflow: {
+    id: "orchard_overflow",
+    name: "Orchard Overflow",
+    description:
+      "Depart while sump orchard overflow is high and prove the stake notes hold under extra packing pressure.",
+    constraint:
+      "Every route costs 5% more supplies for this run while crews carry overflow stakes.",
+    reward:
+      "The returning Major Expedition adds route memory and files the orchard overflow pattern as mastered.",
+    rewardPreview: [
+      {
+        resource: "routeMemory",
+        amount: SIGNAL_ARCHIVE_EFFECTS.orchardOverflowRouteMemoryReward
+      }
+    ],
+    requiresRecordId: "sump_orchard_waterlist"
+  },
+  bridge_crosswind: {
+    id: "bridge_crosswind",
+    name: "Bridge Crosswind",
+    description:
+      "Depart while bridge winds are bad and prove the brace notes make slower routing worth it.",
+    constraint:
+      "Every route takes 5% longer this run while crews double-check crosswind braces.",
+    reward:
+      "The returning Major Expedition adds route memory and files the bridge crosswind pattern as mastered.",
+    rewardPreview: [
+      {
+        resource: "routeMemory",
+        amount: SIGNAL_ARCHIVE_EFFECTS.bridgeCrosswindRouteMemoryReward
+      }
+    ],
+    requiresRecordId: "kettle_bridge_brace_notes"
+  },
+  ticket_static: {
+    id: "ticket_static",
+    name: "Ticket Static",
+    description:
+      "Depart while the ticket hall lamps flicker and let stub-indexed routes pay out better route data.",
+    constraint:
+      "Route-data rewards are 5% higher this run while ticket-stub static is active.",
+    reward:
+      "The returning Major Expedition adds route memory and files the ticket static pattern as mastered.",
+    rewardPreview: [
+      {
+        resource: "routeMemory",
+        amount: SIGNAL_ARCHIVE_EFFECTS.ticketStaticRouteMemoryReward
+      }
+    ],
+    requiresRecordId: "ticket_hall_stub_index"
+  },
+  observatory_downpour: {
+    id: "observatory_downpour",
+    name: "Observatory Downpour",
+    description:
+      "Depart under a measured downpour and trade slower crews for cleaner rainlog data.",
+    constraint:
+      "Every route takes 8% longer this run, but route-data rewards are 8% higher.",
+    reward:
+      "The returning Major Expedition adds route memory and files the observatory downpour pattern as mastered.",
+    rewardPreview: [
+      {
+        resource: "routeMemory",
+        amount: SIGNAL_ARCHIVE_EFFECTS.observatoryDownpourRouteMemoryReward
+      }
+    ],
+    requiresRecordId: "observatory_rainlog"
   }
 };

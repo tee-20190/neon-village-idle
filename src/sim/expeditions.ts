@@ -1,6 +1,9 @@
 import { ROUTE_ORDER, ROUTES } from "./balance";
 import { getRates } from "./production";
-import { getRainlinePostcardRoutineRouteDataMultiplier } from "./majorExpedition";
+import {
+  getMudprintSortingRitualRouteDataMultiplier,
+  getRainlinePostcardRoutineRouteDataMultiplier
+} from "./majorExpedition";
 import {
   getProjectAdjustedRouteRewardAmount,
   isVillageProjectCompleted
@@ -325,6 +328,7 @@ function getAdjustedRouteRewardAmount(
       (resource === "routeData"
         ? getSignalArchiveRouteDataRewardMultiplier(state)
             * getRainlinePostcardRoutineRouteDataMultiplier(state)
+            * getMudprintSortingRitualRouteDataMultiplier(state)
         : 1)
   );
 }

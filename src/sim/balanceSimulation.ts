@@ -29,6 +29,10 @@ import {
   SLICE_0_11A_ROUTE_IDS,
   SLICE_0_11B_MEMORY_PRIMER_IDS,
   SLICE_0_11B_WATERSHED_SEAL_IDS,
+  SLICE_0_11C_MEMORY_PRIMER_IDS,
+  SLICE_0_11C_PROJECT_IDS,
+  SLICE_0_11C_ROUTE_IDS,
+  SLICE_0_11C_WATERSHED_SEAL_IDS,
   SIGNAL_ARCHIVE_RECORDS,
   UPGRADE_DEFS,
   WATERSHED_CONFIG,
@@ -638,7 +642,7 @@ function createVillageVisualContentHashDeltas(): VillageVisualContentHashDelta[]
   let state = createInitialGameState(0);
   const deltas: VillageVisualContentHashDelta[] = [];
 
-  for (const routeId of SLICE_0_11A_ROUTE_IDS) {
+  for (const routeId of [...SLICE_0_11A_ROUTE_IDS, ...SLICE_0_11C_ROUTE_IDS]) {
     const before = getVillageVisualState(state);
     state = withRouteVisualContent(state, routeId);
     const after = getVillageVisualState(state);
@@ -652,7 +656,10 @@ function createVillageVisualContentHashDeltas(): VillageVisualContentHashDelta[]
     });
   }
 
-  for (const projectId of SLICE_0_11A_PROJECT_IDS) {
+  for (const projectId of [
+    ...SLICE_0_11A_PROJECT_IDS,
+    ...SLICE_0_11C_PROJECT_IDS
+  ]) {
     const before = getVillageVisualState(state);
     state = withProjectVisualContent(state, projectId);
     const after = getVillageVisualState(state);
@@ -666,7 +673,10 @@ function createVillageVisualContentHashDeltas(): VillageVisualContentHashDelta[]
     });
   }
 
-  for (const upgradeId of SLICE_0_11B_MEMORY_PRIMER_IDS) {
+  for (const upgradeId of [
+    ...SLICE_0_11B_MEMORY_PRIMER_IDS,
+    ...SLICE_0_11C_MEMORY_PRIMER_IDS
+  ]) {
     const before = getVillageVisualState(state);
     state = withMemoryPrimerVisualContent(state, upgradeId);
     const after = getVillageVisualState(state);
@@ -680,7 +690,10 @@ function createVillageVisualContentHashDeltas(): VillageVisualContentHashDelta[]
     });
   }
 
-  for (const sealId of SLICE_0_11B_WATERSHED_SEAL_IDS) {
+  for (const sealId of [
+    ...SLICE_0_11B_WATERSHED_SEAL_IDS,
+    ...SLICE_0_11C_WATERSHED_SEAL_IDS
+  ]) {
     const before = getVillageVisualState(state);
     state = withWatershedSealVisualContent(state, sealId);
     const after = getVillageVisualState(state);

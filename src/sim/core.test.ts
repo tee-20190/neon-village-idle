@@ -155,7 +155,17 @@ describe("simulation core", () => {
       blackout_market_roofs:
         "Blackout Market ledgers prove the pumpworks gallery can be pressure-safe; next, read the civic valve tags before the water rises.",
       civic_pumpworks_gallery:
-        "Pumpworks pressure notes prove backwash can be planned around; next, file the pressure map before harder condition runs."
+        "Pumpworks pressure notes prove backwash can be planned around; next, file the pressure map before harder condition runs.",
+      sump_orchard_walkway:
+        "Sump orchard waterlists prove late overflow can be measured; next, trace the crosswind service bridge.",
+      kettle_bridge_service:
+        "Kettle Bridge brace notes prove the crosswind route can hold; next, follow the old ticket hall lights.",
+      lamplit_ticket_hall:
+        "Ticket Hall stub indexes connect to observatory rainmark timestamps; next, climb the dripline steps.",
+      dripline_observatory_steps:
+        "Observatory rain logs connect to the north pump causeway roll; next, seal the final causeway edge.",
+      north_pump_causeway:
+        "North Pump Causeway roll proves Rainline Commons has a dry edge; next, file the causeway roll before Drops work."
     };
 
     for (const routeId of ROUTE_ORDER) {

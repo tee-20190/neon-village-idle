@@ -248,6 +248,10 @@ export function getRainlineConditionSupplyCostMultiplier(
     return SIGNAL_ARCHIVE_EFFECTS.sealWeightSupplyMultiplier;
   }
 
+  if (hasActiveRainlineCondition(state, "orchard_overflow")) {
+    return SIGNAL_ARCHIVE_EFFECTS.orchardOverflowSupplyMultiplier;
+  }
+
   return hasActiveRainlineCondition(state, "thin_supplies")
     ? SIGNAL_ARCHIVE_EFFECTS.thinSuppliesSupplyMultiplier
     : 1;
@@ -262,6 +266,14 @@ export function getRainlineConditionRouteDurationMultiplier(
 
   if (hasActiveRainlineCondition(state, "primer_fog")) {
     return SIGNAL_ARCHIVE_EFFECTS.primerFogDurationMultiplier;
+  }
+
+  if (hasActiveRainlineCondition(state, "bridge_crosswind")) {
+    return SIGNAL_ARCHIVE_EFFECTS.bridgeCrosswindDurationMultiplier;
+  }
+
+  if (hasActiveRainlineCondition(state, "observatory_downpour")) {
+    return SIGNAL_ARCHIVE_EFFECTS.observatoryDownpourDurationMultiplier;
   }
 
   return hasActiveRainlineCondition(state, "flood_season")
@@ -281,6 +293,11 @@ export function getRainlineConditionRouteRewardMultiplier(
       ? SIGNAL_ARCHIVE_EFFECTS.pumpworksBackwashRouteDataMultiplier
       : resource === "routeData" && hasActiveRainlineCondition(state, "primer_fog")
         ? SIGNAL_ARCHIVE_EFFECTS.primerFogRouteDataMultiplier
+      : resource === "routeData" && hasActiveRainlineCondition(state, "ticket_static")
+        ? SIGNAL_ARCHIVE_EFFECTS.ticketStaticRouteDataMultiplier
+      : resource === "routeData" &&
+          hasActiveRainlineCondition(state, "observatory_downpour")
+        ? SIGNAL_ARCHIVE_EFFECTS.observatoryDownpourRouteDataMultiplier
       : 1;
 }
 

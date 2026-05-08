@@ -5,7 +5,17 @@ import {
   runForcedUpgradeBalanceSimulation,
   runBalanceSimulation
 } from "./balanceSimulation";
-import { MEMORY_PRIMER_ORDER } from "./balance";
+import {
+  MEMORY_PRIMER_ORDER,
+  SLICE_0_11A_PROJECT_IDS,
+  SLICE_0_11A_ROUTE_IDS,
+  SLICE_0_11B_MEMORY_PRIMER_IDS,
+  SLICE_0_11B_WATERSHED_SEAL_IDS,
+  SLICE_0_11C_MEMORY_PRIMER_IDS,
+  SLICE_0_11C_PROJECT_IDS,
+  SLICE_0_11C_ROUTE_IDS,
+  SLICE_0_11C_WATERSHED_SEAL_IDS
+} from "./balance";
 
 describe("balance simulation script", () => {
   it("produces finite snapshots and progression events from the sim core", () => {
@@ -55,7 +65,16 @@ describe("balance simulation script", () => {
       "firstRunEventsPerHour"
     );
     expect(result.villageVisualState.uniqueHashCount).toBeGreaterThanOrEqual(1);
-    expect(result.villageVisualState.contentHashDeltas).toHaveLength(18);
+    expect(result.villageVisualState.contentHashDeltas).toHaveLength(
+      SLICE_0_11A_ROUTE_IDS.length +
+        SLICE_0_11C_ROUTE_IDS.length +
+        SLICE_0_11A_PROJECT_IDS.length +
+        SLICE_0_11C_PROJECT_IDS.length +
+        SLICE_0_11B_MEMORY_PRIMER_IDS.length +
+        SLICE_0_11C_MEMORY_PRIMER_IDS.length +
+        SLICE_0_11B_WATERSHED_SEAL_IDS.length +
+        SLICE_0_11C_WATERSHED_SEAL_IDS.length
+    );
     expect(
       result.villageVisualState.contentHashDeltas.every((delta) => delta.changed)
     ).toBe(true);
@@ -381,9 +400,10 @@ describe("balance simulation script", () => {
       "all_primers",
       "all_primers_automation"
     ]);
-    expect(comparison.purchasedUpgradeIds).toEqual([
-      ...MEMORY_PRIMER_ORDER.slice(0, 5)
-    ]);
+    expect(comparison.purchasedUpgradeIds).toEqual(
+      MEMORY_PRIMER_ORDER.slice(0, comparison.purchasedUpgradeIds.length)
+    );
+    expect(comparison.purchasedUpgradeIds.length).toBeGreaterThanOrEqual(5);
     expect(baseline?.timeToFirstPartsMs).not.toBeNull();
     expect(baseline?.timeToFirstSuppliesMs).not.toBeNull();
     expect(baseline?.timeToFirstExpeditionStartedMs).not.toBeNull();

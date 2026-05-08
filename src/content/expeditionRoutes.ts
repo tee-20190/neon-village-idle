@@ -8,6 +8,14 @@ export const SLICE_0_11A_ROUTE_IDS = [
   "civic_pumpworks_gallery"
 ] as const satisfies readonly RouteId[];
 
+export const SLICE_0_11C_ROUTE_IDS = [
+  "sump_orchard_walkway",
+  "kettle_bridge_service",
+  "lamplit_ticket_hall",
+  "dripline_observatory_steps",
+  "north_pump_causeway"
+] as const satisfies readonly RouteId[];
+
 export const ROUTE_ORDER: RouteId[] = [
   "market_alley_ruins",
   "flooded_server_farm",
@@ -15,7 +23,8 @@ export const ROUTE_ORDER: RouteId[] = [
   "neon_drain_switchyard",
   "old_arcology_door",
   "signal_lantern_causeway",
-  ...SLICE_0_11A_ROUTE_IDS
+  ...SLICE_0_11A_ROUTE_IDS,
+  ...SLICE_0_11C_ROUTE_IDS
 ];
 
 export const ROUTES: Record<RouteId, RouteDefinition> = {
@@ -437,6 +446,213 @@ export const ROUTES: Record<RouteId, RouteDefinition> = {
         chance: 0.05,
         notification:
           "Pumpworks side cache: a valve tag ledger adds extra route data."
+      }
+    ]
+  },
+  sump_orchard_walkway: {
+    id: "sump_orchard_walkway",
+    name: "Sump Orchard Walkway",
+    glyph: "R12",
+    description:
+      "A wet planter-pump route through sump orchards, mossed railings, and fruit tags nobody eats from.",
+    returnFlavor:
+      "The orchard crew comes back with pump stakes, root labels, and a rain bucket that insists it is evidence.",
+    firstClearIntel:
+      "Sump orchard waterlists prove late overflow can be measured; next, trace the crosswind service bridge.",
+    durationMs: 1_080_000,
+    unlock: {
+      discovery: "civic_pumpworks_gallery",
+      description: "Discover Civic Pumpworks Gallery."
+    },
+    cost: {
+      supplies: 19
+    },
+    guaranteedRewards: {
+      scrap: 144,
+      routeData: 10,
+      blueprints: 2
+    },
+    firstClearRewards: [
+      {
+        resource: "routeData",
+        amount: 6,
+        notification:
+          "Sump Orchard first clear: overflow stake notes dry into usable route data."
+      }
+    ],
+    chanceRewards: [
+      {
+        resource: "scrap",
+        amount: 28,
+        chance: 0.05,
+        notification:
+          "Sump Orchard side cache: planter braces come home as dry scrap."
+      }
+    ]
+  },
+  kettle_bridge_service: {
+    id: "kettle_bridge_service",
+    name: "Kettle Bridge Service",
+    glyph: "R13",
+    description:
+      "A crosswind bridge route under kettle vents, service hooks, and loose cable awnings.",
+    returnFlavor:
+      "The bridge crew returns with brace notes tied in pairs so the wind cannot rearrange the point.",
+    firstClearIntel:
+      "Kettle Bridge brace notes prove the crosswind route can hold; next, follow the old ticket hall lights.",
+    durationMs: 1_140_000,
+    unlock: {
+      discovery: "sump_orchard_walkway",
+      description: "Discover Sump Orchard Walkway."
+    },
+    cost: {
+      supplies: 20
+    },
+    guaranteedRewards: {
+      scrap: 154,
+      routeData: 10,
+      blueprints: 2
+    },
+    firstClearRewards: [
+      {
+        resource: "routeData",
+        amount: 7,
+        notification:
+          "Kettle Bridge first clear: brace notes stop shaking long enough to file."
+      }
+    ],
+    chanceRewards: [
+      {
+        resource: "blueprints",
+        amount: 1,
+        chance: 0.05,
+        notification:
+          "Kettle Bridge side cache: a service-hook pattern still scans as a blueprint."
+      }
+    ]
+  },
+  lamplit_ticket_hall: {
+    id: "lamplit_ticket_hall",
+    name: "Lamplit Ticket Hall",
+    glyph: "R14",
+    description:
+      "A route through a drowned transit hall where lamplight catches ticket stubs in the grout.",
+    returnFlavor:
+      "The ticket crew returns with stub bundles, a working date punch, and too many opinions about queue ropes.",
+    firstClearIntel:
+      "Ticket Hall stub indexes connect to observatory rainmark timestamps; next, climb the dripline steps.",
+    durationMs: 1_210_000,
+    unlock: {
+      discovery: "kettle_bridge_service",
+      description: "Discover Kettle Bridge Service."
+    },
+    cost: {
+      supplies: 21
+    },
+    guaranteedRewards: {
+      scrap: 164,
+      routeData: 11,
+      blueprints: 2
+    },
+    firstClearRewards: [
+      {
+        resource: "routeData",
+        amount: 7,
+        notification:
+          "Ticket Hall first clear: stub dates become a dry departure index."
+      }
+    ],
+    chanceRewards: [
+      {
+        resource: "routeData",
+        amount: 4,
+        chance: 0.05,
+        notification:
+          "Ticket Hall side cache: a date-punch strip adds extra route data."
+      }
+    ]
+  },
+  dripline_observatory_steps: {
+    id: "dripline_observatory_steps",
+    name: "Dripline Observatory Steps",
+    glyph: "R15",
+    description:
+      "A steep route past old observation steps, rain gauges, and sky maps turned into waterproof lies.",
+    returnFlavor:
+      "The observatory crew returns with rainmark rubbings and a gauge needle wrapped like a bookmark.",
+    firstClearIntel:
+      "Observatory rain logs connect to the north pump causeway roll; next, seal the final causeway edge.",
+    durationMs: 1_300_000,
+    unlock: {
+      discovery: "lamplit_ticket_hall",
+      description: "Discover Lamplit Ticket Hall."
+    },
+    cost: {
+      supplies: 22
+    },
+    guaranteedRewards: {
+      scrap: 172,
+      routeData: 12,
+      blueprints: 2
+    },
+    firstClearRewards: [
+      {
+        resource: "routeData",
+        amount: 8,
+        notification:
+          "Observatory first clear: rainmark logs become a route instead of weather."
+      },
+      { resource: "blueprints", amount: 1 }
+    ],
+    chanceRewards: [
+      {
+        resource: "routeData",
+        amount: 4,
+        chance: 0.05,
+        notification:
+          "Observatory side cache: a gauge ledger adds extra route data."
+      }
+    ]
+  },
+  north_pump_causeway: {
+    id: "north_pump_causeway",
+    name: "North Pump Causeway",
+    glyph: "R16",
+    description:
+      "The final Rainline Commons density route: a long pump causeway with sealant tags and patient alarms.",
+    returnFlavor:
+      "The north pump crew comes home with causeway rolls tucked under sealant cloth and one alarm politely retired.",
+    firstClearIntel:
+      "North Pump Causeway roll proves Rainline Commons has a dry edge; next, file the causeway roll before Drops work.",
+    durationMs: 1_420_000,
+    unlock: {
+      discovery: "dripline_observatory_steps",
+      description: "Discover Dripline Observatory Steps."
+    },
+    cost: {
+      supplies: 24
+    },
+    guaranteedRewards: {
+      scrap: 188,
+      routeData: 13,
+      blueprints: 3
+    },
+    firstClearRewards: [
+      {
+        resource: "routeData",
+        amount: 8,
+        notification:
+          "North Pump first clear: the causeway roll pins the last lower-bound route note."
+      },
+      { resource: "blueprints", amount: 1 }
+    ],
+    chanceRewards: [
+      {
+        resource: "blueprints",
+        amount: 1,
+        chance: 0.05,
+        notification:
+          "North Pump side cache: a sealant pattern still scans as a blueprint."
       }
     ]
   }

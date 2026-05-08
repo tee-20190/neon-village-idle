@@ -11,9 +11,13 @@ import {
   getRouteDurationMs,
   getMajorExpeditionReadiness,
   getArchiveMarginCodesRouteMemoryBonus,
+  getCrewLanternChecklistSuppliesFloor,
   getDockhandReturnDrillSpeedBonus,
   getMemoryPrimerUpgradeStatus,
+  getMudprintSortingRitualRouteDataMultiplier,
+  getMudprintSortingRitualRouteMemoryBonus,
   getRainlineConditionStatus,
+  getRainTickIndexSpeedBonus,
   getRainlinePostcardRoutineRouteDataMultiplier,
   getRates,
   getSalvageHabitsScrapFloor,
@@ -166,6 +170,25 @@ function getMemoryPrimerVisibleEffect(
       return `Visible value: route data rewards x${getRainlinePostcardRoutineRouteDataMultiplier(
         projectedGame
       ).toFixed(2)}.`;
+    case "rain_tick_index":
+      return `Visible value: route crew speed +${(
+        getRainTickIndexSpeedBonus(projectedGame) * 100
+      ).toFixed(1)}%.`;
+    case "crew_lantern_checklist":
+      return `Visible value: starting recovery ${formatResourceAmount(
+        "supplies",
+        game.resources.supplies
+      )} supplies -> at least ${formatResourceAmount(
+        "supplies",
+        getCrewLanternChecklistSuppliesFloor(projectedGame)
+      )} supplies.`;
+    case "mudprint_sorting_ritual":
+      return `Visible value: route data rewards x${getMudprintSortingRitualRouteDataMultiplier(
+        projectedGame
+      ).toFixed(2)} and Major Expedition +${formatResourceAmount(
+        "routeMemory",
+        getMudprintSortingRitualRouteMemoryBonus(projectedGame)
+      )}.`;
   }
 }
 

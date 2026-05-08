@@ -68,3 +68,53 @@ export const SLICE_0_11B_COMPANION_DISCOVERY_WEIGHTS = [
     note: "Future companion discovery can react to mastered seal-weight routes."
   }
 ] as const satisfies readonly CompanionDiscoveryWeightPlaceholder[];
+
+export const SLICE_0_11C_COMPANION_DISCOVERY_WEIGHTS = [
+  {
+    source: { type: "primer", id: "rain_tick_index" },
+    affinity: "gate",
+    weight: 1.06,
+    note: "Future gate companion tables can favor rain-tick routing memory."
+  },
+  {
+    source: { type: "primer", id: "crew_lantern_checklist" },
+    affinity: "dock",
+    weight: 1.06,
+    note: "Future dock companion tables can favor checklist-ready crews."
+  },
+  {
+    source: { type: "primer", id: "mudprint_sorting_ritual" },
+    affinity: "archive",
+    weight: 1.06,
+    note: "Future archive companion tables can favor mudprint sorting."
+  },
+  {
+    source: { type: "condition", id: "orchard_overflow" },
+    affinity: "glowhouse",
+    weight: 1.04,
+    note: "Future companion discovery can react to mastered orchard overflow."
+  },
+  {
+    source: { type: "condition", id: "bridge_crosswind" },
+    affinity: "gate",
+    weight: 1.04,
+    note: "Future companion discovery can react to mastered bridge crosswind."
+  },
+  {
+    source: { type: "condition", id: "ticket_static" },
+    affinity: "archive",
+    weight: 1.04,
+    note: "Future companion discovery can react to mastered ticket static."
+  },
+  {
+    source: { type: "condition", id: "observatory_downpour" },
+    affinity: "dock",
+    weight: 1.04,
+    note: "Future companion discovery can react to mastered observatory downpour."
+  }
+] as const satisfies readonly CompanionDiscoveryWeightPlaceholder[];
+
+export const COMPANION_DISCOVERY_WEIGHT_PLACEHOLDERS = [
+  ...SLICE_0_11B_COMPANION_DISCOVERY_WEIGHTS,
+  ...SLICE_0_11C_COMPANION_DISCOVERY_WEIGHTS
+] as const satisfies readonly CompanionDiscoveryWeightPlaceholder[];

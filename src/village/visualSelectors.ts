@@ -36,7 +36,12 @@ export const PROJECT_VISUAL_KEYS = {
   transitBeacons: "transitBeacons",
   aqueductGutters: "aqueductGutters",
   blackoutAwnings: "blackoutAwnings",
-  pumpworksValves: "pumpworksValves"
+  pumpworksValves: "pumpworksValves",
+  sumpOrchardStakes: "sumpOrchardStakes",
+  kettleBridgeBraces: "kettleBridgeBraces",
+  ticketHallStubs: "ticketHallStubs",
+  observatoryRainmarks: "observatoryRainmarks",
+  northPumpCauseway: "northPumpCauseway"
 } as const;
 
 export const ROUTE_VISUAL_KEYS_BY_ORDER = [
@@ -50,7 +55,12 @@ export const ROUTE_VISUAL_KEYS_BY_ORDER = [
   "route08",
   "route09",
   "route10",
-  "route11"
+  "route11",
+  "route12",
+  "route13",
+  "route14",
+  "route15",
+  "route16"
 ] as const;
 
 export const SEAL_VISUAL_KEYS_BY_ORDER = [
@@ -59,7 +69,10 @@ export const SEAL_VISUAL_KEYS_BY_ORDER = [
   "seal03",
   "seal04",
   "seal05",
-  "seal06"
+  "seal06",
+  "seal07",
+  "seal08",
+  "seal09"
 ] as const;
 
 export const PRIMER_VISUAL_KEYS_BY_ORDER = [
@@ -70,7 +83,10 @@ export const PRIMER_VISUAL_KEYS_BY_ORDER = [
   "primer05",
   "primer06",
   "primer07",
-  "primer08"
+  "primer08",
+  "primer09",
+  "primer10",
+  "primer11"
 ] as const;
 
 export const AMBIENT_CUE_VISUAL_KEYS = [
@@ -113,7 +129,12 @@ export const ARCHIVE_VISUAL_KEYS_BY_ORDER = [
   "archive16",
   "archive17",
   "archive18",
-  "archive19"
+  "archive19",
+  "archive20",
+  "archive21",
+  "archive22",
+  "archive23",
+  "archive24"
 ] as const satisfies readonly VillageArchiveVisualKey[];
 
 export const CONDITION_VISUAL_KEYS_BY_ORDER = [
@@ -124,7 +145,11 @@ export const CONDITION_VISUAL_KEYS_BY_ORDER = [
   "condition05",
   "condition06",
   "condition07",
-  "condition08"
+  "condition08",
+  "condition09",
+  "condition10",
+  "condition11",
+  "condition12"
 ] as const satisfies readonly VillageConditionVisualKey[];
 
 export const ARCHIVE_RECORD_ASSETS: Record<
@@ -149,7 +174,12 @@ export const ARCHIVE_RECORD_ASSETS: Record<
   archive16: "building_overlay_archive_pin_16",
   archive17: "building_overlay_archive_pin_17",
   archive18: "building_overlay_archive_pin_18",
-  archive19: "building_overlay_archive_pin_19"
+  archive19: "building_overlay_archive_pin_19",
+  archive20: "building_overlay_archive_pin_20",
+  archive21: "building_overlay_archive_pin_21",
+  archive22: "building_overlay_archive_pin_22",
+  archive23: "building_overlay_archive_pin_23",
+  archive24: "building_overlay_archive_pin_24"
 };
 
 export const CONDITION_ACTIVE_ASSETS: Record<
@@ -163,7 +193,11 @@ export const CONDITION_ACTIVE_ASSETS: Record<
   condition05: "lighting_change_condition_active_05",
   condition06: "lighting_change_condition_active_06",
   condition07: "lighting_change_condition_active_07",
-  condition08: "lighting_change_condition_active_08"
+  condition08: "lighting_change_condition_active_08",
+  condition09: "lighting_change_condition_active_09",
+  condition10: "lighting_change_condition_active_10",
+  condition11: "lighting_change_condition_active_11",
+  condition12: "lighting_change_condition_active_12"
 };
 
 export const CONDITION_COMPLETED_ASSETS: Record<
@@ -177,7 +211,11 @@ export const CONDITION_COMPLETED_ASSETS: Record<
   condition05: "gate_carving_condition_complete_05",
   condition06: "gate_carving_condition_complete_06",
   condition07: "gate_carving_condition_complete_07",
-  condition08: "gate_carving_condition_complete_08"
+  condition08: "gate_carving_condition_complete_08",
+  condition09: "gate_carving_condition_complete_09",
+  condition10: "gate_carving_condition_complete_10",
+  condition11: "gate_carving_condition_complete_11",
+  condition12: "gate_carving_condition_complete_12"
 };
 
 export const BUILDING_VARIANT_ASSETS = {
@@ -241,6 +279,31 @@ export const PROJECT_VISUAL_ID_HINTS = {
     "restore-pumpworks-gallery-valves",
     "pumpworks",
     "valve"
+  ],
+  sumpOrchardStakes: [
+    "stake-sump-orchard-walkway",
+    "sump-orchard",
+    "orchard"
+  ],
+  kettleBridgeBraces: [
+    "brace-kettle-bridge-service",
+    "kettle-bridge",
+    "bridge"
+  ],
+  ticketHallStubs: [
+    "sort-ticket-hall-stubs",
+    "ticket-hall",
+    "stub"
+  ],
+  observatoryRainmarks: [
+    "calibrate-observatory-rainmarks",
+    "observatory",
+    "rainmark"
+  ],
+  northPumpCauseway: [
+    "seal-north-pump-causeway",
+    "north-pump",
+    "causeway"
   ]
 } as const;
 
@@ -257,7 +320,12 @@ export const PROJECT_IDS_BY_VISUAL_KEY: Record<
   transitBeacons: "tune-transit-yard-beacons",
   aqueductGutters: "fit-aqueduct-signal-gutters",
   blackoutAwnings: "pin-blackout-market-awnings",
-  pumpworksValves: "restore-pumpworks-gallery-valves"
+  pumpworksValves: "restore-pumpworks-gallery-valves",
+  sumpOrchardStakes: "stake-sump-orchard-walkway",
+  kettleBridgeBraces: "brace-kettle-bridge-service",
+  ticketHallStubs: "sort-ticket-hall-stubs",
+  observatoryRainmarks: "calibrate-observatory-rainmarks",
+  northPumpCauseway: "seal-north-pump-causeway"
 };
 
 export const PROJECT_ASSETS: Record<VillageProjectVisualKey, VillageAssetId[]> = {
@@ -296,6 +364,21 @@ export const PROJECT_ASSETS: Record<VillageProjectVisualKey, VillageAssetId[]> =
   ],
   pumpworksValves: [
     "building_overlay_pumpworks_valve_tags"
+  ],
+  sumpOrchardStakes: [
+    "building_overlay_sump_orchard_stakes"
+  ],
+  kettleBridgeBraces: [
+    "building_overlay_kettle_bridge_braces"
+  ],
+  ticketHallStubs: [
+    "building_overlay_ticket_stub_sorter"
+  ],
+  observatoryRainmarks: [
+    "building_overlay_observatory_rainmarks"
+  ],
+  northPumpCauseway: [
+    "building_overlay_north_pump_sealant"
   ]
 };
 
@@ -310,7 +393,12 @@ export const ROUTE_MARKER_ASSETS: Record<VillageRouteVisualKey, VillageAssetId> 
   route08: "route_marker_r08_stormglass_yard_pin",
   route09: "route_marker_r09_aqueduct_spine_pin",
   route10: "route_marker_r10_blackout_market_pin",
-  route11: "route_marker_r11_pumpworks_gallery_pin"
+  route11: "route_marker_r11_pumpworks_gallery_pin",
+  route12: "route_marker_r12_sump_orchard_pin",
+  route13: "route_marker_r13_kettle_bridge_pin",
+  route14: "route_marker_r14_ticket_hall_pin",
+  route15: "route_marker_r15_observatory_steps_pin",
+  route16: "route_marker_r16_north_pump_pin"
 };
 
 export const SEAL_CARVING_ASSETS: Record<VillageSealVisualKey, VillageAssetId> = {
@@ -319,7 +407,10 @@ export const SEAL_CARVING_ASSETS: Record<VillageSealVisualKey, VillageAssetId> =
   seal03: "gate_carving_seal_03_rainstar",
   seal04: "gate_carving_seal_04_seed_cache",
   seal05: "gate_carving_seal_05_dock_knot",
-  seal06: "gate_carving_seal_06_margin_stamp"
+  seal06: "gate_carving_seal_06_margin_stamp",
+  seal07: "gate_carving_seal_07_rain_tick",
+  seal08: "gate_carving_seal_08_lantern_wick",
+  seal09: "gate_carving_seal_09_mudprint"
 };
 
 export const PRIMER_GLYPH_ASSETS: Record<VillagePrimerVisualKey, VillageAssetId> = {
@@ -330,7 +421,10 @@ export const PRIMER_GLYPH_ASSETS: Record<VillagePrimerVisualKey, VillageAssetId>
   primer05: "building_overlay_memory_primer_glyph_05_dock_drill",
   primer06: "building_overlay_memory_primer_glyph_06_solder_labels",
   primer07: "building_overlay_memory_primer_glyph_07_archive_margin",
-  primer08: "building_overlay_memory_primer_glyph_08_postcard_routine"
+  primer08: "building_overlay_memory_primer_glyph_08_postcard_routine",
+  primer09: "building_overlay_memory_primer_glyph_09_rain_tick",
+  primer10: "building_overlay_memory_primer_glyph_10_lantern_checklist",
+  primer11: "building_overlay_memory_primer_glyph_11_mudprint_sorting"
 };
 
 export function getProjectVisualKey(
@@ -347,6 +441,13 @@ export function getProjectVisualKey(
   if (projectId === "restore-pumpworks-gallery-valves") {
     return "pumpworksValves";
   }
+  if (projectId === "stake-sump-orchard-walkway") return "sumpOrchardStakes";
+  if (projectId === "brace-kettle-bridge-service") return "kettleBridgeBraces";
+  if (projectId === "sort-ticket-hall-stubs") return "ticketHallStubs";
+  if (projectId === "calibrate-observatory-rainmarks") {
+    return "observatoryRainmarks";
+  }
+  if (projectId === "seal-north-pump-causeway") return "northPumpCauseway";
   return "archiveDeparturePlans";
 }
 

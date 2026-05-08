@@ -13,6 +13,7 @@ import {
 } from "./balance";
 import {
   getDockhandReturnDrillSpeedBonus,
+  getRainTickIndexSpeedBonus,
   getWatershedGenerationMultiplier,
   getLanternRecallSpeedBonus,
   getRememberedRowsBiomassMultiplier,
@@ -81,6 +82,7 @@ export function getRates(state: GameState) {
       beaconSpeedBonus +
       memoryPrimerSpeedBonus +
       getDockhandReturnDrillSpeedBonus(state) +
+      getRainTickIndexSpeedBonus(state) +
       getSignalArchiveExpeditionSpeedBonus(state)
   };
 }

@@ -74,7 +74,10 @@ export const MEMORY_PRIMER_ORDER = [
   "dockhand_return_drill",
   "solder_label_habit",
   "archive_margin_codes",
-  "rainline_postcard_routine"
+  "rainline_postcard_routine",
+  "rain_tick_index",
+  "crew_lantern_checklist",
+  "mudprint_sorting_ritual"
 ] as const satisfies RouteMemoryUpgradeId[];
 
 export const SLICE_0_11B_MEMORY_PRIMER_IDS = [
@@ -85,6 +88,12 @@ export const SLICE_0_11B_MEMORY_PRIMER_IDS = [
   "rainline_postcard_routine"
 ] as const satisfies RouteMemoryUpgradeId[];
 
+export const SLICE_0_11C_MEMORY_PRIMER_IDS = [
+  "rain_tick_index",
+  "crew_lantern_checklist",
+  "mudprint_sorting_ritual"
+] as const satisfies RouteMemoryUpgradeId[];
+
 export const MEMORY_PRIMER_EFFECTS = {
   rememberedRowsBiomassMultiplier: 1.45,
   lanternRecallSpeedBonus: 0.75,
@@ -93,7 +102,11 @@ export const MEMORY_PRIMER_EFFECTS = {
   dockhandReturnDrillSpeedBonus: 0.02,
   solderLabelHabitParts: 8,
   archiveMarginCodesRouteMemory: 1,
-  rainlinePostcardRoutineRouteDataMultiplier: 1.02
+  rainlinePostcardRoutineRouteDataMultiplier: 1.02,
+  rainTickIndexSpeedBonus: 0.015,
+  crewLanternChecklistSupplies: 2,
+  mudprintSortingRitualRouteDataMultiplier: 1.015,
+  mudprintSortingRitualRouteMemory: 1
 } as const;
 
 export const MEMORY_PRIMER_COPY = {
@@ -176,6 +189,32 @@ export const MEMORY_PRIMER_UPGRADES: Record<
     effect:
       "Route-data rewards are 2% stronger on future runs.",
     cost: { resource: "routeMemory", amount: 2 }
+  },
+  rain_tick_index: {
+    id: "rain_tick_index",
+    name: "Rain-Tick Index",
+    description:
+      "Crews count late-route rain ticks by sound, then file the useful rhythm beside the gate.",
+    effect:
+      "Expedition crews are 1.5% faster on future runs, before Watershed seal scaling.",
+    cost: { resource: "routeMemory", amount: 2 }
+  },
+  crew_lantern_checklist: {
+    id: "crew_lantern_checklist",
+    name: "Crew Lantern Checklist",
+    description:
+      "The dock keeps a waterproof checklist for the first useful lantern, pack, and dry knot.",
+    effect: `Each run starts with ${MEMORY_PRIMER_EFFECTS.crewLanternChecklistSupplies} supplies.`,
+    cost: { resource: "routeMemory", amount: 2 }
+  },
+  mudprint_sorting_ritual: {
+    id: "mudprint_sorting_ritual",
+    name: "Mudprint Sorting Ritual",
+    description:
+      "Muddy boot prints get sorted before they become a floor pattern nobody can use.",
+    effect:
+      "Route-data rewards are 1.5% stronger and Major Expedition route-memory rewards gain 1 route memory.",
+    cost: { resource: "routeMemory", amount: 2 }
   }
 };
 
@@ -213,13 +252,22 @@ export const WATERSHED_SEAL_ORDER = [
   "dry_salvage_ledger",
   "seed_cache_vellum",
   "dock_return_knot",
-  "archive_margin_stamp"
+  "archive_margin_stamp",
+  "rain_tick_bell",
+  "lantern_checklist_wick",
+  "mudprint_stamp"
 ] as const satisfies WatershedSealId[];
 
 export const SLICE_0_11B_WATERSHED_SEAL_IDS = [
   "seed_cache_vellum",
   "dock_return_knot",
   "archive_margin_stamp"
+] as const satisfies WatershedSealId[];
+
+export const SLICE_0_11C_WATERSHED_SEAL_IDS = [
+  "rain_tick_bell",
+  "lantern_checklist_wick",
+  "mudprint_stamp"
 ] as const satisfies WatershedSealId[];
 
 export const WATERSHED_ORDER = WATERSHED_SEAL_ORDER;
@@ -281,6 +329,33 @@ export const WATERSHED_SEALS: Record<
       "A small stamp beside the Board margins preserves which notes kept the next departure honest.",
     effect:
       "Strengthens Archive Margin Codes by 15% per seal level, after the generation multiplier."
+  },
+  rain_tick_bell: {
+    id: "rain_tick_bell",
+    name: "Rain-Tick Bell",
+    primerId: "rain_tick_index",
+    description:
+      "A small bell under the gate lip keeps the rain-tick index audible after every ceremony.",
+    effect:
+      "Strengthens Rain-Tick Index by 15% per seal level, after the generation multiplier."
+  },
+  lantern_checklist_wick: {
+    id: "lantern_checklist_wick",
+    name: "Lantern Checklist Wick",
+    primerId: "crew_lantern_checklist",
+    description:
+      "A marked wick survives beside the checklist so the first useful pack step starts lit.",
+    effect:
+      "Strengthens Crew Lantern Checklist by 15% per seal level, after the generation multiplier."
+  },
+  mudprint_stamp: {
+    id: "mudprint_stamp",
+    name: "Mudprint Stamp",
+    primerId: "mudprint_sorting_ritual",
+    description:
+      "A little stamp beside the boot tray proves which mudprint rows become routes.",
+    effect:
+      "Strengthens Mudprint Sorting Ritual by 15% per seal level, after the generation multiplier."
   }
 };
 

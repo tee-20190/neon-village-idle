@@ -8,13 +8,22 @@ export const SLICE_0_11A_PROJECT_IDS = [
   "restore-pumpworks-gallery-valves"
 ] as const satisfies readonly VillageProjectId[];
 
+export const SLICE_0_11C_PROJECT_IDS = [
+  "stake-sump-orchard-walkway",
+  "brace-kettle-bridge-service",
+  "sort-ticket-hall-stubs",
+  "calibrate-observatory-rainmarks",
+  "seal-north-pump-causeway"
+] as const satisfies readonly VillageProjectId[];
+
 export const PROJECT_ORDER: VillageProjectId[] = [
   "patch-glowhouse-skylights",
   "rig-lantern-gate-beacon",
   "map-the-switchyard",
   "archive-departure-plans",
   "tune-causeway-wind-chimes",
-  ...SLICE_0_11A_PROJECT_IDS
+  ...SLICE_0_11A_PROJECT_IDS,
+  ...SLICE_0_11C_PROJECT_IDS
 ];
 
 export const PROJECTS: Record<VillageProjectId, ProjectDefinition> = {
@@ -267,6 +276,136 @@ export const PROJECTS: Record<VillageProjectId, ProjectDefinition> = {
     effects: [
       "Adds valve labels to pumpworks route planning.",
       "Adds a text-only pumpworks valve marker to the village."
+    ]
+  },
+  "stake-sump-orchard-walkway": {
+    id: "stake-sump-orchard-walkway",
+    name: "Stake Sump Orchard Walkway",
+    shortName: "Orchard Stakes",
+    role: "Route upgrade",
+    boardPurpose:
+      "Route upgrade: turns sump orchard waterlists into stable overflow stakes crews can read in the rain.",
+    description:
+      "Hammer dry stakes beside the orchard pump path and paint each overflow mark twice.",
+    completionFeedLine:
+      "Sump Orchard stakes set: overflow notes now stand upright instead of floating downstream.",
+    unlock: {
+      routeId: "sump_orchard_walkway",
+      routeCompletions: 1,
+      description: "Clear Sump Orchard Walkway once."
+    },
+    cost: [
+      { resource: "scrap", amount: 240 },
+      { resource: "routeData", amount: 44 },
+      { resource: "blueprints", amount: 2 }
+    ],
+    effects: [
+      "Adds sump orchard stake labels to late-route planning.",
+      "Adds a text-only orchard stake marker to the village."
+    ]
+  },
+  "brace-kettle-bridge-service": {
+    id: "brace-kettle-bridge-service",
+    name: "Brace Kettle Bridge Service",
+    shortName: "Kettle Braces",
+    role: "Route upgrade",
+    boardPurpose:
+      "Route upgrade: anchors crosswind bridge notes so crews can stage supplies without guessing.",
+    description:
+      "Bolt service hooks into paired bridge braces and tag the side that faces the rain.",
+    completionFeedLine:
+      "Kettle Bridge braces set: the Board keeps its crosswind notes clipped in the right order.",
+    unlock: {
+      routeId: "kettle_bridge_service",
+      routeCompletions: 1,
+      description: "Clear Kettle Bridge Service once."
+    },
+    cost: [
+      { resource: "scrap", amount: 260 },
+      { resource: "routeData", amount: 50 },
+      { resource: "blueprints", amount: 2 }
+    ],
+    effects: [
+      "Adds kettle bridge brace labels to route planning.",
+      "Adds a text-only bridge brace marker to the village."
+    ]
+  },
+  "sort-ticket-hall-stubs": {
+    id: "sort-ticket-hall-stubs",
+    name: "Sort Ticket Hall Stubs",
+    shortName: "Ticket Stubs",
+    role: "Route upgrade",
+    boardPurpose:
+      "Route upgrade: sorts ticket-hall stub dates into a departure index for later condition work.",
+    description:
+      "Dry the ticket stubs, punch the useful dates, and pin the queue order by the Board.",
+    completionFeedLine:
+      "Ticket Hall stubs sorted: the commons can read late departures without squinting at wet paper.",
+    unlock: {
+      routeId: "lamplit_ticket_hall",
+      routeCompletions: 1,
+      description: "Clear Lamplit Ticket Hall once."
+    },
+    cost: [
+      { resource: "scrap", amount: 285 },
+      { resource: "routeData", amount: 56 },
+      { resource: "blueprints", amount: 2 }
+    ],
+    effects: [
+      "Adds ticket-stub labels to archive planning.",
+      "Adds a text-only ticket-stub sorter marker to the village."
+    ]
+  },
+  "calibrate-observatory-rainmarks": {
+    id: "calibrate-observatory-rainmarks",
+    name: "Calibrate Observatory Rainmarks",
+    shortName: "Rainmarks",
+    role: "Route upgrade",
+    boardPurpose:
+      "Route upgrade: turns observatory gauges into calibrated rainmark labels for high-water runs.",
+    description:
+      "Line up gauge needles, sky-map scraps, and wet-step measurements until the rain tells one story.",
+    completionFeedLine:
+      "Observatory rainmarks calibrated: the Board can now tell downpour from bad handwriting.",
+    unlock: {
+      routeId: "dripline_observatory_steps",
+      routeCompletions: 1,
+      description: "Clear Dripline Observatory Steps once."
+    },
+    cost: [
+      { resource: "scrap", amount: 310 },
+      { resource: "routeData", amount: 64 },
+      { resource: "blueprints", amount: 3 }
+    ],
+    effects: [
+      "Adds observatory rainmark labels to route planning.",
+      "Adds a text-only observatory rainmark marker to the village."
+    ]
+  },
+  "seal-north-pump-causeway": {
+    id: "seal-north-pump-causeway",
+    name: "Seal North Pump Causeway",
+    shortName: "North Pump",
+    role: "Route upgrade",
+    boardPurpose:
+      "Route upgrade: seals the final lower-bound causeway notes so they remain Rainline Commons work, not a new region.",
+    description:
+      "Brush sealant over pump-causeway rolls and hang the readable copy under the archive lip.",
+    completionFeedLine:
+      "North Pump causeway sealed: the first Rainline Commons density map now has a dry edge.",
+    unlock: {
+      routeId: "north_pump_causeway",
+      routeCompletions: 1,
+      description: "Clear North Pump Causeway once."
+    },
+    cost: [
+      { resource: "scrap", amount: 340 },
+      { resource: "routeData", amount: 72 },
+      { resource: "blueprints", amount: 3 }
+    ],
+    effects: [
+      "Adds north pump causeway rolls to the archive edge.",
+      "Adds a text-only north pump sealant marker to the village."
     ]
   }
 };

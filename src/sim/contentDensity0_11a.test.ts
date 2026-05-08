@@ -80,7 +80,7 @@ describe("Slice 0.11a routes and projects density", () => {
   it("adds five routes after Signal Lantern Causeway with drop-table hooks", () => {
     const knownDropIds = new Set(getAllDropDefinitions().map((drop) => drop.id));
 
-    expect(ROUTE_ORDER.slice(6)).toEqual([...SLICE_0_11A_ROUTE_IDS]);
+    expect(ROUTE_ORDER.slice(6, 11)).toEqual([...SLICE_0_11A_ROUTE_IDS]);
     for (const routeId of SLICE_0_11A_ROUTE_IDS) {
       const route = ROUTES[routeId];
       const table = DROP_TABLES.get(routeId);
@@ -118,7 +118,7 @@ describe("Slice 0.11a routes and projects density", () => {
   });
 
   it("adds five projects after Causeway Chimes and unlocks each from its paired route clear", () => {
-    expect(PROJECT_ORDER.slice(5)).toEqual([...SLICE_0_11A_PROJECT_IDS]);
+    expect(PROJECT_ORDER.slice(5, 10)).toEqual([...SLICE_0_11A_PROJECT_IDS]);
 
     for (const { routeId, projectId } of ROUTE_PROJECT_PAIRS) {
       const fresh = createInitialGameState(0);
@@ -323,8 +323,12 @@ describe("Slice 0.11a visual reactions and balance report", () => {
       targets: [],
       prestigeSearchLimitMs: 5 * 60 * 1000
     });
-    const deltas = result.villageVisualState.contentHashDeltas.filter(
-      (delta) => delta.contentType === "route" || delta.contentType === "project"
+    const expectedIds = new Set<string>([
+      ...SLICE_0_11A_ROUTE_IDS,
+      ...SLICE_0_11A_PROJECT_IDS
+    ]);
+    const deltas = result.villageVisualState.contentHashDeltas.filter((delta) =>
+      expectedIds.has(delta.contentId)
     );
 
     expect(deltas).toHaveLength(

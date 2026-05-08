@@ -494,7 +494,10 @@ function getNextWatershedUpgradeId(
     "dry_salvage_ledger",
     "seed_cache_vellum",
     "dock_return_knot",
-    "archive_margin_stamp"
+    "archive_margin_stamp",
+    "rain_tick_bell",
+    "lantern_checklist_wick",
+    "mudprint_stamp"
   ];
   return (
     priority.find(
@@ -552,6 +555,16 @@ function getSignalArchiveRecordName(recordId: SignalArchiveRecordId): string {
       return "Dockhand Return Notches";
     case "archive_margin_stampbook":
       return "Archive Margin Stampbook";
+    case "sump_orchard_waterlist":
+      return "Sump Orchard Waterlist";
+    case "kettle_bridge_brace_notes":
+      return "Kettle Bridge Brace Notes";
+    case "ticket_hall_stub_index":
+      return "Ticket Hall Stub Index";
+    case "observatory_rainlog":
+      return "Observatory Rainlog";
+    case "north_pump_causeway_roll":
+      return "North Pump Causeway Roll";
   }
 }
 

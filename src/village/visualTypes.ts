@@ -19,7 +19,12 @@ export type VillageProjectVisualKey =
   | "transitBeacons"
   | "aqueductGutters"
   | "blackoutAwnings"
-  | "pumpworksValves";
+  | "pumpworksValves"
+  | "sumpOrchardStakes"
+  | "kettleBridgeBraces"
+  | "ticketHallStubs"
+  | "observatoryRainmarks"
+  | "northPumpCauseway";
 
 export type VillageRouteVisualKey =
   | "route01"
@@ -32,7 +37,12 @@ export type VillageRouteVisualKey =
   | "route08"
   | "route09"
   | "route10"
-  | "route11";
+  | "route11"
+  | "route12"
+  | "route13"
+  | "route14"
+  | "route15"
+  | "route16";
 
 export type VillageRouteVisualOrder =
   | 1
@@ -45,7 +55,12 @@ export type VillageRouteVisualOrder =
   | 8
   | 9
   | 10
-  | 11;
+  | 11
+  | 12
+  | 13
+  | 14
+  | 15
+  | 16;
 
 export type VillageSealVisualKey =
   | "seal01"
@@ -53,7 +68,10 @@ export type VillageSealVisualKey =
   | "seal03"
   | "seal04"
   | "seal05"
-  | "seal06";
+  | "seal06"
+  | "seal07"
+  | "seal08"
+  | "seal09";
 
 export type VillagePrimerVisualKey =
   | "primer01"
@@ -63,7 +81,10 @@ export type VillagePrimerVisualKey =
   | "primer05"
   | "primer06"
   | "primer07"
-  | "primer08";
+  | "primer08"
+  | "primer09"
+  | "primer10"
+  | "primer11";
 
 export type VillagePrestigeVisualKey =
   | "majorExpeditionCompleteThisWatershed"
@@ -98,7 +119,12 @@ export type VillageArchiveVisualKey =
   | "archive16"
   | "archive17"
   | "archive18"
-  | "archive19";
+  | "archive19"
+  | "archive20"
+  | "archive21"
+  | "archive22"
+  | "archive23"
+  | "archive24";
 
 export type VillageConditionVisualKey =
   | "condition01"
@@ -108,7 +134,11 @@ export type VillageConditionVisualKey =
   | "condition05"
   | "condition06"
   | "condition07"
-  | "condition08";
+  | "condition08"
+  | "condition09"
+  | "condition10"
+  | "condition11"
+  | "condition12";
 
 export type VillageArchiveVisualOrder =
   | 1
@@ -129,9 +159,26 @@ export type VillageArchiveVisualOrder =
   | 16
   | 17
   | 18
-  | 19;
+  | 19
+  | 20
+  | 21
+  | 22
+  | 23
+  | 24;
 
-export type VillageConditionVisualOrder = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+export type VillageConditionVisualOrder =
+  | 1
+  | 2
+  | 3
+  | 4
+  | 5
+  | 6
+  | 7
+  | 8
+  | 9
+  | 10
+  | 11
+  | 12;
 
 export type VillageLightingMode =
   | "baselineRain"
@@ -177,6 +224,11 @@ export type VillageAssetId =
   | "building_overlay_aqueduct_signal_gutters"
   | "building_overlay_blackout_market_awnings"
   | "building_overlay_pumpworks_valve_tags"
+  | "building_overlay_sump_orchard_stakes"
+  | "building_overlay_kettle_bridge_braces"
+  | "building_overlay_ticket_stub_sorter"
+  | "building_overlay_observatory_rainmarks"
+  | "building_overlay_north_pump_sealant"
   | "particle_archive_paper_drift"
   | "route_marker_r01_rain_puddle_pin"
   | "route_marker_r02_lantern_post"
@@ -189,12 +241,20 @@ export type VillageAssetId =
   | "route_marker_r09_aqueduct_spine_pin"
   | "route_marker_r10_blackout_market_pin"
   | "route_marker_r11_pumpworks_gallery_pin"
+  | "route_marker_r12_sump_orchard_pin"
+  | "route_marker_r13_kettle_bridge_pin"
+  | "route_marker_r14_ticket_hall_pin"
+  | "route_marker_r15_observatory_steps_pin"
+  | "route_marker_r16_north_pump_pin"
   | "gate_carving_seal_01_leafline"
   | "gate_carving_seal_02_circuit"
   | "gate_carving_seal_03_rainstar"
   | "gate_carving_seal_04_seed_cache"
   | "gate_carving_seal_05_dock_knot"
   | "gate_carving_seal_06_margin_stamp"
+  | "gate_carving_seal_07_rain_tick"
+  | "gate_carving_seal_08_lantern_wick"
+  | "gate_carving_seal_09_mudprint"
   | "ambient_loop_major_expedition_homecoming_flags"
   | "lighting_change_major_expedition_dawn_rim"
   | "lighting_change_watershed_reset_blue_sheen"
@@ -204,6 +264,9 @@ export type VillageAssetId =
   | "building_overlay_memory_primer_glyph_06_solder_labels"
   | "building_overlay_memory_primer_glyph_07_archive_margin"
   | "building_overlay_memory_primer_glyph_08_postcard_routine"
+  | "building_overlay_memory_primer_glyph_09_rain_tick"
+  | "building_overlay_memory_primer_glyph_10_lantern_checklist"
+  | "building_overlay_memory_primer_glyph_11_mudprint_sorting"
   | "particle_post_watershed_gold_motes"
   | "particle_greenhouse_overgrowth_glimmer"
   | "particle_workshop_conversion_sparks"
@@ -230,6 +293,11 @@ export type VillageAssetId =
   | "building_overlay_archive_pin_17"
   | "building_overlay_archive_pin_18"
   | "building_overlay_archive_pin_19"
+  | "building_overlay_archive_pin_20"
+  | "building_overlay_archive_pin_21"
+  | "building_overlay_archive_pin_22"
+  | "building_overlay_archive_pin_23"
+  | "building_overlay_archive_pin_24"
   | "lighting_change_condition_active_01"
   | "lighting_change_condition_active_02"
   | "lighting_change_condition_active_03"
@@ -238,6 +306,10 @@ export type VillageAssetId =
   | "lighting_change_condition_active_06"
   | "lighting_change_condition_active_07"
   | "lighting_change_condition_active_08"
+  | "lighting_change_condition_active_09"
+  | "lighting_change_condition_active_10"
+  | "lighting_change_condition_active_11"
+  | "lighting_change_condition_active_12"
   | "gate_carving_condition_complete_01"
   | "gate_carving_condition_complete_02"
   | "gate_carving_condition_complete_03"
@@ -245,7 +317,11 @@ export type VillageAssetId =
   | "gate_carving_condition_complete_05"
   | "gate_carving_condition_complete_06"
   | "gate_carving_condition_complete_07"
-  | "gate_carving_condition_complete_08";
+  | "gate_carving_condition_complete_08"
+  | "gate_carving_condition_complete_09"
+  | "gate_carving_condition_complete_10"
+  | "gate_carving_condition_complete_11"
+  | "gate_carving_condition_complete_12";
 
 export type VillageTransitionKey =
   | `project:${VillageProjectVisualKey}`
@@ -274,14 +350,14 @@ export interface VillageRouteMarkerVisualState {
 
 export interface VillageSealCarvingVisualState {
   readonly purchased: boolean;
-  readonly sealIndex: 1 | 2 | 3 | 4 | 5 | 6;
+  readonly sealIndex: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
   readonly carvingAssetId: VillageAssetId;
   readonly permanent: true;
 }
 
 export interface VillagePrimerGlyphVisualState {
   readonly purchased: boolean;
-  readonly primerIndex: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+  readonly primerIndex: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11;
   readonly glyphAssetId: VillageAssetId;
   readonly permanent: true;
 }

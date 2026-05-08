@@ -91,6 +91,36 @@ describe("village project contracts", () => {
         role: "Route upgrade",
         purpose:
           "Route upgrade: turns pumpworks pressure tags into valve labels the village can trust before later conditions."
+      },
+      {
+        id: "stake-sump-orchard-walkway",
+        role: "Route upgrade",
+        purpose:
+          "Route upgrade: turns sump orchard waterlists into stable overflow stakes crews can read in the rain."
+      },
+      {
+        id: "brace-kettle-bridge-service",
+        role: "Route upgrade",
+        purpose:
+          "Route upgrade: anchors crosswind bridge notes so crews can stage supplies without guessing."
+      },
+      {
+        id: "sort-ticket-hall-stubs",
+        role: "Route upgrade",
+        purpose:
+          "Route upgrade: sorts ticket-hall stub dates into a departure index for later condition work."
+      },
+      {
+        id: "calibrate-observatory-rainmarks",
+        role: "Route upgrade",
+        purpose:
+          "Route upgrade: turns observatory gauges into calibrated rainmark labels for high-water runs."
+      },
+      {
+        id: "seal-north-pump-causeway",
+        role: "Route upgrade",
+        purpose:
+          "Route upgrade: seals the final lower-bound causeway notes so they remain Rainline Commons work, not a new region."
       }
     ]);
 
