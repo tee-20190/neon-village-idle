@@ -2,7 +2,7 @@
 
 **Single entry point for the Neon Village docs tree.** Read this first; every other doc is reachable from here.
 
-Last updated: 2026-05-07 (hybrid roadmap LOCKED + slice 0.14 spec authored).
+Last updated: 2026-05-08 (Hub-M2 avatar-walk spec authored).
 
 ---
 
@@ -57,6 +57,8 @@ Codex `/goal` targets. Each spec is rigorously written: acceptance criteria, in/
 | [`slices/SLICE_0_13_ASCENSION_SPINE.md`](slices/SLICE_0_13_ASCENSION_SPINE.md) | SHIPPED 2026-05-06 | Save schema v17→v18, full-screen default, diegetic atlas, atlas panel, first-route carryover. Master spec retained as post-ship reference. |
 | [`slices/SLICE_0_13_PARALLEL_PROMPTS.md`](slices/SLICE_0_13_PARALLEL_PROMPTS.md) | In flight | Sibling deliverables (Greenline postcard + Miri lines) that ship via panel fallbacks until they land. |
 | [`slices/SLICE_0_14_DROPS_SIM_FOUNDATION.md`](slices/SLICE_0_14_DROPS_SIM_FOUNDATION.md) | /goal-ready 2026-05-07 | First hybrid slice. Save schema v18→v20, drop engine, pity counter, route-return hook, cap-enforced `getActiveDropModifiers`, 6 starter drop defs + 1 set, simulator assertions. Runs parallel with hub M3–M5. |
+| [`SLICE_HUB_M1_ZONE_REGISTRY.md`](SLICE_HUB_M1_ZONE_REGISTRY.md) | SHIPPED 2026-05-07 | Hub Model C M1. Six-zone registry, static fallback plates, current-zone save/load, and panel triggers. |
+| [`SLICE_HUB_M2_AVATAR_WALK_INTERACTION.md`](SLICE_HUB_M2_AVATAR_WALK_INTERACTION.md) | /goal-ready 2026-05-08 | Hub Model C M2. Avatar placeholder, click-to-walk, deferred interactable actions, reduced-motion instant path, and one-shot zone labels. |
 
 **To add a new slice:** write the spec as `slices/SLICE_X_Y_NAME.md` mirroring the 0.13 spec's section structure. Then paste the `/goal` directive from the spec's top into Codex.
 
