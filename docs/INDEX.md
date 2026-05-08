@@ -59,6 +59,9 @@ Codex `/goal` targets. Each spec is rigorously written: acceptance criteria, in/
 | [`slices/SLICE_0_14_DROPS_SIM_FOUNDATION.md`](slices/SLICE_0_14_DROPS_SIM_FOUNDATION.md) | /goal-ready 2026-05-07 | First hybrid slice. Save schema v18→v20, drop engine, pity counter, route-return hook, cap-enforced `getActiveDropModifiers`, 6 starter drop defs + 1 set, simulator assertions. Runs parallel with hub M3–M5. |
 | [`SLICE_HUB_M1_ZONE_REGISTRY.md`](SLICE_HUB_M1_ZONE_REGISTRY.md) | SHIPPED 2026-05-07 | Hub Model C M1. Six-zone registry, static fallback plates, current-zone save/load, and panel triggers. |
 | [`SLICE_HUB_M2_AVATAR_WALK_INTERACTION.md`](SLICE_HUB_M2_AVATAR_WALK_INTERACTION.md) | SHIPPED 2026-05-08 | Hub Model C M2. Avatar placeholder, click-to-walk, deferred interactable actions, reduced-motion instant path, and one-shot zone labels. |
+| [`SLICE_HUB_M3_ZONE_VISUAL_REACTIVITY_BINDING.md`](SLICE_HUB_M3_ZONE_VISUAL_REACTIVITY_BINDING.md) | SHIPPED 2026-05-08 | Hub Model C M3. Zone-scoped visual asset coverage, reaction filtering, and high-risk surface tests. |
+| [`SLICE_HUB_M4_NPC_ANCHORS_DOCK_ATLAS_POSTCARDS.md`](SLICE_HUB_M4_NPC_ANCHORS_DOCK_ATLAS_POSTCARDS.md) | SHIPPED 2026-05-08 | Hub Model C M4. Derived NPC recognition, Sister dock gate, and text-only postcard ledger/rack contracts. |
+| [`SLICE_HUB_M5_POLISH_PERF_AUDIO_COHABITATION.md`](SLICE_HUB_M5_POLISH_PERF_AUDIO_COHABITATION.md) | SHIPPED 2026-05-08 | Hub Model C M5. Zone lifecycle diagnostics, audio cohabitation contract, and store screenshot candidate metadata. |
 
 **To add a new slice:** write the spec as `slices/SLICE_X_Y_NAME.md` mirroring the 0.13 spec's section structure. Then paste the `/goal` directive from the spec's top into Codex.
 
@@ -108,7 +111,7 @@ Read only for "why did we change direction?" archaeology. Do not act on. Each fi
 
 ## Current critical path (2026-05-07)
 
-**RESUME FROM:** Hub M5 - Polish/Perf/Audio Cohabitation. Author `docs/SLICE_HUB_M5_POLISH_PERF_AUDIO_COHABITATION.md` first if it does not exist, then implement per `docs/RAINLINE_HUB_C_MODEL_GAMEPLAN.md` Milestone 5.
+**RESUME FROM:** Slice 0.11a - Routes + Projects Density. First reconcile already-shipped `0.11.1` / `0.11.2` work from git log and tests, then author `docs/slices/SLICE_0_11A_ROUTES_PROJECTS_DENSITY.md` if missing and implement the remaining 0.11a contract from `docs/PHASE_1_PLAN.md` and `docs/HYBRID_ROADMAP_2026_05_07.md`.
 
 | # | Item | Status |
 |---|---|---|

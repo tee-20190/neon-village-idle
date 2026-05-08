@@ -138,6 +138,12 @@ interface BuildingRenderDefinition {
   height: number;
 }
 
+export interface VillageSceneDiagnostics {
+  readonly currentZoneId: HubZoneId;
+  readonly trackedZoneObjectCount: number;
+  readonly mountedZoneRefs: readonly string[];
+}
+
 interface VillageSceneOptions {
   readonly mode?: VillageSceneMode;
   readonly onOpenAtlas?: () => void;
@@ -381,6 +387,21 @@ export class VillageScene extends Phaser.Scene {
   setDomBackdropActive(active: boolean) {
     this.domBackdropActive = active;
     this.updateBackdropVisibility();
+  }
+
+  getSceneDiagnosticsForTest(): VillageSceneDiagnostics {
+    return {
+      currentZoneId: this.currentZoneId,
+      trackedZoneObjectCount: this.zoneObjects.length,
+      mountedZoneRefs: [
+        ...(this.atlasContainer ? ["atlasContainer"] : []),
+        ...(this.atlasZone ? ["atlasZone"] : []),
+        ...(this.atlasTooltip ? ["atlasTooltip"] : []),
+        ...(this.dockPostcardRack ? ["dockPostcardRack"] : []),
+        ...(this.dockPostcardRackText ? ["dockPostcardRackText"] : []),
+        ...(this.zoneArrivalLabel ? ["zoneArrivalLabel"] : [])
+      ]
+    };
   }
 
   private updateBackdropVisibility() {

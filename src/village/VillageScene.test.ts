@@ -25,6 +25,7 @@ import type { GameState } from "../sim/types";
 import { getVillageVisualState } from "./visualState";
 import {
   HUB_BUILDING_TARGET_ZONE_IDS,
+  HUB_ZONE_IDS,
   HUB_ZONE_REGISTRY,
   getPanelTriggerForBuilding,
   type HubZoneId,
@@ -519,6 +520,110 @@ describe("VillageScene layout contract", () => {
     expect(setText.mock.calls.at(-1)?.[0]).toContain("not playable");
   });
 
+  it("clears tracked zone objects and zone-only refs during repeated zone switches", () => {
+    const scene = new VillageScene(vi.fn(), vi.fn(), { reducedMotion: true });
+    const destroyed: string[] = [];
+
+    for (let cycle = 0; cycle < 4; cycle += 1) {
+      for (const zoneId of HUB_ZONE_IDS) {
+        (scene as unknown as { currentZoneId: HubZoneId }).currentZoneId =
+          zoneId;
+        const first = createDestroyableZoneObject(`${cycle}:${zoneId}:first`, destroyed);
+        const second = createDestroyableZoneObject(`${cycle}:${zoneId}:second`, destroyed);
+        (scene as unknown as {
+          trackZoneObject: <T>(object: T) => T;
+        }).trackZoneObject(first);
+        (scene as unknown as {
+          trackZoneObject: <T>(object: T) => T;
+        }).trackZoneObject(second);
+
+        if (zoneId === "rainline-dock") {
+          (scene as unknown as {
+            atlasContainer: unknown;
+            atlasZone: unknown;
+            atlasTooltip: unknown;
+            dockPostcardRack: unknown;
+            dockPostcardRackText: unknown;
+          }).atlasContainer = {};
+          (scene as unknown as { atlasZone: unknown }).atlasZone = {};
+          (scene as unknown as { atlasTooltip: unknown }).atlasTooltip = {};
+          (scene as unknown as { dockPostcardRack: unknown })
+            .dockPostcardRack = {};
+          (scene as unknown as { dockPostcardRackText: unknown })
+            .dockPostcardRackText = {};
+        }
+
+        expect(scene.getSceneDiagnosticsForTest()).toMatchObject({
+          currentZoneId: zoneId,
+          trackedZoneObjectCount: 2
+        });
+
+        (scene as unknown as { teardownActiveZone: () => void })
+          .teardownActiveZone();
+
+        expect(scene.getSceneDiagnosticsForTest()).toMatchObject({
+          currentZoneId: zoneId,
+          trackedZoneObjectCount: 0,
+          mountedZoneRefs: []
+        });
+      }
+    }
+
+    expect(destroyed).toHaveLength(HUB_ZONE_IDS.length * 4 * 2);
+  });
+
+  it("keeps Miri and Sister NPC talk paths derived and side-effect scoped", () => {
+    const onTalkToNpc = vi.fn();
+    const setText = vi.fn();
+    const flash = vi.fn();
+    const scene = new VillageScene(vi.fn(), onTalkToNpc);
+    (scene as unknown as { npcBubble: { setText: typeof setText } })
+      .npcBubble = { setText };
+    (scene as unknown as { cameras: { main: { flash: typeof flash } } })
+      .cameras = { main: { flash } };
+    (scene as unknown as { visualState: ReturnType<typeof getVillageVisualState> })
+      .visualState = getVillageVisualState(createInitialGameState(0));
+    (scene as unknown as { currentZoneId: HubZoneId }).currentZoneId =
+      "commons-plaza";
+    (scene as unknown as {
+      npcInteractionAnchor: {
+        x: number;
+        y: number;
+        label: string;
+        npcId: "miri" | "sister";
+      };
+    }).npcInteractionAnchor = { x: 0, y: 0, label: "Miri", npcId: "miri" };
+
+    (scene as unknown as { talkToNpc: () => void }).talkToNpc();
+
+    expect(onTalkToNpc).toHaveBeenCalledTimes(1);
+    expect(setText.mock.calls.at(-1)?.[0]).toContain("Miri:");
+
+    onTalkToNpc.mockClear();
+    (scene as unknown as { visualState: ReturnType<typeof getVillageVisualState> })
+      .visualState = getVillageVisualState(createPostWatershedState());
+    (scene as unknown as { currentZoneId: HubZoneId }).currentZoneId =
+      "rainline-dock";
+    (scene as unknown as {
+      npcInteractionAnchor: {
+        x: number;
+        y: number;
+        label: string;
+        npcId: "miri" | "sister";
+      };
+    }).npcInteractionAnchor = {
+      x: 0,
+      y: 0,
+      label: "Sister",
+      npcId: "sister"
+    };
+
+    (scene as unknown as { talkToNpc: () => void }).talkToNpc();
+
+    expect(onTalkToNpc).not.toHaveBeenCalled();
+    expect(setText.mock.calls.at(-1)?.[0]).toContain("Sister:");
+  });
+
   it("does not mount PhaserVillage in strip mode by default from the app shell", () => {
     const appSource = readFileSync(resolve(process.cwd(), "src/App.tsx"), "utf8");
     const phaserSource = readFileSync(
@@ -656,6 +761,27 @@ describe("VillageScene layout contract", () => {
     );
 
     expect(loaded.currentZoneId).toBe("commons-plaza");
+    expect(
+      getPanelTriggerForBuilding(
+        HUB_BUILDING_TARGET_ZONE_IDS.greenhouse,
+        "greenhouse"
+      )
+    ).toMatchObject({ opensPanelFor: "greenhouse" });
+    expect(
+      getPanelTriggerForBuilding(HUB_BUILDING_TARGET_ZONE_IDS.workshop, "workshop")
+    ).toMatchObject({ opensPanelFor: "workshop" });
+    expect(
+      getPanelTriggerForBuilding(
+        HUB_BUILDING_TARGET_ZONE_IDS.project_board,
+        "project_board"
+      )
+    ).toMatchObject({ opensPanelFor: "project_board" });
+    expect(
+      getPanelTriggerForBuilding(
+        HUB_BUILDING_TARGET_ZONE_IDS.expedition_gate,
+        "expedition_gate"
+      )
+    ).toMatchObject({ opensPanelFor: "expedition_gate" });
   });
 
   it("defensively keeps pre-Watershed saves out of the Rainline Dock", () => {
@@ -706,6 +832,14 @@ function createPostWatershedState(): GameState {
         lifetimeMarks: 1
       }
     }
+  };
+}
+
+function createDestroyableZoneObject(label: string, destroyed: string[]) {
+  return {
+    destroy: vi.fn(() => {
+      destroyed.push(label);
+    })
   };
 }
 

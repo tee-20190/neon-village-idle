@@ -383,6 +383,12 @@ function App() {
       event.currentTarget.value = "";
     }
   };
+  const ambientCuesSuppressed = Boolean(
+    newGameConfirmOpen ||
+      game.offlineReport ||
+      majorExpeditionCeremony ||
+      firstRoutePickerOpen
+  );
   useEffect(() => {
     if (!FEATURE_FLAGS.enableAudioEngine) return;
     initAudioEngine();
@@ -416,9 +422,13 @@ function App() {
     }
     if (FEATURE_FLAGS.enableAmbientLoops) {
       updateAmbientLoops(visualStateForAudio.ambience.activeAmbientLoops);
-      updateMusicController(visualStateForAudio, game);
+      updateMusicController(visualStateForAudio, game, {
+        currentZoneId: game.currentZoneId,
+        modalSuppressed: ambientCuesSuppressed,
+        reducedMotion: userSettings.reducedMotion
+      });
     }
-  }, [game, villageVisualState]);
+  }, [ambientCuesSuppressed, game, userSettings.reducedMotion, villageVisualState]);
 
   const updateUserSettings = (patch: Partial<UserSettings>) => {
     setUserSettings((current) => {
@@ -445,13 +455,6 @@ function App() {
       setFirstRoutePickerOpen(true);
     }
   };
-  const ambientCuesSuppressed = Boolean(
-    newGameConfirmOpen ||
-      game.offlineReport ||
-      majorExpeditionCeremony ||
-      firstRoutePickerOpen
-  );
-
   useEffect(() => {
     if (
       import.meta.env.MODE === "test" ||
