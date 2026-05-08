@@ -193,7 +193,7 @@ describe("balance simulation script", () => {
     expectObjectiveTimelineIncludesOrdered(result.objectiveTimeline, [
       {
         id: "visit_greenhouse",
-        title: "Visit the Glowhouse",
+        title: "Grow once in the Glowhouse",
         targetRouteId: null,
         targetProjectId: null
       },
@@ -206,7 +206,7 @@ describe("balance simulation script", () => {
       },
       {
         id: "visit_workshop",
-        title: "Visit the Solder Nook",
+        title: "Press parts at the Solder Nook",
         targetRouteId: null,
         targetProjectId: null
       },
@@ -226,8 +226,8 @@ describe("balance simulation script", () => {
       },
       {
         id: "visit_expedition_gate",
-        title: "Visit the Lantern Gate",
-        targetRouteId: null,
+        title: "Dispatch Market Alley",
+        targetRouteId: "market_alley_ruins",
         targetProjectId: null,
       },
       {
@@ -416,6 +416,8 @@ describe("balance simulation script", () => {
         (purchase) => purchase.elapsedMs <= result.finalState.totalElapsedMs
       )
     ).toBe(true);
+    expect(result.upgradesPurchased.length).toBeLessThan(100);
+    expect(result.finiteCapReport.anyResourceHitCap).toBe(false);
     expect(formatBalanceSimulationReport(result)).toContain("Upgrades purchased");
   });
 });

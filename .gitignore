@@ -28,3 +28,6 @@ smoke-artifacts/
 test-results/
 chrome-smoke-profile/
 asset-preview.html
+
+# Raw audio source files staged before encoding (kept locally for re-roll, not shipped)
+audio-staging/

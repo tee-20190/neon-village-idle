@@ -137,7 +137,7 @@ export function AtlasPanel({
             </>
           ) : (
             <>
-              <span>pick a first route at next Watershed</span>
+              <span>First route not pinned</span>
               <button
                 className="first-route-button"
                 type="button"
@@ -296,9 +296,12 @@ function LegacyAtlasPanel({
             </div>
           </div>
         ) : (
-          <button className="secondary-action" onClick={onPickFirstRoute}>
-            Pick your first route
-          </button>
+          <div className="atlas-first-route-missing">
+            <span>First route not pinned</span>
+            <button className="secondary-action" onClick={onPickFirstRoute}>
+              Pick your first route
+            </button>
+          </div>
         )}
       </section>
 

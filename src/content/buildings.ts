@@ -19,7 +19,7 @@ export const BUILDINGS: Record<BuildingId, BuildingDefinition> = {
   workshop: {
     id: "workshop",
     displayName: "Solder Nook",
-    shortName: "Build",
+    shortName: "Solder",
     description:
       "A dry solder bench that presses biomass into parts and packs route supplies.",
     panelId: "workshop"
@@ -35,7 +35,7 @@ export const BUILDINGS: Record<BuildingId, BuildingDefinition> = {
   project_board: {
     id: "project_board",
     displayName: "Rainline Commons Project Board",
-    shortName: "Board",
+    shortName: "Build",
     description:
       "A rainproof board for turning scrap, relays, and route notes into repairs.",
     panelId: "project_board"

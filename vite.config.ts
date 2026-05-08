@@ -4,7 +4,9 @@ import react from "@vitejs/plugin-react";
 export default defineConfig({
   plugins: [react()],
   build: {
-    chunkSizeWarningLimit: 1536
+    // Phaser is lazy-loaded into its own runtime chunk; the title screen no
+    // longer ships the multi-megabyte Steam capsule master.
+    chunkSizeWarningLimit: 1800
   },
   test: {
     environment: "jsdom",

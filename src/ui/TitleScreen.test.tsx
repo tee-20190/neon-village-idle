@@ -35,7 +35,7 @@ describe("TitleScreen", () => {
     );
     const logo = screen.getByAltText<HTMLImageElement>("Neon Village");
 
-    expect(plate?.getAttribute("src")).toContain("cap_landscape_master_v1.png");
+    expect(plate?.getAttribute("src")).toContain("cap_header.png");
     expect(plate?.getAttribute("src")).toBe(TITLE_SCREEN_ASSET_URLS.plate);
     expect(logo.getAttribute("src")).toContain("cap_logo.png");
     expect(logo.getAttribute("src")).toBe(TITLE_SCREEN_ASSET_URLS.logo);

@@ -58,6 +58,7 @@ import {
   parseImportedSavePayload,
   saveGameToLocalStorage
 } from "./localStorageSave";
+import { getDevQaStateFromLocation } from "./qaState";
 
 export type ActivePanel =
   | PanelId
@@ -75,13 +76,16 @@ export interface GameControllerCallbacks {
 export function useGameController(callbacks: GameControllerCallbacks = {}) {
   const callbacksRef = useRef(callbacks);
   callbacksRef.current = callbacks;
+  const devQaState = useMemo(() => getDevQaStateFromLocation(), []);
   const [game, setGame] = useState<GameState>(() =>
-    syncAchievements(loadGameFromLocalStorage())
+    syncAchievements(devQaState?.state ?? loadGameFromLocalStorage())
   );
   const debouncedSave = useMemo(() => createDebouncedLocalStorageSave(), []);
-  const [activePanel, setActivePanel] = useState<ActivePanel>(null);
+  const [activePanel, setActivePanel] = useState<ActivePanel>(
+    devQaState?.activePanel ?? null
+  );
   const [selectedRoute, setSelectedRoute] =
-    useState<RouteId>("market_alley_ruins");
+    useState<RouteId>(devQaState?.selectedRoute ?? "market_alley_ruins");
 
   const notifyExpeditionLifecycle = useCallback(
     (previous: GameState, next: GameState) => {
@@ -112,8 +116,9 @@ export function useGameController(callbacks: GameControllerCallbacks = {}) {
   }, [notifyExpeditionLifecycle]);
 
   useEffect(() => {
+    if (devQaState) return;
     debouncedSave.schedule(game);
-  }, [debouncedSave, game]);
+  }, [debouncedSave, devQaState, game]);
 
   useEffect(() => {
     syncDesktopAchievementUnlocks(game.achievements.unlockedIds);
@@ -264,7 +269,21 @@ export function useGameController(callbacks: GameControllerCallbacks = {}) {
   const villageVisualState = useMemo(() => getVillageVisualState(game), [game]);
   const runObjective = useMemo(() => getRunObjective(game), [game]);
 
+  useEffect(() => {
+    if (!runObjective.targetRouteId) return;
+    setSelectedRoute((current) =>
+      current === runObjective.targetRouteId
+        ? current
+        : runObjective.targetRouteId!
+    );
+  }, [
+    runObjective.id,
+    runObjective.targetProjectId,
+    runObjective.targetRouteId
+  ]);
+
   return {
+    isDevQaState: Boolean(devQaState),
     game,
     activePanel,
     selectedRoute,

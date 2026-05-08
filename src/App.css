@@ -1,6 +1,10 @@
 .shell {
   display: grid;
+  width: 100vw;
+  min-width: 0;
+  max-width: 100%;
   min-height: 100%;
+  overflow: hidden;
   padding: 18px;
   background:
     radial-gradient(circle at 18% 12%, rgba(121, 217, 255, 0.16), transparent 26%),
@@ -12,7 +16,9 @@
   --bottom-ui-height: 144px;
   isolation: isolate;
   position: relative;
-  width: min(1440px, 100%);
+  width: min(1440px, calc(100vw - 36px));
+  min-width: 0;
+  max-width: calc(100vw - 36px);
   min-height: calc(100vh - 36px);
   margin: 0 auto;
   overflow: hidden;
@@ -100,6 +106,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
+  min-width: 0;
   pointer-events: none;
 }
 
@@ -198,6 +205,31 @@
     0 0 28px rgba(255, 140, 140, 0.1);
 }
 
+.settings-popover-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 4px 8px;
+}
+
+.settings-popover-header strong {
+  color: var(--mint);
+  font-size: 0.78rem;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.settings-popover-header .icon-button {
+  display: grid;
+  width: 34px;
+  min-width: 34px;
+  min-height: 34px;
+  padding: 0;
+  place-items: center;
+  text-align: center;
+}
+
 .settings-popover button {
   display: grid;
   gap: 3px;
@@ -206,6 +238,12 @@
   padding: 8px 10px;
   text-align: left;
   white-space: normal;
+}
+
+.settings-popover-header .icon-button {
+  width: 34px;
+  min-height: 34px;
+  padding: 0;
 }
 
 .menu-label,
@@ -238,35 +276,36 @@
 .achievement-menu {
   display: grid;
   gap: 7px;
-  max-height: 240px;
   margin: 7px 2px;
   padding: 8px;
-  overflow: auto;
   border: 1px solid rgba(236, 255, 248, 0.1);
   border-radius: 8px;
   background: rgba(236, 255, 248, 0.04);
 }
 
-.achievement-menu-heading {
+.achievement-menu summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  cursor: pointer;
   color: rgba(236, 255, 248, 0.7);
   font-size: 0.72rem;
   font-weight: 900;
   text-transform: uppercase;
 }
 
-.achievement-menu-heading strong {
+.achievement-menu summary strong {
   color: var(--mint);
 }
 
 .achievement-menu ul {
   display: grid;
   gap: 6px;
+  max-height: 214px;
+  overflow: auto;
   padding: 0;
-  margin: 0;
+  margin: 8px 0 0;
   list-style: none;
 }
 
@@ -721,7 +760,10 @@ button:not(:disabled):focus-visible {
 
 .status-dock.ambient-cue-workshopConversionReady .village-reaction-badges,
 .status-dock.ambient-cue-projectBuildReady .village-reaction-badges,
-.status-dock.ambient-cue-greenhouseNearCap .village-reaction-badges {
+.status-dock.ambient-cue-greenhouseNearCap .village-reaction-badges,
+.status-dock.archive-visible .village-reaction-badges,
+.status-dock.condition-active .village-reaction-badges,
+.status-dock.condition-complete .village-reaction-badges {
   border-color: rgba(132, 247, 213, 0.44);
   box-shadow: 0 0 0 1px rgba(132, 247, 213, 0.14), 0 10px 26px rgba(132, 247, 213, 0.08);
 }
@@ -729,7 +771,8 @@ button:not(:disabled):focus-visible {
 .game-frame:not(.reduced-motion) .status-dock.ambient-cue-gateRouteReady .expedition-dock-card,
 .game-frame:not(.reduced-motion) .status-dock.ambient-cue-crewAlmostHome .expedition-dock-card,
 .game-frame:not(.reduced-motion) .status-dock.ambient-cue-workshopConversionReady .village-reaction-badges,
-.game-frame:not(.reduced-motion) .status-dock.ambient-cue-projectBuildReady .village-reaction-badges {
+.game-frame:not(.reduced-motion) .status-dock.ambient-cue-projectBuildReady .village-reaction-badges,
+.game-frame:not(.reduced-motion) .status-dock.condition-active .village-reaction-badges {
   animation: ambient-cue-breathe 1.8s ease-in-out infinite;
 }
 
@@ -1862,6 +1905,119 @@ button:not(:disabled):focus-visible {
   background: rgba(132, 247, 213, 0.08);
 }
 
+.panel-objective-bridge {
+  position: sticky;
+  z-index: 1;
+  top: 70px;
+  display: none;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  border: 1px solid rgba(132, 247, 213, 0.2);
+  border-radius: 8px;
+  background:
+    linear-gradient(90deg, rgba(132, 247, 213, 0.1), transparent 72%),
+    rgba(5, 10, 18, 0.92);
+  backdrop-filter: blur(14px);
+}
+
+.panel-objective-bridge .objective-panel-marker {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.panel-objective-bridge button {
+  min-width: 124px;
+  padding: 0 10px;
+}
+
+.route-return-summary {
+  position: sticky;
+  z-index: 2;
+  top: 70px;
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid rgba(255, 202, 122, 0.36);
+  border-radius: 8px;
+  background:
+    linear-gradient(135deg, rgba(255, 202, 122, 0.14), transparent 48%),
+    rgba(7, 11, 18, 0.9);
+  box-shadow: 0 0 24px rgba(255, 202, 122, 0.08);
+}
+
+.route-return-summary-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: start;
+}
+
+.route-return-summary-header > div,
+.route-return-next {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.route-return-summary strong,
+.route-return-summary small,
+.route-return-summary li {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.route-return-summary span,
+.route-return-summary li {
+  color: rgba(236, 255, 248, 0.72);
+}
+
+.route-return-summary span {
+  color: var(--amber);
+  font-size: 11px;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.route-return-summary strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.route-return-summary small {
+  color: rgba(236, 255, 248, 0.72);
+  line-height: 1.35;
+}
+
+.route-return-summary ul {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding-left: 18px;
+}
+
+.route-return-next {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 202, 122, 0.16);
+}
+
+.route-return-next span {
+  grid-column: 1;
+}
+
+.route-return-next strong {
+  grid-column: 1;
+}
+
+.route-return-next button {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  min-width: 132px;
+}
+
 .objective-panel-marker span {
   color: var(--mint);
   font-size: 11px;
@@ -1922,6 +2078,26 @@ button:not(:disabled):focus-visible {
   box-shadow: inset 0 1px 0 rgba(236, 255, 248, 0.035);
 }
 
+.upgrade-card.recommended {
+  border-color: rgba(255, 202, 122, 0.36);
+  background:
+    linear-gradient(145deg, rgba(255, 202, 122, 0.09), transparent 42%),
+    rgba(255, 255, 255, 0.052);
+}
+
+.upgrade-intent {
+  display: inline-flex;
+  width: fit-content;
+  margin-bottom: 6px;
+  padding: 3px 7px;
+  border: 1px solid rgba(255, 202, 122, 0.28);
+  border-radius: 999px;
+  color: var(--amber);
+  font-size: 10px;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
 .upgrade-card h3 {
   font-size: 16px;
 }
@@ -1968,6 +2144,56 @@ button:not(:disabled):focus-visible {
 .project-list {
   display: grid;
   gap: 8px;
+}
+
+.objective-route-cta {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 12px;
+  border: 1px solid rgba(132, 247, 213, 0.36);
+  border-radius: 8px;
+  background: rgba(132, 247, 213, 0.08);
+}
+
+.objective-route-cta div {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.objective-route-cta span {
+  color: var(--mint);
+  font-size: 11px;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.objective-route-cta small {
+  color: rgba(236, 255, 248, 0.72);
+  line-height: 1.35;
+}
+
+.old-door-progress {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 202, 122, 0.3);
+  border-radius: 8px;
+  background: rgba(255, 202, 122, 0.07);
+}
+
+.old-door-progress span {
+  color: var(--amber);
+  font-size: 11px;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.old-door-progress small {
+  color: rgba(236, 255, 248, 0.72);
+  line-height: 1.35;
 }
 
 .project-list.all-complete {
@@ -2069,6 +2295,19 @@ button:not(:disabled):focus-visible {
   background: rgba(255, 202, 122, 0.06);
 }
 
+.route.compact-locked {
+  gap: 8px;
+  opacity: 0.82;
+}
+
+.route.compact-locked .route-card-top {
+  margin-bottom: 0;
+}
+
+.route.compact-locked .route-thumb {
+  min-height: 52px;
+}
+
 .route.switchyard-unlocked {
   border-color: rgba(121, 217, 255, 0.46);
   background: rgba(121, 217, 255, 0.08);
@@ -2152,6 +2391,40 @@ button:not(:disabled):focus-visible {
   gap: 6px;
 }
 
+.project-card.compact-locked {
+  gap: 8px;
+  opacity: 0.82;
+}
+
+.project-card.compact-locked .project-card-header {
+  grid-template-columns: 1fr;
+  gap: 6px;
+}
+
+.project-card.compact-locked .project-card-heading {
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 8px;
+}
+
+.project-card.compact-locked .project-icon-wrap {
+  width: 44px;
+  border-radius: 7px;
+}
+
+.project-card.compact-locked .project-status {
+  justify-self: start;
+}
+
+.project-card.compact-locked p,
+.project-card.compact-locked .project-purpose,
+.project-card.compact-locked .project-cost,
+.project-card.compact-locked .project-effect,
+.project-card.compact-locked .project-route,
+.project-card.compact-locked .project-source,
+.project-card.compact-locked button {
+  display: none;
+}
+
 .project-card.compact-complete .project-card-heading {
   grid-template-columns: 44px minmax(0, 1fr);
   gap: 8px;
@@ -2189,6 +2462,13 @@ button:not(:disabled):focus-visible {
   min-width: 0;
 }
 
+.project-card-heading > div,
+.project-meta,
+.project-meta span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .project-icon-wrap {
   display: grid;
   width: 58px;
@@ -2215,6 +2495,13 @@ button:not(:disabled):focus-visible {
 .project-icon-fallback {
   border-color: rgba(255, 202, 122, 0.28);
   color: var(--amber);
+}
+
+.project-icon-fallback-label {
+  padding: 0 4px;
+  font-size: 9px;
+  line-height: 1.1;
+  text-align: center;
 }
 
 .project-card h3 {
@@ -2269,6 +2556,10 @@ button:not(:disabled):focus-visible {
 
 .project-meta .project-purpose {
   color: rgba(236, 255, 248, 0.92);
+}
+
+.project-meta .project-source {
+  color: var(--amber);
 }
 
 .first-affordable,
@@ -2365,6 +2656,36 @@ button:not(:disabled):focus-visible {
 .memory-primer {
   display: grid;
   gap: 10px;
+}
+
+.prestige-focus-section {
+  border-radius: 10px;
+  outline: 1px solid rgba(132, 247, 213, 0.34);
+  outline-offset: 3px;
+}
+
+.prestige-secondary-systems {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid rgba(236, 255, 248, 0.1);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.prestige-secondary-systems summary {
+  cursor: pointer;
+  color: rgba(236, 255, 248, 0.78);
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.prestige-secondary-grid {
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
 }
 
 .memory-primer.compact-primer {
@@ -2748,6 +3069,8 @@ button:not(:disabled):focus-visible {
 
   .game-frame {
     --bottom-ui-height: 174px;
+    width: 100vw;
+    max-width: 100vw;
     min-height: 100vh;
     border: 0;
     border-radius: 0;
@@ -2858,6 +3181,10 @@ button:not(:disabled):focus-visible {
   }
 
   .panel {
+    right: 12px;
+    left: 12px;
+    width: auto;
+    max-width: none;
     top: auto;
     bottom: var(--bottom-ui-height);
     max-height: 48vh;
@@ -2873,6 +3200,35 @@ button:not(:disabled):focus-visible {
 
   .game-frame.settings-open .objective-strip {
     display: none;
+  }
+
+  .panel-objective-bridge,
+  .route-return-next,
+  .objective-route-cta {
+    grid-template-columns: 1fr;
+  }
+
+  .panel-objective-bridge {
+    display: grid;
+    top: 64px;
+  }
+
+  .route-return-summary {
+    top: 136px;
+    max-height: min(260px, calc(100vh - 360px));
+    overflow: auto;
+  }
+
+  .panel-objective-bridge button,
+  .route-return-next button,
+  .objective-route-cta button {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .route-return-next button {
+    grid-column: 1;
+    grid-row: auto;
   }
 
   .objective-strip {
@@ -2985,11 +3341,12 @@ button:not(:disabled):focus-visible {
   }
 
   .quickbar {
+    width: auto;
     right: 12px;
     left: 12px;
     bottom: 10px;
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(58px, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 6px;
     max-width: none;
     overflow: visible;

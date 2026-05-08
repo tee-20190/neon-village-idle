@@ -1,0 +1,312 @@
+import { MEMORY_PRIMER_ORDER, ROUTE_ORDER } from "../sim/balance";
+import {
+  completeMajorExpedition,
+  createInitialGameState,
+  purchaseSignalArchiveRecord
+} from "../sim/core";
+import type {
+  GameState,
+  PanelId,
+  ResourceBag,
+  RouteCompletionState,
+  RouteId
+} from "../sim/types";
+
+type DevQaPanel = PanelId | "map" | "prestige" | "miri" | "atlas" | null;
+
+interface DevQaStateFixture {
+  readonly state: GameState;
+  readonly activePanel: DevQaPanel;
+  readonly selectedRoute?: RouteId;
+}
+
+type DevQaStateId =
+  | "first-route-return"
+  | "first-project-ready"
+  | "first-major-ready"
+  | "post-prestige"
+  | "signal-archive"
+  | "rainline-condition"
+  | "watershed-ready"
+  | "first-route-picker";
+
+export function getDevQaStateFromLocation(): DevQaStateFixture | null {
+  if (!import.meta.env.DEV || typeof window === "undefined") return null;
+
+  const qaState = new URLSearchParams(window.location.search).get(
+    "qaState"
+  ) as DevQaStateId | null;
+  if (!qaState) return null;
+
+  switch (qaState) {
+    case "first-route-return":
+      return {
+        state: makeFirstRouteReturnState(),
+        activePanel: "expedition_gate",
+        selectedRoute: "flooded_server_farm"
+      };
+    case "first-project-ready":
+      return {
+        state: makeFirstProjectReadyState(),
+        activePanel: "project_board"
+      };
+    case "first-major-ready":
+      return {
+        state: makeFirstMajorReadyState(),
+        activePanel: "prestige",
+        selectedRoute: "old_arcology_door"
+      };
+    case "post-prestige":
+      return {
+        state: makePostPrestigeState(),
+        activePanel: "prestige"
+      };
+    case "signal-archive":
+      return {
+        state: makeSignalArchiveTargetState(),
+        activePanel: "prestige"
+      };
+    case "rainline-condition":
+      return {
+        state: makeRainlineConditionState(),
+        activePanel: "prestige",
+        selectedRoute: "neon_drain_switchyard"
+      };
+    case "watershed-ready":
+      return {
+        state: makeWatershedReadyState(),
+        activePanel: "prestige"
+      };
+    case "first-route-picker":
+      return {
+        state: makeFirstRoutePickerState(),
+        activePanel: "atlas"
+      };
+    default:
+      return null;
+  }
+}
+
+function makeFirstRouteReturnState(): GameState {
+  const base = createInitialGameState(0);
+  return {
+    ...markOnboardingDone(base),
+    resources: withResources(base.resources, {
+      biomass: 700,
+      parts: 12,
+      supplies: 0,
+      scrap: 58,
+      routeData: 1
+    }),
+    discoveries: ["market_alley_ruins"],
+    prestige: {
+      ...base.prestige,
+      currentRunRouteCompletions: withRouteCompletions({
+        market_alley_ruins: 1
+      }),
+      lifetimeRouteCompletions: withRouteCompletions({
+        market_alley_ruins: 1
+      })
+    },
+    notifications: [
+      "Crew returned from Market Alley Ruins: +8 scrap, +1 route data. Miri stamps the map before anyone can call it luck.",
+      "First clear of Market Alley Ruins: +1 route data.",
+      "Recovered intel: Stall-sign service arrows prove Flooded Server Farm has a dry approach; next, run it for scrap and Board-ready route data."
+    ]
+  };
+}
+
+function makeFirstProjectReadyState(): GameState {
+  const afterReturn = makeFirstRouteReturnState();
+  return {
+    ...afterReturn,
+    resources: withResources(afterReturn.resources, {
+      biomass: 700,
+      scrap: 58,
+      routeData: 3,
+      blueprints: 1
+    }),
+    discoveries: ["market_alley_ruins", "flooded_server_farm"],
+    prestige: {
+      ...afterReturn.prestige,
+      currentRunRouteCompletions: withRouteCompletions({
+        market_alley_ruins: 1,
+        flooded_server_farm: 1
+      }),
+      lifetimeRouteCompletions: withRouteCompletions({
+        market_alley_ruins: 1,
+        flooded_server_farm: 1
+      })
+    },
+    notifications: [
+      "Crew returned from Flooded Server Farm: +46 scrap, +4 route data, +1 blueprint. Miri stamps the map before anyone can call it luck.",
+      "First clear of Flooded Server Farm: +10 scrap, +2 route data, +1 blueprint.",
+      "Recovered intel: Server tank labels connect the farm to Canal Relay Rooftops; next, use that rooftop route to trace the switchyard grid."
+    ]
+  };
+}
+
+function makeFirstMajorReadyState(): GameState {
+  const base = createInitialGameState(0);
+  return {
+    ...markOnboardingDone(base),
+    resources: withResources(base.resources, {
+      biomass: 5000,
+      parts: 500,
+      supplies: 100,
+      scrap: 400,
+      routeData: 120,
+      blueprints: 6
+    }),
+    discoveries: [
+      "market_alley_ruins",
+      "flooded_server_farm",
+      "canal_relay_rooftops",
+      "neon_drain_switchyard",
+      "old_arcology_door"
+    ],
+    villageProjects: {
+      completedProjectIds: [
+        "patch-glowhouse-skylights",
+        "rig-lantern-gate-beacon",
+        "map-the-switchyard"
+      ]
+    },
+    prestige: {
+      ...base.prestige,
+      currentRunBlueprints: 6,
+      currentRunRouteCompletions: withRouteCompletions({
+        market_alley_ruins: 1,
+        flooded_server_farm: 1,
+        canal_relay_rooftops: 1,
+        neon_drain_switchyard: 1,
+        old_arcology_door: 6
+      }),
+      lifetimeRouteCompletions: withRouteCompletions({
+        market_alley_ruins: 1,
+        flooded_server_farm: 1,
+        canal_relay_rooftops: 1,
+        neon_drain_switchyard: 3,
+        old_arcology_door: 6
+      })
+    },
+    notifications: [
+      "QA fixture: first Major Expedition is ready through Old Arcology Door."
+    ]
+  };
+}
+
+function makePostPrestigeState(): GameState {
+  return completeMajorExpedition(makeFirstMajorReadyState());
+}
+
+function makeSignalArchiveTargetState(): GameState {
+  const postPrestige = makePostPrestigeState();
+  return {
+    ...postPrestige,
+    resources: withResources(postPrestige.resources, {
+      routeMemory: 8,
+      routeData: 80,
+      blueprints: 8
+    }),
+    prestige: {
+      ...postPrestige.prestige,
+      memoryPrimer: {
+        purchasedUpgradeIds: [...MEMORY_PRIMER_ORDER]
+      }
+    }
+  };
+}
+
+function makeRainlineConditionState(): GameState {
+  let state = makeSignalArchiveTargetState();
+  state = purchaseSignalArchiveRecord(state, "rainline_markers");
+  state = purchaseSignalArchiveRecord(state, "dry_map_index");
+  state = purchaseSignalArchiveRecord(state, "gate_timing_notes");
+  state = purchaseSignalArchiveRecord(state, "switchyard_records");
+  return state;
+}
+
+function makeWatershedReadyState(): GameState {
+  const postPrestige = makePostPrestigeState();
+  return {
+    ...postPrestige,
+    prestige: {
+      ...postPrestige.prestige,
+      runs: 10,
+      watershed: {
+        ...postPrestige.prestige.watershed,
+        majorExpeditionsThisGeneration: 10
+      }
+    },
+    notifications: ["QA fixture: Watershed Ceremony is ready."]
+  };
+}
+
+function makeFirstRoutePickerState(): GameState {
+  const watershedReady = makeWatershedReadyState();
+  return {
+    ...watershedReady,
+    world: {
+      ...watershedReady.world,
+      firstRouteId: null
+    },
+    prestige: {
+      ...watershedReady.prestige,
+      watershed: {
+        ...watershedReady.prestige.watershed,
+        generation: 1
+      }
+    },
+    notifications: ["QA fixture: first route choice is available in Atlas."]
+  };
+}
+
+function markOnboardingDone(state: GameState): GameState {
+  return {
+    ...state,
+    onboarding: {
+      ...state.onboarding,
+      firstActionAt: {
+        greenhouse: 1,
+        workshop: 1,
+        expedition_gate: 1,
+        project_board: 1
+      },
+      viewedPanelIds: [
+        "greenhouse",
+        "workshop",
+        "expedition_gate",
+        "project_board"
+      ]
+    },
+    buildings: Object.fromEntries(
+      Object.entries(state.buildings).map(([buildingId, building]) => [
+        buildingId,
+        {
+          ...building,
+          visited: true,
+          quickbarAvailable: true
+        }
+      ])
+    ) as GameState["buildings"]
+  };
+}
+
+function withResources(
+  resources: ResourceBag,
+  patch: Partial<ResourceBag>
+): ResourceBag {
+  return {
+    ...resources,
+    ...patch
+  };
+}
+
+function withRouteCompletions(
+  patch: Partial<RouteCompletionState>
+): RouteCompletionState {
+  return Object.fromEntries(
+    ROUTE_ORDER.map((routeId) => [routeId, patch[routeId] ?? 0])
+  ) as RouteCompletionState;
+}

@@ -1035,7 +1035,7 @@ function runStrategy(
   let next = state;
 
   for (let guard = 0; guard < 100; guard += 1) {
-    if (options.forceUpgrades) {
+    if (options.forceUpgrades && milestones.majorExpeditionLaunchedMs === null) {
       const upgraded = forceNextAffordableUpgrade(next);
       if (upgraded) {
         next = upgraded.state;

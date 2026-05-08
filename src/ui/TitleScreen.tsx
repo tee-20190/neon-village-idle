@@ -5,7 +5,7 @@ import { STORAGE_KEY } from "./localStorageSave";
 import { TITLE_SCREEN_AMBIENT_SVG_HTML } from "./titleScreenAmbient";
 
 const TITLE_PLATE_URL = new URL(
-  "../../visuals/generated/capsule/cap_landscape_master_v1.png",
+  "../../visuals/generated/capsule/cap_header.png",
   import.meta.url
 ).href;
 
@@ -271,7 +271,7 @@ export default function TitleScreen({
 
       <footer data-region="footer">
         <div className="footer-hairline" aria-hidden="true" />
-        <div className="footer-copy">© 2026 [studio name placeholder]</div>
+        <div className="footer-copy">© 2026 Rainline Commons Studio</div>
         <div className="footer-hint" id="press-any">
           press any key to continue
         </div>

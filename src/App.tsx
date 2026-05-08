@@ -55,6 +55,7 @@ import {
 import { FEATURE_FLAGS } from "./config/featureFlags";
 import {
   formatChanceRewards,
+  formatCount,
   formatCostList,
   formatCostObject,
   formatExpeditionProgress,
@@ -68,6 +69,7 @@ import {
 } from "./ui/format";
 import { useGameController } from "./ui/gameController";
 import CreditsModal from "./ui/CreditsModal";
+import { ObjectivePanelMarker } from "./ui/ObjectivePanelMarker";
 import TitleScreen from "./ui/TitleScreen";
 import {
   loadUserSettings,
@@ -297,11 +299,14 @@ function App() {
     onExpeditionCompleted: () => playAudioSting("sfx_expedition_return")
   });
   const [titleScreenVisible, setTitleScreenVisible] = useState<boolean>(
-    FEATURE_FLAGS.enableTitleScreen
+    FEATURE_FLAGS.enableTitleScreen && !controller.isDevQaState
   );
   const [newGameConfirmOpen, setNewGameConfirmOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [creditsOpen, setCreditsOpen] = useState(false);
+  const [dismissedRouteReturnKey, setDismissedRouteReturnKey] = useState<
+    string | null
+  >(null);
   const [saveTransferMessage, setSaveTransferMessage] = useState<string | null>(
     null
   );
@@ -328,6 +333,14 @@ function App() {
   const unlockedAchievementCount = achievementStatuses.filter(
     (achievement) => achievement.unlocked
   ).length;
+  const latestRouteReturnSummary = getLatestRouteReturnSummary(
+    game.notifications,
+    runObjective
+  );
+  const visibleRouteReturnSummary =
+    latestRouteReturnSummary?.key === dismissedRouteReturnKey
+      ? null
+      : latestRouteReturnSummary;
   const legacyHubEnabled = isLegacyHubFallbackEnabled();
   const launchMajorExpeditionWithCeremony = () => {
     const routeMemoryReward =
@@ -469,6 +482,7 @@ function App() {
                 onExportSave={exportSaveFile}
                 onImportSave={importSaveFile}
                 onUpdateUserSettings={updateUserSettings}
+                onClose={() => setSettingsOpen(false)}
                 onOpenNewGameConfirm={() => {
                   setSettingsOpen(false);
                   setNewGameConfirmOpen(true);
@@ -549,6 +563,7 @@ function App() {
                   onExportSave={exportSaveFile}
                   onImportSave={importSaveFile}
                   onUpdateUserSettings={updateUserSettings}
+                  onClose={() => setSettingsOpen(false)}
                   onOpenNewGameConfirm={() => {
                     setSettingsOpen(false);
                     setNewGameConfirmOpen(true);
@@ -603,6 +618,22 @@ function App() {
                 X
               </button>
             </div>
+
+            <PanelObjectiveBridge
+              activePanel={activePanel}
+              objective={runObjective}
+              onOpen={controller.openPanel}
+            />
+
+            {visibleRouteReturnSummary && (
+              <RouteReturnSummaryCard
+                summary={visibleRouteReturnSummary}
+                onDismiss={() =>
+                  setDismissedRouteReturnKey(visibleRouteReturnSummary.key)
+                }
+                onOpen={controller.openPanel}
+              />
+            )}
 
             {activePanel === "greenhouse" && (
               <GreenhousePanel
@@ -733,6 +764,7 @@ function SettingsPopover({
   onExportSave,
   onImportSave,
   onUpdateUserSettings,
+  onClose,
   onOpenNewGameConfirm
 }: {
   achievementStatuses: ReturnType<typeof getAchievementStatuses>;
@@ -743,10 +775,23 @@ function SettingsPopover({
   onExportSave: () => void;
   onImportSave: (event: ChangeEvent<HTMLInputElement>) => void | Promise<void>;
   onUpdateUserSettings: (patch: Partial<UserSettings>) => void;
+  onClose: () => void;
   onOpenNewGameConfirm: () => void;
 }) {
   return (
     <div className="settings-popover" role="menu">
+      <div className="settings-popover-header">
+        <strong>Menu</strong>
+        <button
+          type="button"
+          className="icon-button"
+          aria-label="Close settings"
+          title="Close"
+          onClick={onClose}
+        >
+          X
+        </button>
+      </div>
       <button role="menuitem" onClick={onExportSave}>
         <span className="menu-label">Export Save</span>
         <span className="menu-detail">Download a backup file</span>
@@ -771,26 +816,30 @@ function SettingsPopover({
           {saveTransferMessage}
         </p>
       )}
-      <section className="achievement-menu" aria-label="Achievements">
-        <div className="achievement-menu-heading">
+      <details className="achievement-menu" aria-label="Achievements">
+        <summary>
           <span>Achievements</span>
           <strong>
             {unlockedAchievementCount}/{achievementStatuses.length}
           </strong>
-        </div>
+        </summary>
         <ul>
           {achievementStatuses.map((achievement) => (
             <li
               key={achievement.id}
               className={achievement.unlocked ? "unlocked" : ""}
             >
-              <span>{achievement.unlocked ? "Filed" : "Locked"}</span>
-              <strong>{achievement.name}</strong>
-              <small>{achievement.description}</small>
+              <span>{achievement.unlocked ? "Earned" : "Locked"}</span>
+              <strong>{achievement.unlocked ? achievement.name : "Hidden"}</strong>
+              <small>
+                {achievement.unlocked
+                  ? achievement.description
+                  : "Reveal this by reaching it in play."}
+              </small>
             </li>
           ))}
         </ul>
-      </section>
+      </details>
       <label className="settings-toggle">
         <input
           type="checkbox"
@@ -836,7 +885,7 @@ function SettingsPopover({
             />
             <span>
               <strong>Audio</strong>
-              <small>Music, ambience, and route stings</small>
+              <small>{getSettingsAudioStatus(userSettings)}</small>
             </span>
           </label>
           <label className="settings-slider">
@@ -908,6 +957,14 @@ function SettingsPopover({
       </button>
     </div>
   );
+}
+
+function getSettingsAudioStatus(settings: UserSettings): string {
+  if (!settings.audioEnabled) return "Muted";
+  if (settings.masterVolume <= 0 || (settings.musicVolume <= 0 && settings.sfxVolume <= 0)) {
+    return "Volume is down";
+  }
+  return "Audio starts after first click";
 }
 
 function applyAudioSettings(settings: UserSettings): void {
@@ -1221,6 +1278,143 @@ function ObjectiveStrip({
   );
 }
 
+interface RouteReturnSummary {
+  key: string;
+  routeName: string;
+  rewardLine: string;
+  notes: string[];
+  firstClear: boolean;
+  nextActionLabel: string;
+  nextTitle: string;
+  nextPanel: RunObjective["targetPanel"];
+}
+
+function PanelObjectiveBridge({
+  activePanel,
+  objective,
+  onOpen
+}: {
+  activePanel: Exclude<ActivePanel, null>;
+  objective: RunObjective;
+  onOpen: (panel: ActivePanel) => void;
+}) {
+  const targetPanel = objective.targetPanel ?? null;
+  const samePanel = activePanel === targetPanel;
+
+  return (
+    <section
+      className={[
+        "panel-objective-bridge",
+        samePanel ? "same-panel" : "cross-panel"
+      ]
+        .filter(Boolean)
+        .join(" ")}
+      aria-label="Visible next commons step"
+    >
+      <ObjectivePanelMarker objective={objective} />
+      {targetPanel && !samePanel ? (
+        <button
+          type="button"
+          className="secondary-action"
+          onClick={() => onOpen(targetPanel)}
+        >
+          Open {PANEL_LABELS[targetPanel].title}
+        </button>
+      ) : null}
+    </section>
+  );
+}
+
+function RouteReturnSummaryCard({
+  summary,
+  onDismiss,
+  onOpen
+}: {
+  summary: RouteReturnSummary;
+  onDismiss: () => void;
+  onOpen: (panel: ActivePanel) => void;
+}) {
+  return (
+    <section className="route-return-summary" aria-label="Latest route return">
+      <div className="route-return-summary-header">
+        <div>
+          <span>{summary.firstClear ? "First clear returned" : "Crew returned"}</span>
+          <strong>{summary.routeName}</strong>
+          <small>{summary.rewardLine}</small>
+        </div>
+        <button
+          type="button"
+          className="icon-button"
+          aria-label="Dismiss route return summary"
+          title="Dismiss"
+          onClick={onDismiss}
+        >
+          X
+        </button>
+      </div>
+      {summary.notes.length > 0 && (
+        <ul>
+          {summary.notes.map((note) => (
+            <li key={note}>{note}</li>
+          ))}
+        </ul>
+      )}
+      <div className="route-return-next">
+        <span>Next</span>
+        <strong>{summary.nextTitle}</strong>
+        {summary.nextPanel && (
+          <button
+            type="button"
+            className="secondary-action"
+            onClick={() => onOpen(summary.nextPanel!)}
+          >
+            {summary.nextActionLabel}
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}
+
+export function getLatestRouteReturnSummary(
+  notifications: string[],
+  objective: RunObjective
+): RouteReturnSummary | null {
+  const returnIndex = notifications.findIndex((notification) =>
+    notification.startsWith("Crew returned from ")
+  );
+  if (returnIndex < 0) return null;
+
+  const returnLine = notifications[returnIndex];
+  const routeMatch = /^Crew returned from ([^:]+):\s*(.+)$/.exec(returnLine);
+  const routeName = routeMatch?.[1] ?? "route";
+  const rewardLine = routeMatch?.[2] ?? returnLine;
+  const notes = notifications
+    .slice(returnIndex + 1)
+    .filter(
+      (notification) =>
+        !notification.startsWith("Crew returned from ") &&
+        !notification.startsWith("Achievement unlocked:")
+    )
+    .slice(0, 4);
+
+  return {
+    key: [returnLine, ...notes].join("|"),
+    routeName,
+    rewardLine,
+    notes,
+    firstClear: notes.some(
+      (note) =>
+        note.startsWith("First clear") ||
+        note.startsWith("Recovered intel") ||
+        note.includes("first clear")
+    ),
+    nextActionLabel: getObjectiveActionLabel(objective),
+    nextTitle: objective.title,
+    nextPanel: objective.targetPanel
+  };
+}
+
 function getObjectiveActionLabel(objective: RunObjective): string {
   if (objective.actionLabel) return objective.actionLabel;
 
@@ -1356,6 +1550,7 @@ function Quickbar({
           key={id}
           className={[
             (legacyHub && activePanel === id) ||
+            activePanel === id ||
             (!legacyHub && currentZoneId === getHubZoneForBuilding(id))
               ? "active"
               : "",
@@ -1365,9 +1560,12 @@ function Quickbar({
           ]
             .filter(Boolean)
             .join(" ")}
-          onClick={() =>
-            legacyHub ? onOpen(id) : onEnterZone(getHubZoneForBuilding(id))
-          }
+          onClick={() => {
+            if (!legacyHub) {
+              onEnterZone(getHubZoneForBuilding(id));
+            }
+            onOpen(id);
+          }}
           title={BUILDINGS[id].displayName}
         >
           <span className="quickbar-icon" aria-hidden="true">
@@ -1430,7 +1628,17 @@ function StatusDock({
     (cueKey) => `ambient-cue-${cueKey}`
   );
   return (
-    <aside className={["status-dock", ...ambientCueClassNames].join(" ")}>
+    <aside
+      className={[
+        "status-dock",
+        ...ambientCueClassNames,
+        visualState.filedArchiveCount > 0 ? "archive-visible" : "",
+        visualState.activeConditionCount > 0 ? "condition-active" : "",
+        visualState.completedConditionCount > 0 ? "condition-complete" : ""
+      ]
+        .filter(Boolean)
+        .join(" ")}
+    >
       <div
         className={[
           "dock-card",
@@ -1524,6 +1732,8 @@ export function VillageReactionBadges({
     ["Routes", visualState.unlockedRouteCount],
     ["Seals", visualState.purchasedSealCount],
     ["Primers", visualState.purchasedPrimerCount],
+    ["Archive", visualState.filedArchiveCount],
+    ["Cond.", visualState.activeConditionCount + visualState.completedConditionCount],
     ["Prestige", prestigeActive ? "ON" : "OFF"],
     ["Cues", visualState.ambience.activeCueKeys.length]
   ] as const;
@@ -1639,7 +1849,8 @@ export function WorkshopPanel({
   const partsToSuppliesBatches = getMaxPartsToSuppliesBatches(game);
   const showAutomation = game.prestige.runs > 0;
   const smartPressPlan = getWorkshopSmartPressPlan(game);
-  const partsAreObjective = objective.id === "craft_parts";
+  const partsAreObjective =
+    objective.id === "craft_parts" || objective.id === "visit_workshop";
   const suppliesAreObjective = objective.id === "craft_supplies";
   const biomassMissing = Math.max(0, rates.biomassPerPart - game.resources.biomass);
   const partsMissing = Math.max(0, rates.partsPerSupply - game.resources.parts);
@@ -1723,7 +1934,7 @@ export function WorkshopPanel({
           >
             {biomassToPartsBatches <= 0
               ? biomassMissingLabel
-              : `Press max (${format(biomassToPartsBatches)} parts)`}
+              : `Press max (${formatCount(biomassToPartsBatches, "part")})`}
           </button>
         </div>
       </div>
@@ -1769,7 +1980,7 @@ export function WorkshopPanel({
           >
             {partsToSuppliesBatches <= 0
               ? partsMissingLabel
-              : `Pack max (${format(partsToSuppliesBatches)} supplies)`}
+              : `Pack max (${formatCount(partsToSuppliesBatches, "supply", "supplies")})`}
           </button>
         </div>
       </div>
@@ -1837,7 +2048,8 @@ export function ExpeditionPanel({
   const route = ROUTES[selectedRoute];
   const selectedRouteCost = getRouteCost(game, selectedRoute);
   const availableRouteSet = new Set(availableRoutes);
-  const visibleRouteIds = ROUTE_ORDER;
+  const objectiveRouteId = objective.targetRouteId;
+  const visibleRouteIds = getExpeditionRouteOrder(selectedRoute, objectiveRouteId);
   const majorExpeditionReadiness = getMajorExpeditionReadiness(game);
   const routeMemoryPreview =
     majorExpeditionReadiness.rewardPreview.find(
@@ -1851,12 +2063,17 @@ export function ExpeditionPanel({
     (row) => row.id === "auto_repeat_route"
   );
   const launchStatusCopy = getMajorExpeditionPlanCopy(game);
-  const objectiveRouteId = objective.targetRouteId;
+  const objectiveRoute = objectiveRouteId ? ROUTES[objectiveRouteId] : null;
+  const routeSelectionDiffersFromObjective =
+    Boolean(objectiveRouteId) && selectedRoute !== objectiveRouteId;
+  const oldDoorProgress =
+    objectiveRouteId === "old_arcology_door" ? objective.progress : null;
   const dispatchButtonIsObjective =
     Boolean(objectiveRouteId) &&
     selectedRoute === objectiveRouteId &&
     (objective.id === "first_market_run" ||
       objective.id === "dispatch_route" ||
+      objective.id === "visit_expedition_gate" ||
       objective.id === "active_expedition");
   return (
     <div className="panel-grid">
@@ -1883,6 +2100,32 @@ export function ExpeditionPanel({
           </small>
         </div>
       </section>
+      {routeSelectionDiffersFromObjective && objectiveRoute && (
+        <section className="objective-route-cta" aria-label="Objective route">
+          <div>
+            <span>Objective route</span>
+            <strong>{objectiveRoute.name}</strong>
+            <small>{objective.title}</small>
+          </div>
+          <button
+            type="button"
+            className="secondary-action"
+            onClick={() => onSelectRoute(objectiveRouteId!)}
+          >
+            Show route
+          </button>
+        </section>
+      )}
+      {oldDoorProgress && (
+        <section className="old-door-progress" aria-label="Old Arcology progress">
+          <span>Departure ritual</span>
+          <strong>
+            {format(oldDoorProgress.current)} / {format(oldDoorProgress.required)}{" "}
+            Old Door returns
+          </strong>
+          <small>Each return is one deliberate step toward the first Major Expedition.</small>
+        </section>
+      )}
       <ExpeditionStateCard game={game} />
       <div className="route-list">
         {visibleRouteIds.map((routeId) => {
@@ -1896,6 +2139,8 @@ export function ExpeditionPanel({
           const routeIntel = getRouteIntelStatus(game, routeId);
           const isObjectiveTarget = routeId === objectiveRouteId;
           const routeTimingNote = getRouteTimingNote(game, routeId);
+          const compactLocked =
+            Boolean(lockReason) && !isObjectiveTarget && selectedRoute !== routeId;
           const switchyardUnlocked =
             routeId === "neon_drain_switchyard" &&
             isVillageProjectCompleted(game, "map-the-switchyard") &&
@@ -1908,6 +2153,7 @@ export function ExpeditionPanel({
                 "route",
                 selectedRoute === routeId ? "active" : "",
                 lockReason ? "locked" : "",
+                compactLocked ? "compact-locked" : "",
                 availableRouteSet.has(routeId) ? "available" : "",
                 switchyardUnlocked ? "switchyard-unlocked" : "",
                 isObjectiveTarget ? "objective-target" : ""
@@ -1915,6 +2161,12 @@ export function ExpeditionPanel({
                 .filter(Boolean)
                 .join(" ")}
               aria-current={isObjectiveTarget ? "step" : undefined}
+              aria-label={getRouteCardAriaLabel({
+                routeName: routeDefinition.name,
+                lockReason,
+                isObjectiveTarget,
+                selected: selectedRoute === routeId
+              })}
               onClick={() => onSelectRoute(routeId)}
             >
               <span className="route-card-top">
@@ -1939,42 +2191,46 @@ export function ExpeditionPanel({
               {isObjectiveTarget && (
                 <span className="objective-target-label">Next commons step</span>
               )}
-              <span>
-                <b>Time</b> {formatTimer(durationMs)} <b>Cost</b>{" "}
-                {formatCostObject(routeDefinition.cost)}
-              </span>
-              {routeTimingNote && (
-                <span className="route-timing-note">{routeTimingNote}</span>
-              )}
-              <span>
-                <b>Guaranteed</b>{" "}
-                {formatResourceObject(
-                  getRouteGuaranteedRewardPreview(game, routeId)
-                )}
-              </span>
-              <span>
-                <b>Chance find</b>{" "}
-                {formatChanceRewards(
-                  getRouteChanceRewardPreview(game, routeId)
-                )}
-              </span>
-              <span>
-                <b>Completions</b> run {format(currentRunCompletions)} /
-                lifetime {format(lifetimeCompletions)}
-              </span>
-              {routeDefinition.firstClearRewards &&
-                game.prestige.lifetimeRouteCompletions[routeId] <= 0 && (
+              {!compactLocked && (
+                <>
                   <span>
-                    <b>First clear</b>{" "}
-                    {formatRewardDefinitions(routeDefinition.firstClearRewards)}
+                    <b>Time</b> {formatTimer(durationMs)} <b>Cost</b>{" "}
+                    {formatCostObject(routeDefinition.cost)}
                   </span>
-                )}
-              <span>
-                <b>Intel</b>{" "}
-                {routeIntel.unlocked
-                  ? routeIntel.intel
-                  : `Locked - ${routeIntel.lockReason}`}
-              </span>
+                  {routeTimingNote && (
+                    <span className="route-timing-note">{routeTimingNote}</span>
+                  )}
+                  <span>
+                    <b>Guaranteed</b>{" "}
+                    {formatResourceObject(
+                      getRouteGuaranteedRewardPreview(game, routeId)
+                    )}
+                  </span>
+                  <span>
+                    <b>Chance find</b>{" "}
+                    {formatChanceRewards(
+                      getRouteChanceRewardPreview(game, routeId)
+                    )}
+                  </span>
+                  <span>
+                    <b>Completions</b> run {format(currentRunCompletions)} /
+                    lifetime {format(lifetimeCompletions)}
+                  </span>
+                  {routeDefinition.firstClearRewards &&
+                    game.prestige.lifetimeRouteCompletions[routeId] <= 0 && (
+                      <span>
+                        <b>First clear</b>{" "}
+                        {formatRewardDefinitions(routeDefinition.firstClearRewards)}
+                      </span>
+                    )}
+                  <span>
+                    <b>Intel</b>{" "}
+                    {routeIntel.unlocked
+                      ? routeIntel.intel
+                      : `Locked - ${routeIntel.lockReason}`}
+                  </span>
+                </>
+              )}
               <span className={lockReason ? "route-lock" : ""}>
                 {lockReason ? (
                   <>
@@ -2047,6 +2303,36 @@ export function ExpeditionPanel({
       )}
     </div>
   );
+}
+
+function getExpeditionRouteOrder(
+  selectedRoute: RouteId,
+  objectiveRouteId?: RouteId
+): RouteId[] {
+  const pinned = Array.from(
+    new Set([objectiveRouteId, selectedRoute].filter(Boolean) as RouteId[])
+  );
+  return [
+    ...pinned,
+    ...ROUTE_ORDER.filter((routeId) => !pinned.includes(routeId))
+  ];
+}
+
+function getRouteCardAriaLabel({
+  routeName,
+  lockReason,
+  isObjectiveTarget,
+  selected
+}: {
+  routeName: string;
+  lockReason: string | null;
+  isObjectiveTarget: boolean;
+  selected: boolean;
+}): string {
+  if (lockReason) return `${routeName}, locked: ${lockReason}`;
+  if (isObjectiveTarget) return `${routeName}, next commons step`;
+  if (selected) return `${routeName}, selected route`;
+  return `${routeName}, route`;
 }
 
 function ExpeditionStateCard({ game }: { game: GameState }) {
@@ -2203,10 +2489,19 @@ function UpgradeCard({
   const disabled = !canBuyUpgrade(game, upgradeId);
   const missingCosts = getMissingCosts(game.resources, cost);
   const preview = getUpgradeEffectPreview(game, upgradeId);
+  const upgradeIntent = getUpgradeIntentLabel(game, upgradeId, disabled);
 
   return (
-    <article className="upgrade-card">
+    <article
+      className={[
+        "upgrade-card",
+        upgradeIntent === "Recommended now" ? "recommended" : ""
+      ]
+        .filter(Boolean)
+        .join(" ")}
+    >
       <div>
+        <span className="upgrade-intent">{upgradeIntent}</span>
         <h3>{definition.displayName}</h3>
         <p>{definition.description}</p>
       </div>
@@ -2227,6 +2522,34 @@ function UpgradeCard({
       </div>
     </article>
   );
+}
+
+function getUpgradeIntentLabel(
+  game: GameState,
+  upgradeId: UpgradeId,
+  disabled: boolean
+): string {
+  if (disabled) return "Optional optimizer";
+  if (game.prestige.runs > 0) return "Optional optimizer";
+  if (
+    upgradeId === "better_grow_lights" &&
+    !isVillageProjectCompleted(game, "patch-glowhouse-skylights")
+  ) {
+    return "Recommended now";
+  }
+  if (
+    (upgradeId === "recycled_tooling" || upgradeId === "drone_packing") &&
+    game.prestige.currentRunRouteCompletions.market_alley_ruins > 0
+  ) {
+    return "Recommended now";
+  }
+  if (
+    upgradeId === "village_routing_terminal" &&
+    isVillageProjectCompleted(game, "rig-lantern-gate-beacon")
+  ) {
+    return "Recommended now";
+  }
+  return "Optional optimizer";
 }
 
 export default App;

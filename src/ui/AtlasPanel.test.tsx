@@ -47,7 +47,7 @@ describe("AtlasPanel", () => {
       />
     );
 
-    expect(screen.getByText("pick a first route at next Watershed")).toBeTruthy();
+    expect(screen.getByText("First route not pinned")).toBeTruthy();
 
     fireEvent.click(
       screen.getByRole("button", { name: "Pick your first route" })

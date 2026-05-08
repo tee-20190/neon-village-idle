@@ -62,6 +62,17 @@ function getAffordabilityCopy({
   return `Missing ${formatMissingCosts(missingCosts)}.`;
 }
 
+function getMissingResourceSourceCopy(missingCosts: Cost[]): string | null {
+  const resources = new Set(missingCosts.map((cost) => cost.resource));
+  if (resources.has("scrap")) return "Get scrap from Flooded Server Farm.";
+  if (resources.has("routeData")) return "Get route data from Canal Relay Rooftops.";
+  if (resources.has("blueprints")) return "Get blueprints from Neon Drain Switchyard.";
+  if (resources.has("biomass")) return "Grow biomass in the Glowhouse.";
+  if (resources.has("supplies")) return "Pack supplies at the Solder Nook.";
+  if (resources.has("parts")) return "Press parts at the Solder Nook.";
+  return null;
+}
+
 export function ProjectBoardPanel({
   game,
   highlightedProjectId,
@@ -143,7 +154,9 @@ export function ProjectBoardPanel({
           const isFirstAffordable = projectId === firstAffordableProjectId;
           const isObjectiveTarget = projectId === highlightedProjectId;
           const compactCompleted = completed && !isObjectiveTarget;
+          const compactLocked = locked && !isObjectiveTarget && !isFirstAffordable;
           const projectIconUrl = PROJECT_ICON_URLS[projectId];
+          const missingSourceCopy = getMissingResourceSourceCopy(missingCosts);
 
           return (
             <article
@@ -156,6 +169,7 @@ export function ProjectBoardPanel({
                 locked ? "locked" : "",
                 affordable ? "affordable" : "",
                 compactCompleted ? "compact-complete" : "",
+                compactLocked ? "compact-locked" : "",
                 isFirstAffordable ? "featured" : "",
                 isObjectiveTarget ? "objective-target" : ""
               ]
@@ -177,7 +191,9 @@ export function ProjectBoardPanel({
                     {projectIconUrl ? (
                       <img src={projectIconUrl} alt="" />
                     ) : (
-                      project.shortName.slice(0, 2)
+                      <span className="project-icon-fallback-label">
+                        {project.shortName}
+                      </span>
                     )}
                   </span>
                   <div>
@@ -215,6 +231,11 @@ export function ProjectBoardPanel({
                     affordable
                   })}
                 </span>
+                {!completed && !locked && missingSourceCopy && (
+                  <span className="project-source">
+                    <b>Source</b> {missingSourceCopy}
+                  </span>
+                )}
               </div>
               {isObjectiveTarget ? (
                 <div className="objective-target-label">Next commons step</div>

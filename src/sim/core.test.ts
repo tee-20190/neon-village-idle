@@ -348,9 +348,9 @@ describe("simulation core", () => {
     const initialObjective = getRunObjective(start);
     expect(initialObjective).toMatchObject({
       id: "visit_greenhouse",
-      title: "Visit the Glowhouse",
+      title: "Grow once in the Glowhouse",
       description:
-        "Biomass grows here. Press it into parts, pack supplies, then send the first Market Alley crew.",
+        "Open the Glowhouse, then press the highlighted Grow once button. Biomass starts the parts-to-supplies route chain.",
       status: "active",
       actionLabel: "Open Glowhouse",
       targetPanel: "greenhouse",
@@ -383,9 +383,9 @@ describe("simulation core", () => {
     };
     expect(getRunObjective(workshopReady)).toMatchObject({
       id: "visit_workshop",
-      title: "Visit the Solder Nook",
+      title: "Press parts at the Solder Nook",
       description:
-        "Turn biomass into parts and parts into supplies. Supplies are the route ticket.",
+        "Open the Solder Nook, then press the highlighted parts button. Parts become the first expedition supply.",
       actionLabel: "Open Solder Nook",
       targetPanel: "workshop",
       targetBuildingId: "workshop"
@@ -410,12 +410,13 @@ describe("simulation core", () => {
     };
     expect(getRunObjective(gateReady)).toMatchObject({
       id: "visit_expedition_gate",
-      title: "Visit the Lantern Gate",
+      title: "Dispatch Market Alley",
       description:
-        "Spend supplies on timed routes. Routes bring back scrap, route data, and blueprints.",
+        "Open the Lantern Gate, then send the highlighted Market Alley crew. The return starts the Board loop.",
       actionLabel: "Open Lantern Gate",
       targetPanel: "expedition_gate",
-      targetBuildingId: "expedition_gate"
+      targetBuildingId: "expedition_gate",
+      targetRouteId: "market_alley_ruins"
     });
 
     const gateVisited = withOnboardingActions(
@@ -709,7 +710,7 @@ describe("simulation core", () => {
     ).toEqual([
       {
         id: "visit_greenhouse",
-        title: "Visit the Glowhouse",
+        title: "Grow once in the Glowhouse",
         targetPanel: "greenhouse",
         targetRouteId: null,
         targetProjectId: null

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import {
   MAJOR_EXPEDITION_COPY,
   MEMORY_PRIMER_COPY,
@@ -38,6 +38,14 @@ import {
   formatTimer
 } from "./format";
 import { ObjectivePanelMarker } from "./ObjectivePanelMarker";
+
+type PrestigeFocus =
+  | "major"
+  | "memory"
+  | "archive"
+  | "conditions"
+  | "watershed"
+  | null;
 
 const MAJOR_EXPEDITION_ART_URL = new URL(
   "../../visuals/generated/runtime/route_old_arcology_door_720.jpg",
@@ -130,6 +138,50 @@ function getMemoryPrimerVisibleEffect(
   }
 }
 
+function getPrestigeFocus(objective: RunObjective): PrestigeFocus {
+  switch (objective.id) {
+    case "launch_major_expedition":
+      return "major";
+    case "spend_route_memory":
+      return "memory";
+    case "study_signal_archive":
+      return "archive";
+    case "start_rainline_condition":
+      return "conditions";
+    case "complete_watershed":
+    case "spend_watershed_mark":
+      return "watershed";
+    default:
+      return objective.targetPanel === "prestige" ? "major" : null;
+  }
+}
+
+function objectiveFirst<T extends { id: string }>(
+  items: T[],
+  targetId: string | null | undefined
+): T[] {
+  if (!targetId) return items;
+
+  return [...items].sort((left, right) => {
+    if (left.id === targetId) return -1;
+    if (right.id === targetId) return 1;
+    return 0;
+  });
+}
+
+function SecondaryPrestigeSystems({
+  children
+}: {
+  children: ReactNode;
+}) {
+  return (
+    <details className="prestige-secondary-systems">
+      <summary>Other departure systems</summary>
+      <div className="prestige-secondary-grid">{children}</div>
+    </details>
+  );
+}
+
 export function PrestigePanel({
   game,
   objective,
@@ -175,6 +227,10 @@ export function PrestigePanel({
   const watershedSeals = getWatershedSealStatuses(game);
   const watershedConfirmationLines =
     buildWatershedConfirmationText(watershedReadiness).split("\n\n");
+  const prestigeFocus = getPrestigeFocus(objective);
+  const focusSignalArchive = prestigeFocus === "archive";
+  const focusRainlineConditions = prestigeFocus === "conditions";
+  const focusWatershed = prestigeFocus === "watershed";
   const watershedActionClassName =
     objective.id === "complete_watershed" || objective.id === "reset_watershed"
       ? "primary-action objective-target-action"
@@ -198,6 +254,25 @@ export function PrestigePanel({
   const memoryPrimerIsPrimaryObjective =
     focusMemoryPrimer && objective.id === "spend_route_memory";
   const showPostReturnPrimerOnly = memoryPrimerIsPrimaryObjective;
+  const orderedMemoryPrimerUpgrades = objectiveFirst(
+    memoryPrimerUpgrades,
+    highlightedMemoryUpgradeId
+  );
+  const orderedArchiveRecords = objectiveFirst(
+    archiveRecords,
+    highlightedArchiveRecordId
+  );
+  const orderedRainlineConditions = objectiveFirst(
+    rainlineConditions,
+    highlightedConditionId
+  );
+  const orderedWatershedSeals = objectiveFirst(
+    watershedSeals,
+    highlightedWatershedUpgradeId
+  );
+  const useFocusedLateGameLayout =
+    !showPostReturnPrimerOnly &&
+    (focusSignalArchive || focusRainlineConditions || focusWatershed);
   const confirmationLines = buildMajorExpeditionConfirmationText(
     routeMemoryReward,
     isFirstMajorExpedition
@@ -264,7 +339,7 @@ export function PrestigePanel({
         </div>
       </div>
       <div className="memory-upgrade-list">
-        {memoryPrimerUpgrades.map((upgrade) => {
+        {orderedMemoryPrimerUpgrades.map((upgrade) => {
           const isObjectiveTarget = upgrade.id === highlightedMemoryUpgradeId;
           return (
             <article
@@ -323,7 +398,13 @@ export function PrestigePanel({
   ) : null;
   const signalArchiveSection = showSignalArchive && !showPostReturnPrimerOnly ? (
     <section
-      className="memory-primer signal-archive"
+      className={[
+        "memory-primer",
+        "signal-archive",
+        focusSignalArchive ? "prestige-focus-section" : ""
+      ]
+        .filter(Boolean)
+        .join(" ")}
       aria-label={SIGNAL_ARCHIVE_COPY.title}
     >
       <div className="memory-primer-header">
@@ -339,7 +420,7 @@ export function PrestigePanel({
         </div>
       </div>
       <div className="memory-upgrade-list">
-        {archiveRecords.map((record) => {
+        {orderedArchiveRecords.map((record) => {
           const isObjectiveTarget = record.id === highlightedArchiveRecordId;
           return (
             <article
@@ -377,8 +458,18 @@ export function PrestigePanel({
           );
         })}
       </div>
+    </section>
+  ) : null;
+  const rainlineConditionsSection =
+    showSignalArchive && !showPostReturnPrimerOnly ? (
       <section
-        className="rainline-conditions"
+        className={[
+          "memory-primer",
+          "rainline-conditions",
+          focusRainlineConditions ? "prestige-focus-section" : ""
+        ]
+          .filter(Boolean)
+          .join(" ")}
         aria-label={RAINLINE_CONDITIONS_COPY.title}
       >
         <div className="memory-primer-header">
@@ -387,7 +478,7 @@ export function PrestigePanel({
           <small>{RAINLINE_CONDITIONS_COPY.intro}</small>
         </div>
         <div className="memory-upgrade-list">
-          {rainlineConditions.map((condition) => {
+          {orderedRainlineConditions.map((condition) => {
             const isObjectiveTarget = condition.id === highlightedConditionId;
             return (
               <article
@@ -430,14 +521,20 @@ export function PrestigePanel({
           })}
         </div>
       </section>
-    </section>
-  ) : null;
+    ) : null;
   const showWatershed =
     !showPostReturnPrimerOnly &&
     watershedReadiness.isRevealed;
   const watershedSection = showWatershed ? (
     <section
-      className="memory-primer signal-archive watershed-card"
+      className={[
+        "memory-primer",
+        "signal-archive",
+        "watershed-card",
+        focusWatershed ? "prestige-focus-section" : ""
+      ]
+        .filter(Boolean)
+        .join(" ")}
       aria-label={WATERSHED_COPY.title}
     >
       <div className="memory-primer-header">
@@ -519,7 +616,7 @@ export function PrestigePanel({
       )}
       {game.prestige.watershed.lifetimeMarks > 0 && (
       <div className="memory-upgrade-list watershed-seal-grid">
-        {watershedSeals.map((upgrade) => {
+        {orderedWatershedSeals.map((upgrade) => {
           const isObjectiveTarget =
             upgrade.id === highlightedWatershedUpgradeId;
           return (
@@ -561,6 +658,118 @@ export function PrestigePanel({
       )}
     </section>
   ) : null;
+  const departureSections = (
+    <>
+      <section className="departure-plan-card" aria-label="Departure plan">
+        <span>Departure plan</span>
+        <strong>
+          {majorExpeditionReadiness.isReady
+            ? "One launch path is ready"
+            : launchStatusCopy}
+        </strong>
+        <small>{MAJOR_EXPEDITION_COPY.panelIntro}</small>
+      </section>
+      <section className="ceremony-card" aria-label="Departure ceremony">
+        <span>Departure ceremony</span>
+        <strong>
+          {isFirstMajorExpedition
+            ? "First launch from Rainline Commons"
+            : `Run ${format(game.prestige.runs + 1)} launch from Rainline Commons`}
+        </strong>
+        <small>{MAJOR_EXPEDITION_COPY.ceremony}</small>
+      </section>
+      <section
+        className="prestige-checklist"
+        aria-label={MAJOR_EXPEDITION_COPY.readinessTitle}
+      >
+        <div className="checklist-summary">
+          <span>{MAJOR_EXPEDITION_COPY.readinessTitle}</span>
+          <strong>
+            {isFirstMajorExpedition
+              ? launchStatusCopy
+              : majorExpeditionReadiness.isReady
+                ? "Ready to launch"
+                : launchStatusCopy}
+          </strong>
+        </div>
+        {checklistItems.map((item) => (
+          <div
+            key={item.id}
+            className={
+              item.complete ? "checklist-row complete" : "checklist-row"
+            }
+          >
+            <span>{item.label}</span>
+            <strong>
+              {formatRequirementProgress(item.current, item.required)}
+            </strong>
+          </div>
+        ))}
+        {isFirstMajorExpedition && (
+          <div className="checklist-row">
+            <span>First-run rule</span>
+            <strong>
+              Only Old Arcology Door completions can launch the first departure
+            </strong>
+          </div>
+        )}
+      </section>
+      <section
+        className="departure-reward-card"
+        aria-label={MAJOR_EXPEDITION_COPY.rewardTitle}
+      >
+        <div>
+          <span>{MAJOR_EXPEDITION_COPY.rewardTitle}</span>
+          <strong>
+            {formatResourceAmount("routeMemory", routeMemoryReward)} route
+            memory
+          </strong>
+        </div>
+        <small>
+          {isVillageProjectCompleted(game, "archive-departure-plans")
+            ? MAJOR_EXPEDITION_COPY.archiveReady
+            : MAJOR_EXPEDITION_COPY.archiveMissing}
+        </small>
+      </section>
+      <section
+        className="departure-ledger"
+        aria-label={MAJOR_EXPEDITION_COPY.ledgerTitle}
+      >
+        <div className="departure-ledger-column">
+          <span>Resets on departure</span>
+          <ul>
+            {MAJOR_EXPEDITION_COPY.resetItems.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </div>
+        <div className="departure-ledger-column">
+          <span>Persists after return</span>
+          <ul>
+            {MAJOR_EXPEDITION_COPY.persistItems.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </div>
+      </section>
+      <section
+        className="departure-next-run"
+        aria-label={MAJOR_EXPEDITION_COPY.nextRunTitle}
+      >
+        <span>{MAJOR_EXPEDITION_COPY.nextRunTitle}</span>
+        <ul>
+          {nextRunImprovementItems.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
+        </ul>
+      </section>
+    </>
+  );
+  const focusedLateGameSection =
+    focusSignalArchive ? signalArchiveSection :
+    focusRainlineConditions ? rainlineConditionsSection :
+    focusWatershed ? watershedSection :
+    null;
 
   return (
     <div className="panel-grid major-expedition-panel">
@@ -602,115 +811,26 @@ export function PrestigePanel({
       )}
       {focusMemoryPrimer && memoryPrimerSection}
       {!showPostReturnPrimerOnly && (
-        <>
-          {signalArchiveSection}
-          {watershedSection}
-          <section className="departure-plan-card" aria-label="Departure plan">
-            <span>Departure plan</span>
-            <strong>
-              {majorExpeditionReadiness.isReady
-                ? "One launch path is ready"
-                : launchStatusCopy}
-            </strong>
-            <small>{MAJOR_EXPEDITION_COPY.panelIntro}</small>
-          </section>
-          <section className="ceremony-card" aria-label="Departure ceremony">
-            <span>Departure ceremony</span>
-            <strong>
-              {isFirstMajorExpedition
-                ? "First launch from Rainline Commons"
-                : `Run ${format(game.prestige.runs + 1)} launch from Rainline Commons`}
-            </strong>
-            <small>{MAJOR_EXPEDITION_COPY.ceremony}</small>
-          </section>
-          <section
-            className="prestige-checklist"
-            aria-label={MAJOR_EXPEDITION_COPY.readinessTitle}
-          >
-            <div className="checklist-summary">
-              <span>{MAJOR_EXPEDITION_COPY.readinessTitle}</span>
-              <strong>
-                {isFirstMajorExpedition
-                  ? launchStatusCopy
-                  : majorExpeditionReadiness.isReady
-                    ? "Ready to launch"
-                    : launchStatusCopy}
-              </strong>
-            </div>
-            {checklistItems.map((item) => (
-              <div
-                key={item.id}
-                className={
-                  item.complete ? "checklist-row complete" : "checklist-row"
-                }
-              >
-                <span>{item.label}</span>
-                <strong>
-                  {formatRequirementProgress(item.current, item.required)}
-                </strong>
-              </div>
-            ))}
-            {isFirstMajorExpedition && (
-              <div className="checklist-row">
-                <span>First-run rule</span>
-                <strong>
-                  Only Old Arcology Door completions can launch the first
-                  departure
-                </strong>
-              </div>
-            )}
-          </section>
-          <section
-            className="departure-reward-card"
-            aria-label={MAJOR_EXPEDITION_COPY.rewardTitle}
-          >
-            <div>
-              <span>{MAJOR_EXPEDITION_COPY.rewardTitle}</span>
-              <strong>
-                {formatResourceAmount("routeMemory", routeMemoryReward)} route
-                memory
-              </strong>
-            </div>
-            <small>
-              {isVillageProjectCompleted(game, "archive-departure-plans")
-                ? MAJOR_EXPEDITION_COPY.archiveReady
-                : MAJOR_EXPEDITION_COPY.archiveMissing}
-            </small>
-          </section>
-          <section
-            className="departure-ledger"
-            aria-label={MAJOR_EXPEDITION_COPY.ledgerTitle}
-          >
-            <div className="departure-ledger-column">
-              <span>Resets on departure</span>
-              <ul>
-                {MAJOR_EXPEDITION_COPY.resetItems.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
-            </div>
-            <div className="departure-ledger-column">
-              <span>Persists after return</span>
-              <ul>
-                {MAJOR_EXPEDITION_COPY.persistItems.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
-            </div>
-          </section>
-          <section
-            className="departure-next-run"
-            aria-label={MAJOR_EXPEDITION_COPY.nextRunTitle}
-          >
-            <span>{MAJOR_EXPEDITION_COPY.nextRunTitle}</span>
-            <ul>
-              {nextRunImprovementItems.map((item) => (
-                <li key={item}>{item}</li>
-              ))}
-            </ul>
-          </section>
-          {!focusMemoryPrimer && memoryPrimerSection}
-        </>
+        useFocusedLateGameLayout ? (
+          <>
+            {focusedLateGameSection}
+            <SecondaryPrestigeSystems>
+              {!focusSignalArchive && signalArchiveSection}
+              {!focusRainlineConditions && rainlineConditionsSection}
+              {!focusWatershed && watershedSection}
+              {departureSections}
+              {!focusMemoryPrimer && memoryPrimerSection}
+            </SecondaryPrestigeSystems>
+          </>
+        ) : (
+          <>
+            {signalArchiveSection}
+            {rainlineConditionsSection}
+            {watershedSection}
+            {departureSections}
+            {!focusMemoryPrimer && memoryPrimerSection}
+          </>
+        )
       )}
     </div>
   );

@@ -25,6 +25,15 @@ export function formatNumber(value: number): string {
   }).format(value);
 }
 
+export function formatCount(
+  value: number,
+  singular: string,
+  plural = `${singular}s`
+): string {
+  const formatted = formatNumber(value);
+  return `${formatted} ${value === 1 ? singular : plural}`;
+}
+
 export function formatResourceAmount(
   resource: ResourceId,
   amount: number

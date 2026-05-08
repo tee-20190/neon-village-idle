@@ -71,9 +71,9 @@ const INTRO_OBJECTIVES: ObjectiveRule[] = [
     predicate: (state) => state.onboarding.firstActionAt.greenhouse === null,
     build: () => ({
       id: "visit_greenhouse",
-      title: "Visit the Glowhouse",
+      title: "Grow once in the Glowhouse",
       description:
-        "Biomass grows here. Press it into parts, pack supplies, then send the first Market Alley crew.",
+        "Open the Glowhouse, then press the highlighted Grow once button. Biomass starts the parts-to-supplies route chain.",
       status: "active",
       priority: 90,
       actionLabel: "Open Glowhouse",
@@ -90,9 +90,9 @@ const INTRO_OBJECTIVES: ObjectiveRule[] = [
       getMaxBiomassToPartsBatches(state) > 0,
     build: () => ({
       id: "visit_workshop",
-      title: "Visit the Solder Nook",
+      title: "Press parts at the Solder Nook",
       description:
-        "Turn biomass into parts and parts into supplies. Supplies are the route ticket.",
+        "Open the Solder Nook, then press the highlighted parts button. Parts become the first expedition supply.",
       status: "active",
       priority: 89,
       actionLabel: "Open Solder Nook",
@@ -109,15 +109,16 @@ const INTRO_OBJECTIVES: ObjectiveRule[] = [
       canStartExpedition(state, "market_alley_ruins"),
     build: () => ({
       id: "visit_expedition_gate",
-      title: "Visit the Lantern Gate",
+      title: "Dispatch Market Alley",
       description:
-        "Spend supplies on timed routes. Routes bring back scrap, route data, and blueprints.",
+        "Open the Lantern Gate, then send the highlighted Market Alley crew. The return starts the Board loop.",
       status: "active",
       priority: 88,
       actionLabel: "Open Lantern Gate",
       availableNow: true,
       targetPanel: "expedition_gate",
-      targetBuildingId: "expedition_gate"
+      targetBuildingId: "expedition_gate",
+      targetRouteId: "market_alley_ruins"
     })
   }
 ];

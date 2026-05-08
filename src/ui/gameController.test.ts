@@ -151,7 +151,7 @@ describe("objective target routing", () => {
       targetPanel: "expedition_gate",
       targetRouteId: "flooded_server_farm"
     });
-    expect(result.current.selectedRoute).toBe("market_alley_ruins");
+    expect(result.current.selectedRoute).toBe("flooded_server_farm");
 
     act(() => {
       result.current.activateObjective(result.current.runObjective);

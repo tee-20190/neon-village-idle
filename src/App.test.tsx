@@ -1,9 +1,10 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import App from "./App";
+import App, { getLatestRouteReturnSummary } from "./App";
 import { createInitialGameState } from "./sim/state";
 import { serializeGame } from "./sim/save";
+import type { RunObjective } from "./sim/types";
 import { STORAGE_BACKUP_KEY, STORAGE_KEY } from "./ui/localStorageSave";
 import { USER_SETTINGS_KEY } from "./ui/settings";
 
@@ -202,7 +203,7 @@ describe("App atlas wiring", () => {
     const achievements = screen.getByLabelText("Achievements");
     expect(achievements.textContent).toContain("1/12");
     expect(achievements.textContent).toContain("Crew Home Dry");
-    expect(achievements.textContent).toContain("Filed");
+    expect(achievements.textContent).toContain("Earned");
   });
 
   it("suppresses village ambient cue bursts while confirmation modals are open", async () => {
@@ -219,5 +220,54 @@ describe("App atlas wiring", () => {
         .getByRole("button", { name: "Mock Rainline Atlas" })
         .getAttribute("data-ambient-cues-suppressed")
     ).toBe("true");
+  });
+});
+
+describe("route return summary parsing", () => {
+  const nextObjective: RunObjective = {
+    id: "complete_project",
+    title: "Build Patch Glowhouse Skylights",
+    description: "Spend the Flooded Server Farm haul on the first village project.",
+    status: "active",
+    priority: 1,
+    actionLabel: "Open Project Board",
+    targetPanel: "project_board"
+  };
+
+  it("parses the crew-return notification contract into a focused summary", () => {
+    const summary = getLatestRouteReturnSummary(
+      [
+        "Achievement unlocked: Crew Home Dry",
+        "Crew returned from Flooded Server Farm: +46 scrap, +4 route data, +1 blueprint. Miri stamps the map before anyone can call it luck.",
+        "First clear of Flooded Server Farm: +10 scrap, +2 route data, +1 blueprint.",
+        "Recovered intel: Server tank labels connect the farm to Canal Relay Rooftops.",
+        "Project Board can now build Patch Glowhouse Skylights."
+      ],
+      nextObjective
+    );
+
+    expect(summary).toMatchObject({
+      routeName: "Flooded Server Farm",
+      rewardLine:
+        "+46 scrap, +4 route data, +1 blueprint. Miri stamps the map before anyone can call it luck.",
+      firstClear: true,
+      nextTitle: "Build Patch Glowhouse Skylights",
+      nextActionLabel: "Open Project Board",
+      nextPanel: "project_board"
+    });
+    expect(summary?.notes).toEqual([
+      "First clear of Flooded Server Farm: +10 scrap, +2 route data, +1 blueprint.",
+      "Recovered intel: Server tank labels connect the farm to Canal Relay Rooftops.",
+      "Project Board can now build Patch Glowhouse Skylights."
+    ]);
+  });
+
+  it("returns null when no crew-return notification is present", () => {
+    expect(
+      getLatestRouteReturnSummary(
+        ["First clear of Flooded Server Farm: +10 scrap."],
+        nextObjective
+      )
+    ).toBeNull();
   });
 });

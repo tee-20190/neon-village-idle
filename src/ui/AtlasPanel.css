@@ -595,6 +595,19 @@
 .atlas-map .first-route-button:focus-visible {
   background: rgba(132, 247, 213, 0.42);
 }
+
+.atlas-first-route-missing {
+  display: grid;
+  gap: 8px;
+}
+
+.atlas-first-route-missing span {
+  color: var(--amber);
+  font-size: 0.76rem;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
 .atlas-map [data-region="tooltip"] {
   display: block;
 }
