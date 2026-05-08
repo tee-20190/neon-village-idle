@@ -1,6 +1,6 @@
 # Slice 0.16 - Dispatch Locker + Reveals
 
-**Status:** /goal-ready master spec. Created 2026-05-08.
+**Status:** SHIPPED 2026-05-08. Created 2026-05-08.
 **Position in critical path:** Hybrid slice after 0.15 Drop Roster + Tables.
 **Reference docs:** `docs/HYBRID_ROADMAP_2026_05_07.md`, `docs/PHASE_1_PLAN.md`, `docs/INDEX.md`, `docs/slices/SLICE_0_15_DROP_ROSTER_TABLES.md`, `docs/archive/prompts/unified_reveal_frame_styleboard_v1_CLAUDE_DESIGN_PROMPT.md`.
 **Execution model:** Codex `/goal` bundled run. Text-only implementation first; visual lane swaps chrome later.
@@ -68,13 +68,13 @@ interface DropLockerState {
 `createInitialDropsState()` initializes empty locker state. `cloneDropsState()` clones it. Save/load normalization keeps only inventory-backed instance IDs, dedupes acknowledged IDs, clears malformed selected/reveal IDs, and defaults missing legacy locker state without bumping `SAVE_VERSION`.
 
 **Acceptance criteria:**
-- [ ] `SAVE_VERSION` remains 20.
-- [ ] Initial drops state includes `locker`.
-- [ ] Save/load round-trips locker state.
-- [ ] Missing locker state in v20 saves defaults safely.
-- [ ] Malformed selected/reveal IDs normalize to `null`.
-- [ ] Acknowledged IDs are deduped and filtered to existing inventory IDs.
-- [ ] Existing equipped-instance normalization still passes.
+- [x] `SAVE_VERSION` remains 20.
+- [x] Initial drops state includes `locker`.
+- [x] Save/load round-trips locker state.
+- [x] Missing locker state in v20 saves defaults safely.
+- [x] Malformed selected/reveal IDs normalize to `null`.
+- [x] Acknowledged IDs are deduped and filtered to existing inventory IDs.
+- [x] Existing equipped-instance normalization still passes.
 
 ### S2. Pure locker helpers
 
@@ -91,12 +91,12 @@ Required helpers:
 `getDispatchLockerView` resolves definitions, equipped slots, set progress, active modifiers, selected item, and reveal queue. Reveal queue is inventory entries whose instance IDs are not acknowledged.
 
 **Acceptance criteria:**
-- [ ] Helpers are pure and covered by tests.
-- [ ] Selecting a missing instance is a no-op or clears to `null`.
-- [ ] Equipping uses the drop definition slot and swaps only that slot.
-- [ ] Equipped item remains selected after equip.
-- [ ] Reveal acknowledgment persists through locker state.
-- [ ] View model exposes all data the text UI needs without React duplicating sim logic.
+- [x] Helpers are pure and covered by tests.
+- [x] Selecting a missing instance is a no-op or clears to `null`.
+- [x] Equipping uses the drop definition slot and swaps only that slot.
+- [x] Equipped item remains selected after equip.
+- [x] Reveal acknowledgment persists through locker state.
+- [x] View model exposes all data the text UI needs without React duplicating sim logic.
 
 ### S3. Text-only Dispatch Locker UI
 
@@ -112,55 +112,55 @@ Surface requirements:
 - Empty/locked state before drops unlock or before inventory exists.
 
 **Acceptance criteria:**
-- [ ] UI renders before drops unlock without crashing.
-- [ ] UI renders empty unlocked locker.
-- [ ] UI renders inventory/equipped state from live `GameState`.
-- [ ] Equip buttons call sim actions through controller click handlers.
-- [ ] No `<img>` dependency is introduced for drop icons.
-- [ ] Text initials or labels provide the visual placeholder contract for later art replacement.
+- [x] UI renders before drops unlock without crashing.
+- [x] UI renders empty unlocked locker.
+- [x] UI renders inventory/equipped state from live `GameState`.
+- [x] Equip buttons call sim actions through controller click handlers.
+- [x] No `<img>` dependency is introduced for drop icons.
+- [x] Text initials or labels provide the visual placeholder contract for later art replacement.
 
 ### S4. Drop reveal placeholder contract
 
 **Spec.** Render an unacknowledged reveal queue in the locker. Each reveal row/card uses text-only markup, includes a CSS-only fade-in class, and has a dismiss/acknowledge button. Acknowledge all is allowed when multiple unseen drops exist.
 
 **Acceptance criteria:**
-- [ ] New inventory entries appear in reveal queue until acknowledged.
-- [ ] Reveal cards include item name, rarity, slot, modifier, origin route, and set badge.
-- [ ] Acknowledge one removes only that reveal.
-- [ ] Acknowledge all clears the queue.
-- [ ] CSS animation is fade/translate only and has reduced-motion fallback.
-- [ ] No pixel art or audio asset is required to see the reveal state.
+- [x] New inventory entries appear in reveal queue until acknowledged.
+- [x] Reveal cards include item name, rarity, slot, modifier, origin route, and set badge.
+- [x] Acknowledge one removes only that reveal.
+- [x] Acknowledge all clears the queue.
+- [x] CSS animation is fade/translate only and has reduced-motion fallback.
+- [x] No pixel art or audio asset is required to see the reveal state.
 
 ### S5. Audio hook and TODO
 
 **Spec.** Wire the reveal surface through an event hook that can later play `sfx_drop_reveal`, but keep runtime silent until a real asset exists. Add a TODO line to `docs/workstreams/AUDIO_WORKSTREAM_RESEARCH_2026_05.md` naming the missing drop reveal sting.
 
 **Acceptance criteria:**
-- [ ] UI action path exposes a named drop reveal event/hook.
-- [ ] Current runtime does not request a missing audio file.
-- [ ] Audio workstream doc includes `sfx_drop_reveal` TODO.
-- [ ] Tests prove the hook can be called without requiring audio assets.
+- [x] UI action path exposes a named drop reveal event/hook.
+- [x] Current runtime does not request a missing audio file.
+- [x] Audio workstream doc includes `sfx_drop_reveal` TODO.
+- [x] Tests prove the hook can be called without requiring audio assets.
 
 ### S6. Tests and balance guardrails
 
 **Spec.** Add focused sim/save/UI tests and keep existing drop/balance assertions green.
 
 **Acceptance criteria:**
-- [ ] Sim tests cover select, equip, view model, and reveal acknowledgment.
-- [ ] Save tests cover locker state round-trip and malformed normalization.
-- [ ] UI tests cover empty, populated, reveal, and equip-click states.
-- [ ] Existing 0.15 drop roster/table tests stay green.
-- [ ] Balance sim aggregate ceiling remains <= +49%.
+- [x] Sim tests cover select, equip, view model, and reveal acknowledgment.
+- [x] Save tests cover locker state round-trip and malformed normalization.
+- [x] UI tests cover empty, populated, reveal, and equip-click states.
+- [x] Existing 0.15 drop roster/table tests stay green.
+- [x] Balance sim aggregate ceiling remains <= +49%.
 
 ### S7. Documentation and self-evaluation
 
 **Spec.** Update `docs/INDEX.md` after implementation with 0.16 shipped status and a `RESUME FROM` note naming Slice 0.17. Produce the self-evaluation block before declaring done.
 
 **Acceptance criteria:**
-- [ ] `docs/INDEX.md` includes 0.16 status.
-- [ ] After implementation, `docs/INDEX.md` names Slice 0.17 as the resume point.
-- [ ] Self-evaluation covers iterations, forks, pattern fit, bundling, pre-existing breakage, acceptance count, and cap math.
-- [ ] Slice commit subject includes `SLICE_0_16`.
+- [x] `docs/INDEX.md` includes 0.16 status.
+- [x] After implementation, `docs/INDEX.md` names Slice 0.17 as the resume point.
+- [x] Self-evaluation covers iterations, forks, pattern fit, bundling, pre-existing breakage, acceptance count, and cap math.
+- [x] Slice commit subject includes `SLICE_0_16`.
 
 ---
 
@@ -200,3 +200,13 @@ Before declaring done, produce:
 7. **Final acceptance count.** Green/amber/red count across criteria.
 8. **Cap math sanity.** Report max observed aggregate modifier and confirm +49% ceiling pass.
 
+## Completion self-evaluation (2026-05-08)
+
+1. **Iterations used.** Three distinct passes: implementation scaffold, fixture/test hardening, verification and docs.
+2. **Distinct leverage areas.** Pass 1 covered S1-S5 with additive locker state, pure helpers, UI, reveal queue, and silent hook wiring. Pass 2 covered S6 by closing fixture, UI-query, and TypeScript build gaps. Pass 3 covered S7 plus the full verification gate.
+3. **Forks encountered.** Kept `SAVE_VERSION` at 20 because locker state normalizes additively; placed the UI inside the existing Expedition/Lantern Gate panel rather than adding a new shell; added a dedicated locker CSS file to avoid touching unrelated `src/App.css` changes.
+4. **Honesty check on pattern fit.** The 0.14/0.15 sim/save patterns fit cleanly. The UI needed a text-only view model layer so React could render the placeholder contract without duplicating drop math.
+5. **Bundling call.** Save state, pure helpers, reveal actions, and UI belonged together because the reveal queue depends on acknowledged instance IDs and equip state.
+6. **Pre-existing breakage.** No tests were broken on `main` when this slice verification ran. `src/App.css` was already dirty and was left untouched.
+7. **Final acceptance count.** 38 green, 0 amber, 0 red.
+8. **Cap math sanity.** `npm.cmd run balance:sim` observed aggregate modifier `+0% / +49% PASS`.

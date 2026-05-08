@@ -188,6 +188,13 @@ export {
   chooseFirstRoute,
   getFirstRouteChoiceOptions
 } from "./worldAscension";
+export {
+  acknowledgeAllDropReveals,
+  acknowledgeDropReveal,
+  equipDropInstance,
+  getDispatchLockerView,
+  selectDropInstance
+} from "./dropLocker";
 export type {
   FirstRouteChoiceOption,
   FirstRouteChoiceSort

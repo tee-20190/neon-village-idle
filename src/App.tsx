@@ -96,6 +96,7 @@ import {
   getMajorExpeditionPlanCopy,
   PrestigePanel
 } from "./ui/PrestigePanel";
+import { DispatchLockerPanel } from "./ui/DispatchLockerPanel";
 import { ProjectBoardPanel } from "./ui/ProjectBoardPanel";
 import {
   RememberedRoutinesPanel,
@@ -495,6 +496,9 @@ function App() {
       setFirstRoutePickerOpen(true);
     }
   };
+  const handleDropRevealEvent = (_instanceId: number) => {
+    // Silent placeholder until the audio lane provides sfx_drop_reveal.
+  };
   useEffect(() => {
     if (
       import.meta.env.MODE === "test" ||
@@ -716,6 +720,11 @@ function App() {
                 onSetAutomation={controller.setAutomationConfig}
                 onStart={controller.startSelectedExpedition}
                 onOpenPrestige={() => controller.openPanel("prestige")}
+                onSelectDrop={controller.selectDropInstance}
+                onEquipDrop={controller.equipDropInstance}
+                onAcknowledgeDropReveal={controller.acknowledgeDropReveal}
+                onAcknowledgeAllDropReveals={controller.acknowledgeAllDropReveals}
+                onDropRevealEvent={handleDropRevealEvent}
               />
             )}
 
@@ -2134,7 +2143,12 @@ export function ExpeditionPanel({
   onSelectRoute,
   onSetAutomation,
   onStart,
-  onOpenPrestige
+  onOpenPrestige,
+  onSelectDrop,
+  onEquipDrop,
+  onAcknowledgeDropReveal,
+  onAcknowledgeAllDropReveals,
+  onDropRevealEvent
 }: {
   game: GameState;
   objective: RunObjective;
@@ -2144,6 +2158,11 @@ export function ExpeditionPanel({
   onSetAutomation?: (patch: Partial<AutomationState>) => void;
   onStart: () => void;
   onOpenPrestige: () => void;
+  onSelectDrop: (instanceId: number | null) => void;
+  onEquipDrop: (instanceId: number) => void;
+  onAcknowledgeDropReveal: (instanceId: number) => void;
+  onAcknowledgeAllDropReveals: () => void;
+  onDropRevealEvent?: (instanceId: number) => void;
 }) {
   const route = ROUTES[selectedRoute];
   const selectedRouteCost = getRouteCost(game, selectedRoute);
@@ -2227,6 +2246,14 @@ export function ExpeditionPanel({
         </section>
       )}
       <ExpeditionStateCard game={game} />
+      <DispatchLockerPanel
+        game={game}
+        onSelectDrop={onSelectDrop}
+        onEquipDrop={onEquipDrop}
+        onAcknowledgeReveal={onAcknowledgeDropReveal}
+        onAcknowledgeAllReveals={onAcknowledgeAllDropReveals}
+        onDropRevealEvent={onDropRevealEvent}
+      />
       <div className="route-list">
         {visibleRouteIds.map((routeId) => {
           const routeDefinition = ROUTES[routeId];

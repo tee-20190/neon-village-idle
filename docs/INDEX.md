@@ -2,7 +2,7 @@
 
 **Single entry point for the Neon Village docs tree.** Read this first; every other doc is reachable from here.
 
-Last updated: 2026-05-08 (Slice 0.16 spec authored; resume from Slice 0.16 implementation).
+Last updated: 2026-05-08 (Slice 0.16 shipped; resume from Slice 0.17).
 
 ---
 
@@ -66,7 +66,7 @@ Codex `/goal` targets. Each spec is rigorously written: acceptance criteria, in/
 | [`slices/SLICE_0_11B_PRIMERS_SEALS_DENSITY.md`](slices/SLICE_0_11B_PRIMERS_SEALS_DENSITY.md) | SHIPPED 2026-05-08 | Primers/seals density wave: five primers, three seals, archive/condition support, companion placeholder weights, Miri lines, text-only reactions. |
 | [`slices/SLICE_0_11C_CONDITIONS_REMAINDER_DENSITY.md`](slices/SLICE_0_11C_CONDITIONS_REMAINDER_DENSITY.md) | SHIPPED 2026-05-08 | Conditions/remainder density wave: five routes, five projects, three primers, three seals, archive/condition support, hybrid gap-fill data, 50 tagged Miri lines, text-only reactions, cap/balance assertions, and browser boot proof. |
 | [`slices/SLICE_0_15_DROP_ROSTER_TABLES.md`](slices/SLICE_0_15_DROP_ROSTER_TABLES.md) | SHIPPED 2026-05-08 | Full non-visual Drops roster: 24 canonical IDs, six set tables, route-specific drop tables, cap assertions, and v20 legacy starter normalization. |
-| [`slices/SLICE_0_16_DISPATCH_LOCKER_REVEALS.md`](slices/SLICE_0_16_DISPATCH_LOCKER_REVEALS.md) | /goal-ready 2026-05-08 | Text-only Dispatch Locker and drop reveals: save-backed locker state, pure equip/reveal helpers, placeholder UI, and audio TODO hook. |
+| [`slices/SLICE_0_16_DISPATCH_LOCKER_REVEALS.md`](slices/SLICE_0_16_DISPATCH_LOCKER_REVEALS.md) | SHIPPED 2026-05-08 | Text-only Dispatch Locker and drop reveals: save-backed locker state, pure equip/reveal helpers, placeholder UI, and audio TODO hook. |
 
 **To add a new slice:** write the spec as `slices/SLICE_X_Y_NAME.md` mirroring the 0.13 spec's section structure. Then paste the `/goal` directive from the spec's top into Codex.
 
@@ -114,9 +114,9 @@ Read only for "why did we change direction?" archaeology. Do not act on. Each fi
 
 ---
 
-## Current critical path (2026-05-07)
+## Current critical path (2026-05-08)
 
-**RESUME FROM:** Slice 0.16 - Dispatch Locker + Reveals implementation. Spec exists at `docs/slices/SLICE_0_16_DISPATCH_LOCKER_REVEALS.md`; ship the TEXT-ONLY Dispatch Locker placeholder UI, drop reveal CSS-only fade contract, equip/swap click handlers, additive v20 locker state, focused tests, full suite, build, balance sim, and browser boot. Do not block on pixel art or audio assets.
+**RESUME FROM:** Slice 0.17 - Drops polish + QA. Author `docs/slices/SLICE_0_17_DROPS_POLISH_QA.md` if missing, mirror the 0.13/0.14 structure, then ship drop polish, QA assertions, full suite, build, balance sim, and browser boot. Do not block on pixel art or audio assets.
 
 | # | Item | Status |
 |---|---|---|
@@ -135,7 +135,8 @@ Read only for "why did we change direction?" archaeology. Do not act on. Each fi
 | 13 | Slice 0.11b - Primers + Seals Density | SHIPPED 2026-05-08 - added five Memory Primers, three Watershed Seals, five Signal Archive records, two Rainline Conditions, companion placeholder weights, 50 tagged Miri lines, text-only visual-state markers, cap/balance assertions, and browser boot proof. See [`slices/SLICE_0_11B_PRIMERS_SEALS_DENSITY.md`](slices/SLICE_0_11B_PRIMERS_SEALS_DENSITY.md). |
 | 14 | Slice 0.11c - Conditions + Remainder Density | SHIPPED 2026-05-08 - added five routes, five projects, three Memory Primers, three Watershed Seals, five Signal Archive records, four Rainline Conditions, 0.11a-0.11c drop-hook coverage, 0.11b-0.11c companion placeholder weights, 50 tagged Miri lines, text-only visual-state markers, cap/balance assertions, and browser boot proof. See [`slices/SLICE_0_11C_CONDITIONS_REMAINDER_DENSITY.md`](slices/SLICE_0_11C_CONDITIONS_REMAINDER_DENSITY.md). |
 | 15 | Slice 0.15 - Drop Roster + Tables | SHIPPED 2026-05-08 - 24 canonical Drop IDs, six sets, route drop-table differentiation, cap assertions, no-bump v20 legacy starter normalization, full suite/build/balance/browser proof. See [`slices/SLICE_0_15_DROP_ROSTER_TABLES.md`](slices/SLICE_0_15_DROP_ROSTER_TABLES.md). |
-| 16 | Slice 0.16 - Dispatch Locker + Reveals | /goal-ready 2026-05-08 - spec authored for text-only locker/reveal UI, additive v20 locker state, pure helpers, CSS-only fades, and silent audio hook TODO. See [`slices/SLICE_0_16_DISPATCH_LOCKER_REVEALS.md`](slices/SLICE_0_16_DISPATCH_LOCKER_REVEALS.md). |
+| 16 | Slice 0.16 - Dispatch Locker + Reveals | SHIPPED 2026-05-08 - text-only locker/reveal UI, additive v20 locker state, pure helpers, CSS-only fades, silent audio hook TODO, full suite/build/balance/browser proof. See [`slices/SLICE_0_16_DISPATCH_LOCKER_REVEALS.md`](slices/SLICE_0_16_DISPATCH_LOCKER_REVEALS.md). |
+| 17 | Slice 0.17 - Drops polish + QA | NEXT - author `docs/slices/SLICE_0_17_DROPS_POLISH_QA.md` before implementation. |
 
 **Dev-only blockers** (not Codex-doable): Steamworks setup, store assets, human playtest, desktop packaging, content approval. See last section of [`STEAM_EA_READINESS_SELF_EVALUATION.md`](STEAM_EA_READINESS_SELF_EVALUATION.md).
 

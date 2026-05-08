@@ -480,7 +480,11 @@ describe("objective target routing", () => {
         availableRoutes: getAvailableRoutes(state),
         onSelectRoute: vi.fn(),
         onStart: vi.fn(),
-        onOpenPrestige: vi.fn()
+        onOpenPrestige: vi.fn(),
+        onSelectDrop: vi.fn(),
+        onEquipDrop: vi.fn(),
+        onAcknowledgeDropReveal: vi.fn(),
+        onAcknowledgeAllDropReveals: vi.fn()
       })
     );
 
@@ -521,7 +525,11 @@ describe("objective target routing", () => {
         onSelectRoute: vi.fn(),
         onSetAutomation,
         onStart: vi.fn(),
-        onOpenPrestige: vi.fn()
+        onOpenPrestige: vi.fn(),
+        onSelectDrop: vi.fn(),
+        onEquipDrop: vi.fn(),
+        onAcknowledgeDropReveal: vi.fn(),
+        onAcknowledgeAllDropReveals: vi.fn()
       })
     );
 

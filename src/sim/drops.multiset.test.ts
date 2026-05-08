@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { createInitialGameState } from "./core";
 import type { DropInstance, GameState } from "./types";
 import type { SetDefinition } from "../content/dropDefinitions";
 
@@ -60,8 +61,11 @@ describe("drop modifier multi-set cap", () => {
 });
 
 function makeThreePieceState(): GameState {
+  const state = createInitialGameState(0);
   return {
+    ...state,
     drops: {
+      ...state.drops,
       inventory: [
         makeDrop(1, "drop.silt_glass"),
         makeDrop(2, "drop.canal_spool"),
@@ -83,9 +87,14 @@ function makeThreePieceState(): GameState {
         "drop.pebble_knot"
       ],
       unlocked: true,
-      nextInstanceId: 4
+      nextInstanceId: 4,
+      locker: {
+        selectedInstanceId: null,
+        acknowledgedInstanceIds: [],
+        lastRevealInstanceId: null
+      }
     }
-  } as GameState;
+  };
 }
 
 function makeDrop(instanceId: number, defId: string): DropInstance {

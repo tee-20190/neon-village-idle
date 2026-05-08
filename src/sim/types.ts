@@ -153,6 +153,12 @@ export interface DropInstance {
   acquiredRoute: RouteId | null;
 }
 
+export interface DropLockerState {
+  selectedInstanceId: number | null;
+  acknowledgedInstanceIds: number[];
+  lastRevealInstanceId: number | null;
+}
+
 export interface DropsState {
   inventory: DropInstance[];
   equipped: Record<DropSlot, number | null>;
@@ -164,6 +170,7 @@ export interface DropsState {
   discoveredDefs: DropDefId[];
   unlocked: boolean;
   nextInstanceId: number;
+  locker: DropLockerState;
 }
 
 export type VillageId =

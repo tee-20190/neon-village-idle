@@ -68,6 +68,7 @@ describe("save and migration contracts", () => {
     const state = {
       ...createInitialGameState(1_000),
       drops: {
+        ...createInitialDropsState(),
         inventory: [drop],
         equipped: {
           lens: 1,
@@ -81,7 +82,12 @@ describe("save and migration contracts", () => {
         },
         discoveredDefs: ["drop.silt_glass"],
         unlocked: true,
-        nextInstanceId: 2
+        nextInstanceId: 2,
+        locker: {
+          selectedInstanceId: 1,
+          acknowledgedInstanceIds: [1],
+          lastRevealInstanceId: 1
+        }
       },
       world: {
         worldTier: 0,
@@ -96,10 +102,71 @@ describe("save and migration contracts", () => {
     expect(loaded.drops).toEqual(state.drops);
   });
 
+  it("defaults missing v20 drop locker state safely", () => {
+    const drop = makeDrop(1, "drop.silt_glass");
+    const { locker: _locker, ...dropsWithoutLocker } = {
+      ...createInitialDropsState(),
+      inventory: [drop],
+      discoveredDefs: ["drop.silt_glass"],
+      unlocked: true,
+      nextInstanceId: 2
+    };
+    const raw = JSON.stringify({
+      version: SAVE_VERSION,
+      lastSavedAt: 1_000,
+      state: {
+        ...createInitialGameState(1_000),
+        drops: dropsWithoutLocker
+      }
+    });
+
+    const loaded = deserializeGame(raw, 1_000);
+
+    expect(loaded.drops.locker).toEqual({
+      selectedInstanceId: null,
+      acknowledgedInstanceIds: [],
+      lastRevealInstanceId: null
+    });
+  });
+
+  it("normalizes malformed drop locker instance ids", () => {
+    const raw = JSON.stringify({
+      version: SAVE_VERSION,
+      lastSavedAt: 1_000,
+      state: {
+        ...createInitialGameState(1_000),
+        drops: {
+          ...createInitialDropsState(),
+          inventory: [
+            makeDrop(1, "drop.silt_glass"),
+            makeDrop(2, "drop.canal_spool")
+          ],
+          discoveredDefs: ["drop.silt_glass", "drop.canal_spool"],
+          unlocked: true,
+          nextInstanceId: 3,
+          locker: {
+            selectedInstanceId: 999,
+            acknowledgedInstanceIds: [1, 1, "bad", 2, 999],
+            lastRevealInstanceId: "2"
+          }
+        }
+      }
+    });
+
+    const loaded = deserializeGame(raw, 1_000);
+
+    expect(loaded.drops.locker).toEqual({
+      selectedInstanceId: null,
+      acknowledgedInstanceIds: [1, 2],
+      lastRevealInstanceId: null
+    });
+  });
+
   it("normalizes legacy v20 starter drop ids into the canonical 0.15 roster", () => {
     const state = {
       ...createInitialGameState(1_000),
       drops: {
+        ...createInitialDropsState(),
         inventory: [
           makeDrop(1, "silt_glass_lens"),
           makeDrop(2, "canal_memory_lens"),

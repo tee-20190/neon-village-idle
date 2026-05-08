@@ -155,6 +155,7 @@ function buildGoldenDropsState(now: number): GameState {
   return {
     ...state,
     drops: {
+      ...state.drops,
       inventory,
       equipped: {
         lens: 1,

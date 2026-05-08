@@ -97,7 +97,12 @@ export function createInitialDropsState(): DropsState {
     },
     discoveredDefs: [],
     unlocked: false,
-    nextInstanceId: 1
+    nextInstanceId: 1,
+    locker: {
+      selectedInstanceId: null,
+      acknowledgedInstanceIds: [],
+      lastRevealInstanceId: null
+    }
   };
 }
 
@@ -278,7 +283,12 @@ export function cloneDropsState(drops: DropsState): DropsState {
     pity: { ...drops.pity },
     discoveredDefs: [...drops.discoveredDefs],
     unlocked: drops.unlocked,
-    nextInstanceId: drops.nextInstanceId
+    nextInstanceId: drops.nextInstanceId,
+    locker: {
+      selectedInstanceId: drops.locker.selectedInstanceId,
+      acknowledgedInstanceIds: [...drops.locker.acknowledgedInstanceIds],
+      lastRevealInstanceId: drops.locker.lastRevealInstanceId
+    }
   };
 }
 

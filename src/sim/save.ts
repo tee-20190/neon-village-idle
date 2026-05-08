@@ -568,6 +568,11 @@ function normalizeDropsState(
   }
 
   const inventoryIds = new Set(inventory.map((drop) => drop.instanceId));
+  const locker = normalizeDropLockerState(
+    rawDrops?.locker,
+    fresh.locker,
+    inventoryIds
+  );
   const equipped = Object.fromEntries(
     DROP_SLOTS.map((slot) => {
       const rawInstanceId = rawDrops?.equipped?.[slot];
@@ -618,8 +623,51 @@ function normalizeDropsState(
     },
     discoveredDefs,
     unlocked: Boolean(rawDrops?.unlocked),
-    nextInstanceId
+    nextInstanceId,
+    locker
   };
+}
+
+function normalizeDropLockerState(
+  rawLocker: Partial<DropsState["locker"]> | undefined,
+  fresh: DropsState["locker"],
+  inventoryIds: Set<number>
+): DropsState["locker"] {
+  const selectedInstanceId = normalizeInventoryInstanceId(
+    rawLocker?.selectedInstanceId,
+    inventoryIds
+  );
+  const lastRevealInstanceId = normalizeInventoryInstanceId(
+    rawLocker?.lastRevealInstanceId,
+    inventoryIds
+  );
+  const acknowledgedInstanceIds = Array.from(
+    new Set(
+      (Array.isArray(rawLocker?.acknowledgedInstanceIds)
+        ? rawLocker.acknowledgedInstanceIds
+        : fresh.acknowledgedInstanceIds
+      )
+        .map((instanceId) => normalizeInventoryInstanceId(instanceId, inventoryIds))
+        .filter((instanceId): instanceId is number => instanceId !== null)
+    )
+  );
+
+  return {
+    selectedInstanceId,
+    acknowledgedInstanceIds,
+    lastRevealInstanceId
+  };
+}
+
+function normalizeInventoryInstanceId(
+  instanceId: unknown,
+  inventoryIds: Set<number>
+): number | null {
+  if (typeof instanceId !== "number" || !Number.isFinite(instanceId)) {
+    return null;
+  }
+  const normalized = Math.floor(instanceId);
+  return inventoryIds.has(normalized) ? normalized : null;
 }
 
 function normalizeDropInstance(rawDrop: Partial<DropInstance>): DropInstance | null {

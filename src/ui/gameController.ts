@@ -12,10 +12,14 @@ import {
   convertPartsToSupplies,
   createInitialGameState,
   dismissOfflineReport,
+  acknowledgeAllDropReveals,
+  acknowledgeDropReveal,
+  equipDropInstance,
   getAvailableRoutes,
   setAutomationConfig,
   getRates,
   getRunObjective,
+  selectDropInstance,
   markPanelViewed,
   markBuildingVisited,
   pressGlowhouseBiomass,
@@ -317,6 +321,13 @@ export function useGameController(callbacks: GameControllerCallbacks = {}) {
     },
     startSelectedExpedition: () =>
       mutate((state) => startExpedition(state, selectedRoute)),
+    selectDropInstance: (instanceId: number | null) =>
+      mutate((state) => selectDropInstance(state, instanceId)),
+    equipDropInstance: (instanceId: number) =>
+      mutate((state) => equipDropInstance(state, instanceId)),
+    acknowledgeDropReveal: (instanceId: number) =>
+      mutate((state) => acknowledgeDropReveal(state, instanceId)),
+    acknowledgeAllDropReveals: () => mutate(acknowledgeAllDropReveals),
     launchMajorExpedition: () => mutate(completeMajorExpedition),
     completeWatershed: (
       onAfter?: (previous: GameState, next: GameState) => void

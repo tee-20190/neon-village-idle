@@ -217,6 +217,7 @@ Pair sound only to surfaces the repo already visually emphasizes. The phase plan
 - **Building hover / building select**
 - **Atlas open**
 - **Atlas Greenline reveal stinger**
+- **Drop reveal sting** (`sfx_drop_reveal`) - TODO for the music lane; Slice 0.16 wires the silent event hook only.
 
 Keep these as short, color-coded earcons, not Foley theater. The village is not asking for 80 unique object sounds. It is asking for a sparse but legible civic feedback language. fileciteturn56file0L1-L1 fileciteturn54file0L1-L1
 
