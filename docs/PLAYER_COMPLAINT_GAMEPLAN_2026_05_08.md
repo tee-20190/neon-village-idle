@@ -2,715 +2,782 @@
 
 Date: 2026-05-08
 
-Scope: exhaustive critical review of the current Neon Village Idle working tree from a potential player/user complaint perspective. This is written for a future Codex session to implement, not as a retrospective.
+Scope: exhaustive critical review of the current Neon Village Idle working tree from a potential player complaint perspective. This is written as a next-session implementation plan for Codex, not as a historical recap.
 
-Current repo warning: the checkout was already dirty before this audit started:
+Goal standard: anything a reasonable new or returning player could complain about should be named here unless the current browser, sim, test, or build evidence already disproved it.
 
-- `.gitignore`
-- `src/App.css`
-- `src/App.tsx`
-- `scripts/convert-sfx-stings.sh` was untracked
-
-Do not overwrite those changes blindly in the implementation session. Read the current files first and work with the existing diff.
+Current repo warning: the checkout was dirty before this audit only because `scripts/convert-sfx-stings.sh` was untracked. Do not stage, delete, or rewrite that script unless the next task explicitly owns it.
 
 ## Evidence Used
 
 - Browser playthrough in the Codex in-app browser at `http://127.0.0.1:5173/`.
-- Fresh `New Village` start through title screen.
-- Early route loop played through:
-  - title screen
-  - Glowhouse visit and first action
-  - Solder Nook conversion
-  - first Market Alley dispatch and return
-  - Flooded Server Farm dispatch and return
-  - first Project Board build
-  - title/settings/credits surfaces
-  - desktop and mobile viewport checks
-- Browser console check: no warnings or errors observed.
-- `npm.cmd run balance:sim`: passed and produced the current full progression diagnostic.
-- `npm.cmd run balance:sim:forced-upgrades`: passed and produced the upgrade-forcing diagnostic.
-- `npm.cmd test`: passed, 48 test files and 347 tests.
+- Fresh title screen review at desktop, tablet-ish, and mobile viewports.
+- Fresh `New Village` first-run path through:
+  - title screen,
+  - settings and credits,
+  - Glowhouse first action,
+  - Solder Nook first conversion,
+  - Lantern Gate first dispatch,
+  - Market Alley return,
+  - Project Board readiness via QA state,
+  - Major Expedition readiness,
+  - Major Expedition confirmation and ceremony,
+  - post-prestige Memory Primer,
+  - Signal Archive,
+  - Rainline Conditions,
+  - Watershed readiness,
+  - Atlas first-route picker state.
+- Responsive checks at:
+  - 1280 x 720,
+  - 1024 x 700,
+  - 390 x 844.
+- Browser console spot checks: no current console warnings or errors observed in the inspected flows.
+- `npm.cmd run balance:sim`: passed.
+- `npm.cmd run balance:sim:forced-upgrades`: passed.
+- `npm.cmd test`: passed, 48 files and 349 tests.
 - `npm.cmd run build`: passed.
-- `npm.cmd test -- --runInBand`: failed because Vitest does not support `--runInBand`; this is a command mistake, not a code failure.
 
 ## Blunt Verdict
 
-The game is technically alive and the simulation is much stronger than the player-facing experience. The first loop works, tests are green, and the game reaches Major Expedition and Watershed targets in the sim. But a real player can still complain about:
+The current game is no longer a placeholder shell. The first run, prestige, post-prestige, and Watershed targets exist; the sim reaches them; the test suite is green; and multiple earlier UI failures have been fixed.
 
-- visible desktop layout duplication/overflow,
-- unclear objective semantics,
-- route returns that can feel silent,
-- Quick Access buttons that do not reliably open the thing their label implies,
-- panel density, especially Lantern Gate and Prestige,
-- upgrade cards that look important but are bypassed by the canonical objective path,
-- hidden objective guidance on mobile when a panel is open,
-- late-game repetition and babysitting,
-- placeholder/meta copy still visible in title/credits,
-- heavy first-load assets and a large Phaser chunk.
+It is still not at the requested "nothing left to complain about" bar. The remaining player complaints are mostly about trust, focus, and friction:
 
-This is not yet "nothing left to complain about." It is a good vertical slice under a UI/UX debt ceiling. The next implementation session should be a complaint-burning pass, not another content expansion.
+- the first required panel actions are hidden below the fold;
+- route-return summaries exist, but they are too bulky, sometimes stale, and often point at the wrong visible context;
+- late-game objective buttons open Prestige but do not focus Signal Archive, Conditions, or Watershed;
+- Atlas first-route selection is not reliably reachable/clickable in the integrated game;
+- mobile and 1024-wide layouts collide with Phaser prompts and expose debug-like labels;
+- the midgame has legitimate repetition and upgrade-guidance complaints even though the balance windows pass.
 
-## Non-Negotiable Constraints For The Implementation Session
+The next session should not add content. It should burn down these complaints until the current content is obvious, focused, and hard to misread.
 
-- Work directly on `main`; no feature branches.
-- Preserve the current architecture split:
-  - sim core owns progression math and objective truth,
-  - Phaser owns village rendering/interactables,
-  - React owns panels/HUD and calls sim actions.
-- Keep `getRunObjective` the single canonical objective source. Do not add an agenda/quest system.
-- Do not add combat, equipment, large world map, many NPCs, relationships, market sim, backend, accounts, cloud saves, Steam integration, or multiplayer.
-- Prefer existing panels and surfaces. Do not create a new top-level panel unless no existing surface can carry the fix.
-- For UI changes, use the in-app browser verification path after tests/build.
+## Retired Complaints
 
-## P0 Fixes
+Do not waste the next implementation session re-fixing stale issues unless fresh evidence proves they regressed.
 
-These are legitimate complaints that can make a first-time player bounce or distrust the game.
+- Title screen polish is materially better. The main title, version, primary menu, footer, settings, and credits are now coherent.
+- The old visible studio placeholder and Claude/meta credits complaint is fixed in the inspected title/credits surfaces.
+- Settings now has a visible close button.
+- Achievements are collapsed by default, and locked achievements are hidden when expanded.
+- The old desktop right-edge duplicated app slice was not visible in the checked 1280 x 720, 1024 x 700, or 390 x 844 passes.
+- Lantern Gate no longer presents the full old spreadsheet wall at first contact. Locked route cards are much more compact, and accessible labels are concise.
+- Project Board is substantially clearer than before. Purpose, effect, source, and fallback labels are understandable.
+- Late-game QA fixtures now exist in `src/ui/qaState.ts`.
+- The Major Expedition surface is much more readable than older notes suggested.
+- The first Major Expedition ceremony modal is a strong surface and should be preserved.
+- Post-prestige Memory Primer focus is good in the dedicated `post-prestige` QA state.
+- The test suite and build pass on the current codebase.
 
-### P0.1 Fix Desktop Horizontal Duplication Or Overflow
+## Non-Negotiable Implementation Constraints
+
+- Work directly on `main`. Do not create feature branches.
+- Preserve `getRunObjective` as the single canonical objective source. Do not add an agenda, quest, or parallel objective layer.
+- Keep the architecture split:
+  - sim core owns progression math and objective truth;
+  - Phaser owns village rendering, prompts, movement, and ambient visuals;
+  - React owns panels, HUD, quickbar, map, notifications, and dashboards.
+- Do not add combat, equipment, large world map, many NPCs, relationship systems, market simulation, backend, accounts, cloud saves, Steam integration, or multiplayer.
+- Prefer existing UI surfaces. Do not create new top-level panels.
+- For UI changes, verify with the in-app browser at the relevant viewport after targeted tests, full tests, and build.
+
+## P0 Complaints
+
+These are valid first-session or trust-breaking complaints. Fix these first.
+
+### P0.1 First Required Actions Are Buried Below The Fold
 
 Evidence:
 
-- At the default/small desktop browser view, the right edge visibly showed another slice of the app: logo/objective/resource UI appeared again on the right side.
-- This was visible in both Playwright screenshot and CUA screenshot at 1024 x 700.
-- The same duplication/overflow pattern appeared in the initial 1280 x 720 capture.
+- Fresh run objective starts with `Grow once in the Glowhouse`.
+- Clicking `Open Glowhouse` opens the panel, but the visible first viewport shows the building art, flavor, and upper panel content. The required `Grow once` button is below the fold.
+- The same pattern appears for Solder Nook. `Press 1 part` exists, but the player has to scroll before the required first action is visible.
+- The objective strip can name the right action, but the panel layout hides the thing the strip tells the player to do.
 
 Player complaint:
 
-"Why is the game duplicated/cut off on the right side? Is this broken?"
+"The game told me to press Grow once, but I opened the Glowhouse and could not see the button."
 
 Likely implementation area:
 
+- `src/App.tsx`
 - `src/App.css`
-- possibly root layout in `src/index.css`
-- Phaser/village frame sizing if canvas is contributing to min-content width
+- panel components for Glowhouse and Solder Nook
+- `ObjectivePanelMarker` usage
 
 Fix direction:
 
-1. Audit `.shell`, `.game-frame`, `.village-stage`, `.village-canvas`, absolute overlays, and any wide child that can force horizontal overflow.
-2. Ensure `html`, `body`, `#root`, `.shell`, and `.game-frame` cannot produce horizontal scroll in normal app view.
-3. Add `overflow-x: hidden` only after identifying the wide element. Do not use it as the only fix if controls remain offscreen.
-4. Check whether `display: grid` on `.shell` plus min-content sizing is letting `.game-frame` or child overlays exceed viewport width.
-5. Add a focused browser smoke script or test note for:
-   - 1024 x 700,
-   - 1280 x 720,
-   - 1440 x 900,
-   - 390 x 844.
+1. When an objective opens a target panel, the actionable objective control must be visible without manual scrolling at 1280 x 720, 1024 x 700, and 390 x 844.
+2. Reuse the existing objective marker pattern instead of inventing a new tutorial layer.
+3. If the hero/art block pushes the action below the fold, reduce, collapse, or reorder it during first-run objective states.
+4. Consider a target-scroll behavior only if it is deterministic and does not fight panel state. Prefer layout that naturally puts the action in view.
+5. Keep the objective action label in `RunObjective.actionLabel`; do not duplicate objective wording in component-local state.
 
 Acceptance:
 
-- No duplicate app slice appears at the right edge in screenshots.
-- There is no horizontal page scroll in desktop or mobile viewport.
-- Save/load/menu buttons remain visible and usable.
-- Phaser canvas stays framed and does not stretch beyond the intended play area.
-
-### P0.2 Make The Objective Button Actually Feel Like The Next Action
-
-Evidence:
-
-- First objective says `Visit the Glowhouse` with button `Open Glowhouse`.
-- Clicking it opens the panel but the objective remains `Visit the Glowhouse`.
-- The player must then notice and press `Grow once` inside the panel before the objective advances.
-- Same pattern appears for Solder Nook and Lantern Gate: opening the panel is not necessarily the actual completion event.
-
-Player complaint:
-
-"I clicked the next step. Why did the next step not complete?"
-
-Fix direction:
-
-1. Keep `getRunObjective` canonical.
-2. Make objective wording match the real completion action:
-   - If only opening the panel is expected, mark the objective complete on panel open.
-   - If an internal action is required, the objective title/action should name that action directly.
-3. For first-run objectives, prefer one of these patterns:
-   - `Open Glowhouse` then immediately highlight `Grow once` with a short in-panel marker.
-   - Or make objective action perform the first safe action when available, while still opening the panel for context.
-4. Ensure each first-run step advances within one obvious click or clearly marks the required in-panel button.
-
-Suggested tests:
-
-- Extend `src/ui/gameController.test.ts` or `src/App.test.tsx` to cover:
-  - clicking the first objective opens/highlights the required first action,
-  - pressing the highlighted action advances to the next objective,
-  - no first-run objective stays semantically stale after its labeled action.
-
-Acceptance:
-
-- A new player can follow `Next Commons Step` without having to infer a hidden second action.
-- No objective says "Visit X" after the player already opened/visited X unless the UI clearly says what remains to do inside X.
-
-### P0.3 Keep Objective Guidance Visible When Panels Are Open On Mobile
-
-Evidence:
-
-- On mobile, opening a panel hides the objective strip.
-- During Flooded Server Farm return, the Gate panel stayed open, the crew was home, and the new objective was not visible.
-- The player saw Gate idle, a disabled dispatch button, and no obvious next action until closing/navigating away.
-
-Player complaint:
-
-"The route finished and now I do not know what I am supposed to do."
-
-Fix direction:
-
-1. Add a compact in-panel objective marker for the current objective whenever the global objective strip is hidden.
-2. Reuse `ObjectivePanelMarker` where possible.
-3. If the current objective targets a different panel than the open panel, show a sticky mini CTA at the top or bottom of the active panel:
-   - `Next: Build Patch Glowhouse Skylights`
-   - button: `Open Project Board`
-4. Do not create a new top-level panel. Put this in the existing active panel shell.
-
-Suggested tests:
-
-- App test with mobile-ish class/state is hard in jsdom, so add component-level tests around the conditional marker logic if extracted.
-- Browser smoke must verify mobile `390 x 844` with a route return while panel is open.
-
-Acceptance:
-
-- A route returning while any panel is open always exposes the next objective in that same visible context.
-- The player does not have to close the panel to discover the next step.
-
-### P0.4 Make Expedition Returns Impossible To Miss
-
-Evidence:
-
-- First Market Alley and Flooded Server Farm returns updated resources/completions.
-- If a panel is open, the feed/status context can be hidden, suppressed, or below the fold.
-- The most important emotional event in the loop can feel like numbers silently changed.
-
-Player complaint:
-
-"Did my expedition finish? What did I get?"
-
-Fix direction:
-
-1. Add a route-return summary surface that appears over or inside the current panel:
-   - route name,
-   - gained resources,
-   - first-clear intel,
-   - new route/project unlocks,
-   - next recommended action.
-2. Keep it small and dismissible. Avoid a full-screen modal for every route after the first few returns.
-3. First clear should be more explicit than repeat clear.
-4. If a route return unlocks a route or project, call that out directly.
-5. Tie this to the existing notification/feed system so it remains deterministic and testable.
-
-Likely implementation area:
-
-- `src/sim/expeditions.ts` for return summary data if not already exposed.
-- `src/ui/gameController.ts` for surfacing the latest return event.
-- `src/App.tsx` / panel shell for presentation.
-
-Acceptance:
-
-- First Market Alley return visibly says it unlocked or pointed to Flooded Server Farm.
-- First Flooded Server Farm return visibly says why Project Board/Skylights is now ready.
-- Repeat returns can be less intrusive but still visible.
-
-### P0.5 Fix Quick Access Semantics
-
-Evidence:
-
-- Quickbar buttons are labeled `Grow`, `Build`, `Gate`, `Map`.
-- On the current non-legacy hub path, clicking `Grow` or `Build` can move/zone the village and close the current panel instead of opening the corresponding panel.
-- `Build` clicked after Flooded Server Farm return did not open Project Board; it closed the Gate panel and only revealed the objective strip.
-
-Player complaint:
-
-"I tapped Build. Why did it not open the build board?"
-
-Fix direction:
-
-Choose one consistent contract:
-
-1. If quickbar is for panels, make it open panels.
-2. If quickbar is for village navigation, relabel it as location travel and provide a separate obvious open action when arriving.
-3. Recommended pragmatic fix: clicking a quickbar item should both enter the hub zone and open the associated panel when the player is already using UI-driven progression.
-4. Preserve Phaser walkability, but do not make it fight dashboard ergonomics.
-
-Acceptance:
-
-- `Grow` opens Glowhouse.
-- `Build` opens Project Board.
-- `Gate` opens Lantern Gate.
-- `Map` opens Map.
-- If zone movement is still desired, it happens as a side effect, not instead of opening.
-
-## P1 Fixes
-
-These are not instant crashes, but they are strong enough to become Steam review complaints or refund reasons.
-
-### P1.1 Reduce Lantern Gate First-Contact Density
-
-Evidence:
-
-- The first Lantern Gate panel shows all six routes at once.
-- Locked routes expose time, cost, guaranteed rewards, chance rewards, completions, first clear, locked intel, lock reason, and description.
-- The route card accessible names are huge because each route is a button containing all text.
-
-Player complaint:
-
-"This panel is a spreadsheet before I understand the game."
-
-Fix direction:
-
-1. Add progressive disclosure:
-   - Show selected/recommended route first.
-   - Collapse locked routes to name, lock reason, and route art/glyph.
-   - Hide detailed rewards until route is unlocked or expanded.
-2. Add a `Recommended` or `Next commons step` route band at the top.
-3. Use concise `aria-label`s for route buttons. The visible card can remain detailed, but screen readers should not receive a paragraph-length button name.
-4. Keep detailed reward math available, but not as the first thing a new player reads.
-
-Acceptance:
-
-- First Gate visit focuses the player on Market Alley.
-- Locked routes tease progression without drowning the player.
-- Route cards remain keyboard/screen-reader usable.
-
-### P1.2 Stop Treating Upgrades As Dead Or Optional-But-Unexplained UI
-
-Evidence:
-
-- Baseline `balance:sim` reached first Major Expedition at about 1h 44m and bought no upgrades.
-- Forced-upgrade sim reached first Major Expedition at about 1h 19m and bought many upgrades.
-- Upgrade cards are prominent in Glowhouse/Solder panels, but the canonical objective path does not route players into them.
-
-Player complaint:
-
-"Are upgrades traps? Am I supposed to buy them or ignore them?"
-
-Fix direction:
-
-1. Decide product intent:
-   - If upgrades are core, `getRunObjective` must sometimes point at the next high-value upgrade.
-   - If upgrades are optional optimization, label them as optional and avoid making them look like mandatory progression.
-2. Add a small "Recommended now" state for upgrades only when ROI is clear.
-3. Avoid upgrade spam after prestige resets. Forced sim showed huge repeated upgrade purchase logs after resets.
-4. Consider moving upgrade purchases into the same "Next Commons Step" logic only when they reduce a current bottleneck.
-
-Acceptance:
-
-- A player can tell when an upgrade is smart now vs later.
-- The baseline objective path no longer makes prominent upgrade cards feel irrelevant.
-
-### P1.3 Smooth The First Major Expedition Grind
-
-Evidence:
-
-- Baseline first Major Expedition readiness: about 1h 44m.
-- Forced upgrades: about 1h 19m.
-- First-run requirement: six Old Arcology Door completions.
-- Baseline diagnostic reported 28m 30s of no active expedition before first Major Expedition readiness.
-
-Player complaint:
-
-"I got the idea already. Why am I repeating route chores for another hour?"
-
-Fix direction:
-
-1. Keep the target window, but reduce felt repetition.
-2. Before the first Major Expedition, introduce one or more of:
-   - clearer repeated-route planner,
-   - route auto-repeat preview that unlocks just before Old Door repetition becomes tedious,
-   - stronger route-return summaries for Old Door progress,
-   - a `6 returns` progress meter that is always visible when this is the path.
-3. Consider allowing a limited pre-prestige automation unlock, but keep it earned and sim-state-driven.
-4. Do not add new content just to hide repetition. Fix the repeated action loop.
-
-Acceptance:
-
-- The six Old Door clears feel like a deliberate departure ritual, not repeated chores.
-- No long stretch leaves the player wondering whether they are doing the optimal thing.
-
-### P1.4 Make Route Selection Follow The Objective More Aggressively
-
-Evidence:
-
-- After returns, the Gate panel can remain selected on the previous route.
-- The dispatch button can be disabled for the selected route while the current objective points elsewhere.
-- The objective can target Flooded Server Farm while selected route was still Market Alley until objective action changed it.
-
-Player complaint:
-
-"The game says run one thing but the gate is still looking at another thing."
-
-Fix direction:
-
-1. When objective has `targetRouteId`, keep selected route synchronized unless the player deliberately selected a different route.
-2. If player selection differs from objective, show a clear "Objective route: X" action.
-3. After route return, if the next objective route changed, update selection or show a direct CTA.
-
-Acceptance:
-
-- The Gate panel and objective strip do not disagree silently.
-- Dispatch footer always explains why it is disabled and what to do next.
-
-### P1.5 Make Project Board Readable As A Decision Surface
-
-Evidence:
-
-- Project Board is much clearer than Lantern Gate, but still dense after first build.
-- It shows completed, needs resources, locked, purpose, cost, effect, state, and buttons for all projects.
-- The late locked `Tune Causeway Wind Chimes` icon/fallback surfaced as a visible `Ch` text fragment in DOM.
-
-Player complaint:
-
-"The Board is useful, but I am reading too much at once."
-
-Fix direction:
-
-1. Keep the next project featured.
-2. Collapse far-future locked projects.
-3. Keep purpose and effect visible for the next project, but compact locked future cards.
-4. Fix or intentionally style fallback icon text so `Ch` does not look like a broken asset.
-5. Add "source of missing resources" directly on the featured next project:
-   - `Get scrap from Flooded Server Farm`
-   - `Get route data from Canal Relay Rooftops`
-
-Acceptance:
-
-- First Project Board visit makes the next project obvious in less than five seconds.
-- Future projects tease but do not dominate.
-
-### P1.6 Make Post-Prestige Surfaces Less Scroll-Pile
-
-Evidence:
-
-- PrestigePanel source includes Major Expedition, Memory Primer, Signal Archive, Rainline Conditions, Watershed, departure plan, ceremony, checklist, reward, ledger, next run.
-- Tests cover pieces, but the actual late-game panel will become a long vertical pile as systems unlock.
-- The current code already has a special `showPostReturnPrimerOnly` branch, which is the right instinct.
-
-Player complaint:
-
-"The prestige panel became a filing cabinet."
-
-Fix direction:
-
-1. Do not add a new top-level panel.
-2. Add section-level focus within PrestigePanel:
-   - current objective section first,
-   - collapse non-current systems,
-   - keep launch readiness summary sticky or near top.
-3. Preserve exact reset/persist copy, but avoid repeating it in multiple sections.
-4. Use `ObjectivePanelMarker` consistently for Memory Primer, Signal Archive, Conditions, Watershed.
-
-Acceptance:
-
-- When the objective is `Spend route memory`, the player sees Route Memory first and can buy in one click.
-- When the objective is `File Signal Archive`, the target record is first/visible.
-- When Watershed is ready, the ceremony is obvious without scrolling through unrelated archive content.
-
-### P1.7 Add A Persistent Reminder For Skipped First-Route Picker
-
-Evidence:
-
-- FirstRoutePicker supports `Choose later`.
-- Tests indicate the auto-prompt should not keep firing after a skipped Watershed.
-- Atlas can offer re-entry, but a player can miss or forget it.
-
-Player complaint:
-
-"I skipped a choice and now I do not know how to set it."
-
-Fix direction:
-
-1. Do not spam the modal.
-2. If `world.firstRouteId` is null and cleared route options exist, make the Atlas objective/status clearly persistent.
-3. Add a small status in the objective strip or Atlas quick hint after Watershed:
-   - `First route not pinned`
-   - action: `Open Atlas`
-4. Keep `choose later` valid, but never let it disappear into memory.
-
-Acceptance:
-
-- Skipping does not block play.
-- The player always has a visible route back to the choice.
-
-### P1.8 Replace Placeholder And Meta Credits Copy
-
-Evidence:
-
-- Title and credits show `© 2026 [studio name placeholder]`.
-- Credits mention `Claude.ai title, atlas, and plate artifacts originated May 6-7, 2026`.
-
-Player complaint:
-
-"This looks unfinished and breaks the fiction."
-
-Fix direction:
-
-1. Replace `[studio name placeholder]` with the intended studio/legal placeholder or remove until real.
-2. Move model/tool provenance to a dev credits/details section only if the user wants it public.
-3. Keep player-facing credits diegetic and professional.
-
-Acceptance:
-
-- No bracket placeholder is visible in title or credits.
-- Credits do not read like an internal build note.
-
-### P1.9 Make Settings Less Spoilery And Easier To Close
-
-Evidence:
-
-- Title settings expose the full achievements list: Major Expedition, Signal Archive, Rainline Conditions, Watershed, Greenline, Causeway.
-- Settings popover has no explicit close button; the user must click Settings/Menu again or elsewhere.
-
-Player complaint:
-
-"Why is the settings menu spoiling the whole game?"
-
-Fix direction:
-
-1. Keep achievements available, but consider:
-   - collapsed achievement section,
-   - hidden details for locked late-game achievements,
-   - reveal achievement descriptions after the system is discovered.
-2. Add a clear close affordance or make menu toggling visually obvious.
-3. Keep save import/export accessible but not dominant.
-
-Acceptance:
-
-- New players are not immediately shown every late-game system name unless they expand achievements intentionally.
-- Settings can be closed without guessing.
-
-## P2 Fixes
-
-These are polish, accessibility, or production-readiness items that still count as valid complaints.
-
-### P2.1 Improve Mobile Panel Ergonomics
-
-Evidence:
-
-- Mobile panel view works, but the panel consumes the center and hides global objective/status.
-- The route list starts below the fold.
-- The close button is visible, but the player can end up in a panel with no global next-step context.
-
-Fix direction:
-
-- Add compact in-panel next objective, as covered in P0.3.
-- Keep panel footer action sticky on mobile where possible.
-- Avoid requiring route-list scrolling for the recommended/selected route.
-
-### P2.2 Improve Accessibility Names For Dense Buttons
-
-Evidence:
-
-- Route card buttons expose enormous accessible names because all nested text becomes the button label.
-
-Fix direction:
-
-- Add concise `aria-label` on route buttons.
-- Keep details visible but not all part of the action name if possible.
-- Test with DOM snapshot to ensure route button names are short.
-
-### P2.3 Fix Grammar And Microcopy Friction
-
-Observed examples:
-
-- `Press max (1 parts)` should be `Press max (1 part)`.
-- `Pack max (1 supplies)` should be `Pack max (1 supply)`.
-- `Filed` as achievement status can be confused with Signal Archive's filing language.
-- `Gate is idle and mildly humming` is charming once, but after a route return it can bury the more important "crew came home" event.
-
-Fix direction:
-
-- Centralize pluralization in `src/ui/format.ts`.
-- Review all button labels generated from counts.
-- Keep flavor, but prioritize operational clarity in action surfaces.
-
-### P2.4 Make Audio State More Transparent
-
-Evidence:
-
-- Audio controls exist.
-- Console had no audio errors.
-- Browser autoplay/user gesture constraints make it hard for a player to know whether audio is active, muted, or waiting for a gesture.
-
-Fix direction:
-
-- Add a small status line in settings:
-  - `Audio ready`
-  - `Audio starts after first click`
-  - `Muted`
-- Keep it inside existing settings, not a new UI.
-
-### P2.5 Reduce Build Weight And First Load Risk
-
-Evidence:
-
-- Build succeeded, but production output included:
-  - `PhaserVillage` chunk around 1.7 MB minified,
-  - title capsule master around 5.7 MB,
-  - large title logo asset around 466 KB.
-- Vite emitted a chunk-size warning.
-
-Player complaint:
-
-"The game takes too long to load for an idle game."
-
-Fix direction:
-
-1. Use runtime-sized title assets instead of full Steam master assets in the app.
-2. Keep Steam capsule masters in `visuals/`, but do not ship the largest master in normal web runtime.
-3. Consider manual chunks for Phaser if it meaningfully improves first screen load.
-4. Measure before/after build output.
-
-Acceptance:
-
-- No multi-megabyte Steam master asset ships to the title screen.
-- Vite chunk warning is either gone or documented with a deliberate threshold.
-
-### P2.6 Add A Review/QA Route For Late-Game UI States
-
-Problem:
-
-Late systems are hard to browser-review without hours of play or localStorage injection.
-
-Fix direction:
-
-1. Add dev-only fixture controls behind `import.meta.env.DEV` and a query param such as `?qaState=post-prestige`.
-2. Or add a dev-only save fixture importer that loads named states:
-   - first route return,
-   - first project ready,
-   - first Major Expedition ready,
-   - post-prestige route memory,
-   - Signal Archive target,
-   - Rainline Condition active,
-   - Watershed ready,
-   - first-route picker available.
-3. Do not expose this in production.
-
-Acceptance:
-
-- Browser smoke can verify late UI states without corrupting production state or adding player-facing cheats.
-- Future Codex sessions can review "entire game" honestly.
-
-## Balance And Progression Complaints
-
-### Baseline Sim Findings
-
-From `npm.cmd run balance:sim`:
-
-- First parts: about 31s.
-- First supplies: about 1m 21s.
-- First Market Alley dispatch: about 1m 21s.
-- First Market Alley return: about 3m 11s.
-- Project Board visited and first project completed: about 7m 51s.
-- Map the Switchyard complete: about 36m 21s.
-- Neon Drain Switchyard first complete: about 43m 46s.
-- Old Arcology Door first complete: about 56m 1s.
-- First Major Expedition ready and launched: about 1h 44m.
-- First Watershed reset: about 4h 14m.
-- Idle/no-expedition waiting before first Major Expedition: 28m 30s.
-- Upgrades purchased: none.
-- Supplies depleted at all checkpoints.
-
-Complaint interpretation:
-
-- Early loop is functional.
-- The first 8 minutes are mostly understandable but too easy to derail with panel confusion.
-- Mid-run waits and repeated route prep are the main grind risk.
-- Upgrades are currently an attractive but non-canonical side system.
-
-### Forced-Upgrade Sim Findings
-
-From `npm.cmd run balance:sim:forced-upgrades`:
-
-- First Major Expedition ready and launched: about 1h 19m.
-- First Watershed reset: about 3h 52m.
-- Idle/no-expedition waiting before first Major Expedition: 8m.
-- Many upgrades bought, including repeated Warmer Grow Lights after resets.
-- Biomass hit finite cap in forced-upgrade path.
-
-Complaint interpretation:
-
-- Upgrades are powerful enough to matter, but the game does not guide normal players into using them.
-- The route to a smoother first Major Expedition exists in the math but not in the player guidance.
-- Forced upgrades can create cap pressure and log spam.
-
-## Recommended Implementation Order
-
-### Slice A: Layout And Objective Trust
-
-Goal: remove the most obvious "this is broken" first-session complaints.
-
-Tasks:
-
-1. Fix desktop horizontal duplication/overflow.
-2. Make objective action semantics match actual action completion.
-3. Keep current objective visible inside panels on mobile and whenever the global strip is hidden.
-4. Fix Quick Access semantics.
-5. Add route-return summary for first clears.
-
-Tests/checks:
+- Starting a new game and clicking `Open Glowhouse` shows `Grow once` in the first visible panel viewport.
+- After `Grow once`, clicking `Open Solder Nook` shows `Press 1 part` in the first visible panel viewport.
+- No first-run objective requires the player to scroll before seeing its required button.
+- The in-panel marker points to the exact required action, not just the correct building.
+
+Suggested verification:
 
 - `npm.cmd test`
 - `npm.cmd run build`
+- Browser fresh run at 1280 x 720 through Glowhouse and Solder Nook.
+- Browser fresh run at 390 x 844 through the same steps.
+
+### P0.2 Route-Return Summary Is Visible But Noisy And Misaligned
+
+Evidence:
+
+- Market Alley return is no longer silent. A return summary appears in the Gate panel.
+- The summary is bulky enough to cover or crowd the route card and dispatch area.
+- It includes stale dispatch text, for example the old "crew rolled out" departure notification inside the return context.
+- The next objective after Market Alley return was `Press parts for Skylights`, but the open panel was still Lantern Gate.
+- In the `first-project-ready` QA state, the return summary overlays the Project Board and creates duplicate-looking `Build project` actions.
+
+Player complaint:
+
+"The expedition came back, but the summary is cluttered and the next step is not where I am looking."
+
+Likely implementation area:
+
+- route-return summary model/presentation
+- notification/feed filtering
+- panel shell objective/return surfaces
+- `src/ui/gameController.ts`
+- `src/App.tsx`
+
+Fix direction:
+
+1. Separate departure notifications from return summaries. A return summary should not replay dispatch text as if it were part of the reward.
+2. Compact the return summary. It should include:
+   - route name,
+   - first-clear or repeat-clear status,
+   - resource gains,
+   - unlocked or advanced target,
+   - one next action.
+3. If the next action targets a different panel, show a clear CTA that opens the exact target panel and target marker.
+4. Avoid duplicate primary actions. If the summary says `Build project`, do not also leave an equally prominent duplicate directly beneath it without hierarchy.
+5. Make return summaries dismissible, but do not require dismissal before the next action is possible.
+
+Acceptance:
+
+- First Market Alley return says what came back and what it unlocked or points to next.
+- First Flooded Server Farm return makes `Patch Glowhouse Skylights` obvious without burying it.
+- Return summary copy contains no stale departure notification.
+- Summary never obscures the only visible next action.
+
+Suggested verification:
+
+- Fresh browser run through Market Alley return.
+- `?qaState=first-project-ready` browser pass.
+- Component or controller test that departure feed entries do not appear in return summary data.
+
+### P0.3 Late Prestige Objectives Open The Wrong Visible Section
+
+Evidence:
+
+- `?qaState=signal-archive` shows objective `File Rainline Markers`, button `Open Signal Archive`.
+- Clicking/opening that state lands on the top of the Prestige panel. The first visible viewport is Major Expedition and completed/disabled readiness context, not Signal Archive.
+- `?qaState=rainline-condition` shows objective `Set Switchyard Blackout`, button `Open Conditions`, but again opens the top of Prestige rather than Conditions.
+- `?qaState=watershed-ready` shows objective `Hold the Watershed Ceremony`, button `Open ceremony`, but the first viewport again starts with Major Expedition content.
+- Completed Memory Primer content sits above current late-game targets and forces the player to dig.
+
+Player complaint:
+
+"I clicked Open Signal Archive, but the game opened a giant prestige page and made me hunt for the archive."
+
+Likely implementation area:
+
+- `src/ui/PrestigePanel.tsx`
+- `src/sim/objectives.ts`
+- panel focus/section ordering logic in `src/App.tsx`
+
+Fix direction:
+
+1. Add objective-aware section focus inside the existing Prestige panel.
+2. Do not add a new Prestige sub-router unless the existing component is already structured for it. A simple focus prop or section ordering helper is enough.
+3. When objective target is:
+   - Memory Primer: show Memory Primer first.
+   - Signal Archive: show Signal Archive first.
+   - Rainline Conditions: show Conditions first.
+   - Watershed: show Watershed ceremony first.
+   - Major Expedition: show Major Expedition first.
+4. Collapse or summarize completed non-current systems above the target.
+5. Remove useless purchased-primer visible-value lines such as `biomass 11.3/s -> 11.3/s`. A purchased card should say it is remembered and what it did, not show a no-op delta.
+
+Acceptance:
+
+- `Open Signal Archive` puts a fileable record in the first visible Prestige viewport.
+- `Open Conditions` puts the target condition controls in the first visible viewport.
+- `Open ceremony` puts the Watershed ceremony action in the first visible viewport.
+- Completed Memory Primer cards do not crowd late-game objectives.
+- No purchased primer card displays a no-op before/after value.
+
+Suggested verification:
+
 - Browser:
-  - fresh title,
-  - new game,
-  - first Glowhouse/Solder/Gate loop,
-  - first Market Alley return,
-  - 1024 x 700 screenshot,
-  - 390 x 844 screenshot,
-  - console errors/warnings.
+  - `?qaState=signal-archive`
+  - `?qaState=rainline-condition`
+  - `?qaState=watershed-ready`
+  - `?qaState=post-prestige`
+- `npm.cmd test`
+- `npm.cmd run build`
 
-### Slice B: Panel Density And Route Return Clarity
+### P0.4 Atlas First-Route Picker Re-Entry Is Broken Or Too Fragile
 
-Goal: make the first hour feel intentional instead of like a spreadsheet.
+Evidence:
+
+- `?qaState=first-route-picker` opens Atlas, but the objective still reads `Hold the Watershed Ceremony`.
+- The state is intended to expose first-route picking, but objective priority appears to select Watershed instead.
+- The `Pick your first route` button exists in the DOM and tests pass at component level.
+- In the integrated browser, clicking or pressing the visible `Pick your first route` control did not open the picker modal during the audit.
+- The CTA is visually small and positioned inside the map enough that it is easy to miss.
+
+Player complaint:
+
+"I skipped a route choice and cannot find or open it again."
+
+Likely implementation area:
+
+- `src/sim/objectives.ts`
+- `src/ui/AtlasPanel.tsx`
+- `src/ui/FirstRoutePicker.tsx`
+- Atlas panel click/overlay layering
+- `src/ui/qaState.ts`
+
+Fix direction:
+
+1. Fix objective priority when `world.firstRouteId` is null and cleared route options exist. First-route selection should have an explicit canonical objective when it is player-actionable.
+2. Verify that Atlas CTA click handlers are not blocked by map overlay layers, transformed containers, or stale disabled state.
+3. Make the re-entry CTA visually prominent in the first Atlas viewport, not a small map annotation.
+4. Keep `Choose later` valid, but ensure it creates a persistent visible route back to the choice.
+5. Add an integrated App test or browser-oriented regression note because component tests currently do not catch the integrated failure.
+
+Acceptance:
+
+- `?qaState=first-route-picker` objective is about choosing or pinning the first route, not Watershed.
+- Clicking `Pick your first route` in the running app opens the modal.
+- Confirming a route updates state and dismisses the CTA.
+- Choosing later does not spam the modal, but leaves an obvious Atlas re-entry affordance.
+
+Suggested verification:
+
+- `npm.cmd test`
+- Browser `?qaState=first-route-picker` at 1280 x 720 and 390 x 844.
+- Confirm route selection in the integrated app, not only component tests.
+
+### P0.5 Phaser Prompts Collide With UI And Expose Debug-Like Text
+
+Evidence:
+
+- At 1024 x 700, the bottom resource strip and quickbar overlap or crowd a large Phaser prompt.
+- The visible prompt includes `E / click: Exit to Commons`.
+- The view also exposes `DEV Glowhouse Interior` style text.
+- On mobile, a huge `E / click: Exit to Commons` prompt sits across the lower playfield above the resource/quickbar stack.
+
+Player complaint:
+
+"Why is there a desktop keyboard prompt covering the game on mobile, and why am I seeing DEV text?"
+
+Likely implementation area:
+
+- Phaser prompt rendering
+- `src/village` or `src/phaser/village` prompt labels
+- responsive app layout in `src/App.css`
+
+Fix direction:
+
+1. Remove or gate debug-like `DEV` labels from player-facing village prompts.
+2. Use input-context-aware prompt copy:
+   - desktop: `Press E or click to exit`
+   - touch/mobile: `Tap to exit`
+3. Reserve safe area above resource/quickbar strips so prompts cannot overlap controls.
+4. Consider reducing prompt size at narrow heights and on mobile.
+5. Verify both default exterior and interior/zone states.
+
+Acceptance:
+
+- No production player-facing prompt includes `DEV`.
+- Mobile does not show desktop-only `E` instructions as the primary prompt.
+- Prompt text does not overlap resource strip, quickbar, or panel controls at 1024 x 700 or 390 x 844.
+
+Suggested verification:
+
+- Browser 1024 x 700 interior and exterior.
+- Browser 390 x 844 interior and exterior.
+- Screenshot review after any CSS or Phaser prompt changes.
+
+## P1 Complaints
+
+These are serious enough to become negative reviews, but should follow the P0 trust fixes.
+
+### P1.1 Objective Strip Still Loses Action Context After Opening A Panel
+
+Evidence:
+
+- When a panel opens, the strip can still feel like it is one step behind if the required action is inside the panel.
+- After route returns, the current objective may point to Solder or Project Board while a different panel remains open.
+- The objective action is correct more often than older builds, but visible context still lags the real next action.
+
+Player complaint:
+
+"The next-step button opened something, but the screen I am looking at does not feel like the next step."
+
+Fix direction:
+
+1. Treat objective open actions and panel-local markers as a single contract.
+2. If objective action opens a panel, the panel must visibly acknowledge that objective.
+3. If the open panel is not the target panel, show an in-panel `Next Commons Step` redirect.
+4. Use exact sim-owned action labels from `RunObjective.actionLabel`.
+
+Acceptance:
+
+- Every objective action either completes a safe action or opens the exact visible control needed next.
+- No objective action leaves the player in a panel with no visible relation to the objective.
+
+### P1.2 First Major Expedition Repetition Still Risks Feeling Like Chores
+
+Evidence:
+
+- `npm.cmd run balance:sim` passes target windows.
+- First Major Expedition readiness is about 1h 44m in baseline.
+- Baseline requires six Old Arcology Door completions.
+- The sim reports about 28m 30s of no active expedition before first Major readiness.
+- Supplies are depleted at every checked baseline checkpoint.
+
+Player complaint:
+
+"I understand the loop, but now I am just babysitting route prep and repeat clears."
+
+Fix direction:
+
+1. Do not change the target window blindly. The issue is felt repetition, not only duration.
+2. Add a visible Old Door readiness meter when that path is active.
+3. Make each repeat return explicitly advance the Major Expedition plan.
+4. Consider a limited, earned pre-prestige helper only if it is sim-state-driven and subordinate to normal route checks.
+5. Use balance sim output to prove manual actions drop or clarity improves without breaking readiness windows.
+
+Acceptance:
+
+- The six Old Door clears read as a departure plan, not an unexplained chore.
+- The player can always tell how many clears remain and why.
+- No long stretch leaves the Gate idle without a visible reason or next action.
+
+Suggested verification:
+
+- `npm.cmd run balance:sim`
+- Browser QA around Major readiness if fixture exists or is added.
+
+### P1.3 Upgrade Intent Is Still Undersold
+
+Evidence:
+
+- Baseline sim buys no upgrades and still passes.
+- Forced-upgrade sim reaches first Major Expedition much faster.
+- Upgrade cards remain prominent in the production panels.
+- A normal player can reasonably ask whether upgrades are traps, optional, or missed guidance.
+
+Player complaint:
+
+"Are upgrades important, or is the objective path telling me to ignore them?"
+
+Fix direction:
+
+1. Decide the product contract:
+   - upgrades are core and sometimes objective-worthy;
+   - or upgrades are optional optimization and should be framed that way.
+2. Add a lightweight `Recommended now` state only when an upgrade materially helps the current bottleneck.
+3. Avoid pushing every available upgrade into the objective path.
+4. Do not add a new optimization advisor. Keep this inside current panels and objective logic.
+
+Acceptance:
+
+- A player can tell when buying an upgrade is smart now.
+- Prominent upgrade cards no longer feel disconnected from the canonical path.
+- Baseline and forced-upgrade sims remain inside expected windows.
+
+### P1.4 Prestige Panel Is Improved But Still Too Much Of A Filing Cabinet
+
+Evidence:
+
+- Major Expedition readiness, confirmation, and ceremony are strong.
+- Post-prestige Memory Primer focus is good in the dedicated state.
+- But after more systems unlock, Prestige can still show Major Expedition, Memory Primer, Signal Archive, Conditions, Watershed, readiness, ledgers, and ceremony content in one long stack.
+
+Player complaint:
+
+"The prestige page became a filing cabinet."
+
+Fix direction:
+
+1. Implement the P0 objective-aware section focus.
+2. Collapse completed or non-current Prestige systems.
+3. Keep the Major Expedition readiness summary available, but not always above the current objective.
+4. Preserve the good ceremony modal and confirmation copy.
+
+Acceptance:
+
+- Current objective section appears first.
+- Non-current systems remain accessible but do not dominate.
+- The strong ceremony flow is not weakened.
+
+### P1.5 Summary And Card Actions Can Duplicate Each Other
+
+Evidence:
+
+- `first-project-ready` shows route return summary and Project Board context together.
+- Both summary and board/card areas can expose `Build project` style actions.
+- Without clear hierarchy, duplicate primary actions look like accidental UI repetition.
+
+Player complaint:
+
+"Why are there multiple build buttons? Which one is the real one?"
+
+Fix direction:
+
+1. Route summary CTA should either scroll/focus the card or be the only primary action.
+2. If both summary and card controls remain, make one secondary and one primary.
+3. Use one action label from the objective source where possible.
+
+Acceptance:
+
+- On Project Board after first relevant return, there is one obvious primary build action.
+
+### P1.6 Atlas Future-Expansion Copy Looks Like A Placeholder
+
+Evidence:
+
+- Atlas states expose labels like `coming in a future expansion`.
+- In a dev/EA build this may be honest, but in the running game it can read like unfinished placeholder text.
+
+Player complaint:
+
+"This looks like a TODO instead of a mysterious map."
+
+Fix direction:
+
+1. Replace future-expansion wording with diegetic locked-state language.
+2. Keep truthful scope, but avoid internal roadmap phrasing in primary play surfaces.
+3. If a feature is intentionally unavailable in Early Access, put that in a secondary detail surface, not the map's main callout.
+
+Acceptance:
+
+- Atlas locked/hotspot copy feels like world state, not implementation backlog.
+
+### P1.7 Route Return Visibility Is Weaker On Mobile
+
+Evidence:
+
+- Mobile hides the right-side status dock/feed.
+- If a route returns while a panel is open, the player depends on in-panel summary and objective focus.
+- Current mobile pass was readable in static layout, but return context can still be lost when the active panel is wrong.
+
+Player complaint:
+
+"Something happened, but on mobile I do not know what."
+
+Fix direction:
+
+1. Compact route-return summaries must work in mobile panel view.
+2. The next action CTA must remain above the fold or in a sticky footer.
+3. Do not rely on the desktop status dock for critical route-return information.
+
+Acceptance:
+
+- Mobile route return shows route name, key gain/unlock, and next action without closing the panel.
+
+## P2 Complaints
+
+These are polish and production-readiness issues that still count as legitimate complaints.
+
+### P2.1 Settings Import/Export Buttons Look Too Bright And Tool-Like
+
+Evidence:
+
+- Settings is much improved.
+- The export/import controls remain visually bright compared with the rest of the title/settings surface.
+
+Player complaint:
+
+"The settings menu suddenly looks like a developer utility."
+
+Fix direction:
+
+- Restyle save import/export actions to match the title settings hierarchy.
+- Keep them accessible, but visually secondary.
+- Preserve the clear close button and audio status line.
+
+### P2.2 Resource Strip Truncation At Medium Width
+
+Evidence:
+
+- At 1024 x 700, bottom resource labels can truncate into fragments such as route data or blueprint labels.
+- This is not game-breaking, but it makes the app feel cramped.
+
+Fix direction:
+
+- Review resource chip min-width and abbreviation rules.
+- Prefer intentional abbreviations over accidental text clipping.
+- Ensure chips do not overlap Phaser prompts or quickbar controls.
+
+### P2.3 Disabled Major Expedition Button Confuses Late Objectives
+
+Evidence:
+
+- In Signal Archive, Conditions, and Watershed QA states, the top of Prestige can show a disabled `Finish one readiness path first` button before the current objective section.
+- When the current objective is not Major Expedition, this disabled button is the wrong first visual priority.
+
+Fix direction:
+
+- Objective-aware section focus should move this out of the first viewport unless Major Expedition readiness is the objective.
+- If shown, label it as background status rather than the main action.
+
+### P2.4 Browser Screenshot Capture Felt Heavy In Late Prestige
+
+Evidence:
+
+- A Playwright screenshot timed out once during the Signal Archive QA state.
+- A CUA screenshot eventually succeeded but took noticeably longer than normal.
+- This is not proof of player runtime lag, but it is a smell around late Prestige rendering density or screenshot load.
+
+Fix direction:
+
+- After section-focus changes, re-check late Prestige screenshots.
+- If still slow, inspect render weight and large images in Prestige/Atlas surfaces.
+
+### P2.5 Build Weight Remains Worth Watching
+
+Evidence:
+
+- `npm.cmd run build` passes.
+- The Phaser chunk remains about 1.7 MB minified.
+- The build includes several large title and visual assets.
+- No Vite chunk-size warning appeared in this run, but asset weight is still a reasonable idle-game complaint if first load feels slow.
+
+Fix direction:
+
+- Do not optimize blindly before UX fixes.
+- Later, inspect whether title/Steam capsule assets are shipping at runtime sizes larger than needed.
+- Preserve visual quality, but avoid loading master assets when smaller runtime versions exist.
+
+### P2.6 Copy And State Labels Need A Final Player-Facing Pass
+
+Evidence:
+
+- Current copy is much better, but player-facing surfaces still mix operational labels, poetic labels, and technical states.
+- Prompt text and Atlas copy are the clearest offenders.
+
+Fix direction:
+
+- Do a final grep/review for:
+  - `DEV`,
+  - `coming in a future expansion`,
+  - internal QA wording,
+  - no-op value deltas,
+  - stale departure text inside return summaries.
+- Keep diegetic language where it helps, but make primary action labels literal.
+
+## Balance And Progression Findings
+
+### Baseline Sim
+
+`npm.cmd run balance:sim` passed.
+
+Important observed milestones:
+
+- First parts: 31s.
+- First supplies: 1m21s.
+- Market Alley start: 1m21s.
+- Market Alley return: 3m11s.
+- First project / Patch Glowhouse Skylights: 7m51s.
+- Rig Beacon: 22m41s.
+- Map Switchyard: 36m21s.
+- Neon Drain Switchyard first complete: 43m46s.
+- Old Arcology Door first complete: 56m01s.
+- First Major Expedition ready/launched: 1h44m33s.
+- First Watershed reset: 4h14m56s.
+- First-run repeated route counts:
+  - Old Arcology Door: 6.
+  - Switchyard: 1.
+  - Canal: 3.
+  - Flooded Server Farm: 4.
+  - Market Alley: 1.
+- No-expedition waiting before first Major Expedition: 28m30s.
+- Upgrades purchased: none.
+- Supplies depleted at all checkpoints.
+
+Interpretation:
+
+- The math passes the target windows.
+- The first hour still risks feeling like route babysitting.
+- The baseline path does not teach or require upgrades.
+- The player-facing UX must make repeated route work feel like a deliberate plan.
+
+### Forced-Upgrades Sim
+
+`npm.cmd run balance:sim:forced-upgrades` passed.
+
+Important observed milestones:
+
+- First Major Expedition ready/launched: 1h19m03s.
+- First Watershed reset: 3h49m26s.
+- No-expedition waiting before first Major Expedition: 8m.
+- Many upgrades were purchased.
+- Finite caps stayed acceptable in the diagnostic.
+
+Interpretation:
+
+- Upgrades materially improve pacing.
+- The current player guidance does not explain that.
+- The solution is not necessarily to force upgrades. The solution is to make upgrade intent legible.
+
+## Recommended Implementation Order
+
+### Slice A: First-Run Trust And Responsive Prompt Safety
+
+Goal: eliminate the fastest legitimate bounce complaints.
 
 Tasks:
 
-1. Collapse/streamline Lantern Gate locked route cards.
-2. Feature objective route and synchronize selected route with objective.
-3. Compact Project Board future locked projects.
-4. Fix count pluralization and route-card accessibility names.
-5. Improve settings/credits placeholders and achievement spoilers.
+1. Put first objective actions above the fold in Glowhouse and Solder Nook.
+2. Ensure every objective-opened panel visibly acknowledges the exact current objective.
+3. Remove or gate `DEV` player-facing prompt text.
+4. Make prompt copy input-context-aware for desktop versus touch.
+5. Reserve safe area so Phaser prompts cannot collide with bottom resource/quickbar UI.
 
-Tests/checks:
+Files to inspect first:
 
-- focused App/Panel tests,
-- `npm.cmd test`,
-- `npm.cmd run build`,
-- browser first-route and project-board pass.
+- `src/App.tsx`
+- `src/App.css`
+- `src/sim/objectives.ts`
+- `src/phaser/village/*`
+- `src/village/*`
 
-### Slice C: Midgame Babysitting And Upgrade Integration
+Verification:
 
-Goal: reduce legitimate grind complaints without expanding content.
+- `npm.cmd test`
+- `npm.cmd run build`
+- Browser fresh run:
+  - 1280 x 720: Glowhouse and Solder first actions visible.
+  - 1024 x 700: no prompt/resource/quickbar collision.
+  - 390 x 844: no desktop-only prompt as primary mobile copy.
+
+### Slice B: Route Return And Panel Focus
+
+Goal: every expedition return should feel understood and useful.
 
 Tasks:
 
-1. Decide upgrade intent and route objective guidance into key upgrades when useful.
-2. Add pre-prestige repeated-route helper or clearer Old Door progress support.
-3. Reduce no-expedition waiting before first Major Expedition.
-4. Make supplies bottlenecks feel planned, not repetitive.
-5. Keep finite caps green in baseline and forced-upgrade sims.
+1. Compact route-return summaries.
+2. Remove stale departure feed entries from return summaries.
+3. Add exact next-action CTA when the next objective targets another panel.
+4. Prevent duplicate primary actions between summary and target card.
+5. Ensure mobile route returns do not depend on the desktop status dock.
 
-Tests/checks:
+Files to inspect first:
+
+- `src/ui/gameController.ts`
+- `src/App.tsx`
+- route return summary presentation files, if already split
+- `src/sim/expeditions.ts`
+- `src/ui/qaState.ts`
+
+Verification:
+
+- Fresh browser run through first Market Alley return.
+- Browser `?qaState=first-project-ready`.
+- `npm.cmd test`
+- `npm.cmd run build`
+
+### Slice C: Prestige Section Focus
+
+Goal: objective buttons inside Prestige must land on the actual objective.
+
+Tasks:
+
+1. Add objective-aware focus or ordering to `PrestigePanel`.
+2. Show Signal Archive first when filing archive records.
+3. Show Conditions first when setting Rainline Conditions.
+4. Show Watershed first when holding the ceremony.
+5. Collapse completed Memory Primer and remove no-op value deltas.
+
+Files to inspect first:
+
+- `src/ui/PrestigePanel.tsx`
+- `src/sim/objectives.ts`
+- `src/App.tsx`
+- `src/ui/qaState.ts`
+
+Verification:
+
+- Browser:
+  - `?qaState=post-prestige`
+  - `?qaState=signal-archive`
+  - `?qaState=rainline-condition`
+  - `?qaState=watershed-ready`
+- `npm.cmd test`
+- `npm.cmd run build`
+
+### Slice D: Atlas First-Route Re-Entry
+
+Goal: skipped first-route choice must be recoverable and obvious.
+
+Tasks:
+
+1. Fix objective priority for `world.firstRouteId === null` with cleared route options.
+2. Fix integrated Atlas CTA clickability.
+3. Make the first-route CTA prominent in the first Atlas viewport.
+4. Add an integrated regression test or browser checklist because current component tests did not catch the issue.
+5. Replace future-expansion primary copy with diegetic locked-state copy.
+
+Files to inspect first:
+
+- `src/sim/objectives.ts`
+- `src/ui/AtlasPanel.tsx`
+- `src/ui/FirstRoutePicker.tsx`
+- `src/ui/firstRoutePrompt.test.ts`
+- `src/ui/AtlasPanel.test.tsx`
+- `src/ui/qaState.ts`
+
+Verification:
+
+- Browser `?qaState=first-route-picker` at 1280 x 720 and 390 x 844.
+- Confirm picker opens and route selection persists.
+- `npm.cmd test`
+- `npm.cmd run build`
+
+### Slice E: Midgame Repetition And Upgrade Guidance
+
+Goal: reduce legitimate grind complaints without widening scope.
+
+Tasks:
+
+1. Add explicit Old Door or Major Expedition progress framing for repeated clears.
+2. Make route returns advance that plan visibly.
+3. Decide and implement upgrade intent:
+   - objective-worthy when it resolves a current bottleneck,
+   - or clearly optional optimization.
+4. Re-run baseline and forced-upgrade sims after any balance or objective changes.
+5. Keep automation earned and sim-state-driven if touched.
+
+Files to inspect first:
+
+- `src/sim/objectives.ts`
+- `src/sim/formulas.ts`
+- route and upgrade content config
+- panel components for Glowhouse/Solder/Gate/Prestige
+- balance simulation script/tests
+
+Verification:
 
 - `npm.cmd run balance:sim`
 - `npm.cmd run balance:sim:forced-upgrades`
-- targeted tests for objective upgrade routing.
-- full suite/build.
-
-### Slice D: Late-Game UI QA Harness
-
-Goal: make future full-game browser review honest and repeatable.
-
-Tasks:
-
-1. Add dev-only late-game fixture loading.
-2. Verify post-prestige Memory Primer.
-3. Verify Signal Archive and Rainline Conditions.
-4. Verify Watershed ready/completion and first-route picker reminder.
-5. Verify Atlas no-op hotspots have clear locked feedback.
-
-Tests/checks:
-
-- dev-only fixture tests,
-- browser smoke for every named late-game state,
-- no production exposure.
+- `npm.cmd test`
+- `npm.cmd run build`
+- Browser around Major Expedition readiness fixture or equivalent QA state.
 
 ## Suggested Next Codex Prompt
 
@@ -719,24 +786,41 @@ Use this in the next session:
 ```text
 Read docs/PLAYER_COMPLAINT_GAMEPLAN_2026_05_08.md and implement Slice A only.
 
-Do not add new systems. Do not create a branch. Work on main. Preserve getRunObjective as the canonical objective source. Start by fixing desktop horizontal duplication/overflow, objective action semantics, mobile in-panel objective visibility, Quick Access semantics, and first-clear route-return summaries.
+Do not add new systems. Do not create a branch. Work on main. Preserve getRunObjective as the canonical objective source. Start by making first objective actions visible above the fold, adding exact in-panel objective context, removing/gating DEV prompt text, making prompts input-context-aware, and preventing Phaser prompts from colliding with bottom UI.
 
-Before editing, inspect current dirty files and do not revert user changes. After editing, run npm.cmd test, npm.cmd run build, and browser verification at 1024x700, 1280x720, and 390x844.
+Before editing, inspect current dirty files and do not revert user changes. After editing, run npm.cmd test, npm.cmd run build, and browser verification at 1280x720, 1024x700, and 390x844.
 ```
 
-## Done Criteria For The Entire Gameplan
+## Done Criteria For This Whole Gameplan
 
-This gameplan is complete only when:
+The current gameplan is complete only when all of these are true:
 
-- No desktop viewport shows duplicated/cut-off app UI.
-- A new player can follow `Next Commons Step` through first project without guessing.
-- Route returns are visibly satisfying and explain rewards/unlocks.
-- Quickbar labels match behavior.
-- Mobile never hides the only next-step guidance inside an open panel.
-- Gate and Board panels are readable at first contact.
-- Upgrades are either meaningfully guided or visibly optional.
-- First Major Expedition repetition has a visible progress/planning affordance.
-- Prestige, Memory Primer, Signal Archive, Conditions, Watershed, Atlas, and first-route picker can all be browser-verified via a repeatable dev-only path.
-- Placeholder/meta credits copy is gone.
-- Build weight is reduced or intentionally documented.
-- `npm.cmd test`, `npm.cmd run build`, `npm.cmd run balance:sim`, and browser smoke all pass.
+- Fresh-run Glowhouse and Solder required actions are visible without scrolling.
+- Every objective-opened panel visibly shows the exact current objective target.
+- Route returns are compact, satisfying, and free of stale departure text.
+- Route returns always expose one clear next action.
+- Prestige objective buttons focus the actual target section.
+- Signal Archive, Conditions, Watershed, and Memory Primer each work as first-visible objective targets.
+- Atlas first-route picker can be reopened, clicked, confirmed, and skipped without trapping the player.
+- Mobile and 1024-wide layouts show no prompt/resource/quickbar collisions.
+- No player-facing prompt includes `DEV`.
+- Mobile prompt copy does not lead with desktop-only keyboard instructions.
+- Midgame repeated route work has a clear visible plan.
+- Upgrade cards either receive useful guidance or are clearly framed as optional optimization.
+- `npm.cmd run balance:sim` passes.
+- `npm.cmd run balance:sim:forced-upgrades` passes.
+- `npm.cmd test` passes.
+- `npm.cmd run build` passes.
+- Browser smoke passes for:
+  - fresh first run,
+  - first route return,
+  - first project ready,
+  - Major Expedition ready and ceremony,
+  - post-prestige Memory Primer,
+  - Signal Archive,
+  - Rainline Conditions,
+  - Watershed ready,
+  - first-route picker,
+  - 1280 x 720,
+  - 1024 x 700,
+  - 390 x 844.
