@@ -38,7 +38,9 @@ import type {
   BuildingState,
   CompanionCodexTierId,
   CompanionDefId,
+  CompanionHabitatId,
   CompanionInstance,
+  CompanionUiState,
   CompanionsState,
   DropDefId,
   DropInstance,
@@ -794,6 +796,11 @@ function normalizeCompanionsState(
       )
     )
   );
+  const ui = normalizeCompanionUiState(
+    rawCompanions?.ui,
+    fresh.ui,
+    inventoryIds
+  );
 
   return {
     unlocked: Boolean(rawCompanions?.unlocked),
@@ -825,8 +832,53 @@ function normalizeCompanionsState(
     },
     codex: {
       claimedTierIds
-    }
+    },
+    ui
   };
+}
+
+function normalizeCompanionUiState(
+  rawUi: Partial<CompanionUiState> | undefined,
+  fresh: CompanionUiState,
+  inventoryIds: Set<number>
+): CompanionUiState {
+  const selectedInstanceId = normalizeInventoryInstanceId(
+    rawUi?.selectedInstanceId,
+    inventoryIds
+  );
+  const lastRevealInstanceId = normalizeInventoryInstanceId(
+    rawUi?.lastRevealInstanceId,
+    inventoryIds
+  );
+  const acknowledgedInstanceIds = Array.from(
+    new Set(
+      (Array.isArray(rawUi?.acknowledgedInstanceIds)
+        ? rawUi.acknowledgedInstanceIds
+        : fresh.acknowledgedInstanceIds
+      )
+        .map((instanceId) => normalizeInventoryInstanceId(instanceId, inventoryIds))
+        .filter((instanceId): instanceId is number => instanceId !== null)
+    )
+  );
+
+  return {
+    selectedInstanceId,
+    acknowledgedInstanceIds,
+    lastRevealInstanceId,
+    selectedHabitat: normalizeCompanionHabitatFilter(
+      rawUi?.selectedHabitat,
+      fresh.selectedHabitat
+    )
+  };
+}
+
+function normalizeCompanionHabitatFilter(
+  value: unknown,
+  fallback: CompanionHabitatId | "all"
+): CompanionHabitatId | "all" {
+  return value === "glowhouse" || value === "plaza" || value === "all"
+    ? value
+    : fallback;
 }
 
 function normalizeDisplayedCompanionSlots(

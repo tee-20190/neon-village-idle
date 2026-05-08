@@ -33,6 +33,7 @@ import {
   type HubZoneTransitionTrigger
 } from "./hubZones";
 import { ROUTE_VISUAL_KEYS_BY_ORDER } from "./visualSelectors";
+import type { CompanionVillagePlaceholder } from "./companionPlaceholders";
 
 export const HUB_BACKDROP_TEXTURE_KEY = "hub_backdrop";
 export const HUB_BACKDROP_URL = new URL(
@@ -233,6 +234,8 @@ export class VillageScene extends Phaser.Scene {
   private avatarFacing: HubZoneFacing = "down";
   private readonly visitedZoneLabels = new Set<HubZoneId>();
   private zoneArrivalLabel?: Phaser.GameObjects.Text;
+  private companionPlaceholders: readonly CompanionVillagePlaceholder[] = [];
+  private companionPlaceholderObjects: Phaser.GameObjects.GameObject[] = [];
 
   constructor(
     private readonly onVisitBuilding: (buildingId: BuildingId) => void,
@@ -380,6 +383,11 @@ export class VillageScene extends Phaser.Scene {
     this.enterZone(zoneId, { persist: false });
   }
 
+  setCompanionPlaceholders(placeholders: readonly CompanionVillagePlaceholder[]) {
+    this.companionPlaceholders = placeholders;
+    this.refreshCompanionPlaceholders();
+  }
+
   setAmbientCuesSuppressed(suppressed: boolean) {
     this.ambientCuesSuppressed = suppressed;
     this.reactionController?.setAmbientCuesSuppressed(suppressed);
@@ -400,6 +408,9 @@ export class VillageScene extends Phaser.Scene {
         ...(this.atlasTooltip ? ["atlasTooltip"] : []),
         ...(this.dockPostcardRack ? ["dockPostcardRack"] : []),
         ...(this.dockPostcardRackText ? ["dockPostcardRackText"] : []),
+        ...this.companionPlaceholderObjects.map(
+          (_, index) => `companionPlaceholder:${index + 1}`
+        ),
         ...(this.zoneArrivalLabel ? ["zoneArrivalLabel"] : [])
       ]
     };
@@ -437,10 +448,12 @@ export class VillageScene extends Phaser.Scene {
       this.createDockPostcardRack();
     }
     this.createNpc();
+    this.refreshCompanionPlaceholders();
     this.reactionController?.applyVisualState(this.visualState);
   }
 
   private teardownActiveZone() {
+    this.clearCompanionPlaceholderObjects();
     for (const object of this.zoneObjects) {
       object.destroy();
     }
@@ -468,6 +481,55 @@ export class VillageScene extends Phaser.Scene {
   ): T {
     this.zoneObjects.push(object);
     return object;
+  }
+
+  private refreshCompanionPlaceholders() {
+    this.clearCompanionPlaceholderObjects();
+    if (!this.add) return;
+
+    const visiblePlaceholders = this.companionPlaceholders.filter(
+      (placeholder) => placeholder.zoneId === this.currentZoneId
+    );
+    for (const placeholder of visiblePlaceholders.slice(0, 3)) {
+      const container = this.add
+        .container(placeholder.anchor.x, placeholder.anchor.y)
+        .setDepth(9)
+        .setName(`companion-placeholder:${placeholder.instanceId}`);
+      const body = this.add.graphics();
+      body
+        .fillStyle(0x07111e, 0.82)
+        .fillRoundedRect(-52, -28, 104, 56, 8)
+        .lineStyle(2, 0xffca7a, 0.6)
+        .strokeRoundedRect(-52, -28, 104, 56, 8);
+      body.fillStyle(0x84f7d5, 0.2).fillRect(-36, -8, 72, 16);
+      const initials = this.add
+        .text(0, -7, placeholder.initials, {
+          fontFamily: "ui-monospace, SFMono-Regular, Consolas, monospace",
+          fontSize: "17px",
+          color: "#ecfff8",
+          resolution: 2
+        })
+        .setOrigin(0.5);
+      const label = this.add
+        .text(0, 34, placeholder.name, {
+          fontFamily: "Inter, Segoe UI, sans-serif",
+          fontSize: "13px",
+          color: "#ecfff8",
+          backgroundColor: "rgba(7, 11, 18, 0.72)",
+          padding: { x: 7, y: 3 },
+          resolution: 2
+        })
+        .setOrigin(0.5, 0);
+      container.add([body, initials, label]);
+      this.companionPlaceholderObjects.push(container);
+    }
+  }
+
+  private clearCompanionPlaceholderObjects() {
+    for (const object of this.companionPlaceholderObjects) {
+      object.destroy();
+    }
+    this.companionPlaceholderObjects = [];
   }
 
   private renderFallbackPlate(zone: (typeof HUB_ZONE_REGISTRY)[HubZoneId]) {

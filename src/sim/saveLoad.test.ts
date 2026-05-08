@@ -208,6 +208,71 @@ describe("save and migration contracts", () => {
     warn.mockRestore();
   });
 
+  it("defaults missing v21 companion UI state safely", () => {
+    const companion = makeCompanion(1, "companion.rowan_sprout");
+    const { ui: _ui, ...companionsWithoutUi } = {
+      ...createInitialCompanionsState(),
+      unlocked: true,
+      inventory: [companion],
+      discoveredDefs: ["companion.rowan_sprout"],
+      displayed: [1, null, null] as [number | null, number | null, number | null],
+      nextInstanceId: 2
+    };
+    const raw = JSON.stringify({
+      version: SAVE_VERSION,
+      lastSavedAt: 1_000,
+      state: {
+        ...createInitialGameState(1_000),
+        companions: companionsWithoutUi
+      }
+    });
+
+    const loaded = deserializeGame(raw, 1_000);
+
+    expect(loaded.companions.ui).toEqual({
+      selectedInstanceId: null,
+      acknowledgedInstanceIds: [],
+      lastRevealInstanceId: null,
+      selectedHabitat: "all"
+    });
+  });
+
+  it("normalizes malformed companion UI instance ids", () => {
+    const raw = JSON.stringify({
+      version: SAVE_VERSION,
+      lastSavedAt: 1_000,
+      state: {
+        ...createInitialGameState(1_000),
+        companions: {
+          ...createInitialCompanionsState(),
+          unlocked: true,
+          inventory: [
+            makeCompanion(1, "companion.rowan_sprout"),
+            makeCompanion(2, "companion.dock_mote")
+          ],
+          discoveredDefs: ["companion.rowan_sprout", "companion.dock_mote"],
+          displayed: [1, 2, null],
+          nextInstanceId: 3,
+          ui: {
+            selectedInstanceId: 999,
+            acknowledgedInstanceIds: [1, 999, 2, 2],
+            lastRevealInstanceId: 2,
+            selectedHabitat: "bad-habitat"
+          }
+        }
+      }
+    });
+
+    const loaded = deserializeGame(raw, 1_000);
+
+    expect(loaded.companions.ui).toEqual({
+      selectedInstanceId: null,
+      acknowledgedInstanceIds: [1, 2],
+      lastRevealInstanceId: 2,
+      selectedHabitat: "all"
+    });
+  });
+
   it("defaults missing v20 drop locker state safely", () => {
     const drop = makeDrop(1, "drop.silt_glass");
     const { locker: _locker, ...dropsWithoutLocker } = {

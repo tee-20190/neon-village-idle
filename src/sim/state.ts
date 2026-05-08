@@ -124,6 +124,12 @@ export function createInitialCompanionsState(): CompanionsState {
     },
     codex: {
       claimedTierIds: []
+    },
+    ui: {
+      selectedInstanceId: null,
+      acknowledgedInstanceIds: [],
+      lastRevealInstanceId: null,
+      selectedHabitat: "all"
     }
   };
 }
@@ -327,6 +333,12 @@ export function cloneCompanionsState(companions: CompanionsState): CompanionsSta
     bond: { ...companions.bond },
     codex: {
       claimedTierIds: [...companions.codex.claimedTierIds]
+    },
+    ui: {
+      selectedInstanceId: companions.ui.selectedInstanceId,
+      acknowledgedInstanceIds: [...companions.ui.acknowledgedInstanceIds],
+      lastRevealInstanceId: companions.ui.lastRevealInstanceId,
+      selectedHabitat: companions.ui.selectedHabitat
     }
   };
 }

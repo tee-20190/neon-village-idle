@@ -189,6 +189,76 @@ describe("VillageScene layout contract", () => {
     expectRect(BUILDING_RENDER_DEFS.expedition_gate, 0.51, 0.405, 0.16, 0.25);
   });
 
+  it("renders text-only companion placeholders for the active habitat zone", () => {
+    const scene = new VillageScene(vi.fn(), vi.fn(), {
+      currentZoneId: "glowhouse-interior"
+    });
+    const containers: Array<{
+      add: ReturnType<typeof vi.fn>;
+      destroy: ReturnType<typeof vi.fn>;
+      setDepth: ReturnType<typeof vi.fn>;
+      setName: ReturnType<typeof vi.fn>;
+    }> = [];
+    (scene as unknown as { add: ReturnType<typeof mockSceneAdd> }).add =
+      mockSceneAdd(containers);
+
+    scene.setCompanionPlaceholders([
+      {
+        instanceId: 1,
+        defId: "companion.rowan_sprout",
+        name: "Rowan Sprout",
+        initials: "RS",
+        paletteKey: "leafline",
+        habitat: "glowhouse",
+        zoneId: "glowhouse-interior",
+        slotIndex: 0,
+        anchor: { x: 330, y: 330 }
+      },
+      {
+        instanceId: 2,
+        defId: "companion.dock_mote",
+        name: "Dock Mote",
+        initials: "DM",
+        paletteKey: "docklight",
+        habitat: "plaza",
+        zoneId: "commons-plaza",
+        slotIndex: 1,
+        anchor: { x: 458, y: 392 }
+      }
+    ]);
+
+    expect(containers).toHaveLength(1);
+    expect(containers[0].setName).toHaveBeenCalledWith(
+      "companion-placeholder:1"
+    );
+    expect(containers[0].add).toHaveBeenCalledTimes(1);
+    expect(scene.getSceneDiagnosticsForTest().mountedZoneRefs).toContain(
+      "companionPlaceholder:1"
+    );
+
+    (scene as unknown as { currentZoneId: HubZoneId }).currentZoneId =
+      "commons-plaza";
+    scene.setCompanionPlaceholders([
+      {
+        instanceId: 2,
+        defId: "companion.dock_mote",
+        name: "Dock Mote",
+        initials: "DM",
+        paletteKey: "docklight",
+        habitat: "plaza",
+        zoneId: "commons-plaza",
+        slotIndex: 1,
+        anchor: { x: 458, y: 392 }
+      }
+    ]);
+
+    expect(containers[0].destroy).toHaveBeenCalledTimes(1);
+    expect(containers).toHaveLength(2);
+    expect(containers[1].setName).toHaveBeenCalledWith(
+      "companion-placeholder:2"
+    );
+  });
+
   it("removes the T-key tier cycler and debug world sign hooks", () => {
     const source = readFileSync(
       resolve(process.cwd(), "src/village/VillageScene.ts"),
@@ -885,6 +955,25 @@ function createMockAdd(zones: MockZone[]) {
   };
 }
 
+function mockSceneAdd(
+  containers: Array<{
+    add: ReturnType<typeof vi.fn>;
+    destroy: ReturnType<typeof vi.fn>;
+    setDepth: ReturnType<typeof vi.fn>;
+    setName: ReturnType<typeof vi.fn>;
+  }>
+) {
+  return {
+    container: vi.fn(() => {
+      const container = chain({ add: vi.fn(), destroy: vi.fn() });
+      containers.push(container as (typeof containers)[number]);
+      return container;
+    }),
+    graphics: vi.fn(() => chain({ destroy: vi.fn() })),
+    text: vi.fn(() => chain({ destroy: vi.fn() }))
+  };
+}
+
 function chain<T extends object>(target: T): T & Record<string, ReturnType<typeof vi.fn>> {
   const methods = [
     "setName",
@@ -903,7 +992,8 @@ function chain<T extends object>(target: T): T & Record<string, ReturnType<typeo
     "fillRect",
     "fillCircle",
     "fillTriangle",
-    "add"
+    "add",
+    "destroy"
   ];
   for (const method of methods) {
     if (method in target) continue;

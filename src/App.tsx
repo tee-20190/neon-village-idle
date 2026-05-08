@@ -1,5 +1,5 @@
 import "./App.css";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import type { ChangeEvent, JSX, RefObject } from "react";
 import {
   BUILDING_ORDER,
@@ -34,6 +34,7 @@ import {
 import type {
   AutomationState,
   GameState,
+  CompanionHabitatId,
   PanelId,
   ResourceId,
   RunObjective,
@@ -48,6 +49,7 @@ import { FirstRoutePicker } from "./ui/FirstRoutePicker";
 import { shouldPromptForFirstRouteAfterWatershed } from "./ui/firstRoutePrompt";
 import type { VillageVisualState } from "./village/visualTypes";
 import { getVillageVisualTransitionKeys } from "./village/visualState";
+import { getCompanionVillagePlaceholders } from "./village/companionPlaceholders";
 import {
   getHubZoneForBuilding,
   type HubZoneId
@@ -97,12 +99,14 @@ import {
   PrestigePanel
 } from "./ui/PrestigePanel";
 import { DispatchLockerPanel } from "./ui/DispatchLockerPanel";
+import { CompanionHabitatPanel } from "./ui/CompanionHabitatPanel";
 import { ProjectBoardPanel } from "./ui/ProjectBoardPanel";
 import {
   RememberedRoutinesPanel,
   RoutineRow
 } from "./ui/RememberedRoutinesPanel";
 import { useDialogFocus } from "./ui/useDialogFocus";
+import type { CompanionDisplaySlotIndex } from "./sim/companions";
 
 const PhaserVillage = lazy(() => import("./village/PhaserVillage"));
 
@@ -382,6 +386,10 @@ function App() {
     latestRouteReturnSummary?.key === dismissedRouteReturnKey
       ? null
       : latestRouteReturnSummary;
+  const companionPlaceholders = useMemo(
+    () => getCompanionVillagePlaceholders(game),
+    [game]
+  );
   const legacyHubEnabled = isLegacyHubFallbackEnabled();
   const launchMajorExpeditionWithCeremony = () => {
     const routeMemoryReward =
@@ -499,6 +507,9 @@ function App() {
   const handleDropRevealEvent = (_instanceId: number) => {
     // Silent placeholder until the audio lane provides sfx_drop_reveal.
   };
+  const handleCompanionRevealEvent = (_instanceId: number) => {
+    // Silent placeholder until the audio lane provides sfx_companion_reveal.
+  };
   useEffect(() => {
     if (
       import.meta.env.MODE === "test" ||
@@ -576,6 +587,7 @@ function App() {
             onOpenAtlas={() => controller.openPanel("atlas")}
             onEnterZone={controller.enterHubZone}
             currentZoneId={game.currentZoneId}
+            companionPlaceholders={companionPlaceholders}
             reducedMotion={userSettings.reducedMotion}
             ambientCuesSuppressed={ambientCuesSuppressed}
             legacyHub={legacyHubEnabled}
@@ -695,6 +707,20 @@ function App() {
                 objective={runObjective}
                 onPressGrow={controller.pressGlowhouseBiomass}
                 onBuy={controller.buyUpgrade}
+                onSelectCompanion={controller.selectCompanionInstance}
+                onDisplayCompanion={controller.displayCompanionInSlot}
+                onRemoveDisplayedCompanion={
+                  controller.removeCompanionFromDisplaySlot
+                }
+                onSelectCompanionHabitat={controller.selectCompanionHabitat}
+                onAcknowledgeCompanionReveal={
+                  controller.acknowledgeCompanionReveal
+                }
+                onAcknowledgeAllCompanionReveals={
+                  controller.acknowledgeAllCompanionReveals
+                }
+                onCompanionRevealEvent={handleCompanionRevealEvent}
+                reducedMotion={userSettings.reducedMotion}
               />
             )}
 
@@ -1855,12 +1881,31 @@ export function GreenhousePanel({
   game,
   objective,
   onPressGrow,
-  onBuy
+  onBuy,
+  onSelectCompanion = noopSelectCompanion,
+  onDisplayCompanion = noopDisplayCompanion,
+  onRemoveDisplayedCompanion = noopRemoveDisplayedCompanion,
+  onSelectCompanionHabitat = noopSelectCompanionHabitat,
+  onAcknowledgeCompanionReveal = noopAcknowledgeCompanionReveal,
+  onAcknowledgeAllCompanionReveals = noopAcknowledgeAllCompanionReveals,
+  onCompanionRevealEvent,
+  reducedMotion = false
 }: {
   game: GameState;
   objective: RunObjective;
   onPressGrow: () => void;
   onBuy: (id: UpgradeId) => void;
+  onSelectCompanion?: (instanceId: number | null) => void;
+  onDisplayCompanion?: (
+    instanceId: number,
+    slotIndex: CompanionDisplaySlotIndex
+  ) => void;
+  onRemoveDisplayedCompanion?: (slotIndex: CompanionDisplaySlotIndex) => void;
+  onSelectCompanionHabitat?: (habitat: CompanionHabitatId | "all") => void;
+  onAcknowledgeCompanionReveal?: (instanceId: number) => void;
+  onAcknowledgeAllCompanionReveals?: () => void;
+  onCompanionRevealEvent?: (instanceId: number) => void;
+  reducedMotion?: boolean;
 }) {
   const rates = getRates(game);
   const isObjectiveTarget = objective.targetPanel === "greenhouse";
@@ -1918,9 +1963,37 @@ export function GreenhousePanel({
         game={game}
         onClick={() => onBuy("better_grow_lights")}
       />
+      <CompanionHabitatPanel
+        game={game}
+        onSelectCompanion={onSelectCompanion}
+        onDisplayCompanion={onDisplayCompanion}
+        onRemoveDisplayedCompanion={onRemoveDisplayedCompanion}
+        onSelectHabitat={onSelectCompanionHabitat}
+        onAcknowledgeReveal={onAcknowledgeCompanionReveal}
+        onAcknowledgeAllReveals={onAcknowledgeAllCompanionReveals}
+        onCompanionRevealEvent={onCompanionRevealEvent}
+        reducedMotion={reducedMotion}
+      />
     </div>
   );
 }
+
+function noopSelectCompanion(_instanceId: number | null): void {}
+
+function noopDisplayCompanion(
+  _instanceId: number,
+  _slotIndex: CompanionDisplaySlotIndex
+): void {}
+
+function noopRemoveDisplayedCompanion(_slotIndex: CompanionDisplaySlotIndex): void {}
+
+function noopSelectCompanionHabitat(
+  _habitat: CompanionHabitatId | "all"
+): void {}
+
+function noopAcknowledgeCompanionReveal(_instanceId: number): void {}
+
+function noopAcknowledgeAllCompanionReveals(): void {}
 
 export function WorkshopPanel({
   game,

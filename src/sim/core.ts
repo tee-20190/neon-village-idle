@@ -208,6 +208,15 @@ export {
   getDispatchLockerView,
   selectDropInstance
 } from "./dropLocker";
+export {
+  acknowledgeAllCompanionReveals,
+  acknowledgeCompanionReveal,
+  displayCompanionInSlot,
+  getCompanionHabitatView,
+  removeCompanionFromDisplaySlot,
+  selectCompanionHabitat,
+  selectCompanionInstance
+} from "./companionHabitat";
 export { getDropPresentationCopy } from "./dropPresentation";
 export type {
   FirstRouteChoiceOption,

@@ -11,6 +11,7 @@ import {
 import type { BuildingId } from "../sim/types";
 import type { VillageVisualState } from "./visualState";
 import type { HubZoneId } from "./hubZones";
+import type { CompanionVillagePlaceholder } from "./companionPlaceholders";
 
 export default function PhaserVillage({
   visualState,
@@ -19,6 +20,7 @@ export default function PhaserVillage({
   onOpenAtlas = () => {},
   onEnterZone = () => {},
   currentZoneId = "commons-plaza",
+  companionPlaceholders = [],
   mode = "full",
   reducedMotion = false,
   ambientCuesSuppressed = false,
@@ -30,6 +32,7 @@ export default function PhaserVillage({
   onOpenAtlas?: () => void;
   onEnterZone?: (zoneId: HubZoneId) => void;
   currentZoneId?: HubZoneId;
+  companionPlaceholders?: readonly CompanionVillagePlaceholder[];
   mode?: VillageSceneMode;
   reducedMotion?: boolean;
   ambientCuesSuppressed?: boolean;
@@ -119,6 +122,10 @@ export default function PhaserVillage({
   useEffect(() => {
     sceneRef.current?.setCurrentZoneId?.(currentZoneId);
   }, [currentZoneId]);
+
+  useEffect(() => {
+    sceneRef.current?.setCompanionPlaceholders?.(companionPlaceholders);
+  }, [companionPlaceholders]);
 
   useEffect(() => {
     sceneRef.current?.setAmbientCuesSuppressed(ambientCuesSuppressed);

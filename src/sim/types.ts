@@ -200,6 +200,13 @@ export interface CompanionInstance {
   lastBondedAt: number | null;
 }
 
+export interface CompanionUiState {
+  selectedInstanceId: number | null;
+  acknowledgedInstanceIds: number[];
+  lastRevealInstanceId: number | null;
+  selectedHabitat: CompanionHabitatId | "all";
+}
+
 export interface CompanionsState {
   unlocked: boolean;
   inventory: CompanionInstance[];
@@ -217,6 +224,7 @@ export interface CompanionsState {
   codex: {
     claimedTierIds: CompanionCodexTierId[];
   };
+  ui: CompanionUiState;
 }
 
 export type VillageId =

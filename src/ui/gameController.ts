@@ -14,12 +14,18 @@ import {
   dismissOfflineReport,
   acknowledgeAllDropReveals,
   acknowledgeDropReveal,
+  acknowledgeAllCompanionReveals,
+  acknowledgeCompanionReveal,
   equipDropInstance,
+  displayCompanionInSlot,
   getAvailableRoutes,
   setAutomationConfig,
   getRates,
   getRunObjective,
+  removeCompanionFromDisplaySlot,
   selectDropInstance,
+  selectCompanionHabitat,
+  selectCompanionInstance,
   markPanelViewed,
   markBuildingVisited,
   pressGlowhouseBiomass,
@@ -44,6 +50,7 @@ import type {
   RainlineConditionId,
   SignalArchiveRecordId,
   AutomationState,
+  CompanionHabitatId,
   VillageProjectId,
   UpgradeId,
   WatershedSealId,
@@ -328,6 +335,18 @@ export function useGameController(callbacks: GameControllerCallbacks = {}) {
     acknowledgeDropReveal: (instanceId: number) =>
       mutate((state) => acknowledgeDropReveal(state, instanceId)),
     acknowledgeAllDropReveals: () => mutate(acknowledgeAllDropReveals),
+    selectCompanionInstance: (instanceId: number | null) =>
+      mutate((state) => selectCompanionInstance(state, instanceId)),
+    displayCompanionInSlot: (instanceId: number, slotIndex: 0 | 1 | 2) =>
+      mutate((state) => displayCompanionInSlot(state, instanceId, slotIndex)),
+    removeCompanionFromDisplaySlot: (slotIndex: 0 | 1 | 2) =>
+      mutate((state) => removeCompanionFromDisplaySlot(state, slotIndex)),
+    selectCompanionHabitat: (habitat: CompanionHabitatId | "all") =>
+      mutate((state) => selectCompanionHabitat(state, habitat)),
+    acknowledgeCompanionReveal: (instanceId: number) =>
+      mutate((state) => acknowledgeCompanionReveal(state, instanceId)),
+    acknowledgeAllCompanionReveals: () =>
+      mutate(acknowledgeAllCompanionReveals),
     launchMajorExpedition: () => mutate(completeMajorExpedition),
     completeWatershed: (
       onAfter?: (previous: GameState, next: GameState) => void
