@@ -2,7 +2,7 @@
 
 **Single entry point for the Neon Village docs tree.** Read this first; every other doc is reachable from here.
 
-Last updated: 2026-05-09 (Visual codex V10 Sister-chain scenelet lift shipped; V11 next).
+Last updated: 2026-05-09 (Visual codex V11 Drop icon mounting + size pass shipped; V12 next).
 
 ---
 
@@ -84,9 +84,9 @@ Codex `/goal` targets. Each spec is rigorously written: acceptance criteria, in/
 | [`slices/SLICE_V8_COMPANION_HABITAT_LIFT.md`](slices/SLICE_V8_COMPANION_HABITAT_LIFT.md) | SHIPPED 2026-05-09 | Visual codex V8: Companion Habitat flagship lift replacing the 0.20 text-only habitat/codex surface. |
 | [`slices/SLICE_V9_ATLAS_EVIDENCE_LEDGER_LIFT.md`](slices/SLICE_V9_ATLAS_EVIDENCE_LEDGER_LIFT.md) | SHIPPED 2026-05-09 | Visual codex V9: Atlas Evidence Ledger flagship lift replacing the 0.22 text-only evidence/postcard/sister ledger surface. |
 | [`slices/SLICE_V10_SISTER_CHAIN_SCENELET_LIFT.md`](slices/SLICE_V10_SISTER_CHAIN_SCENELET_LIFT.md) | SHIPPED 2026-05-09 | Visual codex V10: Sister-chain anchor scenelet lift mounted at the 0.23 recognition trigger path. |
-| [`slices/SLICE_V11_DROP_ICON_MOUNTING_SIZE_PASS.md`](slices/SLICE_V11_DROP_ICON_MOUNTING_SIZE_PASS.md) | ACTIVE 2026-05-09 | Visual codex V11: drop icon runtime mounting plus required icon size pass. |
+| [`slices/SLICE_V11_DROP_ICON_MOUNTING_SIZE_PASS.md`](slices/SLICE_V11_DROP_ICON_MOUNTING_SIZE_PASS.md) | SHIPPED 2026-05-09 | Visual codex V11: drop icon runtime mounting plus required icon size pass. |
 
-**RESUME FROM:** Visual codex V11 - Drop icon mounting + size pass implementation. Spec is authored at `docs/slices/SLICE_V11_DROP_ICON_MOUNTING_SIZE_PASS.md`; wire existing slug-named Canal Silt/Lantern Watch rasters, blank-stub missing drop icons, and apply the required size pass.
+**RESUME FROM:** Visual codex V12 - Postcard art mounting. Author `docs/slices/SLICE_V12_POSTCARD_ART_MOUNTING.md` first, then wire `visuals/generated/atlas/tier_1_greenline_postcard.jpg` through a `TierPostcard` component scaffolded for tiers 2-N, and mount it into the Atlas Evidence Ledger postcard slots without save-schema changes.
 
 **To add a new slice:** write the spec as `slices/SLICE_X_Y_NAME.md` mirroring the 0.13 spec's section structure. Then paste the `/goal` directive from the spec's top into Codex.
 

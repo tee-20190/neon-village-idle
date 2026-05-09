@@ -5,6 +5,7 @@ import {
 } from "../sim/dropLocker";
 import { DROP_SLOT_LABELS } from "../sim/dropPresentation";
 import type { DropRarity, DropSlot, GameState } from "../sim/types";
+import { DropIcon } from "./DropIcon";
 import { DropRevealCard } from "./RevealCards";
 import "./DispatchLockerPanel.css";
 
@@ -183,7 +184,12 @@ export function DispatchLockerPanel({
         <section className="locker-detail" aria-label="Selected route-find detail">
           {selected ? (
             <>
-              <DropSilhouette slot={selected.definition.slot} />
+              <DropIcon
+                dropId={selected.definition.id}
+                label={selected.definition.name}
+                slot={selected.definition.slot}
+                size="detail"
+              />
               <div>
                 <span>Selected find</span>
                 <strong>{selected.definition.name}</strong>
@@ -236,7 +242,16 @@ function EquippedPedestal({
     >
       <div className="ped-slot-label">{slot}</div>
       <div className="ped-shelf-wrap">
-        <DropSilhouette slot={slot} empty={!item} pedestal />
+        {item ? (
+          <DropIcon
+            dropId={item.definition.id}
+            label={item.definition.name}
+            slot={slot}
+            size="pedestal"
+          />
+        ) : (
+          <DropSilhouette slot={slot} empty pedestal />
+        )}
         <div className="ped-underglow" />
       </div>
       <div data-region="rarity-tag-host" />
@@ -302,7 +317,12 @@ function InventoryCubby({
     >
       <span className="cubby-hook" />
       <span className="cubby-content">
-        <DropSilhouette slot={item.definition.slot} compact />
+        <DropIcon
+          dropId={item.definition.id}
+          label={item.definition.name}
+          slot={item.definition.slot}
+          size="grid"
+        />
       </span>
       <span className="cubby-label">{item.definition.name}</span>
     </button>

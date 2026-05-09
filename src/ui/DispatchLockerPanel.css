@@ -185,6 +185,14 @@
 .dispatch-locker .ped-shelf-wrap {
   position: relative;
   min-height: 84px;
+  display: grid;
+  place-items: center;
+}
+
+.dispatch-locker .ped-shelf-wrap .drop-icon {
+  --drop-icon-size: 96px;
+  max-width: 100%;
+  max-height: 100%;
 }
 
 .dispatch-locker .drop-silhouette {
@@ -467,9 +475,15 @@
 
 .dispatch-locker .cubby-content {
   position: absolute;
-  inset: 12px 4px 14px;
+  inset: 4px 2px 12px;
   display: grid;
   place-items: center;
+}
+
+.dispatch-locker .cubby-content .drop-icon {
+  --drop-icon-size: 96px;
+  max-width: 100%;
+  max-height: 100%;
 }
 
 .dispatch-locker .cubby-label {
@@ -672,11 +686,12 @@
   padding: 10px;
 }
 
-.locker-detail .drop-silhouette {
-  width: 64px;
-  height: 64px;
+.locker-detail .drop-icon {
+  --drop-icon-size: 96px;
+  width: 96px;
+  height: 96px;
   min-height: 0;
-  flex: 0 0 64px;
+  flex: 0 0 96px;
 }
 
 .locker-section-title button,

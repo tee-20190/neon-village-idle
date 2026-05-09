@@ -58,6 +58,11 @@ describe("Reveal cards", () => {
     expect(card?.getAttribute("data-card-type")).toBe("drop");
     expect(card?.getAttribute("data-card-rarity")).toBe("uncommon");
     expect(container.querySelector('[data-region="card-icon"]')).toBeTruthy();
+    expect(
+      container.querySelector(
+        '[data-region="drop-icon"][data-drop-id="drop.canal_spool"][data-drop-icon-size="hero"][data-drop-icon-state="asset"] img'
+      )
+    ).toBeTruthy();
     expect(screen.getByText("Canal Spool")).toBeTruthy();
     expect(screen.getByText("Kit")).toBeTruthy();
     expect(screen.getByText("+4 departure prep")).toBeTruthy();

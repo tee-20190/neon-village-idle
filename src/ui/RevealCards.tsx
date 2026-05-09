@@ -1,6 +1,7 @@
 import type { CompanionHabitatItem } from "../sim/companionHabitat";
 import type { DispatchLockerItem } from "../sim/dropLocker";
-import type { DropRarity, DropSlot } from "../sim/types";
+import type { DropRarity } from "../sim/types";
+import { DropIcon } from "./DropIcon";
 import { RarityFrame, type RarityFrameTier } from "./RarityFrame";
 import "./RevealCards.css";
 
@@ -29,7 +30,12 @@ export function DropRevealCard({
       reducedMotion={reducedMotion}
     >
       <div className="card-icon" data-region="card-icon">
-        <DropRevealGlyph slot={item.definition.slot} />
+        <DropIcon
+          dropId={item.definition.id}
+          label={item.definition.name}
+          slot={item.definition.slot}
+          size="hero"
+        />
       </div>
       <div className="card-name" data-region="card-name">
         {item.definition.name}
@@ -145,46 +151,6 @@ function getSetBadgeLabel(item: DispatchLockerItem): string | null {
 
 function formatAffinityLabel(value: string): string {
   return value.replaceAll("_", " ");
-}
-
-function DropRevealGlyph({ slot }: { readonly slot: DropSlot }) {
-  return (
-    <svg viewBox="0 0 120 120" aria-hidden="true" focusable="false">
-      {slot === "lens" && (
-        <g transform="translate(60 54)">
-          <circle cx="0" cy="0" r="28" className="silhouette" />
-          <circle cx="0" cy="0" r="17" className="silhouette-sub" />
-          <rect x="-4" y="27" width="8" height="18" rx="1.5" className="silhouette" />
-          <circle cx="0" cy="0" r="4" className="silhouette-pip" />
-        </g>
-      )}
-      {slot === "kit" && (
-        <g transform="translate(60 58)">
-          <path
-            d="M-28 -12 Q-31 23 -14 29 L14 29 Q31 23 28 -12 L20 -17 L-20 -17 Z"
-            className="silhouette"
-          />
-          <path d="M-19 -17 L19 -17 L12 -3 L-12 -3 Z" className="silhouette-sub" />
-          <rect x="-13" y="-30" width="5" height="15" rx="1.5" className="silhouette" />
-          <rect x="8" y="-30" width="5" height="15" rx="1.5" className="silhouette" />
-          <rect x="-5" y="6" width="10" height="5" rx="1" className="silhouette-pip" />
-        </g>
-      )}
-      {slot === "charm" && (
-        <g transform="translate(60 54)">
-          <path
-            d="M-23 -30 Q-4 -5 0 12 Q4 -5 23 -30"
-            className="silhouette-sub"
-          />
-          <path
-            d="M0 -5 Q-17 5 -14 25 Q-7 38 0 38 Q7 38 14 25 Q17 5 0 -5 Z"
-            className="silhouette"
-          />
-          <circle cx="0" cy="17" r="5" className="silhouette-pip" />
-        </g>
-      )}
-    </svg>
-  );
 }
 
 function CompanionRevealGlyph({ initials }: { readonly initials: string }) {

@@ -295,6 +295,15 @@ function makeVisualRevealCardsState(): GameState {
     acquiredAt: base.totalElapsedMs,
     acquiredRoute: "signal_lantern_causeway"
   };
+  const blankIconDrop: DropInstance = {
+    instanceId: 2,
+    defId: "drop.mossglass",
+    rolledRarity: "rare",
+    rolledModifierValue: 6,
+    refinementLevel: 0,
+    acquiredAt: base.totalElapsedMs + 1,
+    acquiredRoute: "signal_lantern_causeway"
+  };
   const companion: CompanionInstance = {
     instanceId: 1,
     defId: "companion.rowan_sprout",
@@ -315,9 +324,9 @@ function makeVisualRevealCardsState(): GameState {
     drops: {
       ...base.drops,
       unlocked: true,
-      inventory: [drop],
-      discoveredDefs: [drop.defId],
-      nextInstanceId: 2,
+      inventory: [drop, blankIconDrop],
+      discoveredDefs: [drop.defId, blankIconDrop.defId],
+      nextInstanceId: 3,
       locker: {
         ...base.drops.locker,
         selectedInstanceId: drop.instanceId,

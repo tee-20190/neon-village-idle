@@ -73,6 +73,16 @@ describe("DispatchLockerPanel", () => {
     expect(screen.getByText("Canal Silt - 1/4")).toBeTruthy();
     expect(container.querySelectorAll('[data-region="inventory-cubby"]')).toHaveLength(24);
     expect(container.querySelectorAll('[data-region="inventory-cubby"][data-occupied="true"]')).toHaveLength(3);
+    expect(
+      container.querySelector(
+        '[data-region="inventory-cubby"][data-instance-id="2"] [data-region="drop-icon"][data-drop-id="drop.canal_spool"][data-drop-icon-state="asset"] img'
+      )
+    ).toBeTruthy();
+    expect(
+      container.querySelector(
+        '[data-region="reveal-card"] [data-region="drop-icon"][data-drop-icon-size="hero"][data-drop-icon-state="asset"]'
+      )
+    ).toBeTruthy();
 
     const selectedCubby = container.querySelector(
       '[data-region="inventory-cubby"][data-instance-id="2"]'
@@ -137,6 +147,21 @@ describe("DispatchLockerPanel", () => {
         '[data-region="equipped-pedestal"][data-slot="charm"][data-equipped="false"]'
       )
     ).toBeTruthy();
+    expect(
+      container.querySelector(
+        '[data-region="equipped-pedestal"][data-slot="kit"] [data-region="drop-icon"][data-drop-id="drop.canal_spool"][data-drop-icon-state="asset"]'
+      )
+    ).toBeTruthy();
+    expect(
+      container.querySelector(
+        '.locker-detail [data-region="drop-icon"][data-drop-id="drop.canal_spool"][data-drop-icon-size="detail"]'
+      )
+    ).toBeTruthy();
+    expect(
+      container.querySelector(
+        '[data-region="equipped-pedestal"][data-slot="charm"] [data-region="drop-icon"]'
+      )
+    ).toBeNull();
   });
 
   it("marks the visual locker when explicit reduced motion is enabled", () => {
