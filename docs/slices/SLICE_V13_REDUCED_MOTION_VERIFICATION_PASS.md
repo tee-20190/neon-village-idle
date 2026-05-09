@@ -1,6 +1,6 @@
 # Slice V13 - Reduced-Motion Verification Pass
 
-**Status:** ACTIVE 2026-05-09. Spec to be committed before implementation.
+**Status:** SHIPPED 2026-05-09. Spec committed before implementation in `ad2d696`; implementation shipped after targeted tests, full suite, build, and browser smoke.
 **Reference docs:** `docs/HYBRID_ROADMAP_2026_05_07.md`, `docs/RAINLINE_HUB_C_MODEL_GAMEPLAN.md`, `docs/INDEX.md`, `visuals/generated/claude-ai/hud_ui_chrome_styleboard_v1_raw.html`, `src/styles/chromeTokens.css`, `src/ui/chrome/chrome.css`, `src/App.css`, `src/ui/TitleScreen.css`, `src/village/HubZonePlate.css`, `src/ui/DispatchLockerPanel.css`, `src/ui/CompanionHabitatPanel.css`, `src/ui/AtlasEvidenceLedger.css`, `src/ui/RevealCards.css`, `src/ui/RarityFrame.css`, `src/ui/scenelets/SisterChainScenelet.css`.
 **Execution model:** Visual verification/hardening slice on `main`. Commit this spec first, then implement. No save schema changes, sim changes, balance changes, new assets, audio work, or panel redesigns.
 
@@ -58,37 +58,37 @@ The verification must catch transform-bearing `translate`, `scale`, and spinner/
 ### S1. Spec and Matrix Lock
 
 **Acceptance criteria:**
-- [ ] This spec is committed before implementation.
-- [ ] `docs/INDEX.md` lists V13 as active.
-- [ ] The eight flagship #10 reduced-motion rows are represented in a testable source contract.
+- [x] This spec is committed before implementation.
+- [x] `docs/INDEX.md` lists V13 as active.
+- [x] The eight flagship #10 reduced-motion rows are represented in a testable source contract.
 
 ### S2. CSS Fallback Hardening
 
 **Acceptance criteria:**
-- [ ] Toast slide swaps to opacity-only fade under `.reduced-motion`, `[data-reduced-motion="true"]`, and `prefers-reduced-motion: reduce`.
-- [ ] Panel/reveal/title/hub/locker/habitat/ledger/scenelet transform-bearing entrance or drift animations are disabled or opacity-only under reduced motion.
-- [ ] Tile and button hover transforms are disabled under reduced motion while border/stroke/focus feedback remains.
-- [ ] Tooltip timing tokens become instant under reduced motion.
-- [ ] Brass pulse becomes static high-alpha caps under reduced motion.
-- [ ] Loading spinner stops and renders static loading text under reduced motion.
+- [x] Toast slide swaps to opacity-only fade under `.reduced-motion`, `[data-reduced-motion="true"]`, and `prefers-reduced-motion: reduce`.
+- [x] Panel/reveal/title/hub/locker/habitat/ledger/scenelet transform-bearing entrance or drift animations are disabled or opacity-only under reduced motion.
+- [x] Tile and button hover transforms are disabled under reduced motion while border/stroke/focus feedback remains.
+- [x] Tooltip timing tokens become instant under reduced motion.
+- [x] Brass pulse becomes static high-alpha caps under reduced motion.
+- [x] Loading spinner stops and renders static loading text under reduced motion.
 
 ### S3. Reduced-Motion Verification Test
 
 **Acceptance criteria:**
-- [ ] A focused test covers every animation ID in the flagship #10 matrix.
-- [ ] The test reads real CSS/component source rather than duplicating expected behavior in a mock stylesheet.
-- [ ] The test asserts transform-bearing keyframes (`translate`, `scale`, or `rotate`) have reduced-motion coverage.
-- [ ] The test renders `LoadingTransition reducedMotion` and asserts the static loading copy is present.
-- [ ] The test fails if a new visual-lift CSS file adds transform animation without explicit reduced-motion coverage.
+- [x] A focused test covers every animation ID in the flagship #10 matrix.
+- [x] The test reads real CSS/component source rather than duplicating expected behavior in a mock stylesheet.
+- [x] The test asserts transform-bearing keyframes (`translate`, `scale`, or `rotate`) have reduced-motion coverage.
+- [x] The test renders `LoadingTransition reducedMotion` and asserts the static loading copy is present.
+- [x] The test fails if a new visual-lift CSS file adds transform animation without explicit reduced-motion coverage.
 
 ### S4. Verification and Self-Eval
 
 **Acceptance criteria:**
-- [ ] Targeted V13 reduced-motion tests pass.
-- [ ] Full `npm.cmd run test` passes.
-- [ ] `npm.cmd run build` passes.
-- [ ] Browser smoke opens a reduced-motion QA path, confirms reduced-motion attributes/classes on live UI, and reports zero console warnings/errors.
-- [ ] Self-evaluation records files changed, matrix coverage, commands, risks, and next slice.
+- [x] Targeted V13 reduced-motion tests pass.
+- [x] Full `npm.cmd run test` passes.
+- [x] `npm.cmd run build` passes.
+- [x] Browser smoke opens a reduced-motion QA path, confirms reduced-motion attributes/classes on live UI, and reports zero console warnings/errors.
+- [x] Self-evaluation records files changed, matrix coverage, commands, risks, and next slice.
 
 ---
 
@@ -126,3 +126,15 @@ Before declaring V13 done, report:
 - Browser smoke result.
 - Known risks or limitations.
 - Recommended next slice.
+
+## Self-Evaluation - 2026-05-09
+
+- Files changed: `src/ui/reducedMotionVisualContract.test.tsx`, `src/ui/chrome/chrome.css`, `src/App.css`, `docs/INDEX.md`, and this spec.
+- Reduced-motion matrix coverage: `toast-slide`, `panel-open`, `tile-hover`, `button-hover`, `tooltip-fade`, `toast-emanation`, `brass-pulse`, and `loading-spinner` are asserted against live CSS/token files in `reducedMotionVisualContract.test.tsx`.
+- Transform-animation coverage: the test parses real visual CSS keyframes and fails if a transform-bearing keyframe (`translate`, `scale`, or `rotate`) appears without explicit coverage in the reduced-motion contract list. Current covered files include App, TitleScreen, RainlinePlate, HubZonePlate, Dispatch Locker, Companion Habitat, Atlas Evidence Ledger, Reveal Cards, RarityFrame, Sister scenelet, and chrome CSS.
+- Hardening shipped: chrome toast fade now targets standalone `data-reduced-motion="true"` toasts; brass corner caps stop at static high-alpha under reduced motion; App ambient cue breathing stops under system `prefers-reduced-motion: reduce`.
+- Verification: targeted V13 suite passed (`src/ui/reducedMotionVisualContract.test.tsx`, `src/App.test.tsx`, `src/ui/chrome/Chrome.test.tsx`, `src/ui/TitleScreen.test.tsx`, `src/village/HubZonePlate.test.tsx`, `src/ui/scenelets/SisterChainScenelet.test.tsx`; 6 files, 35 tests); full `npm.cmd run test` passed (80 files, 532 tests); `npm.cmd run build` passed.
+- Browser smoke: `http://127.0.0.1:5173/?qaState=visual-reveal-cards` with reduced-motion state active reported `.game-frame.reduced-motion` 1, reduced-motion notification toast 1, reduced-motion reveal cards 3, reduced-motion Dispatch Locker 1, and zero console warnings/errors.
+- Bundle result: CSS gzip moved from the V12 baseline 29.96 kB to 30.06 kB (+0.10 kB); main JS gzip stayed 211.55 kB.
+- Known risks: the committed test is source-backed rather than a browser-computed-style E2E assertion because this repo does not carry a Playwright E2E runtime. Browser smoke verifies live reduced-motion attributes/classes and console health; the source test enforces the actual transform-animation contract.
+- Recommended next slice: V14 Visual reactivity binding audit.

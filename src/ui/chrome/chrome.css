@@ -610,7 +610,8 @@
   transform: none;
 }
 
-.reduced-motion [data-region="notification-toast"] {
+.reduced-motion [data-region="notification-toast"],
+[data-region="notification-toast"][data-reduced-motion="true"] {
   animation-name: chrome-toast-fade;
 }
 
@@ -618,6 +619,10 @@
 .reduced-motion .chrome-loading-transition svg,
 .chrome-loading-transition[data-reduced-motion="true"] svg {
   animation: none;
+}
+
+.reduced-motion .chrome-panel-frame[data-state="active"] .chrome-panel-corner {
+  opacity: 0.86;
 }
 
 .reduced-motion .chrome-loading-transition svg,
@@ -643,6 +648,10 @@
   .chrome-panel-frame[data-state="active"] .chrome-panel-corner,
   .chrome-loading-transition svg {
     animation: none;
+  }
+
+  .chrome-panel-frame[data-state="active"] .chrome-panel-corner {
+    opacity: 0.86;
   }
 }
 

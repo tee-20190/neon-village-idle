@@ -2977,6 +2977,16 @@ button:not(:disabled):focus-visible {
   }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .game-frame .status-dock.ambient-cue-gateRouteReady .expedition-dock-card,
+  .game-frame .status-dock.ambient-cue-crewAlmostHome .expedition-dock-card,
+  .game-frame .status-dock.ambient-cue-workshopConversionReady .village-reaction-badges,
+  .game-frame .status-dock.ambient-cue-projectBuildReady .village-reaction-badges,
+  .game-frame .status-dock.condition-active .village-reaction-badges {
+    animation: none !important;
+  }
+}
+
 @media (min-width: 760px) {
   .watershed-seal-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
