@@ -15,6 +15,13 @@ import {
 import { getVillageVisualState } from "./visualState";
 import type { VillageAssetId, VillageVisualState } from "./visualTypes";
 
+const COMMONS_RAINLINE_ANCHORS = [
+  "solder-nook",
+  "lantern-gate",
+  "project-board",
+  "glowhouse"
+] as const;
+
 afterEach(() => {
   cleanup();
 });
@@ -60,6 +67,37 @@ describe("HubZonePlate", () => {
     expect(
       container.querySelectorAll('[data-overlay-source="artifact"]').length
     ).toBe(HUB_ZONE_PLATE_OVERLAY_REGIONS["lantern-gate-plaza"].length);
+  });
+
+  it("renders commons-plaza through the shared plate shell and preserves Rainline anchors", () => {
+    const { container } = render(
+      <HubZonePlate
+        zoneId="commons-plaza"
+        state="active"
+        reducedMotion={false}
+      />
+    );
+
+    const backdrop = container.querySelector('[data-region="zone-backdrop"]');
+    expect(backdrop?.getAttribute("data-zone-id")).toBe("commons-plaza");
+    expect(backdrop?.getAttribute("data-state")).toBe("active");
+    expect(
+      container.querySelector('[data-region="root"][data-zone-id="commons-plaza"]')
+    ).toBeTruthy();
+
+    for (const anchorName of COMMONS_RAINLINE_ANCHORS) {
+      expect(container.querySelector(`[data-anchor="${anchorName}"]`)).toBeTruthy();
+    }
+
+    const registryRegions = container.querySelectorAll(
+      '[data-region="overlay-region"][data-zone-id="commons-plaza"][data-overlay-source="registry"]'
+    );
+    expect(registryRegions.length).toBe(
+      getHubZonePlateMountRegions("commons-plaza").length
+    );
+    expect(
+      container.querySelector('[data-overlay-id="registry-player-spawn"]')
+    ).toBeTruthy();
   });
 
   it("exposes at least twenty-four total mount anchors across V2 zones", () => {
@@ -109,6 +147,20 @@ describe("HubZonePlate", () => {
         true
       )
     ).toBe("reduced-motion");
+    expect(
+      getHubZonePlateState(
+        "commons-plaza",
+        withVisual(baseVisual, ["building_variant_glowhouse_t2"]),
+        false
+      )
+    ).toBe("active");
+    expect(
+      getHubZonePlateState(
+        "commons-plaza",
+        withVisual(baseVisual, ["lighting_change_watershed_reset_blue_sheen"]),
+        false
+      )
+    ).toBe("event-trigger");
   });
 });
 

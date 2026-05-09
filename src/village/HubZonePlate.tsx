@@ -1,8 +1,9 @@
-import { useMemo, useRef } from "react";
+import { useMemo, useRef, type CSSProperties } from "react";
 
 import {
   getHubZoneForBuilding,
   getVisibleVillageAssetIdsForHubZone,
+  HUB_ZONE_IDS,
   HUB_ZONE_REGISTRY,
   type HubZoneId
 } from "./hubZones";
@@ -14,13 +15,16 @@ import {
   type HubZonePlateState,
   type HubZonePlateZoneId
 } from "./hubZonePlateArtifact";
+import { RAINLINE_PLATE_BODY_HTML } from "./rainlinePlateArtifact";
 import type { VillageAssetId, VillageVisualState } from "./visualTypes";
 import "./HubZonePlate.css";
+import "./RainlinePlate.css";
 
 const SCENE_WIDTH = 960;
 const SCENE_HEIGHT = 540;
 const ANCHOR_WIDTH = 4.5;
 const ANCHOR_HEIGHT = 7.5;
+const COMMONS_TIME_OF_DAY = 0.85;
 
 const IDLE_BASELINE_ASSET_IDS = new Set<VillageAssetId>([
   "building_variant_glowhouse_t1",
@@ -29,12 +33,15 @@ const IDLE_BASELINE_ASSET_IDS = new Set<VillageAssetId>([
   "building_variant_project_board_t1"
 ]);
 
-interface HubZoneMountRegion extends HubZonePlateOverlayRegion {
+interface HubZoneMountRegion {
+  readonly overlayId: string;
+  readonly zoneId: HubZoneId;
   readonly source: "artifact" | "registry";
+  readonly bounds: HubZonePlateOverlayRegion["bounds"];
 }
 
 export interface HubZonePlateProps {
-  readonly zoneId: HubZonePlateZoneId;
+  readonly zoneId: HubZoneId;
   readonly state: HubZonePlateState;
   readonly reducedMotion: boolean;
 }
@@ -46,11 +53,46 @@ export default function HubZonePlate({
 }: HubZonePlateProps) {
   const overlayRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const mountRegions = useMemo(() => getHubZonePlateMountRegions(zoneId), [zoneId]);
-  const plate = HUB_ZONE_PLATE_SVGS[zoneId];
 
   const setOverlayRef = (overlayId: string) => (node: HTMLDivElement | null) => {
     overlayRefs.current[overlayId] = node;
   };
+
+  if (!isV2HubZonePlateZoneId(zoneId)) {
+    return (
+      <div
+        className="hub-zone-plate-shell rainline-plate-shell hub-zone-plate-shell-commons"
+        data-region="zone-backdrop"
+        data-zone-id={zoneId}
+        data-state={state}
+        data-reduced-motion={reducedMotion ? "true" : undefined}
+        aria-hidden="true"
+      >
+        <div className="plate-wrap hub-zone-plate-commons-wrap">
+          <main
+            className="plate"
+            aria-label="Rainline Commons skyline"
+            data-region="root"
+            data-zone-id={zoneId}
+            data-state={state}
+            data-reduced-motion={reducedMotion ? "true" : undefined}
+            style={
+              {
+                "--time-of-day": String(COMMONS_TIME_OF_DAY)
+              } as CSSProperties
+            }
+            dangerouslySetInnerHTML={{ __html: RAINLINE_PLATE_BODY_HTML }}
+          />
+        </div>
+        <HubZonePlateOverlayLayer
+          regions={mountRegions}
+          setOverlayRef={setOverlayRef}
+        />
+      </div>
+    );
+  }
+
+  const plate = HUB_ZONE_PLATE_SVGS[zoneId];
 
   return (
     <div
@@ -73,36 +115,22 @@ export default function HubZonePlate({
         dangerouslySetInnerHTML={{ __html: plate.states[state] }}
       />
       <div className="hub-zone-plate-state-tint" data-region="state-tint" />
-      <div className="hub-zone-plate-overlays" data-region="overlay-layer">
-        {mountRegions.map((region) => (
-          <div
-            key={`${region.source}:${region.overlayId}`}
-            ref={setOverlayRef(region.overlayId)}
-            data-region="overlay-region"
-            data-overlay-id={region.overlayId}
-            data-zone-id={region.zoneId}
-            data-overlay-source={region.source}
-            style={{
-              left: region.bounds.left,
-              top: region.bounds.top,
-              width: region.bounds.width,
-              height: region.bounds.height
-            }}
-          />
-        ))}
-      </div>
+      <HubZonePlateOverlayLayer
+        regions={mountRegions}
+        setOverlayRef={setOverlayRef}
+      />
     </div>
   );
 }
 
 export function isHubZonePlateZoneId(
   zoneId: HubZoneId
-): zoneId is HubZonePlateZoneId {
-  return (HUB_ZONE_PLATE_ZONE_IDS as readonly HubZoneId[]).includes(zoneId);
+): zoneId is HubZoneId {
+  return HUB_ZONE_IDS.includes(zoneId);
 }
 
 export function getHubZonePlateState(
-  zoneId: HubZonePlateZoneId,
+  zoneId: HubZoneId,
   visualState: VillageVisualState,
   reducedMotion: boolean
 ): HubZonePlateState {
@@ -118,8 +146,12 @@ export function getHubZonePlateState(
 }
 
 export function getHubZonePlateMountRegions(
-  zoneId: HubZonePlateZoneId
+  zoneId: HubZoneId
 ): readonly HubZoneMountRegion[] {
+  if (!isV2HubZonePlateZoneId(zoneId)) {
+    return getRegistryMountRegions(zoneId);
+  }
+
   return [
     ...HUB_ZONE_PLATE_OVERLAY_REGIONS[zoneId].map((region) => ({
       ...region,
@@ -130,7 +162,7 @@ export function getHubZonePlateMountRegions(
 }
 
 function isObjectiveInZone(
-  zoneId: HubZonePlateZoneId,
+  zoneId: HubZoneId,
   visualState: VillageVisualState
 ): boolean {
   const targetBuildingId = visualState.objective.targetBuildingId;
@@ -160,7 +192,7 @@ function isProgressAsset(assetId: VillageAssetId): boolean {
 }
 
 function getRegistryMountRegions(
-  zoneId: HubZonePlateZoneId
+  zoneId: HubZoneId
 ): readonly HubZoneMountRegion[] {
   const zone = HUB_ZONE_REGISTRY[zoneId];
   return [
@@ -179,7 +211,7 @@ function getRegistryMountRegions(
 
 function pointRegion(
   overlayId: string,
-  zoneId: HubZonePlateZoneId,
+  zoneId: HubZoneId,
   point: { readonly x: number; readonly y: number },
   widthPct = ANCHOR_WIDTH,
   heightPct = ANCHOR_HEIGHT
@@ -201,4 +233,37 @@ function pointRegion(
 
 function clampPercent(value: number): number {
   return Math.max(0, Math.min(100, value));
+}
+
+function isV2HubZonePlateZoneId(zoneId: HubZoneId): zoneId is HubZonePlateZoneId {
+  return (HUB_ZONE_PLATE_ZONE_IDS as readonly HubZoneId[]).includes(zoneId);
+}
+
+function HubZonePlateOverlayLayer({
+  regions,
+  setOverlayRef
+}: {
+  readonly regions: readonly HubZoneMountRegion[];
+  readonly setOverlayRef: (overlayId: string) => (node: HTMLDivElement | null) => void;
+}) {
+  return (
+    <div className="hub-zone-plate-overlays" data-region="overlay-layer">
+      {regions.map((region) => (
+        <div
+          key={`${region.source}:${region.overlayId}`}
+          ref={setOverlayRef(region.overlayId)}
+          data-region="overlay-region"
+          data-overlay-id={region.overlayId}
+          data-zone-id={region.zoneId}
+          data-overlay-source={region.source}
+          style={{
+            left: region.bounds.left,
+            top: region.bounds.top,
+            width: region.bounds.width,
+            height: region.bounds.height
+          }}
+        />
+      ))}
+    </div>
+  );
 }

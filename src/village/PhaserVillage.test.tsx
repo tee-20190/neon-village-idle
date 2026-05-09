@@ -43,11 +43,7 @@ vi.mock("./HubZonePlate", () => ({
     readonly state: string;
   }) => <div data-testid="hub-zone-plate" data-zone-id={zoneId} data-state={state} />,
   getHubZonePlateState: () => "active",
-  isHubZonePlateZoneId: (zoneId: string) => zoneId !== "commons-plaza"
-}));
-
-vi.mock("./RainlinePlate", () => ({
-  default: () => <div data-testid="rainline-plate" />
+  isHubZonePlateZoneId: () => true
 }));
 
 afterEach(() => {
@@ -58,7 +54,7 @@ afterEach(() => {
 });
 
 describe("PhaserVillage plate bridge", () => {
-  it("does not crash when a stale scene instance lacks the DOM backdrop hook", () => {
+  it("renders the shared hub zone plate for default Commons", () => {
     const visualState = getVillageVisualState(createInitialGameState(0));
 
     render(
@@ -69,7 +65,10 @@ describe("PhaserVillage plate bridge", () => {
       />
     );
 
-    expect(screen.getByTestId("rainline-plate")).toBeTruthy();
+    expect(screen.getByTestId("hub-zone-plate")).toBeTruthy();
+    expect(screen.getByTestId("hub-zone-plate").getAttribute("data-zone-id")).toBe(
+      "commons-plaza"
+    );
     expect(phaserMocks.Game).toHaveBeenCalledTimes(1);
   });
 
@@ -86,7 +85,9 @@ describe("PhaserVillage plate bridge", () => {
     );
 
     expect(screen.getByTestId("hub-zone-plate")).toBeTruthy();
-    expect(screen.queryByTestId("rainline-plate")).toBeNull();
+    expect(screen.getByTestId("hub-zone-plate").getAttribute("data-zone-id")).toBe(
+      "lantern-gate-plaza"
+    );
     expect(phaserMocks.Game).toHaveBeenCalledTimes(1);
   });
 });

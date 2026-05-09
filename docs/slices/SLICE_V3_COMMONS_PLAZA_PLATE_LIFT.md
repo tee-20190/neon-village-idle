@@ -1,6 +1,6 @@
 # Slice V3 - Commons Plaza Plate Lift
 
-**Status:** ACTIVE 2026-05-09. Spec to be committed before implementation.
+**Status:** SHIPPED 2026-05-09. Spec committed first in `47f8c67`; implementation committed as the V3 follow-up.
 **Reference docs:** `docs/HYBRID_ROADMAP_2026_05_07.md`, `docs/RAINLINE_HUB_C_MODEL_GAMEPLAN.md`, `docs/INDEX.md`, `src/village/hubZones.ts`, `src/audio/audioAssetManifest.ts`, `visuals/generated/claude-ai/rainline_plate_v1_raw.html`, `src/village/RainlinePlate.tsx`, `src/village/rainlinePlateArtifact.ts`.
 **Execution model:** Visual/chrome-only Codex slice on `main`. Author spec first, commit spec/index update, then implement. No save schema changes. No sim math, balance, audio manifest, or content roster changes.
 
@@ -48,52 +48,52 @@ The live Commons plate must render as `data-region="zone-backdrop"` with `data-z
 **Spec:** Commit this slice spec before implementation and keep Rainline Plate v1 as the Commons source artifact.
 
 **Acceptance criteria:**
-- [ ] `docs/slices/SLICE_V3_COMMONS_PLAZA_PLATE_LIFT.md` is committed before code changes.
-- [ ] `docs/INDEX.md` lists V3 as the active visual codex slice.
-- [ ] No source artifact is regenerated or simplified.
+- [x] `docs/slices/SLICE_V3_COMMONS_PLAZA_PLATE_LIFT.md` is committed before code changes.
+- [x] `docs/INDEX.md` lists V3 as the active visual codex slice.
+- [x] No source artifact is regenerated or simplified.
 
 ### S2. Commons HubZonePlate Branch
 
 **Spec:** Extend `HubZonePlate` so it accepts `commons-plaza` and renders the Rainline Plate v1 body inside the shared `zone-backdrop` shell.
 
 **Acceptance criteria:**
-- [ ] `HubZonePlate` accepts all six canonical `HubZoneId` values.
-- [ ] `commons-plaza` renders `data-region="zone-backdrop"` and `data-zone-id="commons-plaza"`.
-- [ ] `data-state` preserves `idle | active | event-trigger | condition-applied | reduced-motion`.
-- [ ] Rainline Plate v1's existing `data-anchor` building anchors remain present in the rendered DOM.
-- [ ] Reduced-motion disables Rainline Plate v1 animations through the existing CSS contract.
+- [x] `HubZonePlate` accepts all six canonical `HubZoneId` values.
+- [x] `commons-plaza` renders `data-region="zone-backdrop"` and `data-zone-id="commons-plaza"`.
+- [x] `data-state` preserves `idle | active | event-trigger | condition-applied | reduced-motion`.
+- [x] Rainline Plate v1's existing `data-anchor` building anchors remain present in the rendered DOM.
+- [x] Reduced-motion disables Rainline Plate v1 animations through the existing CSS contract.
 
 ### S3. Overlay and State Contract
 
 **Spec:** Keep the V2 artifact overlays for V2 zones and add Commons registry-derived mount anchors without changing the registry or save state.
 
 **Acceptance criteria:**
-- [ ] V2 artifact overlay counts remain unchanged.
-- [ ] Commons exposes registry-derived overlay regions with `data-overlay-id`, `data-zone-id`, `data-overlay-source="registry"`, and percentage bounds.
-- [ ] `getHubZonePlateState` works for `commons-plaza` using existing Hub M3 visual-state coverage.
-- [ ] Reduced motion still wins over active/event/condition state derivation.
+- [x] V2 artifact overlay counts remain unchanged.
+- [x] Commons exposes registry-derived overlay regions with `data-overlay-id`, `data-zone-id`, `data-overlay-source="registry"`, and percentage bounds.
+- [x] `getHubZonePlateState` works for `commons-plaza` using existing Hub M3 visual-state coverage.
+- [x] Reduced motion still wins over active/event/condition state derivation.
 
 ### S4. Live Hub Mount
 
 **Spec:** Remove the runtime split where Commons uses `RainlinePlate` and non-Commons uses `HubZonePlate`; all six zones should use `HubZonePlate` under the existing feature flag.
 
 **Acceptance criteria:**
-- [ ] `PhaserVillage` renders `HubZonePlate` for default `commons-plaza`.
-- [ ] `PhaserVillage` still renders `HubZonePlate` for the five V2 zones.
-- [ ] `VillageScene` still receives `domBackdropActive`, current-zone updates, reduced-motion, and ambient cue flags.
-- [ ] The Phaser canvas remains above the DOM backdrop.
-- [ ] No save, sim, audio manifest, or balance files are changed.
+- [x] `PhaserVillage` renders `HubZonePlate` for default `commons-plaza`.
+- [x] `PhaserVillage` still renders `HubZonePlate` for the five V2 zones.
+- [x] `VillageScene` still receives `domBackdropActive`, current-zone updates, reduced-motion, and ambient cue flags.
+- [x] The Phaser canvas remains above the DOM backdrop.
+- [x] No save, sim, audio manifest, or balance files are changed.
 
 ### S5. Verification and Self-Evaluation
 
 **Spec:** Add focused tests, run the full suite/build, and perform the browser boot smoke required by the visual codex protocol.
 
 **Acceptance criteria:**
-- [ ] Targeted V3 tests pass.
-- [ ] Full `npm.cmd run test` passes.
-- [ ] `npm.cmd run build` passes.
-- [ ] Dev boot at `http://127.0.0.1:5173/` renders `commons-plaza` through `HubZonePlate` in under 1 second with no console errors or React hydration warnings.
-- [ ] Self-evaluation block records files changed, behavior shipped, commands run, risks, and next slice.
+- [x] Targeted V3 tests pass.
+- [x] Full `npm.cmd run test` passes.
+- [x] `npm.cmd run build` passes.
+- [x] Dev boot at `http://127.0.0.1:5173/` renders `commons-plaza` through `HubZonePlate` in under 1 second with no console errors or React hydration warnings.
+- [x] Self-evaluation block records files changed, behavior shipped, commands run, risks, and next slice.
 
 ---
 
@@ -141,3 +141,22 @@ Before declaring V3 done, report:
 - Known risks or limitations.
 - Recommended next slice.
 
+---
+
+## Self-Evaluation Result
+
+**Files changed:** `src/App.tsx`, `src/village/HubZonePlate.tsx`, `src/village/PhaserVillage.tsx`, `src/village/HubZonePlate.test.tsx`, `src/village/PhaserVillage.test.tsx`, `docs/INDEX.md`, and this spec.
+
+**Components/artifacts lifted:** `HubZonePlate` now accepts all six canonical hub zones. `commons-plaza` reuses `RAINLINE_PLATE_BODY_HTML` from Rainline Plate v1 inside the shared `data-region="zone-backdrop"` shell. The old `RainlinePlate` component remains as source/verifier utility, not as the live `PhaserVillage` fallback path.
+
+**Commons anchor and overlay coverage:** the four Rainline Plate v1 building anchors remain present (`solder-nook`, `lantern-gate`, `project-board`, `glowhouse`). Commons exposes six registry-derived overlay regions with `data-overlay-source="registry"`. V2 artifact overlays remain unchanged at 22 artifact regions across the five V2 zones.
+
+**Live mount behavior:** `PhaserVillage` renders `HubZonePlate` for `commons-plaza` and the five V2 zones. `App` also renders the same `HubZonePlate` in the Suspense fallback so the Commons backdrop paints during village chunk loading instead of showing a blank/loading-only gap.
+
+**Commands run:** targeted V3/App tests passed; full `npm.cmd run test` passed with 75 files and 515 tests; `npm.cmd run build` passed; browser smoke at `http://127.0.0.1:5173/` attached `commons-plaza` backdrop in 776 ms, then mounted one Phaser canvas with one Commons backdrop and zero console warnings/errors.
+
+**Bundle/perf note:** the final build moved the plate code from the lazy `PhaserVillage` chunk into the main app path for the fallback. Main JS gzip rose to 200.16 kB while the PhaserVillage JS gzip fell to 354.97 kB; the prior large-chunk warning disappeared and total JS/CSS gzip stayed effectively flat against the V2 build.
+
+**Known risks or limitations:** Rainline Plate v1 CSS still contains broad class selectors inherited from the flagship artifact. The live wrapper scopes the plate by class and data attributes, but a later visual cleanup should not rename those selectors until V13 reduced-motion coverage is complete.
+
+**Recommended next slice:** V4 title screen and loading lift reconciliation. Confirm whether the existing `TitleScreen` and new plate-backed loading fallback satisfy flagship #1 before deciding whether V4 is a skip-with-proof or an implementation slice.

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import Phaser from "phaser";
 import { FEATURE_FLAGS } from "../config/featureFlags";
 import { VillageScene } from "./VillageScene";
@@ -6,7 +6,6 @@ import HubZonePlate, {
   getHubZonePlateState,
   isHubZonePlateZoneId
 } from "./HubZonePlate";
-import RainlinePlate from "./RainlinePlate";
 import {
   VILLAGE_SCENE_HEIGHT,
   VILLAGE_SCENE_WIDTH,
@@ -45,7 +44,6 @@ export default function PhaserVillage({
   const mountRef = useRef<HTMLDivElement | null>(null);
   const gameRef = useRef<Phaser.Game | null>(null);
   const sceneRef = useRef<VillageScene | null>(null);
-  const [plateMisaligned, setPlateMisaligned] = useState(false);
   const visitRef = useRef(onVisitBuilding);
   const talkRef = useRef(onTalkToNpc);
   const atlasRef = useRef(onOpenAtlas);
@@ -56,8 +54,7 @@ export default function PhaserVillage({
   const hubZonePlateState = hubZonePlateZoneId
     ? getHubZonePlateState(hubZonePlateZoneId, visualState, reducedMotion)
     : null;
-  const domBackdropActive =
-    FEATURE_FLAGS.enableRainlinePlateV1 && !plateMisaligned;
+  const domBackdropActive = FEATURE_FLAGS.enableRainlinePlateV1;
   visitRef.current = onVisitBuilding;
   talkRef.current = onTalkToNpc;
   atlasRef.current = onOpenAtlas;
@@ -156,12 +153,7 @@ export default function PhaserVillage({
               state={hubZonePlateState}
               reducedMotion={reducedMotion}
             />
-          ) : (
-            <RainlinePlate
-              reducedMotion={reducedMotion}
-              onAnchorMisalignment={setPlateMisaligned}
-            />
-          )
+          ) : null
         ) : null}
         <div ref={mountRef} className="village-phaser-mount" />
       </div>

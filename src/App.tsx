@@ -54,6 +54,10 @@ import {
   getHubZoneForBuilding,
   type HubZoneId
 } from "./village/hubZones";
+import HubZonePlate, {
+  getHubZonePlateState,
+  isHubZonePlateZoneId
+} from "./village/HubZonePlate";
 import { FEATURE_FLAGS } from "./config/featureFlags";
 import {
   formatChanceRewards,
@@ -121,7 +125,20 @@ import {
 import { useDialogFocus } from "./ui/useDialogFocus";
 import type { CompanionDisplaySlotIndex } from "./sim/companions";
 
-const PhaserVillage = lazy(() => import("./village/PhaserVillage"));
+type PhaserVillageModule = typeof import("./village/PhaserVillage");
+
+let phaserVillageModulePromise: Promise<PhaserVillageModule> | null = null;
+
+function loadPhaserVillage(): Promise<PhaserVillageModule> {
+  phaserVillageModulePromise ??= import("./village/PhaserVillage");
+  return phaserVillageModulePromise;
+}
+
+const PhaserVillage = lazy(loadPhaserVillage);
+
+if (typeof window !== "undefined" && import.meta.env.MODE !== "test") {
+  void loadPhaserVillage();
+}
 
 const RESOURCE_ICON_URLS = {
   biomass: new URL("../visuals/generated/icons/biomass.svg", import.meta.url).href,
@@ -482,6 +499,11 @@ function App() {
   }, []);
 
   useEffect(() => {
+    if (!titleScreenVisible) return;
+    void loadPhaserVillage();
+  }, [titleScreenVisible]);
+
+  useEffect(() => {
     if (!FEATURE_FLAGS.enableAudioEngine) return;
     applyAudioSettings(userSettings);
   }, [userSettings]);
@@ -649,8 +671,26 @@ function App() {
       >
         <Suspense
           fallback={
-            <div className="village-canvas">
-              <LoadingTransition reducedMotion={userSettings.reducedMotion} />
+            <div
+              className="village-canvas"
+              data-current-zone={game.currentZoneId}
+              data-legacy-hub={legacyHubEnabled ? "true" : "false"}
+            >
+              <div className="village-stage">
+                {FEATURE_FLAGS.enableRainlinePlateV1 &&
+                isHubZonePlateZoneId(game.currentZoneId) ? (
+                  <HubZonePlate
+                    zoneId={game.currentZoneId}
+                    state={getHubZonePlateState(
+                      game.currentZoneId,
+                      villageVisualState,
+                      userSettings.reducedMotion
+                    )}
+                    reducedMotion={userSettings.reducedMotion}
+                  />
+                ) : null}
+                <LoadingTransition reducedMotion={userSettings.reducedMotion} />
+              </div>
             </div>
           }
         >
