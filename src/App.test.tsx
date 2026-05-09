@@ -311,6 +311,60 @@ describe("App atlas wiring", () => {
     });
   });
 
+  it("mounts evidence toasts when Atlas evidence and postcards are filed", async () => {
+    const base = makeShellReadyState();
+    const saved: GameState = {
+      ...base,
+      world: {
+        ...base.world,
+        firstRouteId: "market_alley_ruins"
+      },
+      discoveries: ["market_alley_ruins"],
+      worldEvidence: {
+        ...base.worldEvidence,
+        discoveredEvidenceIds: ["evidence.market_alley_terraces"],
+        discoveredPostcardIds: ["destination_postcard_market_alley_terraces"],
+        lastRevealPostcardId: "destination_postcard_market_alley_terraces"
+      },
+      prestige: {
+        ...base.prestige,
+        lifetimeRouteCompletions: {
+          ...base.prestige.lifetimeRouteCompletions,
+          market_alley_ruins: 1
+        }
+      }
+    };
+    window.localStorage.setItem(STORAGE_KEY, serializeGame(saved, Date.now()));
+
+    render(<App />);
+
+    fireEvent.click(await continueVillage());
+    await screen.findByLabelText("Atlas Evidence Ledger");
+    const evidenceRow = document.querySelector<HTMLElement>(
+      '[data-evidence-id="evidence.market_alley_terraces"][data-evidence-status="new"]'
+    );
+    expect(evidenceRow).toBeTruthy();
+    fireEvent.click(evidenceRow!.querySelector("button")!);
+
+    const evidenceToast = screen
+      .getByText("the atlas filed a new proof.")
+      .closest('[data-region="notification-toast"]');
+    expect(evidenceToast?.getAttribute("data-toast-type")).toBe("evidence");
+    expect(evidenceToast?.hasAttribute("data-audio-cue-key")).toBe(false);
+
+    const postcardRow = document.querySelector<HTMLElement>(
+      '[data-postcard-id="destination_postcard_market_alley_terraces"]'
+    );
+    expect(postcardRow).toBeTruthy();
+    fireEvent.click(postcardRow!.querySelector("button")!);
+
+    const postcardToast = screen
+      .getByText("the atlas pinned a route postcard.")
+      .closest('[data-region="notification-toast"]');
+    expect(postcardToast?.getAttribute("data-toast-type")).toBe("evidence");
+    expect(postcardToast?.hasAttribute("data-audio-cue-key")).toBe(false);
+  });
+
   it("persists reduced-motion settings and passes them to the village renderer", async () => {
     render(<App />);
 

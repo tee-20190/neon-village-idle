@@ -40,6 +40,8 @@ import type {
   RunObjective,
   RouteId,
   SisterSceneId,
+  WorldEvidenceId,
+  WorldPostcardId,
   UpgradeId
 } from "./sim/types";
 import { isResourceAtCap } from "./sim/finiteCap";
@@ -140,6 +142,7 @@ import {
 import { useDialogFocus } from "./ui/useDialogFocus";
 import type { CompanionDisplaySlotIndex } from "./sim/companions";
 import { getSisterRecognitionView } from "./sim/sisterRecognition";
+import { getWorldEvidenceLedgerView } from "./sim/worldEvidence";
 
 type PhaserVillageModule = typeof import("./village/PhaserVillage");
 
@@ -709,6 +712,30 @@ function App() {
     }
     controller.acknowledgeSisterScene(sceneId);
   };
+  const handleAcknowledgeWorldEvidence = (evidenceId: WorldEvidenceId) => {
+    const row = getWorldEvidenceLedgerView(game).evidenceRows.find(
+      (evidence) => evidence.id === evidenceId
+    );
+    pushChromeToast({
+      type: "evidence",
+      eyebrow: "Evidence",
+      heading: "the atlas filed a new proof.",
+      body: row?.title ?? evidenceId
+    });
+    controller.acknowledgeWorldEvidence(evidenceId);
+  };
+  const handleAcknowledgeWorldPostcard = (postcardId: WorldPostcardId) => {
+    const row = getWorldEvidenceLedgerView(game).postcardRows.find(
+      (postcard) => postcard.id === postcardId
+    );
+    pushChromeToast({
+      type: "evidence",
+      eyebrow: "Postcard",
+      heading: "the atlas pinned a route postcard.",
+      body: row?.title ?? postcardId
+    });
+    controller.acknowledgeWorldPostcard(postcardId);
+  };
   useEffect(() => {
     if (chromeToasts.length === 0) return;
     const delayMs = userSettings.reducedMotion ? 3200 : 5200;
@@ -1091,8 +1118,8 @@ function App() {
               <AtlasPanel
                 game={game}
                 onPickFirstRoute={() => setFirstRoutePickerOpen(true)}
-                onAcknowledgeEvidence={controller.acknowledgeWorldEvidence}
-                onAcknowledgePostcard={controller.acknowledgeWorldPostcard}
+                onAcknowledgeEvidence={handleAcknowledgeWorldEvidence}
+                onAcknowledgePostcard={handleAcknowledgeWorldPostcard}
                 onFeaturePostcard={controller.featureWorldPostcard}
                 onAcknowledgeSisterScene={handleAcknowledgeSisterScene}
                 reducedMotion={userSettings.reducedMotion}

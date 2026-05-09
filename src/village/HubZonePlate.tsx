@@ -139,7 +139,17 @@ export function getHubZonePlateState(
   const visibleAssetIds = getVisibleVillageAssetIdsForHubZone(visualState, zoneId);
   if (visibleAssetIds.some(isConditionAsset)) return "condition-applied";
   if (visibleAssetIds.some(isEventAsset)) return "event-trigger";
-  if (isObjectiveInZone(zoneId, visualState) || visibleAssetIds.some(isProgressAsset)) {
+  if (hasReactionSignalForPlateState(zoneId, visualState, "condition-applied")) {
+    return "condition-applied";
+  }
+  if (hasReactionSignalForPlateState(zoneId, visualState, "event-trigger")) {
+    return "event-trigger";
+  }
+  if (
+    isObjectiveInZone(zoneId, visualState) ||
+    visibleAssetIds.some(isProgressAsset) ||
+    hasReactionSignalForPlateState(zoneId, visualState, "active")
+  ) {
     return "active";
   }
   return "idle";
@@ -189,6 +199,19 @@ function isEventAsset(assetId: VillageAssetId): boolean {
 
 function isProgressAsset(assetId: VillageAssetId): boolean {
   return !IDLE_BASELINE_ASSET_IDS.has(assetId);
+}
+
+function hasReactionSignalForPlateState(
+  zoneId: HubZoneId,
+  visualState: VillageVisualState,
+  plateState: "active" | "event-trigger" | "condition-applied"
+): boolean {
+  return (visualState.reactionSignals ?? []).some(
+    (signal) =>
+      signal.active &&
+      signal.zoneId === zoneId &&
+      signal.plateState === plateState
+  );
 }
 
 function getRegistryMountRegions(

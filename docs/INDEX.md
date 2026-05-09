@@ -2,7 +2,7 @@
 
 **Single entry point for the Neon Village docs tree.** Read this first; every other doc is reachable from here.
 
-Last updated: 2026-05-09 (Visual codex V14 Visual reactivity binding audit active).
+Last updated: 2026-05-09 (Visual codex V14 shipped; V15 cohabitation + perf pass next).
 
 ---
 
@@ -87,9 +87,9 @@ Codex `/goal` targets. Each spec is rigorously written: acceptance criteria, in/
 | [`slices/SLICE_V11_DROP_ICON_MOUNTING_SIZE_PASS.md`](slices/SLICE_V11_DROP_ICON_MOUNTING_SIZE_PASS.md) | SHIPPED 2026-05-09 | Visual codex V11: drop icon runtime mounting plus required icon size pass. |
 | [`slices/SLICE_V12_POSTCARD_ART_MOUNTING.md`](slices/SLICE_V12_POSTCARD_ART_MOUNTING.md) | SHIPPED 2026-05-09 | Visual codex V12: Tier 1 postcard raster mounting inside the Atlas Evidence Ledger with blank tier scaffolds. |
 | [`slices/SLICE_V13_REDUCED_MOTION_VERIFICATION_PASS.md`](slices/SLICE_V13_REDUCED_MOTION_VERIFICATION_PASS.md) | SHIPPED 2026-05-09 | Visual codex V13: reduced-motion fallback matrix hardening and verification coverage. |
-| [`slices/SLICE_V14_VISUAL_REACTIVITY_BINDING_AUDIT.md`](slices/SLICE_V14_VISUAL_REACTIVITY_BINDING_AUDIT.md) | ACTIVE 2026-05-09 | Visual codex V14: visual reactivity fan-out audit across drops, companions, evidence, sister chain, watershed seals, route memory, automation, and finite caps. |
+| [`slices/SLICE_V14_VISUAL_REACTIVITY_BINDING_AUDIT.md`](slices/SLICE_V14_VISUAL_REACTIVITY_BINDING_AUDIT.md) | SHIPPED 2026-05-09 | Visual codex V14: visual reactivity fan-out audit across drops, companions, evidence, sister chain, watershed seals, route memory, automation, and finite caps. |
 
-**RESUME FROM:** Visual codex V14 - Visual reactivity binding audit implementation. Implement `docs/slices/SLICE_V14_VISUAL_REACTIVITY_BINDING_AUDIT.md`, then verify drops, companions, evidence, sister chain, watershed seal, route memory, automation, and finite caps fan out to zone-plate states and toast types without save-schema changes.
+**RESUME FROM:** Visual codex V15 - Cohabitation + perf pass. Author `docs/slices/SLICE_V15_COHABITATION_PERF_PASS.md` first if missing, then verify zone plate SVG paint, toast layout shift, reveal-card mount time, Memory Primer CLS, and bundle delta without save-schema changes.
 
 **To add a new slice:** write the spec as `slices/SLICE_X_Y_NAME.md` mirroring the 0.13 spec's section structure. Then paste the `/goal` directive from the spec's top into Codex.
 

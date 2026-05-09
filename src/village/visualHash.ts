@@ -11,6 +11,7 @@ export interface VillageVisualHashPayload {
   readonly ambientCues: readonly string[];
   readonly objective: readonly string[];
   readonly sister?: readonly string[];
+  readonly reactionSignals?: readonly string[];
   readonly assets: readonly string[];
 }
 
@@ -63,8 +64,25 @@ export function getVillageVisualStateHash(
       `${visualState.sisterRecognition.seenSceneCount}`,
       `${visualState.sisterRecognition.pendingSceneCount}`
     ],
+    reactionSignals: (visualState.reactionSignals ?? [])
+      .filter((signal) => signal.active)
+      .map(formatReactionSignalForHash)
+      .sort(),
     assets: [...visualState.activeAssetIds].sort()
   });
+}
+
+function formatReactionSignalForHash(
+  signal: VillageVisualState["reactionSignals"][number]
+): string {
+  return [
+    signal.systemId,
+    signal.zoneId,
+    signal.plateState,
+    signal.toastType,
+    `${signal.count}`,
+    ...signal.sourceKeys
+  ].join(":");
 }
 
 function stableStringify(value: unknown): string {

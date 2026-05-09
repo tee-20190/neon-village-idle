@@ -1,6 +1,6 @@
 # Slice V14 - Visual Reactivity Binding Audit
 
-**Status:** ACTIVE 2026-05-09. Spec must be committed before implementation.
+**Status:** SHIPPED 2026-05-09.
 **Spec ID:** `SLICE_V14_VISUAL_REACTIVITY_BINDING_AUDIT`
 **Depends on:** `docs/slices/SLICE_V13_REDUCED_MOTION_VERIFICATION_PASS.md`, `docs/SLICE_HUB_M3_ZONE_VISUAL_REACTIVITY_BINDING.md`, `docs/slices/SLICE_0_14_DROPS_SIM_FOUNDATION.md`, `docs/slices/SLICE_0_20_HABITAT_CODEX_UI.md`, `docs/slices/SLICE_0_22_ATLAS_EVIDENCE_POSTCARDS.md`, `docs/slices/SLICE_0_23_SISTER_RECOGNITION_CHAIN.md`.
 **Reference docs:** `docs/HYBRID_ROADMAP_2026_05_07.md`, `docs/RAINLINE_HUB_C_MODEL_GAMEPLAN.md`, `docs/INDEX.md`, `src/village/hubZones.ts`, `src/audio/audioAssetManifest.ts`.
@@ -65,45 +65,45 @@ The chrome toast type is a visual vocabulary contract. V14 must not invent new a
 ### S1. Spec and Baseline Reconciliation
 
 **Acceptance criteria:**
-- [ ] This spec is committed before implementation.
-- [ ] `docs/INDEX.md` lists V14 as active.
-- [ ] The V14 implementation starts from current `main` and preserves unrelated working-tree dirt.
-- [ ] Baseline already-broken tests, if any, are recorded before edits.
+- [x] This spec is committed before implementation.
+- [x] `docs/INDEX.md` lists V14 as active.
+- [x] The V14 implementation starts from current `main` and preserves unrelated working-tree dirt.
+- [x] Baseline already-broken tests, if any, are recorded before edits.
 
 ### S2. Visual Fan-Out Contract
 
 **Acceptance criteria:**
-- [ ] A typed visual-only contract covers exactly the eight required systems: drops, companions, evidence, sister chain, watershed seal, route memory, automation, finite caps.
-- [ ] Each active signal has a canonical `zoneId`, a zone-plate state intent, a chrome toast type, a label, and count/evidence metadata.
-- [ ] Signal zone IDs are validated against `HUB_ZONE_IDS`.
-- [ ] Signal toast types are validated against the locked chrome toast vocabulary.
-- [ ] No `any` cast is introduced.
+- [x] A typed visual-only contract covers exactly the eight required systems: drops, companions, evidence, sister chain, watershed seal, route memory, automation, finite caps.
+- [x] Each active signal has a canonical `zoneId`, a zone-plate state intent, a chrome toast type, a label, and count/evidence metadata.
+- [x] Signal zone IDs are validated against `HUB_ZONE_IDS`.
+- [x] Signal toast types are validated against the locked chrome toast vocabulary.
+- [x] No `any` cast is introduced.
 
 ### S3. Zone-Plate State Fan-Out
 
 **Acceptance criteria:**
-- [ ] `getHubZonePlateState` continues to prioritize reduced motion, condition assets, and event assets.
-- [ ] Derived reaction signals can promote the relevant zone plate to `active` or `event-trigger` without adding fake asset IDs.
-- [ ] Drops, companions, evidence, sister chain, watershed seal, route memory, automation, and finite caps each have a focused fixture proving their active signal and intended home zone.
-- [ ] Existing Hub M3 coverage and overlay-anchor contracts remain green.
+- [x] `getHubZonePlateState` continues to prioritize reduced motion, condition assets, and event assets.
+- [x] Derived reaction signals can promote the relevant zone plate to `active` or `event-trigger` without adding fake asset IDs.
+- [x] Drops, companions, evidence, sister chain, watershed seal, route memory, automation, and finite caps each have a focused fixture proving their active signal and intended home zone.
+- [x] Existing Hub M3 coverage and overlay-anchor contracts remain green.
 
 ### S4. Chrome Toast Fan-Out
 
 **Acceptance criteria:**
-- [ ] Drop reveal path still mounts a `drop` toast and reveal card.
-- [ ] Companion reveal path still mounts a `companion` toast and reveal card.
-- [ ] Sister acknowledgment path still mounts a `sister` toast and scenelet with the existing silent stub cue.
-- [ ] Evidence and postcard acknowledgment paths mount `evidence` toasts without inventing an audio cue ID.
-- [ ] Codex-owned visual signals use `codex` as their contract toast type in tests even when no runtime toast is fired.
+- [x] Drop reveal path still mounts a `drop` toast and reveal card.
+- [x] Companion reveal path still mounts a `companion` toast and reveal card.
+- [x] Sister acknowledgment path still mounts a `sister` toast and scenelet with the existing silent stub cue.
+- [x] Evidence and postcard acknowledgment paths mount `evidence` toasts without inventing an audio cue ID.
+- [x] Codex-owned visual signals use `codex` as their contract toast type in tests even when no runtime toast is fired.
 
 ### S5. Verification and Self-Eval
 
 **Acceptance criteria:**
-- [ ] Targeted V14 fan-out/App tests pass.
-- [ ] Full `npm.cmd run test` passes.
-- [ ] `npm.cmd run build` passes.
-- [ ] Browser smoke opens a visual QA path, verifies live zone-plate/toast attributes relevant to V14, and reports zero console warnings/errors.
-- [ ] Self-evaluation records files changed, systems covered, commands, browser result, risks, and next slice.
+- [x] Targeted V14 fan-out/App tests pass.
+- [x] Full `npm.cmd run test` passes.
+- [x] `npm.cmd run build` passes.
+- [x] Browser smoke opens a visual QA path, verifies live zone-plate/toast attributes relevant to V14, and reports zero console warnings/errors.
+- [x] Self-evaluation records files changed, systems covered, commands, browser result, risks, and next slice.
 
 ---
 
@@ -142,3 +142,47 @@ Before declaring V14 done, report:
 - Browser smoke result.
 - Known risks or limitations.
 - Recommended next slice.
+
+---
+
+## Self-Evaluation - 2026-05-09
+
+**Files changed**
+- `src/village/visualTypes.ts`
+- `src/village/visualState.ts`
+- `src/village/visualHash.ts`
+- `src/village/HubZonePlate.tsx`
+- `src/village/visualReactivityFanout.test.ts`
+- `src/App.tsx`
+- `src/App.test.tsx`
+
+**Fan-out matrix**
+
+| System | Zone ID | Plate-state intent | Toast type |
+|---|---|---|---|
+| Drops | `lantern-gate-plaza` | `active` | `drop` |
+| Companions | `glowhouse-interior` | `active` | `companion` |
+| Evidence | `rainline-dock` | `event-trigger` | `evidence` |
+| Sister chain | `rainline-dock` | `event-trigger` | `sister` |
+| Watershed seal | `lantern-gate-plaza` | `active` | `codex` |
+| Route memory | `project-board-archive` | `active` | `codex` |
+| Automation | `solder-nook-interior` | `active` | `codex` |
+| Finite caps | `commons-plaza` | `active` | `codex` |
+
+**Runtime chrome paths verified**
+- Drop reveal and companion reveal card/toast paths remain covered by `src/App.test.tsx`.
+- Sister recognition still mounts the scenelet plus `sister` toast with the existing silent cue path.
+- Evidence and postcard acknowledgments now mount silent `evidence` toasts; no new audio manifest IDs were added.
+
+**Commands**
+- `npm.cmd run test -- src/App.test.tsx src/village/visualReactivityFanout.test.ts src/village/visualState.test.ts src/village/HubZonePlate.test.tsx` - passed.
+- `npm.cmd run test` - passed, 81 files / 543 tests.
+- `npm.cmd run build` - passed. Final build: CSS gzip 30.06 kB, main JS gzip 212.51 kB, Phaser gzip 354.97 kB.
+- Browser smoke at `http://127.0.0.1:5174/?qaState=visual-evidence-ledger` - passed for V14 boot/render proof: `commons-plaza` zone plate mounted as `event-trigger`, Atlas panel and 8 ledger rows mounted, current-port console warnings/errors were empty.
+
+**Known risks / limitations**
+- The existing in-app 1280x720 Atlas panel can clip lower ledger action buttons because V9's 1280px-wide paper artifact sits inside the narrow chrome panel. V14 verifies the evidence toast click contract through the focused App test rather than treating the clipped browser click as a V14 blocker. This is layout cohabitation work for V15.
+- Bundle delta from V13 is within the visual lift budget: main JS is +0.96 kB gzip, CSS +0.00 kB, Phaser +0.00 kB.
+
+**Next slice**
+- V15 cohabitation + perf pass.

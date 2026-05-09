@@ -7,10 +7,11 @@ import {
   isVillageProjectCompleted
 } from "../sim/core";
 import { MEMORY_PRIMER_ORDER, PROJECT_ORDER, WATERSHED_ORDER } from "../sim/balance";
+import { isResourceAtCap } from "../sim/finiteCap";
 import { getRunObjective } from "../sim/objectives";
 import { getWorldEvidenceLedgerView } from "../sim/worldEvidence";
 import { getSisterRecognitionView } from "../sim/sisterRecognition";
-import type { GameState } from "../sim/types";
+import type { GameState, ResourceId } from "../sim/types";
 import { getVillageVisualHash, getVillageVisualStateHash as hashVisual } from "./visualHash";
 import {
   AMBIENT_CUE_ASSETS,
@@ -45,6 +46,8 @@ import type {
   VillageObjectiveVisualState,
   VillageProjectVisualKey,
   VillageProjectVisualState,
+  VillageVisualReactivitySignal,
+  VillageVisualReactivitySystemId,
   VillageArchiveVisualOrder,
   VillageRouteVisualOrder,
   VillageTransitionKey,
@@ -77,6 +80,16 @@ export type {
   VillageVisualState
 } from "./visualTypes";
 export { getVillageVisualStateHash } from "./visualHash";
+
+const RESOURCE_IDS = [
+  "biomass",
+  "parts",
+  "supplies",
+  "scrap",
+  "routeData",
+  "blueprints",
+  "routeMemory"
+] as const satisfies readonly ResourceId[];
 
 export function getVillageVisualState(state: GameState): VillageVisualState {
   const projects = Object.fromEntries(
@@ -196,6 +209,10 @@ export function getVillageVisualState(state: GameState): VillageVisualState {
   const objective = getObjectiveVisualState(state);
   const sisterRecognitionView = getSisterRecognitionView(state);
   const ambientCues = getAmbientCueVisualState(state);
+  const activeAutomationCount = getActiveAutomationCount(state);
+  const cappedResourceIds = RESOURCE_IDS.filter((resourceId) =>
+    isResourceAtCap(resourceId, state.resources[resourceId])
+  );
   const activeAmbientCueKeys = Object.entries(ambientCues)
     .filter(([, cue]) => cue.active)
     .map(([key]) => key as VillageAmbientCueVisualKey);
@@ -230,6 +247,16 @@ export function getVillageVisualState(state: GameState): VillageVisualState {
     ...activeAmbientCueKeys.map((key) => ambientCues[key].assetId)
   ]);
   const lightingMode = getLightingMode(projects.beacon.completed, projects.skylights.completed, firstWatershedComplete);
+  const reactionSignals = getVillageVisualReactivitySignals({
+    state,
+    evidenceView,
+    sisterRecognitionView,
+    purchasedSealCount,
+    purchasedPrimerCount,
+    rememberedRoutePostcardCount,
+    activeAutomationCount,
+    cappedResourceIds
+  });
   const visual: Omit<VillageVisualState, "hash" | "activeTransitionKeys"> = {
     visualVersion: 1,
     projects,
@@ -256,6 +283,7 @@ export function getVillageVisualState(state: GameState): VillageVisualState {
       seenSceneCount: sisterRecognitionView.seenSceneCount,
       pendingSceneCount: sisterRecognitionView.pendingSceneCount
     },
+    reactionSignals,
     activeAssetIds,
     completedProjectCount,
     unlockedRouteCount,
@@ -287,6 +315,10 @@ export function getVillageVisualState(state: GameState): VillageVisualState {
       `${sisterRecognitionView.seenSceneCount}`,
       `${sisterRecognitionView.pendingSceneCount}`
     ],
+    reactionSignals: reactionSignals
+      .filter((signal) => signal.active)
+      .map(formatReactionSignalForHash)
+      .sort(),
     assets: [...activeAssetIds].sort()
   });
   return { ...visual, hash, activeTransitionKeys: [] };
@@ -331,10 +363,195 @@ export function getVillageVisualTransitionKeys(before: VillageVisualState, after
   ) {
     keys.push("ambientCue:miriObjectiveChanged");
   }
+  const beforeReactionSignals = before.reactionSignals ?? [];
+  const afterReactionSignals = after.reactionSignals ?? [];
+  for (const signal of afterReactionSignals) {
+    const beforeSignal = beforeReactionSignals.find(
+      (candidate) => candidate.systemId === signal.systemId
+    );
+    if (
+      signal.active &&
+      (!beforeSignal?.active || signal.count > beforeSignal.count)
+    ) {
+      keys.push(`system:${signal.systemId}`);
+    }
+  }
   for (const assetId of after.activeAssetIds) {
     if (!before.activeAssetIds.includes(assetId)) keys.push(`asset:${assetId}`);
   }
   return keys;
+}
+
+interface VillageVisualReactivitySignalInput {
+  readonly state: GameState;
+  readonly evidenceView: ReturnType<typeof getWorldEvidenceLedgerView>;
+  readonly sisterRecognitionView: ReturnType<typeof getSisterRecognitionView>;
+  readonly purchasedSealCount: number;
+  readonly purchasedPrimerCount: number;
+  readonly rememberedRoutePostcardCount: number;
+  readonly activeAutomationCount: number;
+  readonly cappedResourceIds: readonly ResourceId[];
+}
+
+function getVillageVisualReactivitySignals({
+  state,
+  evidenceView,
+  sisterRecognitionView,
+  purchasedSealCount,
+  purchasedPrimerCount,
+  rememberedRoutePostcardCount,
+  activeAutomationCount,
+  cappedResourceIds
+}: VillageVisualReactivitySignalInput): readonly VillageVisualReactivitySignal[] {
+  const routeMemorySignalCount = Math.max(
+    rememberedRoutePostcardCount,
+    purchasedPrimerCount,
+    state.resources.routeMemory > 0 ? 1 : 0
+  );
+  const sisterSignalCount = Math.max(
+    sisterRecognitionView.pendingSceneCount,
+    sisterRecognitionView.seenSceneCount,
+    sisterRecognitionView.unlocked ? 1 : 0
+  );
+
+  return [
+    signal({
+      systemId: "drops",
+      active: state.drops.unlocked || state.drops.inventory.length > 0,
+      zoneId: "lantern-gate-plaza",
+      plateState: "active",
+      toastType: "drop",
+      label: "Dispatch Locker drops",
+      count: state.drops.inventory.length,
+      sourceKeys: state.drops.discoveredDefs
+    }),
+    signal({
+      systemId: "companions",
+      active: state.companions.unlocked || state.companions.inventory.length > 0,
+      zoneId: "glowhouse-interior",
+      plateState: "active",
+      toastType: "companion",
+      label: "Companion habitat",
+      count: state.companions.inventory.length,
+      sourceKeys: state.companions.discoveredDefs
+    }),
+    signal({
+      systemId: "evidence",
+      active:
+        evidenceView.discoveredEvidenceCount > 0 ||
+        evidenceView.lastRevealPostcardId !== null,
+      zoneId: "rainline-dock",
+      plateState: "event-trigger",
+      toastType: "evidence",
+      label: "Atlas evidence ledger",
+      count: evidenceView.discoveredEvidenceCount,
+      sourceKeys: [
+        ...state.worldEvidence.discoveredEvidenceIds,
+        ...state.worldEvidence.discoveredPostcardIds,
+        ...(evidenceView.lastRevealPostcardId ? [evidenceView.lastRevealPostcardId] : [])
+      ]
+    }),
+    signal({
+      systemId: "sisterChain",
+      active: sisterSignalCount > 0,
+      zoneId: "rainline-dock",
+      plateState: "event-trigger",
+      toastType: "sister",
+      label: "Sister recognition chain",
+      count: sisterSignalCount,
+      sourceKeys: [
+        ...(sisterRecognitionView.pendingScene?.id
+          ? [sisterRecognitionView.pendingScene.id]
+          : []),
+        ...state.sisterScenesSeen
+      ]
+    }),
+    signal({
+      systemId: "watershedSeal",
+      active: purchasedSealCount > 0,
+      zoneId: "lantern-gate-plaza",
+      plateState: "active",
+      toastType: "codex",
+      label: "Watershed seal carvings",
+      count: purchasedSealCount,
+      sourceKeys: Object.entries(state.prestige.watershed.sealLevels)
+        .filter(([, level]) => level > 0)
+        .map(([sealId]) => sealId)
+    }),
+    signal({
+      systemId: "routeMemory",
+      active: routeMemorySignalCount > 0,
+      zoneId: "project-board-archive",
+      plateState: "active",
+      toastType: "codex",
+      label: "Route memory records",
+      count: routeMemorySignalCount,
+      sourceKeys: [
+        ...Object.entries(state.prestige.lifetimeRouteCompletions)
+          .filter(([, completions]) => completions > 0)
+          .map(([routeId]) => routeId),
+        ...state.prestige.memoryPrimer.purchasedUpgradeIds,
+        ...(state.resources.routeMemory > 0 ? ["resource:routeMemory"] : [])
+      ]
+    }),
+    signal({
+      systemId: "automation",
+      active: activeAutomationCount > 0,
+      zoneId: "solder-nook-interior",
+      plateState: "active",
+      toastType: "codex",
+      label: "Remembered routines",
+      count: activeAutomationCount,
+      sourceKeys: [
+        ...(state.automation.autoPressParts ? ["autoPressParts"] : []),
+        ...(state.automation.autoPackSupplies ? ["autoPackSupplies"] : []),
+        ...(state.automation.autoRepeatRouteId
+          ? [`autoRepeatRoute:${state.automation.autoRepeatRouteId}`]
+          : [])
+      ]
+    }),
+    signal({
+      systemId: "finiteCaps",
+      active: cappedResourceIds.length > 0,
+      zoneId: "commons-plaza",
+      plateState: "active",
+      toastType: "codex",
+      label: "Finite cap pressure",
+      count: cappedResourceIds.length,
+      sourceKeys: cappedResourceIds
+    })
+  ];
+}
+
+function signal(
+  input: VillageVisualReactivitySignal
+): VillageVisualReactivitySignal {
+  return {
+    ...input,
+    count: Math.max(0, input.count),
+    sourceKeys: [...new Set(input.sourceKeys)].sort()
+  };
+}
+
+function getActiveAutomationCount(state: GameState): number {
+  return [
+    state.automation.autoPressParts,
+    state.automation.autoPackSupplies,
+    state.automation.autoRepeatRouteId !== null
+  ].filter(Boolean).length;
+}
+
+function formatReactionSignalForHash(
+  signal: VillageVisualReactivitySignal
+): string {
+  return [
+    signal.systemId,
+    signal.zoneId,
+    signal.plateState,
+    signal.toastType,
+    `${signal.count}`,
+    ...signal.sourceKeys
+  ].join(":");
 }
 
 function getAmbientCueVisualState(

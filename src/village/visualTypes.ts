@@ -101,6 +101,36 @@ export type VillageAmbientCueVisualKey =
 
 export type VillageAmbientCueIntensity = "low" | "medium" | "high";
 
+export type VillageVisualHomeZoneId =
+  | "commons-plaza"
+  | "solder-nook-interior"
+  | "glowhouse-interior"
+  | "project-board-archive"
+  | "lantern-gate-plaza"
+  | "rainline-dock";
+
+export type VillageVisualToastType =
+  | "drop"
+  | "companion"
+  | "codex"
+  | "evidence"
+  | "sister";
+
+export type VillageVisualPlateStateIntent =
+  | "active"
+  | "event-trigger"
+  | "condition-applied";
+
+export type VillageVisualReactivitySystemId =
+  | "drops"
+  | "companions"
+  | "evidence"
+  | "sisterChain"
+  | "watershedSeal"
+  | "routeMemory"
+  | "automation"
+  | "finiteCaps";
+
 export type VillageArchiveVisualKey =
   | "archive01"
   | "archive02"
@@ -333,6 +363,7 @@ export type VillageTransitionKey =
   | `archive:${VillageArchiveVisualKey}`
   | `condition:${VillageConditionVisualKey}`
   | `ambientCue:${VillageAmbientCueVisualKey}`
+  | `system:${VillageVisualReactivitySystemId}`
   | `asset:${VillageAssetId}`;
 
 export interface VillageProjectVisualState {
@@ -420,6 +451,17 @@ export interface VillageSisterRecognitionVisualState {
   readonly pendingSceneCount: number;
 }
 
+export interface VillageVisualReactivitySignal {
+  readonly systemId: VillageVisualReactivitySystemId;
+  readonly active: boolean;
+  readonly zoneId: VillageVisualHomeZoneId;
+  readonly plateState: VillageVisualPlateStateIntent;
+  readonly toastType: VillageVisualToastType;
+  readonly label: string;
+  readonly count: number;
+  readonly sourceKeys: readonly string[];
+}
+
 export interface VillageVisualMilestoneSnapshot {
   readonly projectKeys: readonly VillageProjectVisualKey[];
   readonly routeKeys: readonly VillageRouteVisualKey[];
@@ -441,6 +483,7 @@ export interface VillageVisualState {
   readonly ambience: VillageAmbientVisualState;
   readonly objective: VillageObjectiveVisualState;
   readonly sisterRecognition: VillageSisterRecognitionVisualState;
+  readonly reactionSignals: readonly VillageVisualReactivitySignal[];
   readonly activeAssetIds: readonly VillageAssetId[];
   readonly activeTransitionKeys: readonly VillageTransitionKey[];
   readonly completedProjectCount: number;
