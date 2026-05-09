@@ -140,6 +140,7 @@ import {
   RoutineRow
 } from "./ui/RememberedRoutinesPanel";
 import { useDialogFocus } from "./ui/useDialogFocus";
+import { V15PerfProbe } from "./ui/V15PerfProbe";
 import type { CompanionDisplaySlotIndex } from "./sim/companions";
 import { getSisterRecognitionView } from "./sim/sisterRecognition";
 import { getWorldEvidenceLedgerView } from "./sim/worldEvidence";
@@ -1002,7 +1003,7 @@ function App() {
         {activePanel && (
           <PanelFrame
             key={activePanel}
-            className="panel"
+            className={`panel panel-${activePanel}`}
             eyebrow={PANEL_LABELS[activePanel].eyebrow}
             title={PANEL_LABELS[activePanel].title}
             breadcrumb={`rainline / ${activePanel.replaceAll("_", " ")}`}
@@ -1127,6 +1128,8 @@ function App() {
             )}
           </PanelFrame>
         )}
+
+        <V15PerfProbe />
 
         {newGameConfirmOpen && (
           <NewGameConfirmationModal

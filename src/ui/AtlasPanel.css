@@ -14,7 +14,8 @@
       --paper-stain: rgba(216,200,164,0.65);
       --paper-shadow: rgba(8,10,18,0.35);
       position: relative;
-      width: min(100vw, 1280px);
+      width: min(100%, 1280px);
+      max-width: 100%;
       aspect-ratio: 1280 / 720;
       background:
         radial-gradient(ellipse at 30% 70%, #0a0d18 0%, #05060c 70%),

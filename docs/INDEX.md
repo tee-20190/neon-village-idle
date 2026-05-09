@@ -2,7 +2,7 @@
 
 **Single entry point for the Neon Village docs tree.** Read this first; every other doc is reachable from here.
 
-Last updated: 2026-05-09 (Visual codex V15 cohabitation + perf pass active).
+Last updated: 2026-05-09 (Visual codex track complete through V15).
 
 ---
 
@@ -88,9 +88,9 @@ Codex `/goal` targets. Each spec is rigorously written: acceptance criteria, in/
 | [`slices/SLICE_V12_POSTCARD_ART_MOUNTING.md`](slices/SLICE_V12_POSTCARD_ART_MOUNTING.md) | SHIPPED 2026-05-09 | Visual codex V12: Tier 1 postcard raster mounting inside the Atlas Evidence Ledger with blank tier scaffolds. |
 | [`slices/SLICE_V13_REDUCED_MOTION_VERIFICATION_PASS.md`](slices/SLICE_V13_REDUCED_MOTION_VERIFICATION_PASS.md) | SHIPPED 2026-05-09 | Visual codex V13: reduced-motion fallback matrix hardening and verification coverage. |
 | [`slices/SLICE_V14_VISUAL_REACTIVITY_BINDING_AUDIT.md`](slices/SLICE_V14_VISUAL_REACTIVITY_BINDING_AUDIT.md) | SHIPPED 2026-05-09 | Visual codex V14: visual reactivity fan-out audit across drops, companions, evidence, sister chain, watershed seals, route memory, automation, and finite caps. |
-| [`slices/SLICE_V15_COHABITATION_PERF_PASS.md`](slices/SLICE_V15_COHABITATION_PERF_PASS.md) | ACTIVE 2026-05-09 | Visual codex V15: cohabitation, runtime perf, layout-shift, and final visual readiness pass. |
+| [`slices/SLICE_V15_COHABITATION_PERF_PASS.md`](slices/SLICE_V15_COHABITATION_PERF_PASS.md) | SHIPPED 2026-05-09 | Visual codex V15: cohabitation, runtime perf, layout-shift, and final visual readiness pass. |
 
-**RESUME FROM:** Visual codex V15 - Cohabitation + perf pass implementation. Implement `docs/slices/SLICE_V15_COHABITATION_PERF_PASS.md`, then verify zone plate SVG paint, toast layout shift, reveal-card mount time, Memory Primer CLS, default-viewport Atlas/ledger fit, and bundle delta without save-schema changes.
+**RESUME FROM:** Visual codex track complete through V15. Next work is outside this visual/chrome `/goal`: audio masters, asset payload optimization, Steamworks/store packaging, desktop packaging, human playtest, or a separately scoped content-density lane.
 
 **To add a new slice:** write the spec as `slices/SLICE_X_Y_NAME.md` mirroring the 0.13 spec's section structure. Then paste the `/goal` directive from the spec's top into Codex.
 
@@ -138,9 +138,9 @@ Read only for "why did we change direction?" archaeology. Do not act on. Each fi
 
 ---
 
-## Current critical path (2026-05-08)
+## Current critical path (2026-05-09)
 
-**NON-VISUAL CODEX TRACK COMPLETE THROUGH 0.23.** Drops, Companions, Atlas Evidence/Postcards, and Sister Recognition are shipped with text-only placeholder contracts. Remaining EA work is outside this non-visual Codex queue: visual-lane replacements, audio masters / 0.8b hybrid earcons, Steamworks setup, store assets, human playtest, desktop packaging, and content approval.
+**NON-VISUAL CODEX TRACK COMPLETE THROUGH 0.23. VISUAL CODEX TRACK COMPLETE THROUGH V15.** Drops, Companions, Atlas Evidence/Postcards, Sister Recognition, flagship visual replacements, chrome, reduced-motion coverage, reactivity fan-out, and final cohabitation/perf proof are shipped. Remaining EA work is outside this visual/chrome Codex queue: audio masters / 0.8b hybrid earcons, asset payload optimization, Steamworks setup, store assets, human playtest, desktop packaging, and content approval.
 
 | # | Item | Status |
 |---|---|---|

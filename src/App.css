@@ -2690,6 +2690,7 @@ button:not(:disabled):focus-visible {
 .memory-primer {
   display: grid;
   gap: 10px;
+  contain: layout;
 }
 
 .prestige-focus-section {
@@ -3443,4 +3444,25 @@ button:not(:disabled):focus-visible {
     font-size: 9px;
     line-height: 1;
   }
+}
+
+@media (min-width: 901px) {
+  .panel.panel-atlas {
+    width: min(760px, calc(100% - 44px), 58vw);
+  }
+}
+
+.panel.panel-atlas {
+  overflow-x: hidden;
+}
+
+.panel.panel-atlas .chrome-panel-body {
+  min-width: 0;
+  overflow-x: hidden;
+}
+
+.panel.panel-atlas .atlas-map,
+.panel.panel-atlas .ledger-page {
+  width: min(100%, 1280px);
+  max-width: 100%;
 }
