@@ -73,7 +73,7 @@ Codex `/goal` targets. Each spec is rigorously written: acceptance criteria, in/
 | [`slices/SLICE_0_20_HABITAT_CODEX_UI.md`](slices/SLICE_0_20_HABITAT_CODEX_UI.md) | SHIPPED 2026-05-08 | Text-only Companion Habitat/Codex UI: Glowhouse/Plaza placeholder habitats, displayed companions, codex grid, reveal cards, panel state, and CSS-only reveal fades. |
 | [`slices/SLICE_0_21_COMPANION_POLISH_QA.md`](slices/SLICE_0_21_COMPANION_POLISH_QA.md) | SHIPPED 2026-05-08 | Companion polish + QA: cozy copy helper, text-only Habitat/Codex polish, reduced-motion fallback, cap assertions, and final companion-loop QA. |
 | [`slices/SLICE_0_22_ATLAS_EVIDENCE_POSTCARDS.md`](slices/SLICE_0_22_ATLAS_EVIDENCE_POSTCARDS.md) | SHIPPED 2026-05-08 | Atlas Evidence + Postcards: v22 worldEvidence/sisterScenesSeen migration, text-only evidence ledger, postcard accumulation, Dock/Atlas handoff, and visual-lane placeholder contract. |
-| `slices/SLICE_0_23_SISTER_RECOGNITION_CHAIN.md` | NEXT - spec not yet authored | Sister Recognition Chain: scene queue, evidence-reactive lines, and v22 `sisterScenesSeen` consumption. Author spec first. |
+| [`slices/SLICE_0_23_SISTER_RECOGNITION_CHAIN.md`](slices/SLICE_0_23_SISTER_RECOGNITION_CHAIN.md) | /goal-ready 2026-05-09 | Sister Recognition Chain: scene queue, evidence-reactive lines, and v22 `sisterScenesSeen` consumption. |
 
 **To add a new slice:** write the spec as `slices/SLICE_X_Y_NAME.md` mirroring the 0.13 spec's section structure. Then paste the `/goal` directive from the spec's top into Codex.
 
@@ -123,7 +123,7 @@ Read only for "why did we change direction?" archaeology. Do not act on. Each fi
 
 ## Current critical path (2026-05-08)
 
-**RESUME FROM:** Slice 0.23 - Sister Recognition Chain. Author `docs/slices/SLICE_0_23_SISTER_RECOGNITION_CHAIN.md` first, then implement the scene queue, evidence-reactive Sister lines, and save-backed `sisterScenesSeen` behavior using the v22 namespace shipped in Slice 0.22. Keep scenelets text-only and do not block on visual assets or audio masters.
+**RESUME FROM:** Slice 0.23 - Sister Recognition Chain. Implement `docs/slices/SLICE_0_23_SISTER_RECOGNITION_CHAIN.md`: ship the text-only scene queue, evidence-reactive Sister lines, save-backed `sisterScenesSeen` dismissal, Atlas/Dock placeholder contracts, full QA, and no visual/audio blockers.
 
 | # | Item | Status |
 |---|---|---|
@@ -149,7 +149,7 @@ Read only for "why did we change direction?" archaeology. Do not act on. Each fi
 | 20 | Slice 0.20 - Habitat/Codex UI | SHIPPED 2026-05-08 - text-only Glowhouse/Commons Plaza habitats, three displayed companion placeholders, codex grid, reveal cards, save-backed companion UI state, full suite/build/balance/browser proof. See [`slices/SLICE_0_20_HABITAT_CODEX_UI.md`](slices/SLICE_0_20_HABITAT_CODEX_UI.md). |
 | 21 | Slice 0.21 - Companion Polish + QA | SHIPPED 2026-05-08 - cozy companion presentation helper, text-only Habitat/Codex polish, reduced-motion CSS fallback, static placeholder guardrails, cap assertions, full suite/build/balance/browser proof. See [`slices/SLICE_0_21_COMPANION_POLISH_QA.md`](slices/SLICE_0_21_COMPANION_POLISH_QA.md). |
 | 22 | Slice 0.22 - Atlas Evidence + Postcards | SHIPPED 2026-05-08 - v22 world evidence migration, text-only evidence ledger/postcard surfaces, Dock/Atlas handoff, full suite/build/balance/browser proof. See [`slices/SLICE_0_22_ATLAS_EVIDENCE_POSTCARDS.md`](slices/SLICE_0_22_ATLAS_EVIDENCE_POSTCARDS.md). |
-| 23 | Slice 0.23 - Sister Recognition Chain | NEXT - spec not yet authored; consume `sisterScenesSeen`, evidence-reactive Sister lines, and text-only scenelet placeholders. |
+| 23 | Slice 0.23 - Sister Recognition Chain | /goal-ready 2026-05-09 - consume `sisterScenesSeen`, evidence-reactive Sister lines, and text-only scenelet placeholders. See [`slices/SLICE_0_23_SISTER_RECOGNITION_CHAIN.md`](slices/SLICE_0_23_SISTER_RECOGNITION_CHAIN.md). |
 
 **Dev-only blockers** (not Codex-doable): Steamworks setup, store assets, human playtest, desktop packaging, content approval. See last section of [`STEAM_EA_READINESS_SELF_EVALUATION.md`](STEAM_EA_READINESS_SELF_EVALUATION.md).
 
