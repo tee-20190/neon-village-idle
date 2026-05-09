@@ -1,0 +1,131 @@
+.rarity-frame {
+  --reveal-ink: #080a12;
+  --reveal-ink-soft: #10131f;
+  --reveal-mint: #84f7d5;
+  --reveal-amber: #ffca7a;
+  --reveal-violet: #9aa2ff;
+  --reveal-text: #ecfff8;
+  --reveal-text-mute: rgba(236, 255, 248, 0.68);
+  --reveal-line: rgba(132, 247, 213, 0.22);
+  --reveal-line-strong: rgba(132, 247, 213, 0.52);
+  position: relative;
+  overflow: visible;
+  min-width: 0;
+  min-height: 0;
+  color: var(--reveal-text);
+  background: var(--reveal-ink-soft);
+  border-radius: 8px;
+  isolation: isolate;
+}
+
+.rarity-frame::before {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  border: 2px solid rgba(132, 247, 213, 0.18);
+  border-radius: inherit;
+  content: "";
+  pointer-events: none;
+}
+
+.rarity-frame:focus-visible {
+  outline: 2px solid var(--reveal-mint);
+  outline-offset: 4px;
+}
+
+.rarity-frame .frame-inner-hair {
+  position: absolute;
+  z-index: 3;
+  inset: 8px;
+  border: 2px solid var(--reveal-line);
+  border-radius: 4px;
+  pointer-events: none;
+}
+
+.rarity-frame .frame-pinpoint {
+  position: absolute;
+  z-index: 4;
+  top: 2px;
+  right: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--reveal-amber);
+  box-shadow: 0 0 12px rgba(255, 202, 122, 0.5);
+  animation: rarity-amber-pulse 6s ease-in-out infinite;
+}
+
+.rarity-frame .frame-violet-ring {
+  position: absolute;
+  z-index: 0;
+  inset: -24px;
+  border-radius: 16px;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(154, 162, 255, 0) 64%,
+    rgba(154, 162, 255, 0.22) 99%,
+    rgba(154, 162, 255, 0) 100%
+  );
+  pointer-events: none;
+}
+
+.rarity-frame .frame-line-strong-inner {
+  position: absolute;
+  z-index: 3;
+  inset: 4px;
+  border: 2px solid var(--reveal-line-strong);
+  border-radius: 5px;
+  pointer-events: none;
+}
+
+.rarity-frame .wax-seal {
+  position: absolute;
+  z-index: 5;
+  top: -16px;
+  left: -16px;
+  width: 36px;
+  height: 36px;
+  animation: rarity-amber-pulse 6s ease-in-out infinite;
+}
+
+.rarity-frame .wax-seal .body {
+  fill: var(--reveal-amber);
+  stroke: var(--reveal-ink);
+  stroke-width: 1;
+}
+
+.rarity-frame .wax-seal .star {
+  fill: var(--reveal-ink);
+}
+
+.rarity-frame.reduced-motion .frame-pinpoint,
+.rarity-frame.reduced-motion .wax-seal {
+  animation: none;
+  transform: none;
+}
+
+@keyframes rarity-amber-pulse {
+  0%,
+  100% {
+    opacity: 0.88;
+  }
+
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rarity-frame,
+  .rarity-frame *,
+  .rarity-frame::before {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  .rarity-frame .frame-pinpoint,
+  .rarity-frame .wax-seal {
+    transform: none;
+  }
+}

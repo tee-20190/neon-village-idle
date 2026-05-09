@@ -7,6 +7,7 @@ import {
 import { COMPANION_SURFACE_COPY } from "../sim/companionPresentation";
 import type { CompanionDisplaySlotIndex } from "../sim/companions";
 import type { GameState } from "../sim/types";
+import { CompanionRevealCard } from "./RevealCards";
 import "./CompanionHabitatPanel.css";
 
 export function CompanionHabitatPanel({
@@ -99,23 +100,15 @@ export function CompanionHabitatPanel({
             )}
           </div>
           {view.revealQueue.map((item) => (
-            <article
+            <CompanionRevealCard
               key={item.instance.instanceId}
-              className="companion-reveal-card"
-            >
-              <CompanionInitials item={item} />
-              <div>
-                <strong>{item.presentation.revealTitle}</strong>
-                <span>{item.presentation.revealBody}</span>
-                <small>{item.presentation.revealDetail}</small>
-              </div>
-              <button
-                type="button"
-                onClick={() => onAcknowledgeReveal(item.instance.instanceId)}
-              >
-                Seen
-              </button>
-            </article>
+              item={item}
+              className="habitat-reveal-card"
+              reducedMotion={reducedMotion}
+              onAcknowledge={() =>
+                onAcknowledgeReveal(item.instance.instanceId)
+              }
+            />
           ))}
         </section>
       )}

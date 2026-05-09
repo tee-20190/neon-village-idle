@@ -23,18 +23,24 @@ describe("CompanionHabitatPanel", () => {
       makeCompanion(3, "companion.cinder_wisp")
     ]);
 
-    renderHabitat(game, handlers);
+    const { container } = renderHabitat(game, handlers);
 
     expect(handlers.onCompanionRevealEvent).toHaveBeenCalledWith(1);
     expect(screen.getByText("New companions")).toBeTruthy();
     expect(
-      screen.getByText("Rowan Sprout found the warm path back")
-    ).toBeTruthy();
+      container.querySelectorAll(
+        '[data-region="reveal-card"][data-card-type="companion"]'
+      )
+    ).toHaveLength(3);
     expect(
-      screen.getByText(
-        "Market Alley Ruins left a remembered visitor for the Glowhouse habitat."
+      container.querySelector(
+        '[data-region="reveal-card"][data-card-rarity="common"]'
       )
     ).toBeTruthy();
+    expect(
+      screen.getAllByText("A leaf-bright visitor that keeps returning to warm rows.")
+        .length
+    ).toBeGreaterThan(0);
     expect(screen.getAllByText("Rowan Sprout").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Dock Mote").length).toBeGreaterThan(0);
     expect(screen.getByText("3 companions")).toBeTruthy();

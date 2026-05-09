@@ -5,7 +5,12 @@ import App, { getLatestRouteReturnSummary } from "./App";
 import { finishExpedition } from "./sim/expeditions";
 import { createInitialGameState } from "./sim/state";
 import { serializeGame } from "./sim/save";
-import type { RunObjective } from "./sim/types";
+import type {
+  CompanionInstance,
+  DropInstance,
+  GameState,
+  RunObjective
+} from "./sim/types";
 import { STORAGE_BACKUP_KEY, STORAGE_KEY } from "./ui/localStorageSave";
 import { USER_SETTINGS_KEY } from "./ui/settings";
 
@@ -165,6 +170,72 @@ describe("App atlas wiring", () => {
       .toBeTruthy();
   });
 
+  it("mounts a drop reveal card when the locker reveal event fires", async () => {
+    window.localStorage.setItem(
+      STORAGE_KEY,
+      serializeGame(
+        makeShellReadyState({
+          drops: {
+            inventory: [makeDrop(1, "drop.silt_glass", "common", 2)]
+          }
+        }),
+        Date.now()
+      )
+    );
+
+    render(<App />);
+
+    await continueVillage();
+    fireEvent.click(screen.getByRole("button", { name: /Gate/ }));
+
+    const stack = await screen.findByLabelText("Reveal cards");
+    expect(within(stack).getByText("Silt Glass")).toBeTruthy();
+    expect(
+      within(stack).getByText(
+        "Clouded canal glass makes faded salvage marks easier to trust."
+      )
+    ).toBeTruthy();
+    expect(
+      within(stack)
+        .getByLabelText("common drop reveal: Silt Glass")
+        .getAttribute("data-card-type")
+    ).toBe("drop");
+    expect(screen.getByText("the locker brought something back.")).toBeTruthy();
+  });
+
+  it("mounts a companion reveal card when the habitat reveal event fires", async () => {
+    window.localStorage.setItem(
+      STORAGE_KEY,
+      serializeGame(
+        makeShellReadyState({
+          companions: {
+            inventory: [makeCompanion(1, "companion.rowan_sprout")]
+          }
+        }),
+        Date.now()
+      )
+    );
+
+    render(<App />);
+
+    await continueVillage();
+    fireEvent.click(screen.getByRole("button", { name: /Grow/ }));
+
+    const stack = await screen.findByLabelText("Reveal cards");
+    expect(within(stack).getByText("Rowan Sprout")).toBeTruthy();
+    expect(
+      within(stack).getByText(
+        "A leaf-bright visitor that keeps returning to warm rows."
+      )
+    ).toBeTruthy();
+    expect(
+      within(stack)
+        .getByLabelText("common companion reveal: Rowan Sprout")
+        .getAttribute("data-card-type")
+    ).toBe("companion");
+    expect(screen.getByText("the habitat has a new resident.")).toBeTruthy();
+  });
+
   it("persists reduced-motion settings and passes them to the village renderer", async () => {
     render(<App />);
 
@@ -258,6 +329,98 @@ describe("App atlas wiring", () => {
     ).toBe("true");
   });
 });
+
+function makeShellReadyState({
+  drops,
+  companions
+}: {
+  readonly drops?: { readonly inventory: DropInstance[] };
+  readonly companions?: { readonly inventory: CompanionInstance[] };
+} = {}): GameState {
+  const state = createInitialGameState(0);
+  return {
+    ...state,
+    buildings: Object.fromEntries(
+      Object.entries(state.buildings).map(([buildingId, building]) => [
+        buildingId,
+        {
+          ...building,
+          visited: true,
+          quickbarAvailable: true
+        }
+      ])
+    ) as GameState["buildings"],
+    onboarding: {
+      ...state.onboarding,
+      firstActionAt: {
+        greenhouse: 1,
+        workshop: 1,
+        expedition_gate: 1,
+        project_board: 1
+      },
+      viewedPanelIds: [
+        "greenhouse",
+        "workshop",
+        "expedition_gate",
+        "project_board"
+      ]
+    },
+    drops: drops
+      ? {
+          ...state.drops,
+          unlocked: true,
+          inventory: drops.inventory,
+          discoveredDefs: Array.from(
+            new Set(drops.inventory.map((drop) => drop.defId))
+          ),
+          nextInstanceId: drops.inventory.length + 1
+        }
+      : state.drops,
+    companions: companions
+      ? {
+          ...state.companions,
+          unlocked: true,
+          inventory: companions.inventory,
+          discoveredDefs: Array.from(
+            new Set(companions.inventory.map((item) => item.defId))
+          ),
+          nextInstanceId: companions.inventory.length + 1
+        }
+      : state.companions
+  };
+}
+
+function makeDrop(
+  instanceId: number,
+  defId: string,
+  rarity: DropInstance["rolledRarity"],
+  value: number
+): DropInstance {
+  return {
+    instanceId,
+    defId,
+    rolledRarity: rarity,
+    rolledModifierValue: value,
+    refinementLevel: 0,
+    acquiredAt: instanceId * 100,
+    acquiredRoute: "market_alley_ruins"
+  };
+}
+
+function makeCompanion(
+  instanceId: number,
+  defId: string
+): CompanionInstance {
+  return {
+    instanceId,
+    defId,
+    bondXp: 0,
+    bondLevel: 0,
+    discoveredAt: instanceId * 100,
+    discoveredFromRoute: "market_alley_ruins",
+    lastBondedAt: null
+  };
+}
 
 describe("route return summary parsing", () => {
   const nextObjective: RunObjective = {

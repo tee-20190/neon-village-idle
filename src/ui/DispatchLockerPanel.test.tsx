@@ -61,11 +61,16 @@ describe("DispatchLockerPanel", () => {
     expect(screen.getAllByText("Canal Spool").length).toBeGreaterThan(0);
     expect(screen.getByText("3 / 24 stowed")).toBeTruthy();
     expect(
-      screen.getByText(
-        "Market Alley Ruins crew brought back a common lens from the rainline workbench."
+      container.querySelectorAll('[data-region="reveal-card"][data-card-type="drop"]')
+    ).toHaveLength(3);
+    expect(
+      container.querySelector(
+        '[data-region="reveal-card"][data-card-rarity="common"]'
       )
     ).toBeTruthy();
-    expect(screen.getByText("Canal Silt set / +4 departure prep")).toBeTruthy();
+    expect(screen.getByText("Clouded canal glass makes faded salvage marks easier to trust."))
+      .toBeTruthy();
+    expect(screen.getByText("Canal Silt - 1/4")).toBeTruthy();
     expect(container.querySelectorAll('[data-region="inventory-cubby"]')).toHaveLength(24);
     expect(container.querySelectorAll('[data-region="inventory-cubby"][data-occupied="true"]')).toHaveLength(3);
 

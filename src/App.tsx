@@ -116,8 +116,18 @@ import {
 import { DispatchLockerPanel } from "./ui/DispatchLockerPanel";
 import { CompanionHabitatPanel } from "./ui/CompanionHabitatPanel";
 import { ProjectBoardPanel } from "./ui/ProjectBoardPanel";
-import { getDispatchLockerView } from "./sim/dropLocker";
-import { getCompanionHabitatView } from "./sim/companionHabitat";
+import {
+  getDispatchLockerView,
+  type DispatchLockerItem
+} from "./sim/dropLocker";
+import {
+  getCompanionHabitatView,
+  type CompanionHabitatItem
+} from "./sim/companionHabitat";
+import {
+  CompanionRevealCard,
+  DropRevealCard
+} from "./ui/RevealCards";
 import {
   RememberedRoutinesPanel,
   RoutineRow
@@ -126,6 +136,28 @@ import { useDialogFocus } from "./ui/useDialogFocus";
 import type { CompanionDisplaySlotIndex } from "./sim/companions";
 
 type PhaserVillageModule = typeof import("./village/PhaserVillage");
+
+type RevealCardMount =
+  | {
+      readonly id: string;
+      readonly type: "drop";
+      readonly item: DispatchLockerItem;
+    }
+  | {
+      readonly id: string;
+      readonly type: "companion";
+      readonly item: CompanionHabitatItem;
+    };
+
+type RevealCardMountInput =
+  | {
+      readonly type: "drop";
+      readonly item: DispatchLockerItem;
+    }
+  | {
+      readonly type: "companion";
+      readonly item: CompanionHabitatItem;
+    };
 
 let phaserVillageModulePromise: Promise<PhaserVillageModule> | null = null;
 
@@ -411,6 +443,7 @@ function App() {
     useState<MajorExpeditionCeremonyState | null>(null);
   const [firstRoutePickerOpen, setFirstRoutePickerOpen] = useState(false);
   const [chromeToasts, setChromeToasts] = useState<ToastContent[]>([]);
+  const [revealCards, setRevealCards] = useState<RevealCardMount[]>([]);
   const importSaveInputRef = useRef<HTMLInputElement>(null);
   const audioVisualStateRef = useRef<VillageVisualState | null>(null);
   const {
@@ -570,10 +603,26 @@ function App() {
       .slice(2)}`;
     setChromeToasts((current) => [{ ...toast, id }, ...current].slice(0, 3));
   };
+  const dismissRevealCard = (id: string) => {
+    setRevealCards((current) => current.filter((card) => card.id !== id));
+  };
+  const pushRevealCard = (card: RevealCardMountInput) => {
+    const id = `${card.type}-card-${Date.now()}-${Math.random()
+      .toString(16)
+      .slice(2)}`;
+    const nextCard: RevealCardMount =
+      card.type === "drop"
+        ? { id, type: "drop", item: card.item }
+        : { id, type: "companion", item: card.item };
+    setRevealCards((current) => [nextCard, ...current].slice(0, 2));
+  };
   const handleDropRevealEvent = (instanceId: number) => {
     const item = getDispatchLockerView(game).revealQueue.find(
       (queued) => queued.instance.instanceId === instanceId
     );
+    if (item) {
+      pushRevealCard({ type: "drop", item });
+    }
     pushChromeToast({
       type: "drop",
       eyebrow: "Drop",
@@ -585,6 +634,9 @@ function App() {
     const item = getCompanionHabitatView(game).revealQueue.find(
       (queued) => queued.instance.instanceId === instanceId
     );
+    if (item) {
+      pushRevealCard({ type: "companion", item });
+    }
     pushChromeToast({
       type: "companion",
       eyebrow: "Companion",
@@ -600,6 +652,14 @@ function App() {
     );
     return () => timers.forEach((timer) => window.clearTimeout(timer));
   }, [chromeToasts, userSettings.reducedMotion]);
+  useEffect(() => {
+    if (revealCards.length === 0) return;
+    const delayMs = userSettings.reducedMotion ? 3600 : 6200;
+    const timers = revealCards.map((card) =>
+      window.setTimeout(() => dismissRevealCard(card.id), delayMs)
+    );
+    return () => timers.forEach((timer) => window.clearTimeout(timer));
+  }, [revealCards, userSettings.reducedMotion]);
   useEffect(() => {
     if (
       import.meta.env.MODE === "test" ||
@@ -765,6 +825,36 @@ function App() {
                 onDismiss={dismissChromeToast}
               />
             ))}
+          </div>
+        )}
+
+        {revealCards.length > 0 && (
+          <div className="reveal-card-stack" aria-label="Reveal cards">
+            {revealCards.map((card) =>
+              card.type === "drop" ? (
+                <DropRevealCard
+                  key={card.id}
+                  item={card.item}
+                  reducedMotion={userSettings.reducedMotion}
+                  onAcknowledge={() => {
+                    controller.acknowledgeDropReveal(card.item.instance.instanceId);
+                    dismissRevealCard(card.id);
+                  }}
+                />
+              ) : (
+                <CompanionRevealCard
+                  key={card.id}
+                  item={card.item}
+                  reducedMotion={userSettings.reducedMotion}
+                  onAcknowledge={() => {
+                    controller.acknowledgeCompanionReveal(
+                      card.item.instance.instanceId
+                    );
+                    dismissRevealCard(card.id);
+                  }}
+                />
+              )
+            )}
           </div>
         )}
 

@@ -5,6 +5,7 @@ import {
 } from "../sim/dropLocker";
 import { DROP_SLOT_LABELS } from "../sim/dropPresentation";
 import type { DropRarity, DropSlot, GameState } from "../sim/types";
+import { DropRevealCard } from "./RevealCards";
 import "./DispatchLockerPanel.css";
 
 const DROP_SLOTS = ["lens", "kit", "charm"] as const satisfies readonly DropSlot[];
@@ -165,24 +166,15 @@ export function DispatchLockerPanel({
             )}
           </div>
           {view.revealQueue.map((item) => (
-            <article
+            <DropRevealCard
               key={item.instance.instanceId}
-              className="drop-reveal-card"
-              data-rarity={item.instance.rolledRarity}
-            >
-              <DropSilhouette slot={item.definition.slot} />
-              <div>
-                <strong>{item.presentation.title}</strong>
-                <span>{item.presentation.revealBody}</span>
-                <small>{item.presentation.detailLine}</small>
-              </div>
-              <button
-                type="button"
-                onClick={() => onAcknowledgeReveal(item.instance.instanceId)}
-              >
-                Seen
-              </button>
-            </article>
+              item={item}
+              className="locker-reveal-card"
+              reducedMotion={reducedMotion}
+              onAcknowledge={() =>
+                onAcknowledgeReveal(item.instance.instanceId)
+              }
+            />
           ))}
         </section>
       )}

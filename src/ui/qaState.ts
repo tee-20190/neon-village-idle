@@ -5,6 +5,8 @@ import {
   purchaseSignalArchiveRecord
 } from "../sim/core";
 import type {
+  CompanionInstance,
+  DropInstance,
   GameState,
   PanelId,
   ResourceBag,
@@ -28,7 +30,8 @@ type DevQaStateId =
   | "signal-archive"
   | "rainline-condition"
   | "watershed-ready"
-  | "first-route-picker";
+  | "first-route-picker"
+  | "visual-reveal-cards";
 
 export function getDevQaStateFromLocation(): DevQaStateFixture | null {
   if (!import.meta.env.DEV || typeof window === "undefined") return null;
@@ -81,6 +84,12 @@ export function getDevQaStateFromLocation(): DevQaStateFixture | null {
       return {
         state: makeFirstRoutePickerState(),
         activePanel: "atlas"
+      };
+    case "visual-reveal-cards":
+      return {
+        state: makeVisualRevealCardsState(),
+        activePanel: "expedition_gate",
+        selectedRoute: "signal_lantern_causeway"
       };
     default:
       return null;
@@ -259,6 +268,63 @@ function makeFirstRoutePickerState(): GameState {
       }
     },
     notifications: ["QA fixture: first route choice is available in Atlas."]
+  };
+}
+
+function makeVisualRevealCardsState(): GameState {
+  const base = makeFirstRouteReturnState();
+  const drop: DropInstance = {
+    instanceId: 1,
+    defId: "drop.lantern_bead",
+    rolledRarity: "legendary",
+    rolledModifierValue: 8,
+    refinementLevel: 0,
+    acquiredAt: base.totalElapsedMs,
+    acquiredRoute: "signal_lantern_causeway"
+  };
+  const companion: CompanionInstance = {
+    instanceId: 1,
+    defId: "companion.rowan_sprout",
+    bondXp: 0,
+    bondLevel: 0,
+    discoveredAt: base.totalElapsedMs,
+    discoveredFromRoute: "market_alley_ruins",
+    lastBondedAt: null
+  };
+
+  return {
+    ...base,
+    discoveries: [
+      "market_alley_ruins",
+      "flooded_server_farm",
+      "signal_lantern_causeway"
+    ],
+    drops: {
+      ...base.drops,
+      unlocked: true,
+      inventory: [drop],
+      discoveredDefs: [drop.defId],
+      nextInstanceId: 2,
+      locker: {
+        ...base.drops.locker,
+        selectedInstanceId: drop.instanceId,
+        lastRevealInstanceId: drop.instanceId
+      }
+    },
+    companions: {
+      ...base.companions,
+      unlocked: true,
+      inventory: [companion],
+      discoveredDefs: [companion.defId],
+      displayed: [companion.instanceId, null, null],
+      nextInstanceId: 2,
+      ui: {
+        ...base.companions.ui,
+        selectedInstanceId: companion.instanceId,
+        lastRevealInstanceId: companion.instanceId
+      }
+    },
+    notifications: ["QA fixture: visual reveal card smoke surface is ready."]
   };
 }
 
