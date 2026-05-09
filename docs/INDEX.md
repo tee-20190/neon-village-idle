@@ -78,8 +78,9 @@ Codex `/goal` targets. Each spec is rigorously written: acceptance criteria, in/
 | [`slices/SLICE_V2_HUB_ZONE_PLATE_LIFT.md`](slices/SLICE_V2_HUB_ZONE_PLATE_LIFT.md) | SHIPPED 2026-05-09 | Visual codex V2: five non-Commons hub zone SVG plates, state derivation, and overlay mount anchors. |
 | [`slices/SLICE_V3_COMMONS_PLAZA_PLATE_LIFT.md`](slices/SLICE_V3_COMMONS_PLAZA_PLATE_LIFT.md) | SHIPPED 2026-05-09 | Visual codex V3: Commons Plaza Rainline Plate v1 lift into the shared HubZonePlate backdrop system. |
 | [`slices/SLICE_V4_TITLE_SCREEN_LOADING_LIFT.md`](slices/SLICE_V4_TITLE_SCREEN_LOADING_LIFT.md) | SKIPPED / ALREADY SHIPPED 2026-05-09 | Visual codex V4 reconciliation: title screen and loading lift already shipped by earlier Claude.ai wire-up plus V3 fallback work. |
+| [`slices/SLICE_V5_ATLAS_WORLD_MAP_LIFT.md`](slices/SLICE_V5_ATLAS_WORLD_MAP_LIFT.md) | SKIPPED / ALREADY SHIPPED 2026-05-09 | Visual codex V5 reconciliation: Atlas World Map lift already shipped by earlier Claude.ai wire-up. |
 
-**RESUME FROM:** Visual codex V5 - atlas world map reconciliation. Confirm whether the current `src/ui/AtlasPanel.tsx` already satisfies `docs/archive/prompts/artifacts/atlas_map_v1_raw.html`; if not, author `docs/slices/SLICE_V5_ATLAS_WORLD_MAP_LIFT.md` and implement against it.
+**RESUME FROM:** Visual codex V6 - dispatch locker lift. Use `visuals/generated/claude-ai/dispatch_locker_v1_raw.html`, author `docs/slices/SLICE_V6_DISPATCH_LOCKER_LIFT.md` first if missing, then replace the 0.16 text-only locker surface.
 
 **To add a new slice:** write the spec as `slices/SLICE_X_Y_NAME.md` mirroring the 0.13 spec's section structure. Then paste the `/goal` directive from the spec's top into Codex.
 
