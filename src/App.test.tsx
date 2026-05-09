@@ -208,6 +208,12 @@ describe("App atlas wiring", () => {
         .getAttribute("data-card-type")
     ).toBe("drop");
     expect(screen.getByText("the locker brought something back.")).toBeTruthy();
+    expect(
+      screen
+        .getByText("the locker brought something back.")
+        .closest('[data-region="notification-toast"]')
+        ?.getAttribute("data-audio-cue-key")
+    ).toBe("sfx_drop_reveal");
   });
 
   it("mounts a companion reveal card when the habitat reveal event fires", async () => {
@@ -241,6 +247,12 @@ describe("App atlas wiring", () => {
         .getAttribute("data-card-type")
     ).toBe("companion");
     expect(screen.getByText("the habitat has a new resident.")).toBeTruthy();
+    expect(
+      screen
+        .getByText("the habitat has a new resident.")
+        .closest('[data-region="notification-toast"]')
+        ?.getAttribute("data-audio-cue-key")
+    ).toBe("sfx_companion_reveal");
   });
 
   it("mounts a Sister scenelet and toast when recognition is filed", async () => {

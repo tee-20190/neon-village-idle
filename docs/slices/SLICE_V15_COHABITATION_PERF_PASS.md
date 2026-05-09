@@ -151,6 +151,7 @@ Before declaring V15 done, report:
 
 **Files changed:**
 - `src/App.tsx` adds panel-specific chrome host classes and mounts the dev-only V15 perf probe.
+- `src/App.test.tsx` asserts the reserved silent drop/companion reveal cue IDs on live reveal toasts.
 - `src/App.css`, `src/ui/AtlasPanel.css`, `src/ui/chrome/chrome.css`, and `src/ui/RevealCards.css` add Atlas host sizing, overflow containment, toast containment, reveal-card containment, and Memory Primer layout containment.
 - `src/ui/V15PerfProbe.tsx` adds the `?qaPerf=v15` browser measurement probe.
 - `src/ui/visualCohabitationPerf.test.tsx` adds static/source cohabitation checks, reveal-card hot-mount timing, and the probe contract.
@@ -160,13 +161,15 @@ Before declaring V15 done, report:
 - The live `PanelFrame` now carries `panel-${activePanel}` so the Atlas host can widen only inside the existing chrome panel.
 - `.panel.panel-atlas` constrains width, hides horizontal overflow at the host, and gives `.atlas-map` and `.ledger-page` `max-width: 100%`.
 - Toast stack, notification toasts, reveal stack/cards, and Memory Primer are `contain: layout` so their animations do not push neighboring UI.
+- Drop and companion reveal toasts carry `sfx_drop_reveal` and `sfx_companion_reveal` as reserved silent cue IDs; the 14-entry manifest remains unchanged for the later audio lane.
 
 **Measurements:**
 - Browser smoke, `?qaState=visual-evidence-ledger&qaPerf=v15`: zone plate ready `590.02ms`, frame interval `4.08ms`, layout shift `0.0000`, one Atlas panel, eight ledger rows, zero current-port console errors.
 - Browser smoke, `?qaState=visual-reveal-cards&qaPerf=v15`: zone plate ready `490.40ms`, frame interval `8.30ms`, reveal-card mount `0.00ms` for initially mounted cards, layout shift `0.0000`, three reveal cards, one toast, zero current-port console errors.
+- Focused reveal-cue browser smoke after the reserved cue fix: one drop toast with `data-audio-cue-key="sfx_drop_reveal"`, three reveal cards, reveal-card mount `0.00ms`, layout shift `0.0000`, zero current-port console errors. Companion cue coverage is asserted in `src/App.test.tsx`.
 - Browser smoke, `?qaState=post-prestige&qaPerf=v15`: zone plate ready `509.90ms`, frame interval `4.10ms`, layout shift `0.0000`, one Memory Primer surface, zero current-port console errors.
-- Final build gzip: CSS `30.16 kB`, main JS `213.11 kB`, Phaser chunk `354.97 kB`.
-- V15 code/CSS delta from V14 final build: CSS `+0.10 kB`, main JS `+0.60 kB`, Phaser `+0.00 kB`, total `+0.70 kB` gzip.
+- Final build gzip: CSS `30.16 kB`, main JS `213.14 kB`, Phaser chunk `354.97 kB`.
+- V15 code/CSS delta from V14 final build: CSS `+0.10 kB`, main JS `+0.63 kB`, Phaser `+0.00 kB`, total `+0.73 kB` gzip.
 - Recorded visual-slice code/CSS deltas remain far below the `+120 kB` gzip budget; the known large risk remains raster payload size, not executable bundle size.
 
 **Commands run:**
@@ -176,6 +179,7 @@ Before declaring V15 done, report:
 - `npm.cmd run test` - passed, 82 files / 547 tests.
 - `npm.cmd run build` - passed.
 - `npm.cmd run dev -- --port 5176 --strictPort` - booted for in-app browser smoke.
+- Codex in-app browser smoke for `?qaState=visual-reveal-cards&qaPerf=v15` - passed after reserved reveal-cue fix.
 
 **Already-broken tests on main before V15:** none observed. The only failed test during this slice was the newly added V15 hot-mount assertion under full-suite load; it was stabilized and the final full suite passed.
 

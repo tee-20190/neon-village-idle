@@ -673,7 +673,8 @@ function App() {
       type: "drop",
       eyebrow: "Drop",
       heading: "the locker brought something back.",
-      body: item?.definition.name ?? `Route find ${instanceId}`
+      body: item?.definition.name ?? `Route find ${instanceId}`,
+      audioCueKey: "sfx_drop_reveal"
     });
   };
   const handleCompanionRevealEvent = (instanceId: number) => {
@@ -687,7 +688,8 @@ function App() {
       type: "companion",
       eyebrow: "Companion",
       heading: "the habitat has a new resident.",
-      body: item?.definition.name ?? `Companion ${instanceId}`
+      body: item?.definition.name ?? `Companion ${instanceId}`,
+      audioCueKey: "sfx_companion_reveal"
     });
   };
   const handleAcknowledgeSisterScene = (sceneId: SisterSceneId) => {
