@@ -76,6 +76,7 @@ Codex `/goal` targets. Each spec is rigorously written: acceptance criteria, in/
 | [`slices/SLICE_0_23_SISTER_RECOGNITION_CHAIN.md`](slices/SLICE_0_23_SISTER_RECOGNITION_CHAIN.md) | SHIPPED 2026-05-09 | Sister Recognition Chain: scene queue, evidence-reactive lines, and v22 `sisterScenesSeen` consumption. |
 | [`slices/SLICE_V1_HUD_CHROME_TOKEN_COMPONENT_LIFT.md`](slices/SLICE_V1_HUD_CHROME_TOKEN_COMPONENT_LIFT.md) | SHIPPED 2026-05-09 | Visual codex V1: HUD chrome tokens, shared chrome primitives, live shell replacement, and reveal toast wiring. |
 | [`slices/SLICE_V2_HUB_ZONE_PLATE_LIFT.md`](slices/SLICE_V2_HUB_ZONE_PLATE_LIFT.md) | SHIPPED 2026-05-09 | Visual codex V2: five non-Commons hub zone SVG plates, state derivation, and overlay mount anchors. |
+| [`slices/SLICE_V3_COMMONS_PLAZA_PLATE_LIFT.md`](slices/SLICE_V3_COMMONS_PLAZA_PLATE_LIFT.md) | ACTIVE 2026-05-09 | Visual codex V3: Commons Plaza Rainline Plate v1 lift into the shared HubZonePlate backdrop system. |
 
 **RESUME FROM:** Visual codex V3 - commons-plaza plate lift into the `HubZonePlate` system, using `visuals/generated/claude-ai/rainline_plate_v1_raw.html` and the existing `RainlinePlate` implementation as source inputs.
 
