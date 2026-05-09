@@ -74,6 +74,17 @@ import CreditsModal from "./ui/CreditsModal";
 import { ObjectivePanelMarker } from "./ui/ObjectivePanelMarker";
 import TitleScreen from "./ui/TitleScreen";
 import {
+  Button as ChromeButton,
+  LoadingTransition,
+  NotificationToast,
+  PanelFrame,
+  Quickbar as ChromeQuickbar,
+  SaveFailedBanner,
+  TopBar,
+  type ToastContent,
+  type TopBarResource
+} from "./ui/chrome";
+import {
   loadUserSettings,
   normalizeUserSettings,
   saveUserSettings,
@@ -101,6 +112,8 @@ import {
 import { DispatchLockerPanel } from "./ui/DispatchLockerPanel";
 import { CompanionHabitatPanel } from "./ui/CompanionHabitatPanel";
 import { ProjectBoardPanel } from "./ui/ProjectBoardPanel";
+import { getDispatchLockerView } from "./sim/dropLocker";
+import { getCompanionHabitatView } from "./sim/companionHabitat";
 import {
   RememberedRoutinesPanel,
   RoutineRow
@@ -307,6 +320,25 @@ function getProjectBoardBadgeCount(game: GameState): number {
   );
 }
 
+function getTopBarResources(game: GameState): TopBarResource[] {
+  return ([
+    ["biomass", "Bio"],
+    ["parts", "Parts"],
+    ["supplies", "Sup"],
+    ["scrap", "Scrap"],
+    ["routeData", "Data"]
+  ] as const).map(([resourceId, shortLabel]) => ({
+    id: resourceId,
+    label: resourceId === "routeData" ? "Route Data" : resourceId,
+    shortLabel,
+    value: formatResourceAmount(resourceId, game.resources[resourceId]),
+    iconUrl: RESOURCE_ICON_URLS[resourceId],
+    state: isResourceAtCap(resourceId, game.resources[resourceId])
+      ? "capped"
+      : "rest"
+  }));
+}
+
 function isLegacyHubFallbackEnabled(): boolean {
   if (!import.meta.env.DEV) return false;
   const params = new URLSearchParams(window.location.search);
@@ -361,6 +393,7 @@ function App() {
   const [majorExpeditionCeremony, setMajorExpeditionCeremony] =
     useState<MajorExpeditionCeremonyState | null>(null);
   const [firstRoutePickerOpen, setFirstRoutePickerOpen] = useState(false);
+  const [chromeToasts, setChromeToasts] = useState<ToastContent[]>([]);
   const importSaveInputRef = useRef<HTMLInputElement>(null);
   const audioVisualStateRef = useRef<VillageVisualState | null>(null);
   const {
@@ -390,6 +423,8 @@ function App() {
     () => getCompanionVillagePlaceholders(game),
     [game]
   );
+  const topBarResources = useMemo(() => getTopBarResources(game), [game]);
+  const topBarMiriLine = getMiriPanelLines(game)[0];
   const legacyHubEnabled = isLegacyHubFallbackEnabled();
   const launchMajorExpeditionWithCeremony = () => {
     const routeMemoryReward =
@@ -504,12 +539,45 @@ function App() {
       setFirstRoutePickerOpen(true);
     }
   };
-  const handleDropRevealEvent = (_instanceId: number) => {
-    // Silent placeholder until the audio lane provides sfx_drop_reveal.
+  const dismissChromeToast = (id: string) => {
+    setChromeToasts((current) => current.filter((toast) => toast.id !== id));
   };
-  const handleCompanionRevealEvent = (_instanceId: number) => {
-    // Silent placeholder until the audio lane provides sfx_companion_reveal.
+  const pushChromeToast = (toast: Omit<ToastContent, "id">) => {
+    const id = `${toast.type}-${Date.now()}-${Math.random()
+      .toString(16)
+      .slice(2)}`;
+    setChromeToasts((current) => [{ ...toast, id }, ...current].slice(0, 3));
   };
+  const handleDropRevealEvent = (instanceId: number) => {
+    const item = getDispatchLockerView(game).revealQueue.find(
+      (queued) => queued.instance.instanceId === instanceId
+    );
+    pushChromeToast({
+      type: "drop",
+      eyebrow: "Drop",
+      heading: "the locker brought something back.",
+      body: item?.definition.name ?? `Route find ${instanceId}`
+    });
+  };
+  const handleCompanionRevealEvent = (instanceId: number) => {
+    const item = getCompanionHabitatView(game).revealQueue.find(
+      (queued) => queued.instance.instanceId === instanceId
+    );
+    pushChromeToast({
+      type: "companion",
+      eyebrow: "Companion",
+      heading: "the habitat has a new resident.",
+      body: item?.definition.name ?? `Companion ${instanceId}`
+    });
+  };
+  useEffect(() => {
+    if (chromeToasts.length === 0) return;
+    const delayMs = userSettings.reducedMotion ? 3200 : 5200;
+    const timers = chromeToasts.map((toast) =>
+      window.setTimeout(() => dismissChromeToast(toast.id), delayMs)
+    );
+    return () => timers.forEach((timer) => window.clearTimeout(timer));
+  }, [chromeToasts, userSettings.reducedMotion]);
   useEffect(() => {
     if (
       import.meta.env.MODE === "test" ||
@@ -579,7 +647,13 @@ function App() {
           .join(" ")}
         aria-label="Neon village"
       >
-        <Suspense fallback={<div className="village-canvas" />}>
+        <Suspense
+          fallback={
+            <div className="village-canvas">
+              <LoadingTransition reducedMotion={userSettings.reducedMotion} />
+            </div>
+          }
+        >
           <PhaserVillage
             visualState={villageVisualState}
             onVisitBuilding={controller.visitBuilding}
@@ -594,50 +668,65 @@ function App() {
           />
         </Suspense>
 
-        <div className="top-bar">
-          <div className="brand-lockup">
-            <img
-              className="brand-logo"
-              src={BRAND_ART_URLS.neonVillageLogo}
-              alt="Neon Village"
-            />
-            <div className="brand-copy">
-              <div className="eyebrow">Rainline Watershed</div>
-              <h1>Rainline Commons</h1>
+        <TopBar
+          className="top-bar"
+          eyebrow="Rainline Watershed"
+          title="Rainline Commons"
+          brandLogoUrl={BRAND_ART_URLS.neonVillageLogo}
+          resources={topBarResources}
+          miriLine={topBarMiriLine}
+          actions={
+            <div className="save-cluster">
+              <ChromeButton variant="secondary" onClick={controller.save}>
+                Save
+              </ChromeButton>
+              <ChromeButton variant="secondary" onClick={controller.load}>
+                Load
+              </ChromeButton>
+              <div className="settings-menu">
+                <ChromeButton
+                  variant="tertiary"
+                  aria-expanded={settingsOpen}
+                  aria-label="Menu"
+                  title="Menu"
+                  onClick={() => setSettingsOpen((open) => !open)}
+                >
+                  Menu
+                </ChromeButton>
+                {settingsOpen && (
+                  <SettingsPopover
+                    achievementStatuses={achievementStatuses}
+                    unlockedAchievementCount={unlockedAchievementCount}
+                    importSaveInputRef={importSaveInputRef}
+                    saveTransferMessage={saveTransferMessage}
+                    userSettings={userSettings}
+                    onExportSave={exportSaveFile}
+                    onImportSave={importSaveFile}
+                    onUpdateUserSettings={updateUserSettings}
+                    onClose={() => setSettingsOpen(false)}
+                    onOpenNewGameConfirm={() => {
+                      setSettingsOpen(false);
+                      setNewGameConfirmOpen(true);
+                    }}
+                  />
+                )}
+              </div>
             </div>
+          }
+        />
+
+        {chromeToasts.length > 0 && (
+          <div className="chrome-toast-stack" aria-label="Notifications">
+            {chromeToasts.map((toast) => (
+              <NotificationToast
+                key={toast.id}
+                toast={toast}
+                reducedMotion={userSettings.reducedMotion}
+                onDismiss={dismissChromeToast}
+              />
+            ))}
           </div>
-          <div className="save-cluster">
-            <button onClick={controller.save}>Save</button>
-            <button onClick={controller.load}>Load</button>
-            <div className="settings-menu">
-              <button
-                aria-expanded={settingsOpen}
-                aria-label="Menu"
-                title="Menu"
-                onClick={() => setSettingsOpen((open) => !open)}
-              >
-                ⚙
-              </button>
-              {settingsOpen && (
-                <SettingsPopover
-                  achievementStatuses={achievementStatuses}
-                  unlockedAchievementCount={unlockedAchievementCount}
-                  importSaveInputRef={importSaveInputRef}
-                  saveTransferMessage={saveTransferMessage}
-                  userSettings={userSettings}
-                  onExportSave={exportSaveFile}
-                  onImportSave={importSaveFile}
-                  onUpdateUserSettings={updateUserSettings}
-                  onClose={() => setSettingsOpen(false)}
-                  onOpenNewGameConfirm={() => {
-                    setSettingsOpen(false);
-                    setNewGameConfirmOpen(true);
-                  }}
-                />
-              )}
-            </div>
-          </div>
-        </div>
+        )}
 
         <ResourceStrip game={game} rates={rates} />
 
@@ -664,26 +753,14 @@ function App() {
         />
 
         {activePanel && (
-          <section
+          <PanelFrame
             key={activePanel}
             className="panel"
-            aria-label="Active panel"
+            eyebrow={PANEL_LABELS[activePanel].eyebrow}
+            title={PANEL_LABELS[activePanel].title}
+            breadcrumb={`rainline / ${activePanel.replaceAll("_", " ")}`}
+            onClose={() => controller.openPanel(null)}
           >
-            <div className="panel-header">
-              <div>
-                <div className="eyebrow">{PANEL_LABELS[activePanel].eyebrow}</div>
-                <h2>{PANEL_LABELS[activePanel].title}</h2>
-              </div>
-              <button
-                className="icon-button"
-                aria-label="Close panel"
-                title="Close panel"
-                onClick={() => controller.openPanel(null)}
-              >
-                X
-              </button>
-            </div>
-
             <PanelObjectiveBridge
               activePanel={activePanel}
               objective={runObjective}
@@ -801,7 +878,7 @@ function App() {
                 reducedMotion={userSettings.reducedMotion}
               />
             )}
-          </section>
+          </PanelFrame>
         )}
 
         {newGameConfirmOpen && (
@@ -908,9 +985,16 @@ function SettingsPopover({
         onChange={onImportSave}
       />
       {saveTransferMessage && (
-        <p className="settings-message" role="status">
-          {saveTransferMessage}
-        </p>
+        saveTransferMessage.toLowerCase().includes("failed") ? (
+          <SaveFailedBanner
+            title="Save transfer failed"
+            detail={saveTransferMessage}
+          />
+        ) : (
+          <p className="settings-message" role="status">
+            {saveTransferMessage}
+          </p>
+        )
       )}
       <details className="achievement-menu" aria-label="Achievements">
         <summary>
@@ -1667,51 +1751,42 @@ function Quickbar({
   if (quickbarIds.length === 0) return null;
 
   return (
-    <nav className="quickbar" aria-label="Quick access">
-      <span className="quickbar-label">Quick Access</span>
-      {quickbarIds.map((id) => (
-        <button
-          key={id}
-          className={[
+    <ChromeQuickbar
+      className="quickbar"
+      items={[
+        ...quickbarIds.map((id) => {
+          const active =
             (legacyHub && activePanel === id) ||
             activePanel === id ||
-            (!legacyHub && currentZoneId === getHubZoneForBuilding(id))
-              ? "active"
-              : "",
-            id === "project_board" && projectBoardBadgeCount > 0
-              ? "has-badge"
-              : ""
-          ]
-            .filter(Boolean)
-            .join(" ")}
-          onClick={() => {
-            if (!legacyHub) {
-              onEnterZone(getHubZoneForBuilding(id));
+            (!legacyHub && currentZoneId === getHubZoneForBuilding(id));
+          return {
+            id,
+            label: BUILDINGS[id].shortName,
+            icon: getQuickbarIcon(id),
+            title: BUILDINGS[id].displayName,
+            state: active ? ("active" as const) : ("rest" as const),
+            badge:
+              id === "project_board" && projectBoardBadgeCount > 0
+                ? projectBoardBadgeCount
+                : undefined,
+            onClick: () => {
+              if (!legacyHub) {
+                onEnterZone(getHubZoneForBuilding(id));
+              }
+              onOpen(id);
             }
-            onOpen(id);
-          }}
-          title={BUILDINGS[id].displayName}
-        >
-          <span className="quickbar-icon" aria-hidden="true">
-            {getQuickbarIcon(id)}
-          </span>
-          <span>{BUILDINGS[id].shortName}</span>
-          {id === "project_board" && projectBoardBadgeCount > 0 && (
-            <span className="quickbar-badge">{projectBoardBadgeCount}</span>
-          )}
-        </button>
-      ))}
-      <button
-        className={activePanel === "map" ? "active" : ""}
-        onClick={() => onOpen("map")}
-        title="Village Map"
-      >
-        <span className="quickbar-icon" aria-hidden="true">
-          M
-        </span>
-        <span>Map</span>
-      </button>
-    </nav>
+          };
+        }),
+        {
+          id: "map",
+          label: "Map",
+          icon: "M",
+          title: "Village Map",
+          state: activePanel === "map" ? ("active" as const) : ("rest" as const),
+          onClick: () => onOpen("map")
+        }
+      ]}
+    />
   );
 }
 

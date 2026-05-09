@@ -1,0 +1,63 @@
+:root {
+  --chrome-ink: #080a12;
+  --chrome-ink-soft: #10131f;
+  --chrome-panel: rgba(9, 17, 28, 0.9);
+  --chrome-panel-soft: rgba(19, 32, 45, 0.82);
+  --chrome-mint: #84f7d5;
+  --chrome-sky: #79d9ff;
+  --chrome-coral: #ff8c8c;
+  --chrome-amber: #ffca7a;
+  --chrome-violet: #9aa2ff;
+  --chrome-text: #ecfff8;
+  --chrome-text-mute: rgba(236, 255, 248, 0.68);
+  --chrome-line: rgba(132, 247, 213, 0.22);
+  --chrome-line-strong: rgba(132, 247, 213, 0.52);
+  --t-toast-entry: 240ms;
+  --t-toast-dismiss: 200ms;
+  --t-panel-open: 240ms;
+  --t-panel-close: 200ms;
+  --t-tooltip-show-delay: 240ms;
+  --t-tooltip-dismiss: 160ms;
+  --t-loading-spinner: 1.4s;
+  --t-brass-pulse: 6s;
+  --t-bloom-drift: 8s;
+  --t-ease-out: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --t-ease-in: cubic-bezier(0.55, 0.06, 0.68, 0.19);
+
+  --ink: var(--chrome-ink-soft);
+  --panel: var(--chrome-panel);
+  --panel-soft: var(--chrome-panel-soft);
+  --line: var(--chrome-line);
+  --line-strong: var(--chrome-line-strong);
+  --mint: var(--chrome-mint);
+  --coral: var(--chrome-coral);
+  --amber: var(--chrome-amber);
+  --violet: var(--chrome-violet);
+  --sky: var(--chrome-sky);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --t-toast-entry: 1ms;
+    --t-toast-dismiss: 1ms;
+    --t-panel-open: 1ms;
+    --t-panel-close: 1ms;
+    --t-tooltip-show-delay: 0ms;
+    --t-tooltip-dismiss: 0ms;
+    --t-loading-spinner: 0s;
+    --t-brass-pulse: 0s;
+    --t-bloom-drift: 0s;
+  }
+}
+
+.reduced-motion {
+  --t-toast-entry: 1ms;
+  --t-toast-dismiss: 1ms;
+  --t-panel-open: 1ms;
+  --t-panel-close: 1ms;
+  --t-tooltip-show-delay: 0ms;
+  --t-tooltip-dismiss: 0ms;
+  --t-loading-spinner: 0s;
+  --t-brass-pulse: 0s;
+  --t-bloom-drift: 0s;
+}

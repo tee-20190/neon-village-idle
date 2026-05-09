@@ -110,6 +110,10 @@
   pointer-events: none;
 }
 
+.top-bar.chrome-top-bar {
+  pointer-events: auto;
+}
+
 .brand-lockup {
   display: flex;
   align-items: center;
@@ -171,6 +175,13 @@
   padding: 8px;
   border-radius: 8px;
   pointer-events: auto;
+}
+
+.chrome-top-bar .save-cluster {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  backdrop-filter: none;
 }
 
 .settings-menu {
@@ -924,6 +935,14 @@ button:not(:disabled):focus-visible {
 }
 
 .panel > :not(.panel-header) {
+  margin: 14px;
+}
+
+.chrome-panel-frame > :not(.panel-header) {
+  margin: 0;
+}
+
+.chrome-panel-frame .chrome-panel-body > * {
   margin: 14px;
 }
 

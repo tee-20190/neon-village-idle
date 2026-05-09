@@ -74,7 +74,9 @@ Codex `/goal` targets. Each spec is rigorously written: acceptance criteria, in/
 | [`slices/SLICE_0_21_COMPANION_POLISH_QA.md`](slices/SLICE_0_21_COMPANION_POLISH_QA.md) | SHIPPED 2026-05-08 | Companion polish + QA: cozy copy helper, text-only Habitat/Codex polish, reduced-motion fallback, cap assertions, and final companion-loop QA. |
 | [`slices/SLICE_0_22_ATLAS_EVIDENCE_POSTCARDS.md`](slices/SLICE_0_22_ATLAS_EVIDENCE_POSTCARDS.md) | SHIPPED 2026-05-08 | Atlas Evidence + Postcards: v22 worldEvidence/sisterScenesSeen migration, text-only evidence ledger, postcard accumulation, Dock/Atlas handoff, and visual-lane placeholder contract. |
 | [`slices/SLICE_0_23_SISTER_RECOGNITION_CHAIN.md`](slices/SLICE_0_23_SISTER_RECOGNITION_CHAIN.md) | SHIPPED 2026-05-09 | Sister Recognition Chain: scene queue, evidence-reactive lines, and v22 `sisterScenesSeen` consumption. |
-| [`slices/SLICE_V1_HUD_CHROME_TOKEN_COMPONENT_LIFT.md`](slices/SLICE_V1_HUD_CHROME_TOKEN_COMPONENT_LIFT.md) | ACTIVE 2026-05-09 | Visual codex V1: HUD chrome tokens, shared chrome primitives, live shell replacement, and reveal toast wiring. |
+| [`slices/SLICE_V1_HUD_CHROME_TOKEN_COMPONENT_LIFT.md`](slices/SLICE_V1_HUD_CHROME_TOKEN_COMPONENT_LIFT.md) | SHIPPED 2026-05-09 | Visual codex V1: HUD chrome tokens, shared chrome primitives, live shell replacement, and reveal toast wiring. |
+
+**RESUME FROM:** Visual codex V2 - hub zone plate lift for `lantern-gate-plaza`, `project-board-archive`, `glowhouse-interior`, `solder-nook-interior`, and `rainline-dock`, using `visuals/generated/claude-ai/unified_hub_zone_plate_styleboard_v1_raw.html` as the flagship source.
 
 **To add a new slice:** write the spec as `slices/SLICE_X_Y_NAME.md` mirroring the 0.13 spec's section structure. Then paste the `/goal` directive from the spec's top into Codex.
 

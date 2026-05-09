@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
+import { Button, ErrorToast } from "./chrome";
 
 interface ErrorBoundaryProps {
   readonly children: ReactNode;
@@ -43,13 +44,17 @@ export class ErrorBoundary extends Component<
         <section className="app-error-panel">
           <div className="app-error-eyebrow">Recovery</div>
           <h1>Rainline Commons paused</h1>
-          <p>
-            This screen crashed before it could render. Your local save remains
-            stored on this device.
-          </p>
+          <ErrorToast
+            title="something did not land."
+            detail="This screen crashed before it could render. Your local save remains stored on this device."
+          />
           <div className="app-error-actions">
-            <button onClick={this.tryAgain}>Try again</button>
-            <button onClick={this.reload}>Reload app</button>
+            <Button variant="primary" onClick={this.tryAgain}>
+              Try again
+            </Button>
+            <Button variant="secondary" onClick={this.reload}>
+              Reload app
+            </Button>
           </div>
         </section>
       </main>

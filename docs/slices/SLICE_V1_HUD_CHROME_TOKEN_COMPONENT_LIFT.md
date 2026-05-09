@@ -1,6 +1,6 @@
 # Slice V1 - HUD Chrome Token + Component Lift
 
-**Status:** /goal-ready visual slice spec. Created 2026-05-09.
+**Status:** SHIPPED 2026-05-09. Spec committed first in `d6a77d2`; implementation committed as the V1 follow-up.
 **Reference docs:** `docs/HYBRID_ROADMAP_2026_05_07.md`, `docs/RAINLINE_HUB_C_MODEL_GAMEPLAN.md`, `docs/INDEX.md`, `src/village/hubZones.ts`, `src/audio/audioAssetManifest.ts`, `visuals/generated/claude-ai/hud_ui_chrome_styleboard_v1_raw.html`.
 **Execution model:** Visual/chrome-only Codex slice on `main`. Author spec first, commit spec, then implement. No save schema changes. No sim math or balance changes.
 
@@ -45,54 +45,54 @@ Extract the flagship HUD/UI chrome styleboard into reusable live-game primitives
 **Spec:** Create `src/styles/chromeTokens.css` and import it once from the app entry path. Include tokens from the styleboard: `--t-toast-entry`, `--t-toast-dismiss`, `--t-panel-open`, `--t-panel-close`, `--t-tooltip-show-delay`, `--t-tooltip-dismiss`, `--t-loading-spinner`, `--t-brass-pulse`, `--t-bloom-drift`, `--t-ease-out`, `--t-ease-in`, and the palette variables needed by the extracted chrome.
 
 **Acceptance criteria:**
-- [ ] `chromeTokens.css` exists and is imported before component chrome CSS.
-- [ ] The required timing and easing tokens are present with styleboard-equivalent values.
-- [ ] Reduced-motion overrides are available through `.reduced-motion` and `prefers-reduced-motion`.
-- [ ] No existing CSS variable consumers break.
+- [x] `chromeTokens.css` exists and is imported before component chrome CSS.
+- [x] The required timing and easing tokens are present with styleboard-equivalent values.
+- [x] Reduced-motion overrides are available through `.reduced-motion` and `prefers-reduced-motion`.
+- [x] No existing CSS variable consumers break.
 
 ### S2. Reusable Chrome Components
 
 **Spec:** Add typed React components: `TopBar`, `Quickbar`, `PanelFrame`, `NotificationToast`, `Button`, `NavChrome`, `Tooltip`, `LoadingTransition`, `ErrorToast`, and `SaveFailedBanner`. `PanelFrame` includes four brass corner caps. `NotificationToast` supports exactly `drop`, `companion`, `codex`, `evidence`, and `sister`. `Tooltip` supports exactly `tiny`, `standard`, and `rich`. `Button` supports the live states and at least the four live variants used by the app.
 
 **Acceptance criteria:**
-- [ ] Components live under `src/ui/chrome/` and export typed props without `any`.
-- [ ] Components preserve `data-region`, `data-state`, and type/size attributes where the styleboard defines them.
-- [ ] `PanelFrame` renders exactly four `data-region="brass-corner-cap"` elements.
-- [ ] `NotificationToast` renders `role="status"` and `aria-live="polite"`.
-- [ ] `LoadingTransition` reduces spinner motion to static loading text under reduced motion.
+- [x] Components live under `src/ui/chrome/` and export typed props without `any`.
+- [x] Components preserve `data-region`, `data-state`, and type/size attributes where the styleboard defines them.
+- [x] `PanelFrame` renders exactly four `data-region="brass-corner-cap"` elements.
+- [x] `NotificationToast` renders `role="status"` and `aria-live="polite"`.
+- [x] `LoadingTransition` reduces spinner motion to static loading text under reduced motion.
 
 ### S3. Live App Replacement
 
 **Spec:** Replace the existing top bar, quickbar, active panel frame/header, Suspense fallback, save failure message surfaces, and generic error surfaces where they already exist. Keep current layout and panel content ownership intact.
 
 **Acceptance criteria:**
-- [ ] Live shell uses `<TopBar />` instead of the old brand/save cluster block.
-- [ ] Live quickbar uses chrome tiles with icon size prepared for the later V11 bump.
-- [ ] Active panels render inside `<PanelFrame />` with `NavChrome` close affordance.
-- [ ] Suspense fallback uses `<LoadingTransition />`.
-- [ ] Save/import/export errors and error boundary output use V1 error/banner chrome.
-- [ ] Existing keyboard and click behavior is preserved.
+- [x] Live shell uses `<TopBar />` instead of the old brand/save cluster block.
+- [x] Live quickbar uses chrome tiles with icon size prepared for the later V11 bump.
+- [x] Active panels render inside `<PanelFrame />` with `NavChrome` close affordance.
+- [x] Suspense fallback uses `<LoadingTransition />`.
+- [x] Save/import/export errors and error boundary output use V1 error/banner chrome.
+- [x] Existing keyboard and click behavior is preserved.
 
 ### S4. Reveal Toast Wiring
 
 **Spec:** Convert the current silent drop and companion reveal event stubs into live toast/card mount points. Audio stays silent for `sfx_drop_reveal` and `sfx_companion_reveal` until the audio lane ships those IDs. Use existing manifest keys only for toast categories that already have cues.
 
 **Acceptance criteria:**
-- [ ] Drop reveal callback shows a `drop` toast and does not throw if the audio cue ID is absent.
-- [ ] Companion reveal callback shows a `companion` toast and does not throw if the audio cue ID is absent.
-- [ ] Toasts dismiss manually and auto-dismiss only through CSS/timeouts that respect reduced motion.
-- [ ] No new audio manifest IDs are added.
+- [x] Drop reveal callback shows a `drop` toast and does not throw if the audio cue ID is absent.
+- [x] Companion reveal callback shows a `companion` toast and does not throw if the audio cue ID is absent.
+- [x] Toasts dismiss manually and auto-dismiss only through CSS/timeouts that respect reduced motion.
+- [x] No new audio manifest IDs are added.
 
 ### S5. Verification and Self-Evaluation
 
 **Spec:** Add focused tests for chrome components, app shell replacement, reveal toast mount, and reduced-motion fallback. Run targeted tests, full suite, build, and dev boot browser check.
 
 **Acceptance criteria:**
-- [ ] Targeted V1 tests pass.
-- [ ] Full `npm.cmd run test` passes.
-- [ ] `npm.cmd run build` passes.
-- [ ] Dev boot at `http://127.0.0.1:5173/` renders without console errors or React hydration warnings.
-- [ ] Self-evaluation block records shipped surfaces, skipped/deferred surfaces, risks, and next slice.
+- [x] Targeted V1 tests pass.
+- [x] Full `npm.cmd run test` passes.
+- [x] `npm.cmd run build` passes.
+- [x] Dev boot at `http://127.0.0.1:5173/` renders without console errors or React hydration warnings.
+- [x] Self-evaluation block records shipped surfaces, skipped/deferred surfaces, risks, and next slice.
 
 ---
 
@@ -131,3 +131,23 @@ Before declaring V1 done, report:
 - Commands run and pass/fail status.
 - Known risks or limitations.
 - Recommended next slice.
+
+---
+
+## Self-Evaluation Result
+
+**Files changed:** `src/styles/chromeTokens.css`, `src/ui/chrome/Chrome.tsx`, `src/ui/chrome/chrome.css`, `src/ui/chrome/index.ts`, `src/ui/chrome/Chrome.test.tsx`, `src/main.tsx`, `src/App.tsx`, `src/App.css`, `src/ui/ErrorBoundary.tsx`, `docs/INDEX.md`, and this spec.
+
+**Components lifted:** `TopBar`, `Quickbar`, `PanelFrame`, `NotificationToast`, `Button`, `NavChrome`, `Tooltip`, `LoadingTransition`, `ErrorToast`, and `SaveFailedBanner`.
+
+**Live surfaces replaced:** app shell top bar, quickbar, active panel frame/header, Suspense loading fallback, save failure banner, error boundary fallback, and drop/companion reveal notification mount points.
+
+**Reveal/audio behavior:** drop and companion reveal callbacks now mount visual toasts. No audio manifest IDs were added; absent reveal cues remain silent.
+
+**Reduced-motion coverage:** toast entry/dismiss falls back to opacity, panel open/brass pulse and tile/button lift drop transform motion, tooltip timing is instant, and loading spinner becomes static `loading...` text.
+
+**Commands run:** targeted V1 Vitest passed, full `npm.cmd run test` passed, `npm.cmd run build` passed, and the Vite dev app at `http://127.0.0.1:5173/` booted in the in-app browser with no console errors or React hydration warnings.
+
+**Known risks or limitations:** V1 only lifts shared chrome and reveal toasts. Dispatch Locker, Habitat, Atlas Evidence Ledger, Sister Chain, reveal frame/card art, hub zone plates, drop icons, postcards, and V13/V15 global reduced-motion/perf gates remain in the visual queue.
+
+**Recommended next slice:** V2 hub zone plate lift for the five non-Commons hub zones.
