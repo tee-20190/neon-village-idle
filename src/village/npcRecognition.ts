@@ -40,10 +40,7 @@ export function getNpcAmbientLine(
   zoneId: HubZoneId
 ): string {
   if (npcId === "sister") {
-    if (visualState.prestige.firstWatershedComplete) {
-      return "Sister: So the rainline has an edge. That makes this worse, not better.";
-    }
-    return "Sister: The dock stays quiet until the rainline gives us proof.";
+    return visualState.sisterRecognition.ambientLine;
   }
 
   if (zoneId === "rainline-dock" && visualState.prestige.firstWatershedComplete) {

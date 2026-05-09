@@ -5,7 +5,8 @@
 }
 
 .atlas-evidence-ledger-header,
-.atlas-postcard-ledger-header {
+.atlas-postcard-ledger-header,
+.atlas-sister-recognition-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -16,7 +17,9 @@
 .atlas-evidence-ledger-header span,
 .atlas-postcard-ledger-header span,
 .atlas-evidence-status,
-.atlas-postcard-status {
+.atlas-postcard-status,
+.atlas-sister-recognition-header span,
+.atlas-sister-status {
   color: #84f7d5;
   font-size: 0.72rem;
   letter-spacing: 0;
@@ -24,13 +27,16 @@
 }
 
 .atlas-evidence-list,
-.atlas-postcard-list {
+.atlas-postcard-list,
+.atlas-sister-scene-list {
   display: grid;
   gap: 8px;
 }
 
 .atlas-evidence-row,
-.atlas-postcard-row {
+.atlas-postcard-row,
+.atlas-sister-row,
+.atlas-sister-scenelet {
   display: grid;
   gap: 6px;
   padding: 10px;
@@ -40,24 +46,30 @@
 }
 
 .atlas-evidence-row[data-evidence-status="locked"],
-.atlas-postcard-row[data-postcard-status="undiscovered"] {
+.atlas-postcard-row[data-postcard-status="undiscovered"],
+.atlas-sister-row[data-sister-scene-status="locked"] {
   opacity: 0.68;
 }
 
 .atlas-evidence-row strong,
-.atlas-postcard-row strong {
+.atlas-postcard-row strong,
+.atlas-sister-row strong,
+.atlas-sister-scenelet strong {
   color: #fff4ce;
 }
 
 .atlas-evidence-row p,
-.atlas-postcard-row p {
+.atlas-postcard-row p,
+.atlas-sister-row p,
+.atlas-sister-scenelet p {
   margin: 0;
   color: #b8d9d4;
   line-height: 1.4;
 }
 
 .atlas-evidence-row button,
-.atlas-postcard-actions button {
+.atlas-postcard-actions button,
+.atlas-sister-scenelet button {
   justify-self: start;
   border: 1px solid rgba(132, 247, 213, 0.36);
   border-radius: 6px;
@@ -69,7 +81,8 @@
 }
 
 .atlas-evidence-row button:disabled,
-.atlas-postcard-actions button:disabled {
+.atlas-postcard-actions button:disabled,
+.atlas-sister-scenelet button:disabled {
   cursor: default;
   opacity: 0.52;
 }
@@ -80,16 +93,34 @@
   gap: 8px;
 }
 
-.atlas-postcard-row.reveal {
+.atlas-postcard-row.reveal,
+.atlas-sister-scenelet.reveal {
   animation: atlas-evidence-reveal 520ms ease-out both;
 }
 
-.atlas-evidence-ledger.reduced-motion .atlas-postcard-row.reveal {
+.atlas-evidence-ledger.reduced-motion .atlas-postcard-row.reveal,
+.atlas-evidence-ledger.reduced-motion .atlas-sister-scenelet.reveal {
   animation: none;
 }
 
+.atlas-sister-recognition {
+  display: grid;
+  gap: 8px;
+  border-top: 1px solid rgba(255, 202, 122, 0.24);
+  padding-top: 12px;
+}
+
+.atlas-sister-placeholder {
+  border: 1px dashed rgba(255, 202, 122, 0.42);
+  border-radius: 6px;
+  padding: 9px;
+  color: #dffcf7;
+  background: rgba(255, 202, 122, 0.08);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .atlas-postcard-row.reveal {
+  .atlas-postcard-row.reveal,
+  .atlas-sister-scenelet.reveal {
     animation: none;
   }
 }

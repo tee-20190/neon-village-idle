@@ -4,6 +4,7 @@ import type {
   RainlineConditionId,
   RouteId,
   RouteMemoryUpgradeId,
+  SisterSceneId,
   SignalArchiveRecordId,
   VillageProjectId,
   WatershedSealId
@@ -409,6 +410,16 @@ export interface VillageObjectiveVisualState {
   readonly actionLabel: string | null;
 }
 
+export interface VillageSisterRecognitionVisualState {
+  readonly unlocked: boolean;
+  readonly pendingSceneId: SisterSceneId | null;
+  readonly pendingSceneTitle: string | null;
+  readonly ambientLine: string;
+  readonly dockSummary: string;
+  readonly seenSceneCount: number;
+  readonly pendingSceneCount: number;
+}
+
 export interface VillageVisualMilestoneSnapshot {
   readonly projectKeys: readonly VillageProjectVisualKey[];
   readonly routeKeys: readonly VillageRouteVisualKey[];
@@ -429,6 +440,7 @@ export interface VillageVisualState {
   readonly prestige: VillagePrestigeVisualState;
   readonly ambience: VillageAmbientVisualState;
   readonly objective: VillageObjectiveVisualState;
+  readonly sisterRecognition: VillageSisterRecognitionVisualState;
   readonly activeAssetIds: readonly VillageAssetId[];
   readonly activeTransitionKeys: readonly VillageTransitionKey[];
   readonly completedProjectCount: number;

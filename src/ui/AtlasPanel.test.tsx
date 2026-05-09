@@ -157,6 +157,57 @@ describe("AtlasPanel", () => {
     );
   });
 
+  it("renders and files the text-only Sister Recognition queue", () => {
+    const onAcknowledgeSisterScene = vi.fn();
+    const state = createInitialGameState(0);
+    const game: GameState = {
+      ...withFirstRoute(state),
+      prestige: {
+        ...state.prestige,
+        lifetimeRouteCompletions: {
+          ...state.prestige.lifetimeRouteCompletions,
+          market_alley_ruins: 1
+        },
+        watershed: {
+          ...state.prestige.watershed,
+          generation: 1,
+          lifetimeMarks: 1,
+          sealLevels: {
+            ...state.prestige.watershed.sealLevels,
+            rows_under_glass: 1
+          }
+        }
+      }
+    };
+
+    render(
+      <AtlasPanel
+        game={game}
+        onPickFirstRoute={vi.fn()}
+        onAcknowledgeSisterScene={onAcknowledgeSisterScene}
+        reducedMotion
+      />
+    );
+
+    expect(screen.getByLabelText("Sister Recognition Chain")).toBeTruthy();
+    const scenelet = document.querySelector<HTMLElement>(
+      '[data-sister-scene-id="sister.dock_first_watershed"][data-sister-scene-status="pending"]'
+    );
+    expect(scenelet).toBeTruthy();
+    expect(scenelet?.getAttribute("data-replacement-kind")).toBe(
+      "sister_scenelet_placeholder"
+    );
+    expect(scenelet?.getAttribute("data-audio-cue-key")).toBe(
+      "sfx_sister_recognition"
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "File recognition" }));
+
+    expect(onAcknowledgeSisterScene).toHaveBeenCalledWith(
+      "sister.dock_first_watershed"
+    );
+  });
+
   it("renders the postcard fallback only after the postcard fails", () => {
     render(
       <AtlasPanel

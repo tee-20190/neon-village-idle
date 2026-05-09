@@ -225,6 +225,10 @@ export {
   featureWorldPostcard,
   getWorldEvidenceLedgerView
 } from "./worldEvidence";
+export {
+  acknowledgeSisterScene,
+  getSisterRecognitionView
+} from "./sisterRecognition";
 export type {
   FirstRouteChoiceOption,
   FirstRouteChoiceSort

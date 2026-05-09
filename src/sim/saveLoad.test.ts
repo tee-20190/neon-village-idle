@@ -236,6 +236,30 @@ describe("save and migration contracts", () => {
     expect(loaded.sisterScenesSeen).toEqual(state.sisterScenesSeen);
   });
 
+  it("normalizes malformed Sister scene ids without bumping save version", () => {
+    const raw = JSON.stringify({
+      version: SAVE_VERSION,
+      lastSavedAt: 1_000,
+      state: {
+        ...createInitialGameState(1_000),
+        sisterScenesSeen: [
+          "sister.dock_first_watershed",
+          "missing.sister_scene",
+          "sister.dock_first_watershed",
+          "sister.greenline_warning"
+        ]
+      }
+    });
+
+    const loaded = deserializeGame(raw, 1_000);
+
+    expect(loaded.version).toBe(22);
+    expect(loaded.sisterScenesSeen).toEqual([
+      "sister.dock_first_watershed",
+      "sister.greenline_warning"
+    ]);
+  });
+
   it("normalizes malformed companion displayed instance ids", () => {
     const raw = JSON.stringify({
       version: SAVE_VERSION,

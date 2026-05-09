@@ -18,6 +18,7 @@ import {
   acknowledgeCompanionReveal,
   acknowledgeWorldEvidence,
   acknowledgeWorldPostcard,
+  acknowledgeSisterScene,
   equipDropInstance,
   featureWorldPostcard,
   displayCompanionInSlot,
@@ -50,6 +51,7 @@ import type {
   RouteMemoryUpgradeId,
   RunObjective,
   RouteId,
+  SisterSceneId,
   RainlineConditionId,
   SignalArchiveRecordId,
   AutomationState,
@@ -358,6 +360,8 @@ export function useGameController(callbacks: GameControllerCallbacks = {}) {
       mutate((state) => acknowledgeWorldPostcard(state, postcardId)),
     featureWorldPostcard: (postcardId: WorldPostcardId | null) =>
       mutate((state) => featureWorldPostcard(state, postcardId)),
+    acknowledgeSisterScene: (sceneId: SisterSceneId) =>
+      mutate((state) => acknowledgeSisterScene(state, sceneId)),
     launchMajorExpedition: () => mutate(completeMajorExpedition),
     completeWatershed: (
       onAfter?: (previous: GameState, next: GameState) => void

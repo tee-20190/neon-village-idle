@@ -797,6 +797,7 @@ function App() {
                 onAcknowledgeEvidence={controller.acknowledgeWorldEvidence}
                 onAcknowledgePostcard={controller.acknowledgeWorldPostcard}
                 onFeaturePostcard={controller.featureWorldPostcard}
+                onAcknowledgeSisterScene={controller.acknowledgeSisterScene}
                 reducedMotion={userSettings.reducedMotion}
               />
             )}

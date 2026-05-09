@@ -969,14 +969,14 @@ export class VillageScene extends Phaser.Scene {
     const body = this.add.graphics();
     body
       .fillStyle(0x07111e, 0.82)
-      .fillRoundedRect(-150, -36, 300, 72, 8)
+      .fillRoundedRect(-150, -46, 300, 92, 8)
       .lineStyle(3, 0xffca7a, 0.58)
-      .strokeRoundedRect(-150, -36, 300, 72, 8);
+      .strokeRoundedRect(-150, -46, 300, 92, 8);
     body.fillStyle(0x84f7d5, 0.28).fillRect(-128, -12, 52, 28);
     body.fillStyle(0xffca7a, 0.24).fillRect(-62, -12, 52, 28);
     body.fillStyle(0x79d9ff, 0.22).fillRect(4, -12, 52, 28);
     const text = this.add
-      .text(70, -18, "", {
+      .text(70, -32, "", {
         fontFamily: "Inter, Segoe UI, sans-serif",
         fontSize: "14px",
         color: "#ecfff8",
@@ -1018,7 +1018,8 @@ export class VillageScene extends Phaser.Scene {
         this.visualState.featuredPostcardTitle
           ? `Featured: ${this.visualState.featuredPostcardTitle}`
           : "Featured: none",
-        "Greenline: locked preview, not open in EA"
+        "Greenline: locked preview, not open in EA",
+        this.visualState.sisterRecognition.dockSummary
       ].join("\n")
     );
   }

@@ -1,6 +1,5 @@
 import type {
   RouteId,
-  SisterSceneId,
   WorldEvidenceId,
   WorldPostcardId
 } from "../sim/types";
@@ -114,12 +113,6 @@ export const WORLD_EVIDENCE_DEFINITIONS: readonly WorldEvidenceDefinition[] =
     audioCueKey: "sfx_world_evidence_postcard"
   }));
 
-export const SISTER_SCENE_IDS = [
-  "sister.dock_first_watershed",
-  "sister.first_evidence_line",
-  "sister.greenline_warning"
-] as const satisfies readonly SisterSceneId[];
-
 export function getAllWorldEvidenceDefinitions() {
   return WORLD_EVIDENCE_DEFINITIONS;
 }
@@ -153,12 +146,5 @@ export function isWorldPostcardId(id: unknown): id is WorldPostcardId {
   return (
     typeof id === "string" &&
     WORLD_POSTCARD_DEFINITIONS.some((definition) => definition.id === id)
-  );
-}
-
-export function isSisterSceneId(id: unknown): id is SisterSceneId {
-  return (
-    typeof id === "string" &&
-    SISTER_SCENE_IDS.some((sceneId) => sceneId === id)
   );
 }

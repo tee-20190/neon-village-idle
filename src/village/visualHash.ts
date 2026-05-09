@@ -10,6 +10,7 @@ export interface VillageVisualHashPayload {
   readonly prestige: readonly string[];
   readonly ambientCues: readonly string[];
   readonly objective: readonly string[];
+  readonly sister?: readonly string[];
   readonly assets: readonly string[];
 }
 
@@ -56,6 +57,11 @@ export function getVillageVisualStateHash(
       visualState.objective.objectiveId,
       visualState.objective.targetBuildingId ?? "none",
       visualState.objective.availableNow ? "available" : "waiting"
+    ],
+    sister: [
+      visualState.sisterRecognition.pendingSceneId ?? "none",
+      `${visualState.sisterRecognition.seenSceneCount}`,
+      `${visualState.sisterRecognition.pendingSceneCount}`
     ],
     assets: [...visualState.activeAssetIds].sort()
   });

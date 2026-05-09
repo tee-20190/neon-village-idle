@@ -9,6 +9,7 @@ import {
 import { MEMORY_PRIMER_ORDER, PROJECT_ORDER, WATERSHED_ORDER } from "../sim/balance";
 import { getRunObjective } from "../sim/objectives";
 import { getWorldEvidenceLedgerView } from "../sim/worldEvidence";
+import { getSisterRecognitionView } from "../sim/sisterRecognition";
 import type { GameState } from "../sim/types";
 import { getVillageVisualHash, getVillageVisualStateHash as hashVisual } from "./visualHash";
 import {
@@ -193,6 +194,7 @@ export function getVillageVisualState(state: GameState): VillageVisualState {
   const activeConditionCount = Object.values(conditions).filter((condition) => condition.active).length;
   const completedConditionCount = Object.values(conditions).filter((condition) => condition.completed).length;
   const objective = getObjectiveVisualState(state);
+  const sisterRecognitionView = getSisterRecognitionView(state);
   const ambientCues = getAmbientCueVisualState(state);
   const activeAmbientCueKeys = Object.entries(ambientCues)
     .filter(([, cue]) => cue.active)
@@ -245,6 +247,15 @@ export function getVillageVisualState(state: GameState): VillageVisualState {
       cues: ambientCues
     },
     objective,
+    sisterRecognition: {
+      unlocked: sisterRecognitionView.unlocked,
+      pendingSceneId: sisterRecognitionView.pendingScene?.id ?? null,
+      pendingSceneTitle: sisterRecognitionView.pendingScene?.title ?? null,
+      ambientLine: sisterRecognitionView.ambientLine,
+      dockSummary: sisterRecognitionView.dockSummary,
+      seenSceneCount: sisterRecognitionView.seenSceneCount,
+      pendingSceneCount: sisterRecognitionView.pendingSceneCount
+    },
     activeAssetIds,
     completedProjectCount,
     unlockedRouteCount,
@@ -270,6 +281,11 @@ export function getVillageVisualState(state: GameState): VillageVisualState {
       objective.objectiveId,
       objective.targetBuildingId ?? "none",
       objective.availableNow ? "available" : "waiting"
+    ],
+    sister: [
+      sisterRecognitionView.pendingScene?.id ?? "none",
+      `${sisterRecognitionView.seenSceneCount}`,
+      `${sisterRecognitionView.pendingSceneCount}`
     ],
     assets: [...activeAssetIds].sort()
   });

@@ -588,6 +588,30 @@ describe("VillageScene layout contract", () => {
     expect(setVisible).toHaveBeenLastCalledWith(true);
     expect(setText.mock.calls.at(-1)?.[0]).toContain("Remembered postcards: 2/6");
     expect(setText.mock.calls.at(-1)?.[0]).toContain("not open in EA");
+    expect(setText.mock.calls.at(-1)?.[0]).toContain(
+      "Sister recognition: spend a Watershed Seal"
+    );
+
+    (scene as unknown as {
+      visualState: ReturnType<typeof getVillageVisualState>;
+    }).visualState = getVillageVisualState(
+      withFirstSeal({
+        ...createPostWatershedState(),
+        prestige: {
+          ...createPostWatershedState().prestige,
+          lifetimeRouteCompletions: {
+            ...createEmptyRouteCompletions(),
+            market_alley_ruins: 1
+          }
+        }
+      })
+    );
+    (scene as unknown as { updateDockPostcardRackText: () => void })
+      .updateDockPostcardRackText();
+
+    expect(setText.mock.calls.at(-1)?.[0]).toContain(
+      "Sister recognition: 3 pending"
+    );
   });
 
   it("clears tracked zone objects and zone-only refs during repeated zone switches", () => {
@@ -900,6 +924,22 @@ function createPostWatershedState(): GameState {
         ...state.prestige.watershed,
         generation: 1,
         lifetimeMarks: 1
+      }
+    }
+  };
+}
+
+function withFirstSeal(state: GameState): GameState {
+  return {
+    ...state,
+    prestige: {
+      ...state.prestige,
+      watershed: {
+        ...state.prestige.watershed,
+        sealLevels: {
+          ...state.prestige.watershed.sealLevels,
+          rows_under_glass: 1
+        }
       }
     }
   };

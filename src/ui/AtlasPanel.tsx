@@ -7,7 +7,11 @@ import type {
 import { FEATURE_FLAGS } from "../config/featureFlags";
 import { ROUTES } from "../content/expeditionRoutes";
 import type { GameState } from "../sim/types";
-import type { WorldEvidenceId, WorldPostcardId } from "../sim/types";
+import type {
+  SisterSceneId,
+  WorldEvidenceId,
+  WorldPostcardId
+} from "../sim/types";
 import { AtlasEvidenceLedger } from "./AtlasEvidenceLedger";
 import {
   ATLAS_FIRST_ROUTE_PLACEHOLDER_HTML,
@@ -46,6 +50,7 @@ export function AtlasPanel({
   onAcknowledgeEvidence,
   onAcknowledgePostcard,
   onFeaturePostcard,
+  onAcknowledgeSisterScene,
   reducedMotion = false,
   resolveAssetUrl = getAtlasVisualAssetUrl
 }: {
@@ -54,6 +59,7 @@ export function AtlasPanel({
   onAcknowledgeEvidence?: (evidenceId: WorldEvidenceId) => void;
   onAcknowledgePostcard?: (postcardId: WorldPostcardId) => void;
   onFeaturePostcard?: (postcardId: WorldPostcardId | null) => void;
+  onAcknowledgeSisterScene?: (sceneId: SisterSceneId) => void;
   reducedMotion?: boolean;
   resolveAssetUrl?: (entry: AtlasVisualAssetManifestEntry) => string;
 }) {
@@ -310,6 +316,7 @@ export function AtlasPanel({
         onAcknowledgeEvidence={onAcknowledgeEvidence}
         onAcknowledgePostcard={onAcknowledgePostcard}
         onFeaturePostcard={onFeaturePostcard}
+        onAcknowledgeSisterScene={onAcknowledgeSisterScene}
       />
     </>
   );

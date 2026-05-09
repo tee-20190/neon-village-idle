@@ -17,7 +17,11 @@ describe("npc recognition derivation", () => {
         watershed: {
           ...createInitialGameState(0).prestige.watershed,
           generation: 1,
-          lifetimeMarks: 1
+          lifetimeMarks: 1,
+          sealLevels: {
+            ...createInitialGameState(0).prestige.watershed.sealLevels,
+            rows_under_glass: 1
+          }
         },
         signalArchive: {
           ...createInitialGameState(0).prestige.signalArchive,
@@ -65,13 +69,17 @@ describe("npc recognition derivation", () => {
         watershed: {
           ...createInitialGameState(0).prestige.watershed,
           generation: 1,
-          lifetimeMarks: 1
+          lifetimeMarks: 1,
+          sealLevels: {
+            ...createInitialGameState(0).prestige.watershed.sealLevels,
+            rows_under_glass: 1
+          }
         }
       }
     });
 
     expect(getNpcAmbientLine("sister", visual, "rainline-dock")).toContain(
-      "rainline has an edge"
+      "You spent a mark"
     );
     expect(getNpcAmbientLine("miri", visual, "rainline-dock")).toContain(
       "postcard line"

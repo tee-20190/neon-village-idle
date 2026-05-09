@@ -1,5 +1,12 @@
 import { getWorldEvidenceLedgerView } from "../sim/worldEvidence";
-import type { GameState, WorldEvidenceId, WorldPostcardId } from "../sim/types";
+import { getSisterRecognitionView } from "../sim/sisterRecognition";
+import type {
+  GameState,
+  SisterSceneId,
+  WorldEvidenceId,
+  WorldPostcardId
+} from "../sim/types";
+import type { SisterSceneStatus } from "../sim/sisterRecognition";
 import type { EvidenceLedgerStatus } from "../sim/worldEvidenceTypes";
 import {
   getPostcardRouteLabel,
@@ -12,15 +19,18 @@ export function AtlasEvidenceLedger({
   reducedMotion = false,
   onAcknowledgeEvidence,
   onAcknowledgePostcard,
-  onFeaturePostcard
+  onFeaturePostcard,
+  onAcknowledgeSisterScene
 }: {
   game: GameState;
   reducedMotion?: boolean;
   onAcknowledgeEvidence?: (evidenceId: WorldEvidenceId) => void;
   onAcknowledgePostcard?: (postcardId: WorldPostcardId) => void;
   onFeaturePostcard?: (postcardId: WorldPostcardId | null) => void;
+  onAcknowledgeSisterScene?: (sceneId: SisterSceneId) => void;
 }) {
   const view = getWorldEvidenceLedgerView(game);
+  const sister = getSisterRecognitionView(game);
   return (
     <section
       className={`atlas-evidence-ledger${reducedMotion ? " reduced-motion" : ""}`}
@@ -116,6 +126,58 @@ export function AtlasEvidenceLedger({
           })}
         </div>
       </div>
+
+      <div
+        className="atlas-sister-recognition"
+        aria-label="Sister Recognition Chain"
+        data-sister-unlocked={sister.unlocked ? "true" : "false"}
+      >
+        <div className="atlas-sister-recognition-header">
+          <span>Sister Recognition</span>
+          <strong>{sister.seenSceneCount}/3 seen</strong>
+        </div>
+        {sister.pendingScene && (
+          <article
+            className="atlas-sister-scenelet reveal"
+            data-sister-scene-id={sister.pendingScene.id}
+            data-sister-scene-status={sister.pendingScene.status}
+            data-trigger-type={sister.pendingScene.triggerType}
+            data-replacement-kind={sister.pendingScene.visualReplacementKind}
+            data-audio-cue-key={sister.pendingScene.audioCueKey}
+          >
+            <span className="atlas-sister-status">Pending</span>
+            <strong>{sister.pendingScene.title}</strong>
+            <p>{sister.pendingScene.line}</p>
+            <div className="atlas-sister-placeholder">
+              {sister.pendingScene.body}
+            </div>
+            <button
+              type="button"
+              onClick={() => onAcknowledgeSisterScene?.(sister.pendingScene!.id)}
+            >
+              File recognition
+            </button>
+          </article>
+        )}
+        <div className="atlas-sister-scene-list">
+          {sister.sceneRows.map((scene) => (
+            <article
+              key={scene.id}
+              className="atlas-sister-row"
+              data-sister-scene-id={scene.id}
+              data-sister-scene-status={scene.status}
+              data-trigger-type={scene.triggerType}
+              data-replacement-kind={scene.visualReplacementKind}
+            >
+              <span className="atlas-sister-status">
+                {getSisterStatusLabel(scene.status)}
+              </span>
+              <strong>{scene.title}</strong>
+              <p>{scene.status === "locked" ? scene.statusCopy : scene.line}</p>
+            </article>
+          ))}
+        </div>
+      </div>
     </section>
   );
 }
@@ -126,6 +188,17 @@ function getEvidenceStatusLabel(status: EvidenceLedgerStatus): string {
       return "Acknowledged";
     case "new":
       return "New";
+    case "locked":
+      return "Locked";
+  }
+}
+
+function getSisterStatusLabel(status: SisterSceneStatus): string {
+  switch (status) {
+    case "seen":
+      return "Seen";
+    case "pending":
+      return "Pending";
     case "locked":
       return "Locked";
   }

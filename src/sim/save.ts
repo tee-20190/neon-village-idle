@@ -16,10 +16,10 @@ import {
 } from "../content/companionDefinitions";
 import { getDropDefinition } from "../content/dropDefinitions";
 import {
-  isSisterSceneId,
   isWorldEvidenceId,
   isWorldPostcardId
 } from "../content/worldEvidence";
+import { isSisterSceneId } from "../content/sisterRecognition";
 import type { HubZoneId } from "../village/hubZones";
 import {
   applyOfflineProgress,
