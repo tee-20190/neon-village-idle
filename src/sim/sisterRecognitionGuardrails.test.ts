@@ -16,14 +16,24 @@ describe("sister recognition guardrails", () => {
     }
   });
 
-  it("keeps Sister scenelets text-only placeholders", () => {
+  it("keeps Sister scenelet sources visual-only and sealed", () => {
     const ledger = read("src/ui/AtlasEvidenceLedger.tsx");
+    const scenelet = read("src/ui/scenelets/SisterChainScenelet.tsx");
+    const sceneletCss = read("src/ui/scenelets/SisterChainScenelet.css");
     const content = read("src/content/sisterRecognition.ts").toLowerCase();
 
     expect(ledger).not.toContain("<img");
     expect(ledger).toContain("data-sister-scene-id");
     expect(ledger).toContain("data-replacement-kind");
     expect(ledger).toContain("data-audio-cue-key");
+    expect(scenelet).not.toMatch(/from ["'].*sim/i);
+    expect(scenelet).not.toMatch(/from ["'].*phaser/i);
+    expect(scenelet).not.toContain("AudioEngine");
+    expect(scenelet).not.toContain("<img");
+    expect(scenelet).not.toContain("new URL(");
+    expect(scenelet).toContain('data-region="sister-silhouette"');
+    expect(scenelet).toContain('data-region="postcard-cue"');
+    expect(sceneletCss).toContain('[data-scenelet-state="reduced-motion"]');
     expect(content).not.toContain("open greenline");
     expect(content).not.toContain("travel now");
     expect(content).not.toContain("playable");

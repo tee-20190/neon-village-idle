@@ -49,6 +49,7 @@ export interface ToastContent {
   readonly eyebrow?: string;
   readonly heading: string;
   readonly body?: string;
+  readonly audioCueKey?: string;
 }
 
 export function TopBar({
@@ -303,6 +304,7 @@ export function NotificationToast({
       data-region="notification-toast"
       data-toast-type={toast.type}
       data-state="active"
+      data-audio-cue-key={toast.audioCueKey}
       data-reduced-motion={reducedMotion ? "true" : undefined}
       role="status"
       aria-live="polite"

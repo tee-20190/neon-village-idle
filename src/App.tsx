@@ -39,6 +39,7 @@ import type {
   ResourceId,
   RunObjective,
   RouteId,
+  SisterSceneId,
   UpgradeId
 } from "./sim/types";
 import { isResourceAtCap } from "./sim/finiteCap";
@@ -129,11 +130,16 @@ import {
   DropRevealCard
 } from "./ui/RevealCards";
 import {
+  SisterChainScenelet,
+  type SisterSceneletTriggerType
+} from "./ui/scenelets/SisterChainScenelet";
+import {
   RememberedRoutinesPanel,
   RoutineRow
 } from "./ui/RememberedRoutinesPanel";
 import { useDialogFocus } from "./ui/useDialogFocus";
 import type { CompanionDisplaySlotIndex } from "./sim/companions";
+import { getSisterRecognitionView } from "./sim/sisterRecognition";
 
 type PhaserVillageModule = typeof import("./village/PhaserVillage");
 
@@ -158,6 +164,15 @@ type RevealCardMountInput =
       readonly type: "companion";
       readonly item: CompanionHabitatItem;
     };
+
+type SisterSceneletMount = {
+  readonly id: string;
+  readonly sceneId: SisterSceneId;
+  readonly triggerType: SisterSceneletTriggerType;
+  readonly title: string;
+  readonly line: string;
+  readonly audioCueKey: string;
+};
 
 let phaserVillageModulePromise: Promise<PhaserVillageModule> | null = null;
 
@@ -444,8 +459,12 @@ function App() {
   const [firstRoutePickerOpen, setFirstRoutePickerOpen] = useState(false);
   const [chromeToasts, setChromeToasts] = useState<ToastContent[]>([]);
   const [revealCards, setRevealCards] = useState<RevealCardMount[]>([]);
+  const [sisterScenelets, setSisterScenelets] = useState<SisterSceneletMount[]>(
+    []
+  );
   const importSaveInputRef = useRef<HTMLInputElement>(null);
   const audioVisualStateRef = useRef<VillageVisualState | null>(null);
+  const activeSisterSceneletIdsRef = useRef<Set<SisterSceneId>>(new Set());
   const {
     game,
     activePanel,
@@ -521,7 +540,8 @@ function App() {
     newGameConfirmOpen ||
       game.offlineReport ||
       majorExpeditionCeremony ||
-      firstRoutePickerOpen
+      firstRoutePickerOpen ||
+      sisterScenelets.length > 0
   );
   useEffect(() => {
     if (!FEATURE_FLAGS.enableAudioEngine) return;
@@ -616,6 +636,28 @@ function App() {
         : { id, type: "companion", item: card.item };
     setRevealCards((current) => [nextCard, ...current].slice(0, 2));
   };
+  const dismissSisterScenelet = (id: string) => {
+    setSisterScenelets((current) => {
+      const scenelet = current.find((scene) => scene.id === id);
+      if (scenelet) {
+        activeSisterSceneletIdsRef.current.delete(scenelet.sceneId);
+      }
+      return current.filter((scene) => scene.id !== id);
+    });
+  };
+  const pushSisterScenelet = (
+    scenelet: Omit<SisterSceneletMount, "id">
+  ): boolean => {
+    if (activeSisterSceneletIdsRef.current.has(scenelet.sceneId)) {
+      return false;
+    }
+    activeSisterSceneletIdsRef.current.add(scenelet.sceneId);
+    const id = `${scenelet.sceneId}-scenelet-${Date.now()}-${Math.random()
+      .toString(16)
+      .slice(2)}`;
+    setSisterScenelets((current) => [{ ...scenelet, id }, ...current].slice(0, 1));
+    return true;
+  };
   const handleDropRevealEvent = (instanceId: number) => {
     const item = getDispatchLockerView(game).revealQueue.find(
       (queued) => queued.instance.instanceId === instanceId
@@ -644,6 +686,29 @@ function App() {
       body: item?.definition.name ?? `Companion ${instanceId}`
     });
   };
+  const handleAcknowledgeSisterScene = (sceneId: SisterSceneId) => {
+    const scene = getSisterRecognitionView(game).sceneRows.find(
+      (row) => row.id === sceneId && row.status === "pending"
+    );
+    if (scene) {
+      const mounted = pushSisterScenelet({
+        sceneId: scene.id,
+        triggerType: scene.triggerType,
+        title: scene.title,
+        line: scene.line,
+        audioCueKey: scene.audioCueKey
+      });
+      if (!mounted) return;
+      pushChromeToast({
+        type: "sister",
+        eyebrow: "Sister",
+        heading: "the dock raised a lantern.",
+        body: scene.title,
+        audioCueKey: scene.audioCueKey
+      });
+    }
+    controller.acknowledgeSisterScene(sceneId);
+  };
   useEffect(() => {
     if (chromeToasts.length === 0) return;
     const delayMs = userSettings.reducedMotion ? 3200 : 5200;
@@ -660,6 +725,14 @@ function App() {
     );
     return () => timers.forEach((timer) => window.clearTimeout(timer));
   }, [revealCards, userSettings.reducedMotion]);
+  useEffect(() => {
+    if (sisterScenelets.length === 0) return;
+    const delayMs = userSettings.reducedMotion ? 3200 : 5200;
+    const timers = sisterScenelets.map((scenelet) =>
+      window.setTimeout(() => dismissSisterScenelet(scenelet.id), delayMs)
+    );
+    return () => timers.forEach((timer) => window.clearTimeout(timer));
+  }, [sisterScenelets, userSettings.reducedMotion]);
   useEffect(() => {
     if (
       import.meta.env.MODE === "test" ||
@@ -858,6 +931,23 @@ function App() {
           </div>
         )}
 
+        {sisterScenelets.length > 0 && (
+          <div className="sister-scenelet-stack" aria-label="Sister scenelets">
+            {sisterScenelets.map((scenelet) => (
+              <SisterChainScenelet
+                key={scenelet.id}
+                sceneId={scenelet.sceneId}
+                triggerType={scenelet.triggerType}
+                title={scenelet.title}
+                line={scenelet.line}
+                audioCueKey={scenelet.audioCueKey}
+                reducedMotion={userSettings.reducedMotion}
+                onDismiss={() => dismissSisterScenelet(scenelet.id)}
+              />
+            ))}
+          </div>
+        )}
+
         <ResourceStrip game={game} rates={rates} />
 
         <ObjectiveStrip
@@ -1004,7 +1094,7 @@ function App() {
                 onAcknowledgeEvidence={controller.acknowledgeWorldEvidence}
                 onAcknowledgePostcard={controller.acknowledgeWorldPostcard}
                 onFeaturePostcard={controller.featureWorldPostcard}
-                onAcknowledgeSisterScene={controller.acknowledgeSisterScene}
+                onAcknowledgeSisterScene={handleAcknowledgeSisterScene}
                 reducedMotion={userSettings.reducedMotion}
               />
             )}

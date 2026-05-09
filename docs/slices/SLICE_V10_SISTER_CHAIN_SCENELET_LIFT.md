@@ -1,6 +1,6 @@
 # Slice V10 - Sister-Chain Scenelet Lift
 
-**Status:** ACTIVE 2026-05-09. Spec to be committed before implementation.
+**Status:** SHIPPED 2026-05-09. Spec committed first in `1a81a31`; implementation shipped after full verification.
 **Reference docs:** `docs/HYBRID_ROADMAP_2026_05_07.md`, `docs/RAINLINE_HUB_C_MODEL_GAMEPLAN.md`, `docs/INDEX.md`, `docs/slices/SLICE_0_23_SISTER_RECOGNITION_CHAIN.md`, `visuals/generated/claude-ai/sister_chain_anchor_scenelet_v1_raw.html`, `src/content/sisterRecognition.ts`, `src/sim/sisterRecognition.ts`, `src/App.tsx`, `src/ui/AtlasEvidenceLedger.tsx`.
 **Execution model:** Visual/chrome-only Codex slice on `main`. Author and commit this spec first, then implement. No save schema changes. No sim math, Sister definition edits, audio manifest changes, new raster assets, new NPC systems, or Greenline gameplay.
 
@@ -58,56 +58,56 @@ The V10 visual contracts are:
 **Spec:** Commit this spec before implementation and use `sister_chain_anchor_scenelet_v1_raw.html` as the visual source.
 
 **Acceptance criteria:**
-- [ ] `docs/slices/SLICE_V10_SISTER_CHAIN_SCENELET_LIFT.md` is committed before code changes.
-- [ ] `docs/INDEX.md` lists V10 as the active visual codex slice.
-- [ ] The flagship raw HTML is not regenerated, simplified into a generic modal, or replaced with a new design.
+- [x] `docs/slices/SLICE_V10_SISTER_CHAIN_SCENELET_LIFT.md` is committed before code changes.
+- [x] `docs/INDEX.md` lists V10 as the active visual codex slice.
+- [x] The flagship raw HTML is not regenerated, simplified into a generic modal, or replaced with a new design.
 
 ### S2. Scenelet Component Lift
 
 **Spec:** Add the reusable scenelet component with the flagship DOM contract.
 
 **Acceptance criteria:**
-- [ ] Root uses `className="scenelet-page"` with `data-region="root"` and `aria-label="Sister-Chain Anchor Scenelet - Watershed Recognition Moment"`.
-- [ ] Root exposes `data-scene-id`, `data-trigger-type`, `data-scenelet-state="canonical|postcard-in-hand|empty-dock|reduced-motion"`, and `data-audio-cue-key`.
-- [ ] `data-region="sky"`, `rainline-arc`, `distant-pylon`, `rain-streaks`, `rain-streak`, `water`, `water-ripple`, `lantern-reflection`, `plank-floor`, `plank-line`, `dock`, `dock-posts`, `dock-railing`, `dock-lantern`, `dock-lantern-halo`, `dock-lantern-bulb`, `sister-silhouette`, `sister-rim-light`, `sister-lantern`, `sister-lantern-halo`, and `sister-lantern-bulb` render.
-- [ ] The Sister silhouette remains silhouette-only: no face, eyes, mouth, portrait detail, or skin shading.
-- [ ] The component accepts `sceneId`, `triggerType`, `line`, `title`, `reducedMotion`, and `onDismiss` without importing sim or content modules.
+- [x] Root uses `className="scenelet-page"` with `data-region="root"` and `aria-label="Sister-Chain Anchor Scenelet - Watershed Recognition Moment"`.
+- [x] Root exposes `data-scene-id`, `data-trigger-type`, `data-scenelet-state="canonical|postcard-in-hand|empty-dock|reduced-motion"`, and `data-audio-cue-key`.
+- [x] `data-region="sky"`, `rainline-arc`, `distant-pylon`, `rain-streaks`, `rain-streak`, `water`, `water-ripple`, `lantern-reflection`, `plank-floor`, `plank-line`, `dock`, `dock-posts`, `dock-railing`, `dock-lantern`, `dock-lantern-halo`, `dock-lantern-bulb`, `sister-silhouette`, `sister-rim-light`, `sister-lantern`, `sister-lantern-halo`, and `sister-lantern-bulb` render.
+- [x] The Sister silhouette remains silhouette-only: no face, eyes, mouth, portrait detail, or skin shading.
+- [x] The component accepts `sceneId`, `triggerType`, `line`, `title`, `reducedMotion`, and `onDismiss` without importing sim or content modules.
 
 ### S3. Variant Contracts
 
 **Spec:** Preserve flagship alternate states and map runtime scenes onto them.
 
 **Acceptance criteria:**
-- [ ] `sister.dock_first_watershed` renders `canonical`.
-- [ ] `sister.first_evidence_line` and `sister.greenline_warning` render `postcard-in-hand`.
-- [ ] `empty-dock` can render without a scene ID for locked/pre-recognition tests and future surfaces.
-- [ ] `data-region="empty-dock-inset"` renders the pre-recognition variant.
-- [ ] `data-region="postcard-in-hand-inset"` and `data-region="postcard-cue"` render the alternate trigger variant.
-- [ ] Greenline warning copy stays sealed/not-playable and never implies travel.
+- [x] `sister.dock_first_watershed` renders `canonical`.
+- [x] `sister.first_evidence_line` and `sister.greenline_warning` render `postcard-in-hand`.
+- [x] `empty-dock` can render without a scene ID for locked/pre-recognition tests and future surfaces.
+- [x] `data-region="empty-dock-inset"` renders the pre-recognition variant.
+- [x] `data-region="postcard-in-hand-inset"` and `data-region="postcard-cue"` render the alternate trigger variant.
+- [x] Greenline warning copy stays sealed/not-playable and never implies travel.
 
 ### S4. App Mount and Actions
 
 **Spec:** Mount the scenelet at the 0.23 action point without changing game semantics.
 
 **Acceptance criteria:**
-- [ ] Clicking `File recognition` pushes one scenelet overlay for the pending scene.
-- [ ] The existing `controller.acknowledgeSisterScene(sceneId)` still fires exactly once.
-- [ ] The existing Sister row transitions to seen after acknowledgement.
-- [ ] A sister chrome toast fires with existing `type="sister"` and `sfx_sister_recognition` cue key context.
-- [ ] Overlay dismiss, auto-dismiss, and reduced-motion timing do not write to save state.
-- [ ] Multiple rapid clicks do not create duplicate overlays for the same scene ID.
+- [x] Clicking `File recognition` pushes one scenelet overlay for the pending scene.
+- [x] The existing `controller.acknowledgeSisterScene(sceneId)` still fires exactly once.
+- [x] The existing Sister row transitions to seen after acknowledgement.
+- [x] A sister chrome toast fires with existing `type="sister"` and `sfx_sister_recognition` cue key context.
+- [x] Overlay dismiss, auto-dismiss, and reduced-motion timing do not write to save state.
+- [x] Multiple rapid clicks do not create duplicate overlays for the same scene ID.
 
 ### S5. Verification and Guardrails
 
 **Spec:** Add focused tests, keep source boundaries intact, run full gates, and smoke in the browser.
 
 **Acceptance criteria:**
-- [ ] Targeted V10 tests pass.
-- [ ] Source guardrail proves `SisterChainScenelet` has no sim/core/Phaser/audio imports and no raster/image imports.
-- [ ] Full `npm.cmd run test` passes.
-- [ ] `npm.cmd run build` passes.
-- [ ] Dev boot at `http://127.0.0.1:5173/?qaState=visual-evidence-ledger` can click File recognition and shows the scenelet root/sky/rainline/dock/sister/lantern/variant contracts with no console errors or React warnings.
-- [ ] Self-evaluation block records files changed, behavior shipped, commands run, risks, and next slice.
+- [x] Targeted V10 tests pass.
+- [x] Source guardrail proves `SisterChainScenelet` has no sim/core/Phaser/audio imports and no raster/image imports.
+- [x] Full `npm.cmd run test` passes.
+- [x] `npm.cmd run build` passes.
+- [x] Dev boot at `http://127.0.0.1:5173/?qaState=visual-evidence-ledger` can click File recognition and shows the scenelet root/sky/rainline/dock/sister/lantern/variant contracts with no console errors or React warnings.
+- [x] Self-evaluation block records files changed, behavior shipped, commands run, risks, and next slice.
 
 ---
 
@@ -147,3 +147,14 @@ Before declaring V10 done, report:
 - Commands run and pass/fail status.
 - Known risks or limitations.
 - Recommended next slice.
+
+## Self-Evaluation - 2026-05-09
+
+- Files changed: `src/ui/scenelets/SisterChainScenelet.tsx`, `src/ui/scenelets/SisterChainScenelet.css`, `src/ui/scenelets/SisterChainScenelet.test.tsx`, `src/App.tsx`, `src/App.test.tsx`, `src/ui/chrome/Chrome.tsx`, `src/sim/sisterRecognitionGuardrails.test.ts`, `docs/INDEX.md`, and this spec.
+- Components/artifacts lifted: flagship #8 `sister_chain_anchor_scenelet_v1_raw.html` became `SisterChainScenelet`, with root/sky/rainline/rain/water/plank/dock/lantern/Sister/inset data-region anchors preserved.
+- Behavior shipped: `File recognition` mounts one overlay for the pending Sister scene, pushes a sister toast with `data-audio-cue-key="sfx_sister_recognition"`, calls the existing save-backed acknowledgement, transitions the scene row to seen, and auto/manual dismisses without save-schema or sim changes.
+- Variants shipped: `canonical`, `postcard-in-hand`, `empty-dock`, and `reduced-motion`. Browser smoke ran with reduced motion enabled, proving static fallback while preserving canonical variant metadata.
+- Verification: targeted V10 suite passed (4 files, 28 tests); full `npm.cmd run test` passed (77 files, 524 tests); `npm.cmd run build` passed. Browser smoke at `http://127.0.0.1:5173/?qaState=visual-evidence-ledger` clicked `File recognition`; scenelet appeared in 541 ms with root/sky/rainline/dock/lantern/Sister/inset contracts and zero console warnings/errors.
+- Bundle delta from V9 baseline: CSS gzip 27.30 kB -> 29.42 kB (+2.12 kB); main JS gzip 208.25 kB -> 210.73 kB (+2.48 kB); total visual-lift delta remains below the +120 kB gzip budget.
+- Known risks: the Atlas callout still contains the pre-click Sister placeholder body copy until a scene is filed; V10 replaces the filed recognition moment rather than redesigning the V9 ledger host.
+- Recommended next slice: V11 Drop icon mounting + size pass.

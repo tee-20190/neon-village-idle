@@ -1,4 +1,11 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within
+} from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import App, { getLatestRouteReturnSummary } from "./App";
@@ -234,6 +241,74 @@ describe("App atlas wiring", () => {
         .getAttribute("data-card-type")
     ).toBe("companion");
     expect(screen.getByText("the habitat has a new resident.")).toBeTruthy();
+  });
+
+  it("mounts a Sister scenelet and toast when recognition is filed", async () => {
+    const base = makeShellReadyState();
+    const saved: GameState = {
+      ...base,
+      world: {
+        ...base.world,
+        firstRouteId: "market_alley_ruins"
+      },
+      discoveries: ["market_alley_ruins"],
+      prestige: {
+        ...base.prestige,
+        lifetimeRouteCompletions: {
+          ...base.prestige.lifetimeRouteCompletions,
+          market_alley_ruins: 1
+        },
+        watershed: {
+          ...base.prestige.watershed,
+          generation: 1,
+          lifetimeMarks: 1,
+          sealLevels: {
+            ...base.prestige.watershed.sealLevels,
+            rows_under_glass: 1
+          }
+        }
+      }
+    };
+    window.localStorage.setItem(STORAGE_KEY, serializeGame(saved, Date.now()));
+
+    render(<App />);
+
+    fireEvent.click(await continueVillage());
+    const sisterCallout = await screen.findByLabelText(
+      "Sister Recognition Chain"
+    );
+    fireEvent.click(
+      within(sisterCallout).getByRole("button", { name: "File recognition" })
+    );
+
+    const scenelet = await screen.findByLabelText(
+      "Sister-Chain Anchor Scenelet - Watershed Recognition Moment"
+    );
+    expect(scenelet.getAttribute("data-scene-id")).toBe(
+      "sister.dock_first_watershed"
+    );
+    expect(scenelet.getAttribute("data-trigger-type")).toBe(
+      "first_watershed_seal"
+    );
+    expect(scenelet.getAttribute("data-scenelet-state")).toBe("canonical");
+    expect(scenelet.querySelector('[data-region="sister-silhouette"]'))
+      .toBeTruthy();
+    expect(scenelet.querySelector('[data-region="sister-lantern"]')).toBeTruthy();
+
+    const toast = screen
+      .getByText("the dock raised a lantern.")
+      .closest('[data-region="notification-toast"]');
+    expect(toast?.getAttribute("data-toast-type")).toBe("sister");
+    expect(toast?.getAttribute("data-audio-cue-key")).toBe(
+      "sfx_sister_recognition"
+    );
+    await waitFor(() => {
+      expect(
+        document.querySelector(
+          '[data-sister-scene-id="sister.dock_first_watershed"][data-sister-scene-status="seen"]'
+        )
+      ).toBeTruthy();
+    });
   });
 
   it("persists reduced-motion settings and passes them to the village renderer", async () => {
