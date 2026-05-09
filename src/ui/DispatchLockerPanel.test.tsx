@@ -5,17 +5,25 @@ import type { DropInstance, GameState } from "../sim/types";
 import { DispatchLockerPanel } from "./DispatchLockerPanel";
 
 describe("DispatchLockerPanel", () => {
-  it("renders the locked text-only placeholder before drops unlock", () => {
-    renderLocker(createInitialGameState(0));
+  it("renders the locked visual locker shell before drops unlock", () => {
+    const { container } = renderLocker(createInitialGameState(0));
 
     expect(screen.getByLabelText("Dispatch Locker")).toBeTruthy();
-    expect(screen.getByText("Route finds locked")).toBeTruthy();
-    expect(screen.getByText("TEXT PLACEHOLDER")).toBeTruthy();
-    expect(document.querySelector("img")).toBeNull();
+    expect(
+      screen.getByText("Flooded Server Farm opens this shelf after the crew proves the route.")
+    ).toBeTruthy();
+    expect(container.querySelector('[data-region="root"]')).toBeTruthy();
+    expect(container.querySelector('[data-region="frame"]')).toBeTruthy();
+    expect(container.querySelector('[data-region="lantern-bulb"]')).toBeTruthy();
+    expect(container.querySelectorAll('[data-region="equipped-pedestal"]')).toHaveLength(3);
+    expect(container.querySelectorAll('[data-region="inventory-cubby"]')).toHaveLength(24);
+    expect(container.querySelectorAll('[data-region="set-row"]').length).toBeGreaterThan(0);
+    expect(container.querySelector('[data-region="chalkboard-pity"]')).toBeTruthy();
+    expect(screen.queryByText("TEXT PLACEHOLDER")).toBeNull();
   });
 
   it("renders empty unlocked locker state", () => {
-    renderLocker({
+    const { container } = renderLocker({
       ...createInitialGameState(0),
       drops: {
         ...createInitialGameState(0).drops,
@@ -23,38 +31,59 @@ describe("DispatchLockerPanel", () => {
       }
     });
 
-    expect(screen.getByText("Route finds")).toBeTruthy();
+    expect(screen.getByText("0 / 24 stowed")).toBeTruthy();
     expect(screen.getByText("Routes are ready. No route find has come home yet.")).toBeTruthy();
+    expect(
+      Array.from(container.querySelectorAll('[data-region="equipped-pedestal"]')).every(
+        (node) => node.getAttribute("data-equipped") === "false"
+      )
+    ).toBe(true);
+    expect(
+      Array.from(container.querySelectorAll('[data-region="inventory-cubby"]')).every(
+        (node) => node.getAttribute("data-occupied") === "false"
+      )
+    ).toBe(true);
   });
 
-  it("renders inventory, reveal queue, and calls text-only click handlers", () => {
+  it("renders inventory, reveal queue, and calls locker click handlers", () => {
     const handlers = makeHandlers();
-    const game = withDrops([
+    const game = withSelectedDrop(withDrops([
       makeDrop(1, "drop.silt_glass", "common", 2),
       makeDrop(2, "drop.canal_spool", "uncommon", 4),
       makeDrop(3, "drop.pebble_knot", "rare", 5)
-    ]);
+    ]), 2);
 
-    renderLocker(game, handlers);
+    const { container } = renderLocker(game, handlers);
 
     expect(handlers.onDropRevealEvent).toHaveBeenCalledWith(1);
     expect(screen.getByText("New route finds")).toBeTruthy();
     expect(screen.getAllByText("Silt Glass").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Canal Spool").length).toBeGreaterThan(0);
-    expect(screen.getByText("3 finds")).toBeTruthy();
+    expect(screen.getByText("3 / 24 stowed")).toBeTruthy();
     expect(
       screen.getByText(
         "Market Alley Ruins crew brought back a common lens from the rainline workbench."
       )
     ).toBeTruthy();
     expect(screen.getByText("Canal Silt set / +4 departure prep")).toBeTruthy();
-    expect(document.querySelector("img")).toBeNull();
+    expect(container.querySelectorAll('[data-region="inventory-cubby"]')).toHaveLength(24);
+    expect(container.querySelectorAll('[data-region="inventory-cubby"][data-occupied="true"]')).toHaveLength(3);
+
+    const selectedCubby = container.querySelector(
+      '[data-region="inventory-cubby"][data-instance-id="2"]'
+    );
+    expect(selectedCubby?.getAttribute("data-slot")).toBe("kit");
+    expect(selectedCubby?.getAttribute("data-rarity")).toBe("uncommon");
+    expect(selectedCubby?.getAttribute("data-selected")).toBe("true");
 
     fireEvent.click(screen.getAllByRole("button", { name: "Seen" })[0]);
     expect(handlers.onAcknowledgeReveal).toHaveBeenCalledWith(1);
 
     fireEvent.click(screen.getByRole("button", { name: "Mark all seen" }));
     expect(handlers.onAcknowledgeAllReveals).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole("button", { name: "Stowed: Canal Spool" }));
+    expect(handlers.onSelectDrop).toHaveBeenCalledWith(2);
 
     fireEvent.click(screen.getAllByRole("button", { name: "Equip Kit" })[0]);
     expect(handlers.onEquipDrop).toHaveBeenCalledWith(2);
@@ -67,7 +96,7 @@ describe("DispatchLockerPanel", () => {
       makeDrop(3, "drop.pebble_knot", "rare", 5)
     ]);
 
-    renderLocker({
+    const { container } = renderLocker({
       ...game,
       drops: {
         ...game.drops,
@@ -88,9 +117,24 @@ describe("DispatchLockerPanel", () => {
     expect(screen.getAllByText("Canal Spool").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Equipped").length).toBeGreaterThan(0);
     expect(screen.queryByText("New route finds")).toBeNull();
+    expect(
+      container.querySelector(
+        '[data-region="equipped-pedestal"][data-slot="lens"][data-equipped="true"]'
+      )
+    ).toBeTruthy();
+    expect(
+      container.querySelector(
+        '[data-region="equipped-pedestal"][data-slot="kit"][data-equipped="true"]'
+      )
+    ).toBeTruthy();
+    expect(
+      container.querySelector(
+        '[data-region="equipped-pedestal"][data-slot="charm"][data-equipped="false"]'
+      )
+    ).toBeTruthy();
   });
 
-  it("marks the text-only locker when explicit reduced motion is enabled", () => {
+  it("marks the visual locker when explicit reduced motion is enabled", () => {
     const { container } = renderLocker(
       withDrops([makeDrop(1, "drop.silt_glass", "common", 2)]),
       makeHandlers(),
@@ -100,7 +144,8 @@ describe("DispatchLockerPanel", () => {
     const locker = container.querySelector(".dispatch-locker");
     expect(locker?.classList.contains("reduced-motion")).toBe(true);
     expect(locker?.getAttribute("data-reduced-motion")).toBe("true");
-    expect(document.querySelector("img")).toBeNull();
+    expect(container.querySelector('[data-region="root"]')).toBeTruthy();
+    expect(container.querySelector('[data-region="inventory-grid"]')).toBeTruthy();
   });
 });
 
@@ -142,6 +187,19 @@ function withDrops(drops: DropInstance[]): GameState {
       discoveredDefs: Array.from(new Set(drops.map((drop) => drop.defId))),
       unlocked: true,
       nextInstanceId: drops.length + 1
+    }
+  };
+}
+
+function withSelectedDrop(game: GameState, selectedInstanceId: number): GameState {
+  return {
+    ...game,
+    drops: {
+      ...game.drops,
+      locker: {
+        ...game.drops.locker,
+        selectedInstanceId
+      }
     }
   };
 }

@@ -1,6 +1,6 @@
 # Slice V6 - Dispatch Locker Lift
 
-**Status:** ACTIVE 2026-05-09. Spec to be committed before implementation.
+**Status:** SHIPPED 2026-05-09.
 **Reference docs:** `docs/HYBRID_ROADMAP_2026_05_07.md`, `docs/RAINLINE_HUB_C_MODEL_GAMEPLAN.md`, `docs/INDEX.md`, `src/audio/audioAssetManifest.ts`, `visuals/generated/claude-ai/dispatch_locker_v1_raw.html`, `src/ui/DispatchLockerPanel.tsx`, `src/sim/dropLocker.ts`.
 **Execution model:** Visual/chrome-only Codex slice on `main`. Author spec first, commit spec/index update, then implement. No save schema changes. No sim math, balance, audio manifest, route/drop tables, or new assets.
 
@@ -49,54 +49,54 @@ The shipped panel must keep the existing drop locker view model and actions, but
 **Spec:** Commit this spec before implementation and use `dispatch_locker_v1_raw.html` as the visual source.
 
 **Acceptance criteria:**
-- [ ] `docs/slices/SLICE_V6_DISPATCH_LOCKER_LIFT.md` is committed before code changes.
-- [ ] `docs/INDEX.md` lists V6 as the active visual codex slice.
-- [ ] The flagship raw HTML is not regenerated or simplified.
+- [x] `docs/slices/SLICE_V6_DISPATCH_LOCKER_LIFT.md` is committed before code changes.
+- [x] `docs/INDEX.md` lists V6 as the active visual codex slice.
+- [x] The flagship raw HTML is not regenerated or simplified.
 
 ### S2. Locker Frame and Pedestals
 
 **Spec:** Render the flagship locker root/frame/interior and three equipped pedestals.
 
 **Acceptance criteria:**
-- [ ] Root uses `className="locker-panel"` and `data-region="root"` with `aria-label="Dispatch Locker"`.
-- [ ] Decorative frame renders `data-region="frame"` and `data-region="lantern-bulb"`.
-- [ ] Equipped row renders `data-region="equipped-row"`.
-- [ ] Three `data-region="equipped-pedestal"` nodes render for `lens`, `kit`, and `charm`.
-- [ ] Empty/unequipped slots render a visible empty-pedestal alt-state, not a text-only placeholder card.
+- [x] Root uses `className="locker-panel"` and `data-region="root"` with `aria-label="Dispatch Locker"`.
+- [x] Decorative frame renders `data-region="frame"` and `data-region="lantern-bulb"`.
+- [x] Equipped row renders `data-region="equipped-row"`.
+- [x] Three `data-region="equipped-pedestal"` nodes render for `lens`, `kit`, and `charm`.
+- [x] Empty/unequipped slots render a visible empty-pedestal alt-state, not a text-only placeholder card.
 
 ### S3. Inventory Pegboard
 
 **Spec:** Bind runtime inventory to the 24-cubby pegboard contract.
 
 **Acceptance criteria:**
-- [ ] `data-region="inventory-grid"` and `data-region="capacity-readout"` render.
-- [ ] Exactly 24 `data-region="inventory-cubby"` buttons render on desktop.
-- [ ] Occupied cubbies include `data-occupied="true"`, `data-instance-id`, label, slot, rarity, and set metadata.
-- [ ] Empty cubbies include `data-occupied="false"` and a hook-only visual fallback.
-- [ ] Selecting a cubby calls `onSelectDrop`.
+- [x] `data-region="inventory-grid"` and `data-region="capacity-readout"` render.
+- [x] Exactly 24 `data-region="inventory-cubby"` buttons render on desktop.
+- [x] Occupied cubbies include `data-occupied="true"`, `data-instance-id`, label, slot, rarity, and set metadata.
+- [x] Empty cubbies include `data-occupied="false"` and a hook-only visual fallback.
+- [x] Selecting a cubby calls `onSelectDrop`.
 
 ### S4. Set Strip, Detail, and Reveal Controls
 
 **Spec:** Preserve existing locker behavior inside the visual shell.
 
 **Acceptance criteria:**
-- [ ] Reveal queue remains visible when drops are unacknowledged.
-- [ ] `Seen` and `Mark all seen` still call the existing handlers.
-- [ ] Equip controls still call `onEquipDrop`.
-- [ ] Selected detail remains present for the selected item.
-- [ ] Set progress renders from `view.sets` with `data-region="set-row"` and `data-region="set-progress-segment"`.
-- [ ] Chalkboard line renders as `data-region="chalkboard-pity"`.
+- [x] Reveal queue remains visible when drops are unacknowledged.
+- [x] `Seen` and `Mark all seen` still call the existing handlers.
+- [x] Equip controls still call `onEquipDrop`.
+- [x] Selected detail remains present for the selected item.
+- [x] Set progress renders from `view.sets` with `data-region="set-row"` and `data-region="set-progress-segment"`.
+- [x] Chalkboard line renders as `data-region="chalkboard-pity"`.
 
 ### S5. Verification and Self-Evaluation
 
 **Spec:** Add focused tests, run the full suite/build, and perform browser boot smoke.
 
 **Acceptance criteria:**
-- [ ] Targeted V6 tests pass.
-- [ ] Full `npm.cmd run test` passes.
-- [ ] `npm.cmd run build` passes.
-- [ ] Dev boot at `http://127.0.0.1:5173/` can open Dispatch Locker and shows root/frame/pedestals/24 cubbies/set strip/chalkboard with no console errors or React warnings.
-- [ ] Self-evaluation block records files changed, behavior shipped, commands run, risks, and next slice.
+- [x] Targeted V6 tests pass.
+- [x] Full `npm.cmd run test` passes.
+- [x] `npm.cmd run build` passes.
+- [x] Dev boot at `http://127.0.0.1:5173/` can open Dispatch Locker and shows root/frame/pedestals/24 cubbies/set strip/chalkboard with no console errors or React warnings.
+- [x] Self-evaluation block records files changed, behavior shipped, commands run, risks, and next slice.
 
 ---
 
@@ -135,3 +135,22 @@ Before declaring V6 done, report:
 - Known risks or limitations.
 - Recommended next slice.
 
+---
+
+## Self-Evaluation - 2026-05-09
+
+**Files changed:** `src/ui/DispatchLockerPanel.tsx`, `src/ui/DispatchLockerPanel.css`, `src/ui/DispatchLockerPanel.test.tsx`, `docs/slices/SLICE_V6_DISPATCH_LOCKER_LIFT.md`, `docs/INDEX.md`.
+
+**Components/artifacts lifted:** `DispatchLockerPanel` now ports the `dispatch_locker_v1_raw.html` visual contract into live React markup: `locker-panel`, frame, slatted window, lantern bulb, equipped-row pedestals, 24-cubby pegboard, set strip, chalkboard/pity line, reveal queue, and selected detail.
+
+**Behavior shipped:** Existing selection, equip, acknowledge-one, acknowledge-all, and drop-reveal event handlers are preserved. Occupied cubbies expose instance, slot, rarity, and set metadata; empty cubbies and empty pedestals render CSS/SVG blank-state fallbacks. Reduced-motion disables nonessential locker and reveal animation via explicit class/attribute and media query.
+
+**Commands run:**
+- `npm.cmd run test -- src/ui/DispatchLockerPanel.test.tsx` - passed, 5 tests.
+- `npm.cmd run test` - passed, 75 files / 515 tests.
+- `npm.cmd run build` - passed. Current gzip output: CSS 22.22 kB, main JS 201.61 kB, Phaser chunk 354.97 kB; visual-lift delta remains about +3.36 kB gzip versus the last recorded baseline, well under the +120 kB budget.
+- Browser smoke at `http://127.0.0.1:5173/?qaState=first-route-return` - passed. DOM counts: root 1, frame 1, lantern 1, pedestals 3, cubbies 24, set rows 6, chalkboard 1, legacy `TEXT PLACEHOLDER` 0. Console warning/error log count: 0.
+
+**Known risks or limitations:** Browser smoke used the existing dev QA fixture, which opens the locker in the live Expedition panel but does not seed occupied drops. Occupied cubby/reveal/equip behavior is covered by focused component tests. V7 still owns the final rarity frame and reveal-card lift; V11 still owns real drop icon mounting and size pass.
+
+**Recommended next slice:** V7 unified reveal/frame lift. Author `docs/slices/SLICE_V7_UNIFIED_REVEAL_FRAME_LIFT.md` first, then replace the remaining reveal-card placeholder surfaces with `RarityFrame`, `DropRevealCard`, and `CompanionRevealCard`.
