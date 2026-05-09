@@ -2,7 +2,7 @@
 
 **Single entry point for the Neon Village docs tree.** Read this first; every other doc is reachable from here.
 
-Last updated: 2026-05-09 (Visual codex V14 shipped; V15 cohabitation + perf pass next).
+Last updated: 2026-05-09 (Visual codex V15 cohabitation + perf pass active).
 
 ---
 
@@ -88,8 +88,9 @@ Codex `/goal` targets. Each spec is rigorously written: acceptance criteria, in/
 | [`slices/SLICE_V12_POSTCARD_ART_MOUNTING.md`](slices/SLICE_V12_POSTCARD_ART_MOUNTING.md) | SHIPPED 2026-05-09 | Visual codex V12: Tier 1 postcard raster mounting inside the Atlas Evidence Ledger with blank tier scaffolds. |
 | [`slices/SLICE_V13_REDUCED_MOTION_VERIFICATION_PASS.md`](slices/SLICE_V13_REDUCED_MOTION_VERIFICATION_PASS.md) | SHIPPED 2026-05-09 | Visual codex V13: reduced-motion fallback matrix hardening and verification coverage. |
 | [`slices/SLICE_V14_VISUAL_REACTIVITY_BINDING_AUDIT.md`](slices/SLICE_V14_VISUAL_REACTIVITY_BINDING_AUDIT.md) | SHIPPED 2026-05-09 | Visual codex V14: visual reactivity fan-out audit across drops, companions, evidence, sister chain, watershed seals, route memory, automation, and finite caps. |
+| [`slices/SLICE_V15_COHABITATION_PERF_PASS.md`](slices/SLICE_V15_COHABITATION_PERF_PASS.md) | ACTIVE 2026-05-09 | Visual codex V15: cohabitation, runtime perf, layout-shift, and final visual readiness pass. |
 
-**RESUME FROM:** Visual codex V15 - Cohabitation + perf pass. Author `docs/slices/SLICE_V15_COHABITATION_PERF_PASS.md` first if missing, then verify zone plate SVG paint, toast layout shift, reveal-card mount time, Memory Primer CLS, and bundle delta without save-schema changes.
+**RESUME FROM:** Visual codex V15 - Cohabitation + perf pass implementation. Implement `docs/slices/SLICE_V15_COHABITATION_PERF_PASS.md`, then verify zone plate SVG paint, toast layout shift, reveal-card mount time, Memory Primer CLS, default-viewport Atlas/ledger fit, and bundle delta without save-schema changes.
 
 **To add a new slice:** write the spec as `slices/SLICE_X_Y_NAME.md` mirroring the 0.13 spec's section structure. Then paste the `/goal` directive from the spec's top into Codex.
 
