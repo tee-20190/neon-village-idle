@@ -2968,6 +2968,12 @@ button:not(:disabled):focus-visible {
   }
 }
 
+@media (max-width: 1199px) {
+  .game-frame.panel-open .objective-strip {
+    display: none;
+  }
+}
+
 @media (min-width: 1200px) {
   .game-frame {
     --bottom-ui-height: 128px;
