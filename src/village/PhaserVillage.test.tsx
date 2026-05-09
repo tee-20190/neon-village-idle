@@ -34,6 +34,18 @@ vi.mock("./VillageScene", () => ({
   }))
 }));
 
+vi.mock("./HubZonePlate", () => ({
+  default: ({
+    zoneId,
+    state
+  }: {
+    readonly zoneId: string;
+    readonly state: string;
+  }) => <div data-testid="hub-zone-plate" data-zone-id={zoneId} data-state={state} />,
+  getHubZonePlateState: () => "active",
+  isHubZonePlateZoneId: (zoneId: string) => zoneId !== "commons-plaza"
+}));
+
 vi.mock("./RainlinePlate", () => ({
   default: () => <div data-testid="rainline-plate" />
 }));
@@ -58,6 +70,23 @@ describe("PhaserVillage plate bridge", () => {
     );
 
     expect(screen.getByTestId("rainline-plate")).toBeTruthy();
+    expect(phaserMocks.Game).toHaveBeenCalledTimes(1);
+  });
+
+  it("renders the V2 hub zone plate for non-Commons zones", () => {
+    const visualState = getVillageVisualState(createInitialGameState(0));
+
+    render(
+      <PhaserVillage
+        visualState={visualState}
+        currentZoneId="lantern-gate-plaza"
+        onVisitBuilding={vi.fn()}
+        onTalkToNpc={vi.fn()}
+      />
+    );
+
+    expect(screen.getByTestId("hub-zone-plate")).toBeTruthy();
+    expect(screen.queryByTestId("rainline-plate")).toBeNull();
     expect(phaserMocks.Game).toHaveBeenCalledTimes(1);
   });
 });

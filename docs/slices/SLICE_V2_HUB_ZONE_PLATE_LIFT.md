@@ -1,6 +1,6 @@
 # Slice V2 - Hub Zone Plate Lift
 
-**Status:** /goal-ready visual slice spec. Created 2026-05-09.
+**Status:** SHIPPED 2026-05-09. Spec/source committed first in `c7928e2`; implementation committed as the V2 follow-up.
 **Reference docs:** `docs/HYBRID_ROADMAP_2026_05_07.md`, `docs/RAINLINE_HUB_C_MODEL_GAMEPLAN.md`, `docs/INDEX.md`, `src/village/hubZones.ts`, `src/audio/audioAssetManifest.ts`, `visuals/generated/claude-ai/unified_hub_zone_plate_styleboard_v1_raw.html`.
 **Execution model:** Visual/chrome-only Codex slice on `main`. Author spec first, commit spec/source artifact, then implement. No save schema changes. No sim math, balance, audio manifest, or Phaser progression ownership changes.
 
@@ -48,54 +48,54 @@ Each V2 plate supports the state contract `idle | active | event-trigger | condi
 **Spec:** Add a typed artifact module that contains the five V2 zone plate SVG strings and the overlay-region metadata extracted from `unified_hub_zone_plate_styleboard_v1_raw.html`.
 
 **Acceptance criteria:**
-- [ ] All five V2 zone IDs are represented exactly.
-- [ ] Each zone has SVG markup for `idle`, `active`, `event-trigger`, `condition-applied`, and `reduced-motion`.
-- [ ] SVG `viewBox="0 0 960 540"` is preserved.
-- [ ] Artifact overlay regions retain `data-overlay-id`, `data-zone-id`, and percentage `left/top/width/height` bounds.
-- [ ] The artifact prompt/raw HTML files are tracked as source-of-truth inputs.
+- [x] All five V2 zone IDs are represented exactly.
+- [x] Each zone has SVG markup for `idle`, `active`, `event-trigger`, `condition-applied`, and `reduced-motion`.
+- [x] SVG `viewBox="0 0 960 540"` is preserved.
+- [x] Artifact overlay regions retain `data-overlay-id`, `data-zone-id`, and percentage `left/top/width/height` bounds.
+- [x] The artifact prompt/raw HTML files are tracked as source-of-truth inputs.
 
 ### S2. HubZonePlate Component
 
 **Spec:** Add `HubZonePlate` as a React component with typed `zoneId`, `state`, and `reducedMotion` props. The component renders the selected SVG, wraps it in an aspect-ratio container, and exposes overlay/mount anchors as stable DOM nodes.
 
 **Acceptance criteria:**
-- [ ] Component lives under `src/village/` with CSS colocated or imported through the existing village path.
-- [ ] `data-region="zone-backdrop"` and `data-region="overlay-region"` are present.
-- [ ] `data-zone-id` and `data-state` reflect the passed props.
-- [ ] At least 24 total mount anchors exist across the five V2 zones, preserving every artifact overlay anchor and adding registry-derived future mount anchors where needed.
-- [ ] No `any` casts are introduced for data attributes or refs.
+- [x] Component lives under `src/village/` with CSS colocated or imported through the existing village path.
+- [x] `data-region="zone-backdrop"` and `data-region="overlay-region"` are present.
+- [x] `data-zone-id` and `data-state` reflect the passed props.
+- [x] At least 24 total mount anchors exist across the five V2 zones, preserving every artifact overlay anchor and adding registry-derived future mount anchors where needed.
+- [x] No `any` casts are introduced for data attributes or refs.
 
 ### S3. State Derivation
 
 **Spec:** Add a pure helper that maps `(zoneId, visualState, reducedMotion)` to `HubZonePlateState`. The state is cumulative: reduced motion wins, visible condition assets become `condition-applied`, visible ambient/particle transition assets become `event-trigger`, visible zone progress/objective activity becomes `active`, otherwise `idle`.
 
 **Acceptance criteria:**
-- [ ] Uses existing `getVisibleVillageAssetIdsForHubZone` / hub coverage data.
-- [ ] Does not alter `src/sim/*.ts` or save state.
-- [ ] Derives deterministic states for all five V2 zones.
-- [ ] Focused tests cover each of the five state values.
+- [x] Uses existing `getVisibleVillageAssetIdsForHubZone` / hub coverage data.
+- [x] Does not alter `src/sim/*.ts` or save state.
+- [x] Derives deterministic states for all five V2 zones.
+- [x] Focused tests cover each of the five state values.
 
 ### S4. Live Hub Mount
 
 **Spec:** Mount `HubZonePlate` in `PhaserVillage` when `currentZoneId` is one of the five V2 zones. Keep the existing `RainlinePlate` path for `commons-plaza` until V3. Preserve `domBackdropActive` so the Phaser fallback raster stays hidden when a DOM plate is active.
 
 **Acceptance criteria:**
-- [ ] `commons-plaza` still renders `RainlinePlate`.
-- [ ] Each non-Commons zone renders `HubZonePlate`.
-- [ ] `VillageScene` continues to receive `domBackdropActive` and current-zone updates.
-- [ ] The existing Phaser canvas remains above the backdrop.
-- [ ] No layout shift occurs from SVG swapping; wrapper remains 16:9.
+- [x] `commons-plaza` still renders `RainlinePlate`.
+- [x] Each non-Commons zone renders `HubZonePlate`.
+- [x] `VillageScene` continues to receive `domBackdropActive` and current-zone updates.
+- [x] The existing Phaser canvas remains above the backdrop.
+- [x] No layout shift occurs from SVG swapping; wrapper remains 16:9.
 
 ### S5. Verification and Self-Evaluation
 
 **Spec:** Add focused component/render tests, run the full suite/build, and perform a browser boot check.
 
 **Acceptance criteria:**
-- [ ] Targeted V2 tests pass.
-- [ ] Full `npm.cmd run test` passes.
-- [ ] `npm.cmd run build` passes.
-- [ ] Dev boot at `http://127.0.0.1:5173/` renders a non-Commons zone plate in under 1 second with no console errors or React hydration warnings.
-- [ ] Self-evaluation block records shipped zones, state coverage, overlay-anchor count, skipped/deferred surfaces, risks, and next slice.
+- [x] Targeted V2 tests pass.
+- [x] Full `npm.cmd run test` passes.
+- [x] `npm.cmd run build` passes.
+- [x] Dev boot at `http://127.0.0.1:5173/` renders a non-Commons zone plate in under 1 second with no console errors or React hydration warnings.
+- [x] Self-evaluation block records shipped zones, state coverage, overlay-anchor count, skipped/deferred surfaces, risks, and next slice.
 
 ---
 
@@ -136,3 +136,23 @@ Before declaring V2 done, report:
 - Commands run and pass/fail status.
 - Known risks or limitations.
 - Recommended next slice.
+
+---
+
+## Self-Evaluation Result
+
+**Files changed:** `src/village/hubZonePlateArtifact.ts`, `src/village/HubZonePlate.tsx`, `src/village/HubZonePlate.css`, `src/village/HubZonePlate.test.tsx`, `src/village/PhaserVillage.tsx`, `src/village/PhaserVillage.test.tsx`, `docs/INDEX.md`, and this spec.
+
+**Components/artifacts lifted:** the five V2 non-Commons SVG plate sets from `visuals/generated/claude-ai/unified_hub_zone_plate_styleboard_v1_raw.html`; `HubZonePlate`; `getHubZonePlateState`; `getHubZonePlateMountRegions`; and the `PhaserVillage` plate selector.
+
+**Zone/state coverage:** `lantern-gate-plaza`, `project-board-archive`, `glowhouse-interior`, `solder-nook-interior`, and `rainline-dock` each have `idle`, `active`, `event-trigger`, `condition-applied`, and `reduced-motion` SVG/state support. `commons-plaza` intentionally remains on `RainlinePlate` until V3.
+
+**Overlay-anchor count and contract:** 22 artifact overlay regions are preserved exactly from the raw HTML. Registry-derived player, panel, transition, and NPC anchors bring the live mount contract to 40 total anchors across V2 zones.
+
+**Live mount behavior:** non-Commons zones render `HubZonePlate` as `data-region="zone-backdrop"` under the Phaser canvas; `commons-plaza` keeps the existing `RainlinePlate`; `domBackdropActive` remains the hiding signal for the Phaser fallback raster.
+
+**Commands run:** targeted V2 Vitest passed, full `npm.cmd run test` passed, `npm.cmd run build` passed with a non-fatal Vite chunk-size warning, and the Vite dev app at `http://127.0.0.1:5173/` mounted `glowhouse-interior` in 496 ms with no console errors or React hydration warnings.
+
+**Known risks or limitations:** V2 uses the detailed base SVG as the primary backdrop and blends the extracted state SVG as a low-alpha state layer so the live plate keeps flagship detail. The artifact adds about 13 kB gzip to the lazy Phaser chunk and triggers the existing Vite large-chunk warning threshold, but remains well under the visual budget.
+
+**Recommended next slice:** V3 commons-plaza plate lift into the same `HubZonePlate` system.

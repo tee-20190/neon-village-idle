@@ -1,0 +1,113 @@
+.hub-zone-plate-shell {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: #080a12;
+  isolation: isolate;
+}
+
+.hub-zone-plate-svg,
+.hub-zone-plate-svg svg,
+.hub-zone-plate-state-tint,
+.hub-zone-plate-overlays {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.hub-zone-plate-svg svg {
+  display: block;
+}
+
+.hub-zone-plate-svg-base {
+  z-index: 0;
+}
+
+.hub-zone-plate-svg-state {
+  z-index: 1;
+  opacity: 0;
+  mix-blend-mode: screen;
+  transition: opacity 220ms var(--t-ease-out, ease-out);
+}
+
+.hub-zone-plate-state-tint {
+  z-index: 2;
+  opacity: 0;
+  transition: opacity 220ms var(--t-ease-out, ease-out);
+}
+
+.hub-zone-plate-overlays {
+  z-index: 3;
+}
+
+.hub-zone-plate-shell[data-state="active"] .hub-zone-plate-svg-state {
+  opacity: 0.18;
+}
+
+.hub-zone-plate-shell[data-state="event-trigger"] .hub-zone-plate-svg-state {
+  opacity: 0.28;
+  animation: hub-zone-plate-pulse 1.8s ease-in-out infinite;
+}
+
+.hub-zone-plate-shell[data-state="condition-applied"] .hub-zone-plate-svg-state {
+  opacity: 0.24;
+}
+
+.hub-zone-plate-shell[data-state="condition-applied"] .hub-zone-plate-state-tint {
+  opacity: 1;
+  background:
+    radial-gradient(circle at 48% 16%, rgba(255, 140, 140, 0.16), transparent 40%),
+    linear-gradient(180deg, rgba(154, 162, 255, 0.10), transparent 58%);
+}
+
+.hub-zone-plate-shell[data-state="reduced-motion"] .hub-zone-plate-svg-state {
+  opacity: 0.16;
+}
+
+.hub-zone-plate-shell .rain-layer {
+  animation: hub-zone-rain-drift 3.8s linear infinite;
+}
+
+.hub-zone-plate-shell [data-region="overlay-region"] {
+  position: absolute;
+  pointer-events: none;
+  opacity: 0;
+}
+
+@keyframes hub-zone-rain-drift {
+  0% {
+    transform: translate3d(0, -1px, 0);
+  }
+  100% {
+    transform: translate3d(-4px, 7px, 0);
+  }
+}
+
+@keyframes hub-zone-plate-pulse {
+  0%,
+  100% {
+    opacity: 0.2;
+  }
+  50% {
+    opacity: 0.34;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hub-zone-plate-svg-state,
+  .hub-zone-plate-state-tint,
+  .hub-zone-plate-shell .rain-layer {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+.hub-zone-plate-shell[data-reduced-motion="true"] .hub-zone-plate-svg-state,
+.hub-zone-plate-shell[data-reduced-motion="true"] .hub-zone-plate-state-tint,
+.hub-zone-plate-shell[data-reduced-motion="true"] .rain-layer {
+  animation: none !important;
+  transition: none !important;
+}
