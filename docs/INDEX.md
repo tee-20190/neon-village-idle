@@ -2,7 +2,7 @@
 
 **Single entry point for the Neon Village docs tree.** Read this first; every other doc is reachable from here.
 
-Last updated: 2026-05-09 (Visual codex V12 Postcard art mounting active).
+Last updated: 2026-05-09 (Visual codex V12 Postcard art mounting shipped; V13 next).
 
 ---
 
@@ -85,9 +85,9 @@ Codex `/goal` targets. Each spec is rigorously written: acceptance criteria, in/
 | [`slices/SLICE_V9_ATLAS_EVIDENCE_LEDGER_LIFT.md`](slices/SLICE_V9_ATLAS_EVIDENCE_LEDGER_LIFT.md) | SHIPPED 2026-05-09 | Visual codex V9: Atlas Evidence Ledger flagship lift replacing the 0.22 text-only evidence/postcard/sister ledger surface. |
 | [`slices/SLICE_V10_SISTER_CHAIN_SCENELET_LIFT.md`](slices/SLICE_V10_SISTER_CHAIN_SCENELET_LIFT.md) | SHIPPED 2026-05-09 | Visual codex V10: Sister-chain anchor scenelet lift mounted at the 0.23 recognition trigger path. |
 | [`slices/SLICE_V11_DROP_ICON_MOUNTING_SIZE_PASS.md`](slices/SLICE_V11_DROP_ICON_MOUNTING_SIZE_PASS.md) | SHIPPED 2026-05-09 | Visual codex V11: drop icon runtime mounting plus required icon size pass. |
-| [`slices/SLICE_V12_POSTCARD_ART_MOUNTING.md`](slices/SLICE_V12_POSTCARD_ART_MOUNTING.md) | ACTIVE 2026-05-09 | Visual codex V12: Tier 1 postcard raster mounting inside the Atlas Evidence Ledger with blank tier scaffolds. |
+| [`slices/SLICE_V12_POSTCARD_ART_MOUNTING.md`](slices/SLICE_V12_POSTCARD_ART_MOUNTING.md) | SHIPPED 2026-05-09 | Visual codex V12: Tier 1 postcard raster mounting inside the Atlas Evidence Ledger with blank tier scaffolds. |
 
-**RESUME FROM:** Visual codex V12 - Postcard art mounting implementation. Spec is authored at `docs/slices/SLICE_V12_POSTCARD_ART_MOUNTING.md`; wire `visuals/generated/atlas/tier_1_greenline_postcard.jpg` through `TierPostcard`, blank-stub tiers 2-N, and mount it into the Atlas Evidence Ledger Greenline postcard slot without save-schema changes.
+**RESUME FROM:** Visual codex V13 - Reduced-motion verification pass. Author `docs/slices/SLICE_V13_REDUCED_MOTION_VERIFICATION_PASS.md` first, then verify every animated visual-lift component against the flagship #10 fallback matrix and add the E2E reduced-motion assertion without save-schema changes.
 
 **To add a new slice:** write the spec as `slices/SLICE_X_Y_NAME.md` mirroring the 0.13 spec's section structure. Then paste the `/goal` directive from the spec's top into Codex.
 

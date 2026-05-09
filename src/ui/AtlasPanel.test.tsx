@@ -150,6 +150,11 @@ describe("AtlasPanel", () => {
         '[data-postcard-id="atlas_tier_1_greenline_postcard"][data-state="locked-future"]'
       )
     ).toBeTruthy();
+    expect(
+      document.querySelector(
+        '[data-postcard-id="atlas_tier_1_greenline_postcard"] [data-region="tier-postcard"][data-tier="1"][data-postcard-art-state="asset"] img'
+      )
+    ).toBeTruthy();
     expect(document.body.textContent).toContain("not open in EA");
     expect(
       document

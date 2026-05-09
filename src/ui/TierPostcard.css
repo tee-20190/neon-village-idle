@@ -1,0 +1,65 @@
+.tier-postcard {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  min-height: 38px;
+  margin: 0;
+  overflow: hidden;
+  place-items: stretch;
+  background:
+    linear-gradient(180deg, rgba(154, 162, 255, 0.18), transparent 42%),
+    rgba(8, 10, 18, 0.14);
+  box-shadow: inset 0 0 0 1px rgba(8, 10, 18, 0.2);
+}
+
+.tier-postcard > img,
+.tier-postcard > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.tier-postcard[data-postcard-art-state="blank"] {
+  background:
+    radial-gradient(circle at 72% 30%, rgba(255, 202, 122, 0.16), transparent 34%),
+    linear-gradient(135deg, rgba(132, 247, 213, 0.12), rgba(154, 162, 255, 0.08)),
+    rgba(255, 250, 230, 0.2);
+}
+
+.tier-postcard .blank-paper {
+  fill: rgba(224, 210, 173, 0.86);
+  stroke: rgba(8, 10, 18, 0.22);
+  stroke-width: 1.2;
+}
+
+.tier-postcard .blank-horizon,
+.tier-postcard .blank-rainline {
+  fill: none;
+  stroke: rgba(8, 10, 18, 0.42);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tier-postcard .blank-horizon {
+  stroke-width: 2.2;
+}
+
+.tier-postcard .blank-rainline {
+  stroke-width: 1.2;
+  opacity: 0.46;
+}
+
+.tier-postcard .blank-seal {
+  fill: rgba(255, 202, 122, 0.7);
+  stroke: rgba(8, 10, 18, 0.48);
+  stroke-width: 1;
+}
+
+.tier-postcard .blank-tier {
+  fill: rgba(8, 10, 18, 0.74);
+  font-family: Fraunces, Georgia, serif;
+  font-size: 15px;
+  font-style: italic;
+  font-weight: 700;
+}

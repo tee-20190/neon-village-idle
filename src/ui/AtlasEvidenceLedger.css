@@ -218,6 +218,11 @@
     rgba(8, 10, 18, 0.2);
 }
 
+.ledger-tier-postcard {
+  flex: 1 1 44px;
+  min-height: 38px;
+}
+
 .painterly-horizon,
 .painterly-glow,
 .painterly-lines {

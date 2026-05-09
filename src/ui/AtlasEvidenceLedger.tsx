@@ -18,6 +18,7 @@ import {
   getPostcardRouteLabel,
   getPostcardStatusLabel
 } from "../village/atlasPostcards";
+import { TierPostcard } from "./TierPostcard";
 import "./AtlasEvidenceLedger.css";
 
 type LedgerState =
@@ -63,6 +64,9 @@ const TAPE_ROTATIONS = [
   "2.4deg",
   "-2.6deg"
 ] as const;
+const TIER_POSTCARD_IDS: Readonly<Partial<Record<WorldPostcardId, number>>> = {
+  atlas_tier_1_greenline_postcard: 1
+};
 
 export function AtlasEvidenceLedger({
   game,
@@ -266,6 +270,7 @@ function PostcardSlot({
     ? postcard.flavor
     : "A blank place where the next route proof can sit.";
   const title = postcard?.title ?? "empty slot";
+  const tier = postcard ? TIER_POSTCARD_IDS[postcard.id] ?? null : null;
   const actionLabel =
     postcard?.status === "acknowledged" || featured ? "Logged" : "Log";
 
@@ -286,11 +291,19 @@ function PostcardSlot({
       <div className="slot-frame">
         {postcard && state !== "empty" ? (
           <>
-            <div className="painterly" aria-hidden="true">
-              <div className="painterly-horizon" />
-              <div className="painterly-glow" />
-              <div className="painterly-lines" />
-            </div>
+            {tier ? (
+              <TierPostcard
+                tier={tier}
+                label={`Tier ${tier} - ${postcard.title} postcard`}
+                className="ledger-tier-postcard"
+              />
+            ) : (
+              <div className="painterly" aria-hidden="true">
+                <div className="painterly-horizon" />
+                <div className="painterly-glow" />
+                <div className="painterly-lines" />
+              </div>
+            )}
             {state === "locked-future" && (
               <div className="slot-wax" aria-hidden="true">
                 <WaxSeal label="G" />
