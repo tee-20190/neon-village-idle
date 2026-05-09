@@ -86,7 +86,7 @@ Workstream locks that govern multiple slices. Read before opening any slice that
 | File | Slice gate | Locks |
 |---|---|---|
 | [`workstreams/AUDIO_WORKSTREAM_RESEARCH_2026_05.md`](workstreams/AUDIO_WORKSTREAM_RESEARCH_2026_05.md) | 0.8 | No VO ever. Contract-backed final masters (not consumer Ultra). 3-track MVP → 10-track 1.0. State-based crossfade. localStorage prefs. |
-| [`workstreams/RETENTION_PLAN_2026_05.md`](workstreams/RETENTION_PLAN_2026_05.md) | 0.7b → 0.10 | Slice sequencing post-retention-teardown. 0.7a ambient cue rendering/suppression is shipped; 0.7b archive/condition visual binding is next. |
+| [`workstreams/RETENTION_PLAN_2026_05.md`](workstreams/RETENTION_PLAN_2026_05.md) | 0.7b → 0.10 | Slice sequencing post-retention-teardown. 0.7a/0.7b are shipped; 0.10 automation surface is shipped/executed and retained as the workstream lock. |
 | [`workstreams/FINITE_CAP_CEILING_0.9.md`](workstreams/FINITE_CAP_CEILING_0.9.md) | 0.9 | Number-scale identity. BigNumber rejected for EA. Per-resource caps + headroom. |
 | [`workstreams/REMEMBERED_ROUTINES_0.10.md`](workstreams/REMEMBERED_ROUTINES_0.10.md) | 0.10 | Automation surface. Routine table, Watershed behavior, non-reset rules. |
 
