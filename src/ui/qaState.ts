@@ -31,7 +31,8 @@ type DevQaStateId =
   | "rainline-condition"
   | "watershed-ready"
   | "first-route-picker"
-  | "visual-reveal-cards";
+  | "visual-reveal-cards"
+  | "visual-companion-habitat";
 
 export function getDevQaStateFromLocation(): DevQaStateFixture | null {
   if (!import.meta.env.DEV || typeof window === "undefined") return null;
@@ -90,6 +91,11 @@ export function getDevQaStateFromLocation(): DevQaStateFixture | null {
         state: makeVisualRevealCardsState(),
         activePanel: "expedition_gate",
         selectedRoute: "signal_lantern_causeway"
+      };
+    case "visual-companion-habitat":
+      return {
+        state: makeVisualRevealCardsState(),
+        activePanel: "greenhouse"
       };
     default:
       return null;

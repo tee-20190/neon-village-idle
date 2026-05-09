@@ -5,17 +5,22 @@ import type { CompanionInstance, GameState } from "../sim/types";
 import { CompanionHabitatPanel } from "./CompanionHabitatPanel";
 
 describe("CompanionHabitatPanel", () => {
-  it("renders the locked text-only placeholder before companions unlock", () => {
-    renderHabitat(createInitialGameState(0));
+  it("renders the locked visual habitat shell before companions unlock", () => {
+    const { container } = renderHabitat(createInitialGameState(0));
 
-    expect(screen.getByLabelText("Companion Habitat")).toBeTruthy();
-    expect(screen.getByText("Habitat quiet")).toBeTruthy();
-    expect(screen.getByText("TEXT-ONLY SURFACE")).toBeTruthy();
-    expect(screen.getByText(/Remembered Rows opens this habitat/)).toBeTruthy();
+    const root = container.querySelector('[data-region="root"]');
+    expect(root?.classList.contains("habitat-panel")).toBe(true);
+    expect(root?.getAttribute("data-habitat-state")).toBe("idle");
+    expect(container.querySelector('[data-region="frame"]')).toBeTruthy();
+    expect(container.querySelectorAll('[data-region="perch"]')).toHaveLength(3);
+    expect(container.querySelectorAll('[data-region="codex-cell"]')).toHaveLength(30);
+    expect(container.querySelector('[data-region="completion-strip"]')).toBeTruthy();
+    expect(container.querySelector('[data-region="slate-bond"]')).toBeTruthy();
+    expect(screen.queryByText("TEXT-ONLY SURFACE")).toBeNull();
     expect(document.querySelector("img")).toBeNull();
   });
 
-  it("renders displayed slots, reveal queue, codex rows, and click handlers", () => {
+  it("renders perches, codex grid, reveal queue, and click handlers", () => {
     const handlers = makeHandlers();
     const game = withCompanions([
       makeCompanion(1, "companion.rowan_sprout"),
@@ -26,28 +31,30 @@ describe("CompanionHabitatPanel", () => {
     const { container } = renderHabitat(game, handlers);
 
     expect(handlers.onCompanionRevealEvent).toHaveBeenCalledWith(1);
-    expect(screen.getByText("New companions")).toBeTruthy();
+    expect(
+      container.querySelector('[data-region="root"]')?.getAttribute("data-habitat-state")
+    ).toBe("new-arrival");
+    expect(container.querySelectorAll('[data-region="perch"]')).toHaveLength(3);
+    expect(
+      container.querySelectorAll('[data-region="perch"][data-occupied="true"]')
+    ).toHaveLength(1);
+    expect(container.querySelectorAll('[data-region="codex-cell"]')).toHaveLength(30);
+    expect(
+      container.querySelectorAll('[data-region="codex-cell"][data-discovered="true"]')
+    ).toHaveLength(3);
+    expect(
+      container.querySelectorAll('[data-region="codex-cell"][data-future="true"]')
+    ).toHaveLength(18);
+    expect(container.querySelectorAll('[data-region="completion-tier"]')).toHaveLength(4);
     expect(
       container.querySelectorAll(
         '[data-region="reveal-card"][data-card-type="companion"]'
       )
     ).toHaveLength(3);
-    expect(
-      container.querySelector(
-        '[data-region="reveal-card"][data-card-rarity="common"]'
-      )
-    ).toBeTruthy();
-    expect(
-      screen.getAllByText("A leaf-bright visitor that keeps returning to warm rows.")
-        .length
-    ).toBeGreaterThan(0);
+    expect(screen.getByText("3 / 12 known in the journal")).toBeTruthy();
     expect(screen.getAllByText("Rowan Sprout").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Dock Mote").length).toBeGreaterThan(0);
-    expect(screen.getByText("3 companions")).toBeTruthy();
-    expect(screen.getByText("3/12")).toBeTruthy();
-    expect(screen.getAllByText("Undiscovered").length).toBe(9);
-    expect(screen.getAllByText("Commons Plaza habitat trace waiting.").length)
-      .toBeGreaterThan(0);
+    expect(screen.getAllByText("?").length).toBeGreaterThan(0);
     expect(document.querySelector("img")).toBeNull();
 
     fireEvent.click(screen.getAllByRole("button", { name: "Seen" })[0]);
@@ -56,11 +63,11 @@ describe("CompanionHabitatPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Mark all seen" }));
     expect(handlers.onAcknowledgeAllReveals).toHaveBeenCalledTimes(1);
 
-    fireEvent.click(screen.getByRole("button", { name: /Dock Mote/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Discovered: Dock Mote" }));
     expect(handlers.onSelectCompanion).toHaveBeenCalledWith(2);
 
-    fireEvent.click(screen.getAllByRole("button", { name: "Display" })[0]);
-    expect(handlers.onDisplayCompanion).toHaveBeenCalledWith(2, 0);
+    fireEvent.click(screen.getAllByRole("button", { name: "Display selected" })[0]);
+    expect(handlers.onDisplayCompanion).toHaveBeenCalledWith(1, 1);
 
     fireEvent.click(screen.getByRole("button", { name: "Clear slot" }));
     expect(handlers.onRemoveDisplayedCompanion).toHaveBeenCalledWith(0);
@@ -71,16 +78,17 @@ describe("CompanionHabitatPanel", () => {
     expect(handlers.onSelectHabitat).toHaveBeenCalledWith("glowhouse");
   });
 
-  it("marks the text-only companion surface when reduced motion is enabled", () => {
+  it("marks the visual companion habitat when reduced motion is enabled", () => {
     const { container } = renderHabitat(
       withCompanions([makeCompanion(1, "companion.rowan_sprout")]),
       makeHandlers(),
       true
     );
 
-    const habitat = container.querySelector(".companion-habitat");
+    const habitat = container.querySelector(".habitat-panel");
     expect(habitat?.classList.contains("reduced-motion")).toBe(true);
     expect(habitat?.getAttribute("data-reduced-motion")).toBe("true");
+    expect(habitat?.getAttribute("data-habitat-state")).toBe("reduced-motion");
   });
 });
 

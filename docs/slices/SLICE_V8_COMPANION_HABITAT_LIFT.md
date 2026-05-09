@@ -1,6 +1,6 @@
 # Slice V8 - Companion Habitat Lift
 
-**Status:** ACTIVE 2026-05-09. Spec to be committed before implementation.
+**Status:** SHIPPED 2026-05-09. Spec committed first as `79ad157`; implementation verified against this contract.
 **Reference docs:** `docs/HYBRID_ROADMAP_2026_05_07.md`, `docs/RAINLINE_HUB_C_MODEL_GAMEPLAN.md`, `docs/INDEX.md`, `visuals/generated/claude-ai/companion_habitat_v1_raw.html`, `src/ui/CompanionHabitatPanel.tsx`, `src/sim/companionHabitat.ts`, `src/sim/companionPresentation.ts`.
 **Execution model:** Visual/chrome-only Codex slice on `main`. Author and commit this spec first, then implement. No save schema changes. No sim math, balance, companion definitions, discovery tables, audio manifest, or new raster assets.
 
@@ -50,66 +50,66 @@ The shipped panel must keep the existing companion habitat view model and action
 **Spec:** Commit this spec before implementation and use `companion_habitat_v1_raw.html` as the visual source.
 
 **Acceptance criteria:**
-- [ ] `docs/slices/SLICE_V8_COMPANION_HABITAT_LIFT.md` is committed before code changes.
-- [ ] `docs/INDEX.md` lists V8 as the active visual codex slice.
-- [ ] The flagship raw HTML is not regenerated, simplified into generic cards, or replaced with a new design.
+- [x] `docs/slices/SLICE_V8_COMPANION_HABITAT_LIFT.md` is committed before code changes.
+- [x] `docs/INDEX.md` lists V8 as the active visual codex slice.
+- [x] The flagship raw HTML is not regenerated, simplified into generic cards, or replaced with a new design.
 
 ### S2. Habitat Frame and Alt-State Contract
 
 **Spec:** Render the flagship habitat shell and expose the five alt states.
 
 **Acceptance criteria:**
-- [ ] Root uses `className="habitat-panel"` with `data-region="root"` and `aria-label="Companion Habitat"`.
-- [ ] Root exposes `data-habitat-state="idle|feed|equip|new-arrival|reduced-motion"`.
-- [ ] `data-region="frame"` renders decorative vine/glass/lantern chrome.
-- [ ] Locked state still renders the visual habitat shell and no longer shows `TEXT-ONLY SURFACE`.
-- [ ] Reduced-motion mode disables nonessential animation through explicit class/attribute and media query fallback.
+- [x] Root uses `className="habitat-panel"` with `data-region="root"` and `aria-label="Companion Habitat"`.
+- [x] Root exposes `data-habitat-state="idle|feed|equip|new-arrival|reduced-motion"`.
+- [x] `data-region="frame"` renders decorative vine/glass/lantern chrome.
+- [x] Locked state still renders the visual habitat shell and no longer shows `TEXT-ONLY SURFACE`.
+- [x] Reduced-motion mode disables nonessential animation through explicit class/attribute and media query fallback.
 
 ### S3. Perch Row
 
 **Spec:** Bind the three displayed companion slots into the flagship perch row.
 
 **Acceptance criteria:**
-- [ ] `data-region="perch-row"` renders exactly three `data-region="perch"` nodes.
-- [ ] Each perch exposes one-based `data-slot` and `data-occupied`.
-- [ ] Occupied perches bind companion name, modifier, bond level, selected/displayed state, and a CSS/SVG silhouette fallback.
-- [ ] Empty perches render the empty-perch alt-state with no-resident copy and a valid Display selected action when a selected companion exists.
-- [ ] Clear slot behavior remains wired for occupied perches.
+- [x] `data-region="perch-row"` renders exactly three `data-region="perch"` nodes.
+- [x] Each perch exposes one-based `data-slot` and `data-occupied`.
+- [x] Occupied perches bind companion name, modifier, bond level, selected/displayed state, and a CSS/SVG silhouette fallback.
+- [x] Empty perches render the empty-perch alt-state with no-resident copy and a valid Display selected action when a selected companion exists.
+- [x] Clear slot behavior remains wired for occupied perches.
 
 ### S4. Codex Grid and Selection
 
 **Spec:** Replace text-only codex cards with the flagship codex grid.
 
 **Acceptance criteria:**
-- [ ] `data-region="codex-grid"` and `data-region="capacity-readout"` render.
-- [ ] Desktop grid renders 30 `data-region="codex-cell"` buttons/cells to preserve flagship rhythm.
-- [ ] Runtime companion definitions occupy the first current-definition cells and expose `data-def-id`, `data-discovered`, and `data-cell-index`.
-- [ ] Discovered cells bind name, habitat, bond/detail copy, and select the companion when clicked.
-- [ ] Undiscovered/future cells render generic silhouette/question-mark visual fallback and do not invent new companion definitions.
-- [ ] Habitat filter controls still work and do not rewrite sim state beyond the existing UI selection helper.
+- [x] `data-region="codex-grid"` and `data-region="capacity-readout"` render.
+- [x] Desktop grid renders 30 `data-region="codex-cell"` buttons/cells to preserve flagship rhythm.
+- [x] Runtime companion definitions occupy the first current-definition cells and expose `data-def-id`, `data-discovered`, and `data-cell-index`.
+- [x] Discovered cells bind name, habitat, bond/detail copy, and select the companion when clicked.
+- [x] Undiscovered/future cells render generic silhouette/question-mark visual fallback and do not invent new companion definitions.
+- [x] Habitat filter controls still work and do not rewrite sim state beyond the existing UI selection helper.
 
 ### S5. Completion Strip, Slate Line, and Reveals
 
 **Spec:** Preserve companion progression and reveal behavior inside the visual shell.
 
 **Acceptance criteria:**
-- [ ] `data-region="completion-strip"` renders `view.codexTiers` as `data-region="completion-tier"` rows.
-- [ ] Each tier exposes `data-tier`, `data-reached`, wax seal, fill line, label, and flavor copy.
-- [ ] `data-region="slate-bond"` renders a current state line for selected/displayed/new-arrival/empty states.
-- [ ] V7 `CompanionRevealCard` remains mounted for reveal queue items.
-- [ ] `Seen` and `Mark all seen` still call the existing handlers.
-- [ ] `onCompanionRevealEvent` still fires once for the first unacknowledged companion.
+- [x] `data-region="completion-strip"` renders `view.codexTiers` as `data-region="completion-tier"` rows.
+- [x] Each tier exposes `data-tier`, `data-reached`, wax seal, fill line, label, and flavor copy.
+- [x] `data-region="slate-bond"` renders a current state line for selected/displayed/new-arrival/empty states.
+- [x] V7 `CompanionRevealCard` remains mounted for reveal queue items.
+- [x] `Seen` and `Mark all seen` still call the existing handlers.
+- [x] `onCompanionRevealEvent` still fires once for the first unacknowledged companion.
 
 ### S6. Verification and Self-Evaluation
 
 **Spec:** Add focused tests, run the full suite/build, and perform browser boot smoke.
 
 **Acceptance criteria:**
-- [ ] Targeted V8 tests pass.
-- [ ] Full `npm.cmd run test` passes.
-- [ ] `npm.cmd run build` passes.
-- [ ] Dev boot at `http://127.0.0.1:5173/` can open the live habitat and shows root/frame/perches/codex/completion/slate with no console errors or React warnings.
-- [ ] Self-evaluation block records files changed, behavior shipped, commands run, risks, and next slice.
+- [x] Targeted V8 tests pass.
+- [x] Full `npm.cmd run test` passes.
+- [x] `npm.cmd run build` passes.
+- [x] Dev boot at `http://127.0.0.1:5173/` can open the live habitat and shows root/frame/perches/codex/completion/slate with no console errors or React warnings.
+- [x] Self-evaluation block records files changed, behavior shipped, commands run, risks, and next slice.
 
 ---
 
@@ -149,3 +149,25 @@ Before declaring V8 done, report:
 - Commands run and pass/fail status.
 - Known risks or limitations.
 - Recommended next slice.
+
+---
+
+## Self-Evaluation - 2026-05-09
+
+**Files changed:** `src/ui/CompanionHabitatPanel.tsx`, `src/ui/CompanionHabitatPanel.css`, `src/ui/CompanionHabitatPanel.test.tsx`, `src/sim/companionPolishGuardrails.test.ts`, `src/ui/qaState.ts`, `docs/slices/SLICE_V8_COMPANION_HABITAT_LIFT.md`, `docs/INDEX.md`.
+
+**Components/artifacts lifted:** `CompanionHabitatPanel` now ports the flagship habitat contract into live React markup: `habitat-panel`, interior glow, decorative frame, vine/glass/lantern chrome, three perches, 30-cell codex grid, completion strip, slate bond line, selected detail drawer, and V7 reveal cards for new arrivals.
+
+**Behavior shipped:** Existing companion selection, display selected, clear slot, habitat filter, acknowledge-one, acknowledge-all, and reveal-event callbacks remain wired. The root exposes `data-habitat-state="idle|feed|equip|new-arrival|reduced-motion"` from existing view state only. Locked state renders the visual shell and no longer shows `TEXT-ONLY SURFACE`. No save schema, sim math, companion tables, audio manifest, or raster assets changed.
+
+**Reduced motion:** Explicit `.reduced-motion` plus `prefers-reduced-motion: reduce` disable perch warmth drift, bulb pulse, rain drop animation, transitions, and reveal motion. Browser smoke observed the reduced-motion root path live because the local setting was enabled.
+
+**Commands run:**
+- `npm.cmd run test -- src/ui/CompanionHabitatPanel.test.tsx src/sim/companionPolishGuardrails.test.ts src/App.test.tsx` - passed, 3 files / 21 tests.
+- `npm.cmd run build` - passed. Gzip output: CSS 25.10 kB, main JS 205.53 kB, Phaser chunk 354.97 kB. Delta versus V7 build is about +4.02 kB gzip across CSS + main JS.
+- `npm.cmd run test` - passed, 76 files / 520 tests.
+- Browser smoke at `http://127.0.0.1:5173/?qaState=visual-companion-habitat` - passed. DOM counts: root 1, frame 1, perches 3, occupied perches 1, codex cells 30, completion tiers 4, slate 1, companion reveal cards 2, `TEXT-ONLY SURFACE` 0. Console warning/error log count: 0.
+
+**Known risks / limitations:** Companion sprites remain CSS/SVG/initial fallback silhouettes until the sprite lane lands. The 30-cell codex preserves flagship rhythm with 12 real runtime definitions and 18 visual-only future cells; no new companion definitions were introduced.
+
+**Recommended next slice:** V9 Atlas Evidence Ledger lift. Author `docs/slices/SLICE_V9_ATLAS_EVIDENCE_LEDGER_LIFT.md` first from `visuals/generated/claude-ai/atlas_evidence_ledger_v1_raw.html`.

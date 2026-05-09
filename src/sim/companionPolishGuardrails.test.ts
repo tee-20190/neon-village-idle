@@ -16,15 +16,18 @@ describe("companion polish guardrails", () => {
     }
   });
 
-  it("keeps Companion Habitat text-only and reduced-motion backed", () => {
+  it("keeps Companion Habitat visual-only and reduced-motion backed", () => {
     const panel = read("src/ui/CompanionHabitatPanel.tsx");
     const css = read("src/ui/CompanionHabitatPanel.css");
 
     expect(panel).not.toContain("<img");
     expect(panel).not.toContain("TEXT PLACEHOLDER");
     expect(panel.toLowerCase()).not.toContain("missing art");
+    expect(panel).toContain('data-habitat-state');
+    expect(panel).toContain('data-region="perch"');
+    expect(panel).toContain('data-region="codex-cell"');
     expect(css).toContain("@media (prefers-reduced-motion: reduce)");
-    expect(css).toContain(".companion-habitat.reduced-motion .companion-reveal-card");
+    expect(css).toContain(".habitat-panel.reduced-motion");
   });
 
   it("keeps companion placeholders static in VillageScene", () => {
