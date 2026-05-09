@@ -74,7 +74,7 @@ describe("AtlasPanel", () => {
     expect(document.querySelector(".postcard-fallback")).toBeNull();
   });
 
-  it("renders the text-only destination postcard ledger from game state", () => {
+  it("renders the visual Atlas Evidence Ledger from game state", () => {
     const onAcknowledgeEvidence = vi.fn();
     const onAcknowledgePostcard = vi.fn();
     const onFeaturePostcard = vi.fn();
@@ -106,8 +106,21 @@ describe("AtlasPanel", () => {
       />
     );
 
-    expect(screen.getByLabelText("Atlas Evidence Ledger")).toBeTruthy();
+    const ledger = screen.getByLabelText("Atlas Evidence Ledger");
+    expect(ledger).toBeTruthy();
+    expect(ledger.classList.contains("ledger-page")).toBe(true);
+    expect(ledger.getAttribute("data-region")).toBe("root");
+    expect(ledger.getAttribute("data-ledger-state")).toBe("reduced-motion");
+    expect(document.querySelector('[data-region="paper-backing"]')).toBeTruthy();
+    expect(
+      document.querySelector('[data-region="page-frame-decoration"]')
+    ).toBeTruthy();
     expect(screen.getByLabelText("Destination postcard ledger")).toBeTruthy();
+    expect(document.querySelectorAll('[data-region="postcard-slot"]').length)
+      .toBeGreaterThanOrEqual(6);
+    expect(document.querySelectorAll('[data-region="ledger-row"]').length).toBe(8);
+    expect(document.querySelector('[data-region="checklist"]')).toBeTruthy();
+    expect(document.querySelector('[data-check-id="greenline"]')).toBeTruthy();
     const evidenceRow = document.querySelector<HTMLElement>(
       '[data-evidence-id="evidence.market_alley_terraces"][data-evidence-status="new"]'
     );
@@ -132,10 +145,15 @@ describe("AtlasPanel", () => {
         '[data-postcard-id="atlas_tier_1_greenline_postcard"][data-postcard-status="locked-preview"]'
       )
     ).toBeTruthy();
+    expect(
+      document.querySelector(
+        '[data-postcard-id="atlas_tier_1_greenline_postcard"][data-state="locked-future"]'
+      )
+    ).toBeTruthy();
     expect(document.body.textContent).toContain("not open in EA");
     expect(
       document
-        .querySelector(".atlas-evidence-ledger")
+        .querySelector(".ledger-page")
         ?.getAttribute("data-reduced-motion")
     ).toBe("true");
 
@@ -157,7 +175,7 @@ describe("AtlasPanel", () => {
     );
   });
 
-  it("renders and files the text-only Sister Recognition queue", () => {
+  it("renders and files the visual Sister Recognition callout", () => {
     const onAcknowledgeSisterScene = vi.fn();
     const state = createInitialGameState(0);
     const game: GameState = {
@@ -190,6 +208,7 @@ describe("AtlasPanel", () => {
     );
 
     expect(screen.getByLabelText("Sister Recognition Chain")).toBeTruthy();
+    expect(document.querySelector('[data-region="sister-callout"]')).toBeTruthy();
     const scenelet = document.querySelector<HTMLElement>(
       '[data-sister-scene-id="sister.dock_first_watershed"][data-sister-scene-status="pending"]'
     );

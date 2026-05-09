@@ -1,6 +1,6 @@
 # Slice V9 - Atlas Evidence Ledger Lift
 
-**Status:** ACTIVE 2026-05-09. Spec to be committed before implementation.
+**Status:** SHIPPED 2026-05-09. Spec committed first as `bb601b7`; implementation verified against this contract.
 **Reference docs:** `docs/HYBRID_ROADMAP_2026_05_07.md`, `docs/RAINLINE_HUB_C_MODEL_GAMEPLAN.md`, `docs/INDEX.md`, `visuals/generated/claude-ai/atlas_evidence_ledger_v1_raw.html`, `src/ui/AtlasEvidenceLedger.tsx`, `src/ui/AtlasPanel.tsx`, `src/sim/worldEvidence.ts`, `src/content/worldEvidence.ts`.
 **Execution model:** Visual/chrome-only Codex slice on `main`. Author and commit this spec first, then implement. No save schema changes. No sim math, world-evidence content edits, postcard definitions, audio manifest changes, or new raster assets.
 
@@ -58,66 +58,66 @@ The five V9 alt-state contracts are:
 **Spec:** Commit this spec before implementation and use `atlas_evidence_ledger_v1_raw.html` as the visual source.
 
 **Acceptance criteria:**
-- [ ] `docs/slices/SLICE_V9_ATLAS_EVIDENCE_LEDGER_LIFT.md` is committed before code changes.
-- [ ] `docs/INDEX.md` lists V9 as the active visual codex slice.
-- [ ] The flagship raw HTML is not regenerated, simplified into generic cards, or replaced with a new design.
+- [x] `docs/slices/SLICE_V9_ATLAS_EVIDENCE_LEDGER_LIFT.md` is committed before code changes.
+- [x] `docs/INDEX.md` lists V9 as the active visual codex slice.
+- [x] The flagship raw HTML is not regenerated, simplified into generic cards, or replaced with a new design.
 
 ### S2. Ledger Page Frame
 
 **Spec:** Render the flagship page shell and paper contract.
 
 **Acceptance criteria:**
-- [ ] Root uses `className="ledger-page"` with `data-region="root"` and `aria-label="Atlas Evidence Ledger"`.
-- [ ] Root exposes `data-ledger-state="empty|discovered|remembered|locked-future|reduced-motion"`.
-- [ ] `data-region="paper-backing"` and `data-region="page-frame-decoration"` render.
-- [ ] Paper palette, deckle edge, tape, and Fraunces/Caveat typography adjacency are preserved in CSS.
-- [ ] The old text-only grid/list chrome is gone.
+- [x] Root uses `className="ledger-page"` with `data-region="root"` and `aria-label="Atlas Evidence Ledger"`.
+- [x] Root exposes `data-ledger-state="empty|discovered|remembered|locked-future|reduced-motion"`.
+- [x] `data-region="paper-backing"` and `data-region="page-frame-decoration"` render.
+- [x] Paper palette, deckle edge, tape, and Fraunces/Caveat typography adjacency are preserved in CSS.
+- [x] The old text-only grid/list chrome is gone.
 
 ### S3. Postcard Line
 
 **Spec:** Bind runtime postcard rows into the flagship postcard line.
 
 **Acceptance criteria:**
-- [ ] `data-region="postcard-line"` and `data-region="postcard-tape"` render.
-- [ ] At least six `data-region="postcard-slot"` nodes render; current runtime postcard rows all remain visible.
-- [ ] Each runtime postcard exposes `data-postcard-id`, `data-slot-index`, `data-state`, `data-postcard-status`, and `data-replacement-kind`.
-- [ ] Discovered/remembered/featured postcards render title, route label, flavor, and Log/Feature controls.
-- [ ] Greenline locked preview renders the locked-future wax-seal variant and remains non-travel copy.
-- [ ] Empty slots render the dashed empty-postcard variant without inventing new postcard IDs.
+- [x] `data-region="postcard-line"` and `data-region="postcard-tape"` render.
+- [x] At least six `data-region="postcard-slot"` nodes render; current runtime postcard rows all remain visible.
+- [x] Each runtime postcard exposes `data-postcard-id`, `data-slot-index`, `data-state`, `data-postcard-status`, and `data-replacement-kind`.
+- [x] Discovered/remembered/featured postcards render title, route label, flavor, and Log/Feature controls.
+- [x] Greenline locked preview renders the locked-future wax-seal variant and remains non-travel copy.
+- [x] Empty slots render the dashed empty-postcard variant without inventing new postcard IDs.
 
 ### S4. Evidence Ledger Rows
 
 **Spec:** Bind runtime evidence rows into the flagship ruled evidence ledger.
 
 **Acceptance criteria:**
-- [ ] `data-region="evidence-ledger"` and `data-region="ledger-capacity"` render.
-- [ ] Eight `data-region="ledger-row"` nodes render.
-- [ ] Runtime evidence rows expose `data-evidence-id`, `data-row-index`, `data-state`, `data-evidence-status`, and `data-audio-cue-key`.
-- [ ] New evidence rows keep the acknowledge action.
-- [ ] Acknowledged/locked rows cannot be acknowledged again.
-- [ ] Empty rows render structural ruled lines without fake evidence content.
+- [x] `data-region="evidence-ledger"` and `data-region="ledger-capacity"` render.
+- [x] Eight `data-region="ledger-row"` nodes render.
+- [x] Runtime evidence rows expose `data-evidence-id`, `data-row-index`, `data-state`, `data-evidence-status`, and `data-audio-cue-key`.
+- [x] New evidence rows keep the acknowledge action.
+- [x] Acknowledged/locked rows cannot be acknowledged again.
+- [x] Empty rows render structural ruled lines without fake evidence content.
 
 ### S5. Checklist and Sister Callout
 
 **Spec:** Preserve lower-block status and Sister Recognition behavior.
 
 **Acceptance criteria:**
-- [ ] `data-region="checklist"` renders rainline, coast, cradle, spire, and greenline rows.
-- [ ] Checklist rows derive known/partial/unknown/locked-future from current evidence/postcard state without adding sim data.
-- [ ] `data-region="sister-callout"` renders the pending Sister scene when present, including `data-sister-scene-id`, `data-trigger-type`, `data-replacement-kind`, and `data-audio-cue-key`.
-- [ ] If no Sister scene is pending, the sealed-empty reserved variant renders.
-- [ ] File recognition still calls the existing `onAcknowledgeSisterScene` callback.
+- [x] `data-region="checklist"` renders rainline, coast, cradle, spire, and greenline rows.
+- [x] Checklist rows derive known/partial/unknown/locked-future from current evidence/postcard state without adding sim data.
+- [x] `data-region="sister-callout"` renders the pending Sister scene when present, including `data-sister-scene-id`, `data-trigger-type`, `data-replacement-kind`, and `data-audio-cue-key`.
+- [x] If no Sister scene is pending, the sealed-empty reserved variant renders.
+- [x] File recognition still calls the existing `onAcknowledgeSisterScene` callback.
 
 ### S6. Verification and Self-Evaluation
 
 **Spec:** Add focused tests, run the full suite/build, and perform browser boot smoke.
 
 **Acceptance criteria:**
-- [ ] Targeted V9 tests pass.
-- [ ] Full `npm.cmd run test` passes.
-- [ ] `npm.cmd run build` passes.
-- [ ] Dev boot at `http://127.0.0.1:5173/` can open the live Atlas Evidence Ledger and shows root/paper/postcards/ledger/checklist/sister contracts with no console errors or React warnings.
-- [ ] Self-evaluation block records files changed, behavior shipped, commands run, risks, and next slice.
+- [x] Targeted V9 tests pass.
+- [x] Full `npm.cmd run test` passes.
+- [x] `npm.cmd run build` passes.
+- [x] Dev boot at `http://127.0.0.1:5173/` can open the live Atlas Evidence Ledger and shows root/paper/postcards/ledger/checklist/sister contracts with no console errors or React warnings.
+- [x] Self-evaluation block records files changed, behavior shipped, commands run, risks, and next slice.
 
 ---
 
@@ -157,3 +157,25 @@ Before declaring V9 done, report:
 - Commands run and pass/fail status.
 - Known risks or limitations.
 - Recommended next slice.
+
+---
+
+## Self-Evaluation - 2026-05-09
+
+**Files changed:** `src/ui/AtlasEvidenceLedger.tsx`, `src/ui/AtlasEvidenceLedger.css`, `src/ui/AtlasPanel.test.tsx`, `src/sim/worldEvidenceGuardrails.test.ts`, `src/ui/qaState.ts`, `docs/slices/SLICE_V9_ATLAS_EVIDENCE_LEDGER_LIFT.md`, `docs/INDEX.md`.
+
+**Components/artifacts lifted:** `AtlasEvidenceLedger` now ports flagship #6 into live React markup: `ledger-page`, paper backing, frame decoration, postcard line, runtime postcard slots, eight ruled evidence rows, checklist, and Sister dock callout.
+
+**Behavior shipped:** Existing evidence acknowledge, postcard log, postcard feature/unfeature, and Sister recognition filing callbacks remain wired. Runtime postcards expose `data-postcard-id`, `data-slot-index`, `data-state`, `data-postcard-status`, and `data-replacement-kind`; runtime evidence rows expose `data-evidence-id`, `data-row-index`, `data-state`, `data-evidence-status`, and `data-audio-cue-key`. Greenline renders as `locked-future` and keeps the non-travel EA copy. No save schema, sim math, world evidence content, audio manifest, or raster assets changed.
+
+**Reduced motion:** `data-ledger-state="reduced-motion"` plus `prefers-reduced-motion: reduce` disable page fade, wax pulse, postcard hover transitions, and button lift. Browser smoke observed the reduced-motion root path live because the local setting was enabled.
+
+**Commands run:**
+- `npm.cmd run test -- src/ui/AtlasPanel.test.tsx src/sim/worldEvidenceGuardrails.test.ts` - passed, 2 files / 11 tests.
+- `npm.cmd run test` - passed, 76 files / 520 tests.
+- `npm.cmd run build` - passed. Gzip output: CSS 27.30 kB, main JS 208.25 kB, Phaser chunk 354.97 kB. Delta versus V8 build is about +4.92 kB gzip across CSS + main JS.
+- Browser smoke at `http://127.0.0.1:5173/?qaState=visual-evidence-ledger` - passed. Scoped ledger DOM counts: root 1, paper 1, frame 1, postcard line 1, postcard slots 7, evidence ledger 1, ledger rows 8, checklist 1, sister callout 1, `TEXT-ONLY SURFACE` 0. Console warning/error log count: 0.
+
+**Known risks / limitations:** Postcard slots use CSS painterly placeholders until V12 postcard raster mounting; no new postcard rasters were introduced. The Sister dock callout shell is lifted here, while V10 still owns the full sister-chain scenelet.
+
+**Recommended next slice:** V10 Sister-chain scenelet lift. Author `docs/slices/SLICE_V10_SISTER_CHAIN_SCENELET_LIFT.md` first from `visuals/generated/claude-ai/sister_chain_anchor_scenelet_v1_raw.html`, then mount the scenelet at the 0.23 trigger points.

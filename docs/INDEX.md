@@ -2,7 +2,7 @@
 
 **Single entry point for the Neon Village docs tree.** Read this first; every other doc is reachable from here.
 
-Last updated: 2026-05-09 (Visual codex V9 Atlas Evidence Ledger lift active).
+Last updated: 2026-05-09 (Visual codex V9 shipped; next visual slice is V10 Sister-chain scenelet lift).
 
 ---
 
@@ -82,9 +82,9 @@ Codex `/goal` targets. Each spec is rigorously written: acceptance criteria, in/
 | [`slices/SLICE_V6_DISPATCH_LOCKER_LIFT.md`](slices/SLICE_V6_DISPATCH_LOCKER_LIFT.md) | SHIPPED 2026-05-09 | Visual codex V6: Dispatch Locker flagship lift replacing the 0.16 text-only locker surface. |
 | [`slices/SLICE_V7_UNIFIED_REVEAL_FRAME_LIFT.md`](slices/SLICE_V7_UNIFIED_REVEAL_FRAME_LIFT.md) | SHIPPED 2026-05-09 | Visual codex V7: unified rarity frame, drop reveal card, companion reveal card, and App reveal-card mount path. |
 | [`slices/SLICE_V8_COMPANION_HABITAT_LIFT.md`](slices/SLICE_V8_COMPANION_HABITAT_LIFT.md) | SHIPPED 2026-05-09 | Visual codex V8: Companion Habitat flagship lift replacing the 0.20 text-only habitat/codex surface. |
-| [`slices/SLICE_V9_ATLAS_EVIDENCE_LEDGER_LIFT.md`](slices/SLICE_V9_ATLAS_EVIDENCE_LEDGER_LIFT.md) | ACTIVE 2026-05-09 | Visual codex V9: Atlas Evidence Ledger flagship lift replacing the 0.22 text-only evidence/postcard/sister ledger surface. |
+| [`slices/SLICE_V9_ATLAS_EVIDENCE_LEDGER_LIFT.md`](slices/SLICE_V9_ATLAS_EVIDENCE_LEDGER_LIFT.md) | SHIPPED 2026-05-09 | Visual codex V9: Atlas Evidence Ledger flagship lift replacing the 0.22 text-only evidence/postcard/sister ledger surface. |
 
-**RESUME FROM:** Visual codex V9 - Atlas Evidence Ledger lift implementation. Spec is authored at `docs/slices/SLICE_V9_ATLAS_EVIDENCE_LEDGER_LIFT.md`; implement the Atlas Evidence Ledger replacement from flagship #6 (`visuals/generated/claude-ai/atlas_evidence_ledger_v1_raw.html`) against the full V9 verification gate.
+**RESUME FROM:** Visual codex V10 - Sister-chain scenelet lift. Author `docs/slices/SLICE_V10_SISTER_CHAIN_SCENELET_LIFT.md` from flagship #8 (`visuals/generated/claude-ai/sister_chain_anchor_scenelet_v1_raw.html`), then mount the scenelet at the 0.23 trigger points against the full V10 verification gate.
 
 **To add a new slice:** write the spec as `slices/SLICE_X_Y_NAME.md` mirroring the 0.13 spec's section structure. Then paste the `/goal` directive from the spec's top into Codex.
 

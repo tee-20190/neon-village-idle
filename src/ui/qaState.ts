@@ -32,7 +32,8 @@ type DevQaStateId =
   | "watershed-ready"
   | "first-route-picker"
   | "visual-reveal-cards"
-  | "visual-companion-habitat";
+  | "visual-companion-habitat"
+  | "visual-evidence-ledger";
 
 export function getDevQaStateFromLocation(): DevQaStateFixture | null {
   if (!import.meta.env.DEV || typeof window === "undefined") return null;
@@ -96,6 +97,12 @@ export function getDevQaStateFromLocation(): DevQaStateFixture | null {
       return {
         state: makeVisualRevealCardsState(),
         activePanel: "greenhouse"
+      };
+    case "visual-evidence-ledger":
+      return {
+        state: makeVisualEvidenceLedgerState(),
+        activePanel: "atlas",
+        selectedRoute: "signal_lantern_causeway"
       };
     default:
       return null;
@@ -331,6 +338,54 @@ function makeVisualRevealCardsState(): GameState {
       }
     },
     notifications: ["QA fixture: visual reveal card smoke surface is ready."]
+  };
+}
+
+function makeVisualEvidenceLedgerState(): GameState {
+  const base = makeVisualRevealCardsState();
+  return {
+    ...base,
+    discoveries: [
+      "market_alley_ruins",
+      "flooded_server_farm",
+      "canal_relay_rooftops",
+      "neon_drain_switchyard",
+      "old_arcology_door",
+      "signal_lantern_causeway"
+    ],
+    worldEvidence: {
+      ...base.worldEvidence,
+      acknowledgedEvidenceIds: [
+        "evidence.market_alley_terraces",
+        "evidence.server_farm_dome"
+      ],
+      acknowledgedPostcardIds: [
+        "destination_postcard_market_alley_terraces"
+      ],
+      featuredPostcardId: "destination_postcard_server_farm_dome",
+      lastRevealPostcardId: "destination_postcard_signal_lantern_causeway"
+    },
+    prestige: {
+      ...base.prestige,
+      lifetimeRouteCompletions: withRouteCompletions({
+        market_alley_ruins: 2,
+        flooded_server_farm: 2,
+        canal_relay_rooftops: 1,
+        neon_drain_switchyard: 1,
+        old_arcology_door: 1,
+        signal_lantern_causeway: 1
+      }),
+      watershed: {
+        ...base.prestige.watershed,
+        generation: 1,
+        lifetimeMarks: 1,
+        sealLevels: {
+          ...base.prestige.watershed.sealLevels,
+          rows_under_glass: 1
+        }
+      }
+    },
+    notifications: ["QA fixture: visual Atlas Evidence Ledger is ready."]
   };
 }
 

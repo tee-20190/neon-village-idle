@@ -16,11 +16,13 @@ describe("world evidence guardrails", () => {
     }
   });
 
-  it("keeps Atlas evidence route postcards text-only", () => {
+  it("keeps Atlas evidence route postcards asset-light and replacement-hooked", () => {
     const ledger = read("src/ui/AtlasEvidenceLedger.tsx");
     const content = read("src/content/worldEvidence.ts").toLowerCase();
 
     expect(ledger).not.toContain("<img");
+    expect(ledger).toContain('data-region="postcard-slot"');
+    expect(ledger).toContain('data-region="evidence-ledger"');
     expect(ledger).toContain("data-replacement-kind");
     expect(ledger).toContain("data-audio-cue-key");
     expect(content).not.toContain("enter now");
