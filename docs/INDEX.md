@@ -84,8 +84,9 @@ Codex `/goal` targets. Each spec is rigorously written: acceptance criteria, in/
 | [`slices/SLICE_V8_COMPANION_HABITAT_LIFT.md`](slices/SLICE_V8_COMPANION_HABITAT_LIFT.md) | SHIPPED 2026-05-09 | Visual codex V8: Companion Habitat flagship lift replacing the 0.20 text-only habitat/codex surface. |
 | [`slices/SLICE_V9_ATLAS_EVIDENCE_LEDGER_LIFT.md`](slices/SLICE_V9_ATLAS_EVIDENCE_LEDGER_LIFT.md) | SHIPPED 2026-05-09 | Visual codex V9: Atlas Evidence Ledger flagship lift replacing the 0.22 text-only evidence/postcard/sister ledger surface. |
 | [`slices/SLICE_V10_SISTER_CHAIN_SCENELET_LIFT.md`](slices/SLICE_V10_SISTER_CHAIN_SCENELET_LIFT.md) | SHIPPED 2026-05-09 | Visual codex V10: Sister-chain anchor scenelet lift mounted at the 0.23 recognition trigger path. |
+| [`slices/SLICE_V11_DROP_ICON_MOUNTING_SIZE_PASS.md`](slices/SLICE_V11_DROP_ICON_MOUNTING_SIZE_PASS.md) | ACTIVE 2026-05-09 | Visual codex V11: drop icon runtime mounting plus required icon size pass. |
 
-**RESUME FROM:** Visual codex V11 - Drop icon mounting + size pass. Author `docs/slices/SLICE_V11_DROP_ICON_MOUNTING_SIZE_PASS.md` first, then wire `visuals/generated/drops/lantern_*.png`, scaffold the remaining drop-set icon slots from `docs/archive/prompts/drop_icons_v1_GEMINI_DESIGN_PROMPT.md`, and apply the required icon size bumps.
+**RESUME FROM:** Visual codex V11 - Drop icon mounting + size pass implementation. Spec is authored at `docs/slices/SLICE_V11_DROP_ICON_MOUNTING_SIZE_PASS.md`; wire existing slug-named Canal Silt/Lantern Watch rasters, blank-stub missing drop icons, and apply the required size pass.
 
 **To add a new slice:** write the spec as `slices/SLICE_X_Y_NAME.md` mirroring the 0.13 spec's section structure. Then paste the `/goal` directive from the spec's top into Codex.
 
