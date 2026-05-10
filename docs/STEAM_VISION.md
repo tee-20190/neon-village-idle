@@ -14,7 +14,7 @@ CtS shell + 2 first-class probabilistic families (Expedition Drops + Companion C
 
 **Why this supersedes the 2026-05-05 companion-lane lock:** dev's taste is full-screen idles and he refuses to play the companion comp set, which makes companion-first the worse failure mode. The Recon #2 / May 5 scan was companion-skewed by its own admission and not decision-grade for full-screen lane viability. The repo's strongest spine — village + expeditions + civic upgrades + prestige memory — wants screen space, not a strip. See `MEMORY.md → project_lane_pivot_to_hybrid.md` for the full verdict.
 
-**Pitch test (locked):** "Neon Village is the cozy cyberpunk expedition-idle where you rebuild rain-soaked villages by sending crews beyond the rainline, turning strange discoveries into visible civic upgrades, and making each reset leave permanent route memory, routines, and scars on the world."
+**Steam-facing pitch test (locked):** "Neon Village Idle is the cozy neon expedition-idle where you rebuild rain-soaked villages by sending crews beyond the rainline, turning strange discoveries into visible civic upgrades, and making each reset leave permanent route memory, routines, and scars on the world."
 
 ## The shape
 
@@ -94,18 +94,18 @@ Only if Fork 1 = yes. Add `break_eternity.js`. Suffix system (`formatShort` → 
 **Phase 3 — Hygiene (~Mar-May 2027, 2-3 months)**
 Settings menu, audio (ambient bed + SFX), tutorial overlay, save export/import (string + file), 50-100 achievements wired to Steam later, notifications polish, accessibility pass.
 
-**Phase 4 — Steam plumbing (~Apr-May 2027, overlaps Phase 3)**
-**Electron** for distribution (Tauri rejected 2026-05-05 — transparent macOS windows require `macOSPrivateApi` which blocks Mac App Store; see `docs/research/DESKTOP_HITTEST_RESEARCH_2026_05.md`). Steamworks SDK, Cloud saves, achievement sync, store page (capsule art, 6-10 screenshots, trailer, copy), press kit, demo build (~2 hours). **Windows-first EA.**
+**Phase 4 - Steam plumbing (~Apr-May 2027, overlaps Phase 3)**
+**Electron** for distribution (Tauri rejected 2026-05-05 - transparent macOS windows require `macOSPrivateApi` which blocks Mac App Store; see `docs/research/DESKTOP_HITTEST_RESEARCH_2026_05.md`). Steamworks SDK, Cloud saves, achievement sync, depots, release branch, production App ID, press kit packaging, and demo build (~2 hours). **Windows-first EA.** Store-page readiness now starts in P0, not Phase 4; see `docs/STEAM_PAGE_READINESS_P0.md`.
 
 **Demoted to post-EA (2026-05-06 hybrid pivot):** native node addon for per-region click-through (slice 0.12) and the companion-dock shell. These were locked as EA-critical under the 2026-05-05 companion-lane decision; the hybrid pivot reclassifies them as the post-EA path that lights up companion mode as a secondary feature. Electron itself stays in scope for full-screen Windows distribution. macOS still deferred to post-EA bridge for the same reasons (no doc-proven public-API equivalent to Win32 region shaping). Roughly 2.0–3.5 weeks reclaimed from the EA critical path; see `docs/PHASE_1_PLAN.md` for slice-level reallocation.
 
 **Store page reframe (2026-05-06):** first screenshot is the living village, second is expedition route choice, third is a project completing into a visible village change, fourth is prestige/world-memory. No bottom-of-screen coexistence promise on the capsule or first-fold copy.
 
-**Phase 5 — Marketing (rolling, start ~Sep 2026)**
-r/incremental_games biweekly devlogs, Twitter or Mastodon, Steam wishlist accumulation, optional dev YouTube. Wishlist runway of 6-12 months pre-launch is the standard for indie sleeper hits.
+**Phase 5 - Marketing (rolling, start now / May 2026)**
+Steam page readiness, capsule direction, screenshot capture, trailer beat planning, public devlogs, creator cold reactions, and wishlist accumulation start now. October 2026 is quiet wishlist seeding, not page creation. r/incremental_games biweekly devlogs, Twitter or Mastodon, Steam wishlist accumulation, and optional dev YouTube remain useful channels.
 
-**Phase 6 — Demo + Next Fest (~Jun 2027 or Oct 2027)**
-Pick a Next Fest cycle. Demo published 7 days. EA launch 4-8 weeks after. Pricing: **$7.99 EA**, planned bump to $9.99-12.99 at 1.0.
+**Phase 6 - Demo + Next Fest (June 2027 primary)**
+June 2027 Steam Next Fest is the primary launch-funnel anchor. February 2027 is demo rehearsal / beta, and October 2026 is wishlist seeding. Demo published 7 days. EA launch 4-8 weeks after June 2027 Next Fest only if page/demo traction clears gates. Pricing: **$7.99 EA**, planned bump to $9.99-12.99 at 1.0.
 
 **Phase 7 — Mobile (post-EA)**
 Capacitor wrap if walking layer was kept light. Phaser on mobile is workable. Mobile lifts cozy idles disproportionately.
@@ -130,8 +130,12 @@ User has Claude Max + GPT Pro + Google AI Ultra. Output ceiling is closer to a s
 - Foundation finish: **mid-2026**
 - Phase 1 done: **late 2026**
 - Phase 2 + 3 (BigNumber + hygiene): **Q1 2027**
-- Phase 4 + 5 (Steam plumbing + marketing): **Q2 2027**
-- Demo + EA launch: **mid 2027** (compressed from late 2027)
+- Phase P0 page readiness and marketing start: **May 2026**
+- Quiet wishlist seeding: **October 2026**
+- Demo rehearsal / beta: **February 2027**
+- Phase 4 Steam plumbing: **Q2 2027**
+- Primary Next Fest: **June 2027**
+- EA launch: **4-8 weeks after June 2027 Next Fest if gates clear**
 - 1.0: **mid 2028**
 - Mobile: **late 2028**
 
@@ -168,6 +172,6 @@ Sibling deliverables track in parallel: the Greenline postcard illustration runs
 ## Open follow-ups (lower priority)
 
 - Composer/SFX brief — when audio enters Phase 3
-- Steam capsule art brief — when capsule design enters Phase 4
-- Press kit template — when Phase 5 starts
+- Steam capsule final asset acceptance - after P0 capsule directions are tested
+- Press kit template — after the P0 page packet and first capsule/capture tests stabilize
 - Mobile technical prototype — when EA is ~3 months out
