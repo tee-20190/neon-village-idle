@@ -75,9 +75,30 @@
     pointer-events:none;
   }
 
+  [data-region="rain-video"]{
+    position:absolute;inset:0;z-index:1;pointer-events:none;
+    overflow:hidden;
+    opacity:.34;
+    mix-blend-mode:screen;
+  }
+  [data-region="rain-video"]::after{
+    content:"";
+    position:absolute;inset:0;
+    background:
+      linear-gradient(180deg, rgba(8,10,18,.18) 0%, rgba(8,10,18,.04) 48%, rgba(8,10,18,.5) 100%),
+      radial-gradient(70% 50% at 50% 58%, rgba(255,202,122,.1), rgba(255,202,122,0) 68%);
+    pointer-events:none;
+  }
+  .rain-video-loop{
+    width:100%;height:100%;
+    display:block;
+    object-fit:cover;
+    object-position:center 62%;
+    filter:saturate(.82) contrast(1.08) brightness(.76);
+  }
 
   [data-region="ambient-svg"]{
-    position:absolute;inset:0;z-index:1;pointer-events:none;
+    position:absolute;inset:0;z-index:2;pointer-events:none;
   }
   [data-region="ambient-svg"] svg.fill{
     position:absolute;inset:0;width:100%;height:100%;
@@ -473,6 +494,10 @@
 
 
   @media (prefers-reduced-motion: reduce){
+    [data-region="rain-video"]{
+      display:none !important;
+    }
+
     .rain-stroke,
     .lantern-string,
     .bulb,
@@ -510,6 +535,9 @@
 .title-screen[data-reduced-motion="true"] .footer-hint,
 .title-screen[data-reduced-motion="true"] .logo-submark{
   animation: none !important;
+}
+.title-screen[data-reduced-motion="true"] [data-region="rain-video"]{
+  display:none !important;
 }
 .title-screen[data-reduced-motion="true"] .drone{ transform: translate(50vw, 0); opacity:.85; }
 .title-screen[data-reduced-motion="true"] .lantern-string{ transform: translateX(0) rotate(0); }

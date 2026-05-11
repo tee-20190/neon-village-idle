@@ -27,16 +27,25 @@ afterEach(() => {
 });
 
 describe("TitleScreen", () => {
-  it("renders the wired plate, logo, and locked tagline copy", () => {
+  it("renders the wired plate, logo, rain ambience, and locked tagline copy", () => {
     renderTitleScreen();
 
     const plate = document.querySelector<HTMLImageElement>(
       '[data-region="background-plate"] img'
     );
+    const rainAmbience = document.querySelector<HTMLVideoElement>(
+      '[data-region="rain-video"] video'
+    );
     const logo = screen.getByAltText<HTMLImageElement>("Neon Village");
 
     expect(plate?.getAttribute("src")).toContain("cap_header.png");
     expect(plate?.getAttribute("src")).toBe(TITLE_SCREEN_ASSET_URLS.plate);
+    expect(rainAmbience?.getAttribute("src")).toContain(
+      "vid_rain_ambience.webm"
+    );
+    expect(rainAmbience?.getAttribute("src")).toBe(
+      TITLE_SCREEN_ASSET_URLS.rainAmbience
+    );
     expect(logo.getAttribute("src")).toContain("cap_logo.png");
     expect(logo.getAttribute("src")).toBe(TITLE_SCREEN_ASSET_URLS.logo);
     expect(
@@ -99,6 +108,13 @@ describe("TitleScreen", () => {
     expect(container.firstElementChild?.getAttribute("data-reduced-motion")).toBe(
       "true"
     );
+  });
+
+  it("does not render the rain ambience video when reduced motion is enabled", () => {
+    renderTitleScreen({ reducedMotion: true });
+
+    expect(document.querySelector('[data-region="rain-video"] video')).toBeNull();
+    expect(document.querySelector('[data-region="ambient-svg"]')).toBeTruthy();
   });
 
   it("populates rain strokes and removes them on unmount", () => {

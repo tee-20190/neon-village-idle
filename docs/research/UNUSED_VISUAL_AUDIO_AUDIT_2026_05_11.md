@@ -12,16 +12,15 @@ The project is not out of art.
 
 Most large "unused" files are source masters, rejected variants, screenshot evidence, or originals whose optimized derivatives are already wired. The actually actionable unused bucket is smaller and should be handled deliberately.
 
-Highest-leverage existing assets still worth using:
+Highest-leverage existing assets still worth using after V19:
 
-1. `visuals/generated/video/vid_rain_ambience.webm`
-2. Existing state-specific building alternates:
+1. Existing state-specific building alternates:
    - `visuals/generated/buildings/project_board_t3_switchyard_active.png`
    - `visuals/generated/buildings/lantern_gate_t3_beacon_lit.png`
    - `visuals/generated/buildings/glowhouse_t3_skylights.png`
-3. `visuals/generated/hub_marks/rainline_commons_hub_mark_4k_alpha*.png`
-4. `visuals/generated/portraits/portrait_player.jpg`
-5. Old whole-village runtime backdrops as fallback/reference only:
+2. `visuals/generated/hub_marks/rainline_commons_hub_mark_4k_alpha*.png`
+3. `visuals/generated/portraits/portrait_player.jpg`
+4. Old whole-village runtime backdrops as fallback/reference only:
    - `visuals/generated/runtime/village_hero_v2_runtime.jpg`
    - `visuals/generated/runtime/hub_backdrop_v2_fallback_runtime.jpg`
 
@@ -39,7 +38,7 @@ Audio is different: the production audio set is largely wired. The remaining hig
 
 | Rank | Asset | Usable? | Leverage | Why |
 |---:|---|---|---|---|
-| 1 | `visuals/generated/video/vid_rain_ambience.webm` | Yes | High | Approved 12/14 in `visuals/SESSION_LOG.md`; no source reference found. Best use is title/menu ambience, Steam trailer B-roll, or a low-alpha mood panel. It is small enough for runtime use. |
+| 1 | `visuals/generated/video/vid_rain_ambience.webm` | Shipped V19 | High | Mounted on the title screen by `src/ui/TitleScreen.tsx` as a muted ambience layer. Reduced Motion omits the video element and keeps the existing static/SVG title fallback. Verified 2026-05-11 with targeted tests, full suite, build, and browser smoke. |
 | 2 | `visuals/generated/buildings/project_board_t3_switchyard_active.png` | Yes | High | Strong state-specific Project Board art. Current runtime uses generic/sprite derivatives and a 256 project icon, but this richer "switchyard active" piece could upgrade a project completion/detail surface after optimization. |
 | 3 | `visuals/generated/buildings/lantern_gate_t3_beacon_lit.png` | Yes, with caution | Medium-high | Strong dispatch/gate state art. Purple beacon lights are slightly off the locked palette, so use after a small review/crop/downscale pass, not blindly as a flagship. |
 | 4 | `visuals/generated/buildings/glowhouse_t3_skylights.png` | Yes | Medium-high | Better visual read for "skylights completed" than the current generic Glowhouse overlay path. Good candidate for a project-detail or Glowhouse state card after runtime derivative generation. |
@@ -76,6 +75,7 @@ Do not count these as unused just because the masters are not imported directly.
 | Miri portrait master | Runtime derivative `visuals/generated/runtime/portrait_miri_256.png` is imported by `src/App.tsx`. |
 | `vid_gate_dispatch.webm` | Runtime referenced by `src/App.tsx`. |
 | Steam canonical capsule family | Store/upload assets, not general in-game idle art. Title currently uses `cap_header.png` and `cap_logo.png`. |
+| `vid_rain_ambience.webm` | Mounted in `src/ui/TitleScreen.tsx` by Slice V19 as the title rain ambience layer. |
 
 ---
 
@@ -128,7 +128,7 @@ Claude/GPT outputs should be treated as inputs, not authority. Before asking for
 4. Decide whether an existing approved asset can be mounted or optimized first.
 5. Only then author a new prompt using `visuals/CODEX_PROMPT_AUTHOR_BRIEF.md`.
 
-The practical next design slice should be either:
+The practical next design slice is now one of:
 
-- mount/repurpose `vid_rain_ambience.webm` where it materially improves first impression, or
+- evaluate and, if worthwhile, mount a state-specific building alternate after runtime-safe derivative generation, starting with `project_board_t3_switchyard_active.png`;
 - produce and land the Commons Plaza raster planes, then playtest before continuing hub-zone production.

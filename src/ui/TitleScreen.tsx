@@ -14,9 +14,15 @@ const TITLE_LOGO_URL = new URL(
   import.meta.url
 ).href;
 
+const TITLE_RAIN_AMBIENCE_URL = new URL(
+  "../../visuals/generated/video/vid_rain_ambience.webm",
+  import.meta.url
+).href;
+
 export const TITLE_SCREEN_ASSET_URLS = {
   plate: TITLE_PLATE_URL,
-  logo: TITLE_LOGO_URL
+  logo: TITLE_LOGO_URL,
+  rainAmbience: TITLE_RAIN_AMBIENCE_URL
 } as const;
 
 interface TitleScreenProps {
@@ -129,6 +135,20 @@ export default function TitleScreen({
           onError={() => setPlateLoaded(false)}
         />
       </section>
+
+      {!reducedMotion && (
+        <section data-region="rain-video" aria-hidden="true">
+          <video
+            className="rain-video-loop"
+            src={TITLE_RAIN_AMBIENCE_URL}
+            autoPlay
+            muted
+            loop
+            playsInline
+            preload="metadata"
+          />
+        </section>
+      )}
 
       <section
         data-region="ambient-svg"
