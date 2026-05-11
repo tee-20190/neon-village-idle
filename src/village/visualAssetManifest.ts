@@ -164,14 +164,19 @@ export const VILLAGE_VISUAL_ASSET_MANIFEST = Object.fromEntries(
 
 export interface AtlasVisualAssetManifestEntry {
   readonly assetId: "atlas_tier_1_greenline_postcard";
-  readonly path: "visuals/generated/atlas/tier_1_greenline_postcard.jpg";
+  readonly path: "visuals/generated/atlas/optimized/tier_1_greenline_postcard_384.webp";
   readonly fallback: "locked_postcard";
 }
+
+const GREENLINE_POSTCARD_ASSET_URL = new URL(
+  "../../visuals/generated/atlas/optimized/tier_1_greenline_postcard_384.webp",
+  import.meta.url
+).href;
 
 export const ATLAS_VISUAL_ASSET_MANIFEST = {
   greenlinePostcard: {
     assetId: "atlas_tier_1_greenline_postcard",
-    path: "visuals/generated/atlas/tier_1_greenline_postcard.jpg",
+    path: "visuals/generated/atlas/optimized/tier_1_greenline_postcard_384.webp",
     fallback: "locked_postcard"
   }
 } as const satisfies Readonly<
@@ -181,5 +186,9 @@ export const ATLAS_VISUAL_ASSET_MANIFEST = {
 export function getAtlasVisualAssetUrl(
   entry: AtlasVisualAssetManifestEntry
 ): string {
+  if (entry.assetId === "atlas_tier_1_greenline_postcard") {
+    return GREENLINE_POSTCARD_ASSET_URL;
+  }
+
   return `/${entry.path}`;
 }

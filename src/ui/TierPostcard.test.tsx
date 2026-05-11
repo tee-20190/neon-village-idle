@@ -14,7 +14,7 @@ afterEach(() => {
 describe("TierPostcard", () => {
   it("maps Tier 1 to the shipped Greenline postcard raster", () => {
     expect(TIER_POSTCARD_ASSET_URLS[1]).toContain(
-      "tier_1_greenline_postcard.jpg"
+      "tier_1_greenline_postcard_384.webp"
     );
 
     render(<TierPostcard tier={1} label="Tier 1 - The Greenline postcard" />);
@@ -25,9 +25,11 @@ describe("TierPostcard", () => {
     expect(postcard.getAttribute("data-region")).toBe("tier-postcard");
     expect(postcard.getAttribute("data-tier")).toBe("1");
     expect(postcard.getAttribute("data-postcard-art-state")).toBe("asset");
-    expect(postcard.querySelector("img")).toBeTruthy();
+    expect(postcard.querySelector("img")?.getAttribute("src")).toContain(
+      "tier_1_greenline_postcard_384.webp"
+    );
     expect(getTierPostcardAssetUrl(1)).toContain(
-      "tier_1_greenline_postcard.jpg"
+      "tier_1_greenline_postcard_384.webp"
     );
   });
 

@@ -68,7 +68,10 @@ describe("AtlasPanel", () => {
 
     const postcard = screen.getByAltText("Tier 1 - The Greenline postcard");
     expect(postcard.getAttribute("src")).toContain(
-      ATLAS_VISUAL_ASSET_MANIFEST.greenlinePostcard.path
+      "tier_1_greenline_postcard_384.webp"
+    );
+    expect(ATLAS_VISUAL_ASSET_MANIFEST.greenlinePostcard.path).toContain(
+      "tier_1_greenline_postcard_384.webp"
     );
     expect(postcard.getAttribute("src")).not.toContain("?v=2");
     expect(document.querySelector(".postcard-fallback")).toBeNull();

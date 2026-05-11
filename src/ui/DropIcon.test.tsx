@@ -41,9 +41,14 @@ describe("DropIcon", () => {
     expect(icon.getAttribute("data-drop-slot")).toBe("charm");
     expect(icon.getAttribute("data-drop-icon-size")).toBe("hero");
     expect(icon.getAttribute("data-drop-icon-state")).toBe("asset");
-    expect(icon.querySelector("img")).toBeTruthy();
+    expect(icon.querySelector("img")?.getAttribute("src")).toContain(
+      "lantern_bead_256.webp"
+    );
     expect(getDropIconAssetUrl("drop.lantern_bead")).toContain(
-      "lantern_bead.png"
+      "lantern_bead_192.webp"
+    );
+    expect(getDropIconAssetUrl("drop.lantern_bead", "hero")).toContain(
+      "lantern_bead_256.webp"
     );
   });
 

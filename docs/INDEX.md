@@ -2,7 +2,7 @@
 
 **Single entry point for the Neon Village docs tree.** Read this first; every other doc is reachable from here.
 
-Last updated: 2026-05-11 (V16 Commons Plaza backdrop redo shipped; V17 asset payload optimization next).
+Last updated: 2026-05-11 (V17 asset payload optimization shipped; V18 housekeeping next).
 
 ---
 
@@ -92,8 +92,9 @@ Codex `/goal` targets. Each spec is rigorously written: acceptance criteria, in/
 | [`slices/SLICE_V14_VISUAL_REACTIVITY_BINDING_AUDIT.md`](slices/SLICE_V14_VISUAL_REACTIVITY_BINDING_AUDIT.md) | SHIPPED 2026-05-09 | Visual codex V14: visual reactivity fan-out audit across drops, companions, evidence, sister chain, watershed seals, route memory, automation, and finite caps. |
 | [`slices/SLICE_V15_COHABITATION_PERF_PASS.md`](slices/SLICE_V15_COHABITATION_PERF_PASS.md) | SHIPPED 2026-05-09 | Visual codex V15: cohabitation, runtime perf, layout-shift, and final visual readiness pass. |
 | [`slices/SLICE_V16_COMMONS_PLAZA_BACKDROP_REDO.md`](slices/SLICE_V16_COMMONS_PLAZA_BACKDROP_REDO.md) | SHIPPED 2026-05-11 | Commons Plaza v2 backdrop scaffold: five Gemini raster plane slots, v1 fallback while planes are missing, lifted state-reactive SVG overlay, Phaser layer cohabitation, and browser smoke proof. |
+| [`slices/SLICE_V17_ASSET_PAYLOAD_OPTIMIZATION.md`](slices/SLICE_V17_ASSET_PAYLOAD_OPTIMIZATION.md) | SHIPPED 2026-05-11 | Runtime asset payload optimization: eight drop icons moved to 192/256 WebP derivatives, Tier 1 postcard moved to 384x512 WebP, originals preserved, and V17 target payload reduced by about 81.66 MiB. |
 
-**RESUME FROM:** V16 Commons Plaza backdrop redo is shipped in code with the Claude SVG overlay mounted and five Gemini raster plane slots scaffolded. The five Commons raster PNGs remain external art inputs at `visuals/generated/hub/commons_plaza/plane{1-5}_*.png`; until they land, the live Commons plate intentionally uses the v1 Rainline Plate fallback behind the overlay. Next Codex target is V17 asset payload optimization. Remaining hub-zone briefs (rainline-dock → lantern-gate-plaza → glowhouse-interior → solder-nook-interior → project-board-archive) stay gated on a human Commons playtest verdict.
+**RESUME FROM:** V16 Commons Plaza backdrop redo and V17 asset payload optimization are shipped. The five Commons raster PNGs remain external art inputs at `visuals/generated/hub/commons_plaza/plane{1-5}_*.png`; until they land, the live Commons plate intentionally uses the v1 Rainline Plate fallback behind the overlay. Next Codex target is V18 final housekeeping / INDEX reconciliation / screenshot capture. Remaining hub-zone briefs (rainline-dock → lantern-gate-plaza → glowhouse-interior → solder-nook-interior → project-board-archive) stay gated on a human Commons playtest verdict.
 
 **To add a new slice:** write the spec as `slices/SLICE_X_Y_NAME.md` mirroring the 0.13 spec's section structure. Then paste the `/goal` directive from the spec's top into Codex.
 
@@ -125,6 +126,7 @@ Read on demand; never act on alone. Each represents a decision moment whose outc
 | [`research/DESKTOP_HITTEST_RESEARCH_2026_05.md`](research/DESKTOP_HITTEST_RESEARCH_2026_05.md) | 2026-05-06 | Hit-testing addon research (Slice 0.12). Demoted to post-EA. |
 | [`research/DESKTOP_HITTEST_GAUNTLET.md`](research/DESKTOP_HITTEST_GAUNTLET.md) | 2026-05-06 | Acceptance-test contract for Slice 0.12. Companion to RESEARCH doc. |
 | [`research/FORK_RESOLUTION_BIGNUMBER.md`](research/FORK_RESOLUTION_BIGNUMBER.md) | 2026-05-04 | Finite-cap fork resolution. Reconfirmed in Slice 0.9. |
+| [`research/ASSET_PAYLOAD_AUDIT_2026_05_11.md`](research/ASSET_PAYLOAD_AUDIT_2026_05_11.md) | 2026-05-11 | V17 asset payload audit. Records generated raster inventory, originals-preserved paths, WebP derivative sizes, and the about 81.66 MiB target runtime reduction. |
 
 ---
 
@@ -141,9 +143,9 @@ Read only for "why did we change direction?" archaeology. Do not act on. Each fi
 
 ---
 
-## Current critical path (2026-05-09)
+## Current critical path (2026-05-11)
 
-**NON-VISUAL CODEX TRACK COMPLETE THROUGH 0.23. VISUAL CODEX TRACK COMPLETE THROUGH V16.** Drops, Companions, Atlas Evidence/Postcards, Sister Recognition, flagship visual replacements, chrome, reduced-motion coverage, reactivity fan-out, final cohabitation/perf proof, and the Commons Plaza v2 backdrop scaffold are shipped. Remaining EA work: V17 asset payload optimization, audio masters / 0.8b hybrid earcons, Commons raster plane generation, Commons human playtest, Steamworks setup, store assets, desktop packaging, and content approval.
+**NON-VISUAL CODEX TRACK COMPLETE THROUGH 0.23. VISUAL CODEX TRACK COMPLETE THROUGH V17.** Drops, Companions, Atlas Evidence/Postcards, Sister Recognition, flagship visual replacements, chrome, reduced-motion coverage, reactivity fan-out, final cohabitation/perf proof, the Commons Plaza v2 backdrop scaffold, and V17 runtime asset optimization are shipped. Remaining EA work: V18 housekeeping/screenshot capture, audio masters / 0.8b hybrid earcons, Commons raster plane generation, Commons human playtest, Steamworks setup, store assets, desktop packaging, and content approval.
 
 | # | Item | Status |
 |---|---|---|
@@ -171,6 +173,7 @@ Read only for "why did we change direction?" archaeology. Do not act on. Each fi
 | 22 | Slice 0.22 - Atlas Evidence + Postcards | SHIPPED 2026-05-08 - v22 world evidence migration, text-only evidence ledger/postcard surfaces, Dock/Atlas handoff, full suite/build/balance/browser proof. See [`slices/SLICE_0_22_ATLAS_EVIDENCE_POSTCARDS.md`](slices/SLICE_0_22_ATLAS_EVIDENCE_POSTCARDS.md). |
 | 23 | Slice 0.23 - Sister Recognition Chain | SHIPPED 2026-05-09 - text-only scene queue, evidence-reactive Sister lines, save-backed `sisterScenesSeen` dismissal, Atlas/Dock placeholder contracts, full suite/build/balance/browser proof. See [`slices/SLICE_0_23_SISTER_RECOGNITION_CHAIN.md`](slices/SLICE_0_23_SISTER_RECOGNITION_CHAIN.md). |
 | 24 | Slice V16 - Commons Plaza Backdrop Redo | SHIPPED 2026-05-11 - feature-flagged Commons v2 stack, five pending raster plane slots, v1 fallback, lifted SVG overlay, Phaser layer cohabitation, full suite/build/browser proof. See [`slices/SLICE_V16_COMMONS_PLAZA_BACKDROP_REDO.md`](slices/SLICE_V16_COMMONS_PLAZA_BACKDROP_REDO.md). |
+| 25 | Slice V17 - Asset Payload Optimization | SHIPPED 2026-05-11 - eight wired drop PNGs replaced by 192/256 WebP runtime derivatives, Tier 1 postcard replaced by a 384x512 WebP, originals preserved under `_originals/`, payload audit filed, full suite/build/browser proof. See [`slices/SLICE_V17_ASSET_PAYLOAD_OPTIMIZATION.md`](slices/SLICE_V17_ASSET_PAYLOAD_OPTIMIZATION.md). |
 
 **Dev-only blockers** (not Codex-doable): Steamworks setup, store assets, human playtest, desktop packaging, content approval. See last section of [`STEAM_EA_READINESS_SELF_EVALUATION.md`](STEAM_EA_READINESS_SELF_EVALUATION.md).
 

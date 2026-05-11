@@ -2,7 +2,7 @@ import "./TierPostcard.css";
 
 export const TIER_POSTCARD_ASSET_URLS: Readonly<Record<number, string>> = {
   1: new URL(
-    "../../visuals/generated/atlas/tier_1_greenline_postcard.jpg",
+    "../../visuals/generated/atlas/optimized/tier_1_greenline_postcard_384.webp",
     import.meta.url
   ).href
 } as const;

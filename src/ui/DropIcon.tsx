@@ -5,35 +5,70 @@ export type DropIconSlot = "lens" | "kit" | "charm";
 
 export const DROP_ICON_ASSET_URLS: Readonly<Record<string, string>> = {
   "drop.silt_glass": new URL(
-    "../../visuals/generated/drops/silt_glass.png",
+    "../../visuals/generated/drops/optimized/silt_glass_192.webp",
     import.meta.url
   ).href,
   "drop.canal_spool": new URL(
-    "../../visuals/generated/drops/canal_spool.png",
+    "../../visuals/generated/drops/optimized/canal_spool_192.webp",
     import.meta.url
   ).href,
   "drop.drain_hook": new URL(
-    "../../visuals/generated/drops/drain_hook.png",
+    "../../visuals/generated/drops/optimized/drain_hook_192.webp",
     import.meta.url
   ).href,
   "drop.pebble_knot": new URL(
-    "../../visuals/generated/drops/pebble_knot.png",
+    "../../visuals/generated/drops/optimized/pebble_knot_192.webp",
     import.meta.url
   ).href,
   "drop.amber_loupe": new URL(
-    "../../visuals/generated/drops/amber_loupe.png",
+    "../../visuals/generated/drops/optimized/amber_loupe_192.webp",
     import.meta.url
   ).href,
   "drop.wick_trimmer": new URL(
-    "../../visuals/generated/drops/wick_trimmer.png",
+    "../../visuals/generated/drops/optimized/wick_trimmer_192.webp",
     import.meta.url
   ).href,
   "drop.match_tin": new URL(
-    "../../visuals/generated/drops/match_tin.png",
+    "../../visuals/generated/drops/optimized/match_tin_192.webp",
     import.meta.url
   ).href,
   "drop.lantern_bead": new URL(
-    "../../visuals/generated/drops/lantern_bead.png",
+    "../../visuals/generated/drops/optimized/lantern_bead_192.webp",
+    import.meta.url
+  ).href
+} as const;
+
+const DROP_ICON_HERO_ASSET_URLS: Readonly<Record<string, string>> = {
+  "drop.silt_glass": new URL(
+    "../../visuals/generated/drops/optimized/silt_glass_256.webp",
+    import.meta.url
+  ).href,
+  "drop.canal_spool": new URL(
+    "../../visuals/generated/drops/optimized/canal_spool_256.webp",
+    import.meta.url
+  ).href,
+  "drop.drain_hook": new URL(
+    "../../visuals/generated/drops/optimized/drain_hook_256.webp",
+    import.meta.url
+  ).href,
+  "drop.pebble_knot": new URL(
+    "../../visuals/generated/drops/optimized/pebble_knot_256.webp",
+    import.meta.url
+  ).href,
+  "drop.amber_loupe": new URL(
+    "../../visuals/generated/drops/optimized/amber_loupe_256.webp",
+    import.meta.url
+  ).href,
+  "drop.wick_trimmer": new URL(
+    "../../visuals/generated/drops/optimized/wick_trimmer_256.webp",
+    import.meta.url
+  ).href,
+  "drop.match_tin": new URL(
+    "../../visuals/generated/drops/optimized/match_tin_256.webp",
+    import.meta.url
+  ).href,
+  "drop.lantern_bead": new URL(
+    "../../visuals/generated/drops/optimized/lantern_bead_256.webp",
     import.meta.url
   ).href
 } as const;
@@ -51,7 +86,7 @@ export function DropIcon({
   readonly size?: DropIconSize;
   readonly className?: string;
 }) {
-  const assetUrl = getDropIconAssetUrl(dropId);
+  const assetUrl = getDropIconAssetUrl(dropId, size);
   return (
     <span
       className={["drop-icon", className].filter(Boolean).join(" ")}
@@ -72,8 +107,15 @@ export function DropIcon({
   );
 }
 
-export function getDropIconAssetUrl(dropId: string): string | null {
-  return DROP_ICON_ASSET_URLS[dropId] ?? null;
+export function getDropIconAssetUrl(
+  dropId: string,
+  size: DropIconSize = "grid"
+): string | null {
+  const assetMap =
+    size === "hero" || size === "detail"
+      ? DROP_ICON_HERO_ASSET_URLS
+      : DROP_ICON_ASSET_URLS;
+  return assetMap[dropId] ?? null;
 }
 
 function BlankDropIcon({ slot }: { readonly slot?: DropIconSlot }) {
