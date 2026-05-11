@@ -13,6 +13,14 @@ import type {
   RouteCompletionState,
   RouteId
 } from "../sim/types";
+import {
+  HUB_ZONE_IDS,
+  type HubZoneId
+} from "../village/hubZones";
+import {
+  HUB_ZONE_PLATE_STATES,
+  type HubZonePlateState
+} from "../village/hubZonePlateArtifact";
 
 type DevQaPanel = PanelId | "map" | "prestige" | "miri" | "atlas" | null;
 
@@ -20,6 +28,12 @@ interface DevQaStateFixture {
   readonly state: GameState;
   readonly activePanel: DevQaPanel;
   readonly selectedRoute?: RouteId;
+}
+
+export interface DevHubScreenshotParams {
+  readonly zoneId: HubZoneId;
+  readonly plateState: HubZonePlateState;
+  readonly reducedMotion: boolean;
 }
 
 type DevQaStateId =
@@ -37,6 +51,17 @@ type DevQaStateId =
 
 export function getDevQaStateFromLocation(): DevQaStateFixture | null {
   if (!import.meta.env.DEV || typeof window === "undefined") return null;
+
+  const hubScreenshotParams = getDevHubScreenshotParamsFromLocation();
+  if (hubScreenshotParams) {
+    return {
+      state: {
+        ...markOnboardingDone(createInitialGameState(0)),
+        currentZoneId: hubScreenshotParams.zoneId
+      },
+      activePanel: null
+    };
+  }
 
   const qaState = new URLSearchParams(window.location.search).get(
     "qaState"
@@ -107,6 +132,26 @@ export function getDevQaStateFromLocation(): DevQaStateFixture | null {
     default:
       return null;
   }
+}
+
+export function getDevHubScreenshotParamsFromLocation():
+  | DevHubScreenshotParams
+  | null {
+  if (!import.meta.env.DEV || typeof window === "undefined") return null;
+
+  const params = new URLSearchParams(window.location.search);
+  const zoneId = params.get("qaHubZone");
+  const plateState = params.get("qaHubState");
+  if (!isHubZoneId(zoneId) || !isHubZonePlateState(plateState)) {
+    return null;
+  }
+
+  return {
+    zoneId,
+    plateState,
+    reducedMotion:
+      plateState === "reduced-motion" || params.get("qaReducedMotion") === "1"
+  };
 }
 
 function makeFirstRouteReturnState(): GameState {
@@ -445,4 +490,14 @@ function withRouteCompletions(
   return Object.fromEntries(
     ROUTE_ORDER.map((routeId) => [routeId, patch[routeId] ?? 0])
   ) as RouteCompletionState;
+}
+
+function isHubZoneId(value: string | null): value is HubZoneId {
+  return HUB_ZONE_IDS.includes(value as HubZoneId);
+}
+
+function isHubZonePlateState(
+  value: string | null
+): value is HubZonePlateState {
+  return HUB_ZONE_PLATE_STATES.includes(value as HubZonePlateState);
 }

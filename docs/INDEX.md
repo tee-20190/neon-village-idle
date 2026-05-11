@@ -2,7 +2,7 @@
 
 **Single entry point for the Neon Village docs tree.** Read this first; every other doc is reachable from here.
 
-Last updated: 2026-05-11 (V17 asset payload optimization shipped; V18 housekeeping next).
+Last updated: 2026-05-11 (V18 final housekeeping and screenshot capture shipped; remaining blockers are manual/external).
 
 ---
 
@@ -93,8 +93,9 @@ Codex `/goal` targets. Each spec is rigorously written: acceptance criteria, in/
 | [`slices/SLICE_V15_COHABITATION_PERF_PASS.md`](slices/SLICE_V15_COHABITATION_PERF_PASS.md) | SHIPPED 2026-05-09 | Visual codex V15: cohabitation, runtime perf, layout-shift, and final visual readiness pass. |
 | [`slices/SLICE_V16_COMMONS_PLAZA_BACKDROP_REDO.md`](slices/SLICE_V16_COMMONS_PLAZA_BACKDROP_REDO.md) | SHIPPED 2026-05-11 | Commons Plaza v2 backdrop scaffold: five Gemini raster plane slots, v1 fallback while planes are missing, lifted state-reactive SVG overlay, Phaser layer cohabitation, and browser smoke proof. |
 | [`slices/SLICE_V17_ASSET_PAYLOAD_OPTIMIZATION.md`](slices/SLICE_V17_ASSET_PAYLOAD_OPTIMIZATION.md) | SHIPPED 2026-05-11 | Runtime asset payload optimization: eight drop icons moved to 192/256 WebP derivatives, Tier 1 postcard moved to 384x512 WebP, originals preserved, and V17 target payload reduced by about 81.66 MiB. |
+| [`slices/SLICE_V18_FINAL_HOUSEKEEPING.md`](slices/SLICE_V18_FINAL_HOUSEKEEPING.md) | SHIPPED 2026-05-11 | Final reviewability pass: dev-only hub screenshot URL state, repeatable `screenshots:hub` capture script, 30 hub-zone screenshots under `visuals/generated/screenshots/`, stability sweep, build, and browser smoke proof. |
 
-**RESUME FROM:** V16 Commons Plaza backdrop redo and V17 asset payload optimization are shipped. The five Commons raster PNGs remain external art inputs at `visuals/generated/hub/commons_plaza/plane{1-5}_*.png`; until they land, the live Commons plate intentionally uses the v1 Rainline Plate fallback behind the overlay. Next Codex target is V18 final housekeeping / INDEX reconciliation / screenshot capture. Remaining hub-zone briefs (rainline-dock → lantern-gate-plaza → glowhouse-interior → solder-nook-interior → project-board-archive) stay gated on a human Commons playtest verdict.
+**RESUME FROM:** V16 Commons Plaza backdrop redo, V17 asset payload optimization, and V18 final housekeeping are shipped. The screenshot review matrix lives at `visuals/generated/screenshots/` with 30 captures across all six hub zones and five shared plate states. The five Commons raster PNGs remain external art inputs at `visuals/generated/hub/commons_plaza/plane{1-5}_*.png`; until they land, the live Commons plate intentionally uses the v1 Rainline Plate fallback behind the overlay. Remaining hub-zone briefs (rainline-dock → lantern-gate-plaza → glowhouse-interior → solder-nook-interior → project-board-archive) stay gated on a human Commons playtest verdict.
 
 **To add a new slice:** write the spec as `slices/SLICE_X_Y_NAME.md` mirroring the 0.13 spec's section structure. Then paste the `/goal` directive from the spec's top into Codex.
 
@@ -145,7 +146,7 @@ Read only for "why did we change direction?" archaeology. Do not act on. Each fi
 
 ## Current critical path (2026-05-11)
 
-**NON-VISUAL CODEX TRACK COMPLETE THROUGH 0.23. VISUAL CODEX TRACK COMPLETE THROUGH V17.** Drops, Companions, Atlas Evidence/Postcards, Sister Recognition, flagship visual replacements, chrome, reduced-motion coverage, reactivity fan-out, final cohabitation/perf proof, the Commons Plaza v2 backdrop scaffold, and V17 runtime asset optimization are shipped. Remaining EA work: V18 housekeeping/screenshot capture, audio masters / 0.8b hybrid earcons, Commons raster plane generation, Commons human playtest, Steamworks setup, store assets, desktop packaging, and content approval.
+**NON-VISUAL CODEX TRACK COMPLETE THROUGH 0.23. VISUAL CODEX TRACK COMPLETE THROUGH V18.** Drops, Companions, Atlas Evidence/Postcards, Sister Recognition, flagship visual replacements, chrome, reduced-motion coverage, reactivity fan-out, final cohabitation/perf proof, the Commons Plaza v2 backdrop scaffold, V17 runtime asset optimization, and V18 screenshot/reviewability housekeeping are shipped. Remaining EA work: audio masters / 0.8b hybrid earcons, Commons raster plane generation, Commons human playtest, Steamworks setup, store assets, desktop packaging, and content approval.
 
 | # | Item | Status |
 |---|---|---|
@@ -174,8 +175,9 @@ Read only for "why did we change direction?" archaeology. Do not act on. Each fi
 | 23 | Slice 0.23 - Sister Recognition Chain | SHIPPED 2026-05-09 - text-only scene queue, evidence-reactive Sister lines, save-backed `sisterScenesSeen` dismissal, Atlas/Dock placeholder contracts, full suite/build/balance/browser proof. See [`slices/SLICE_0_23_SISTER_RECOGNITION_CHAIN.md`](slices/SLICE_0_23_SISTER_RECOGNITION_CHAIN.md). |
 | 24 | Slice V16 - Commons Plaza Backdrop Redo | SHIPPED 2026-05-11 - feature-flagged Commons v2 stack, five pending raster plane slots, v1 fallback, lifted SVG overlay, Phaser layer cohabitation, full suite/build/browser proof. See [`slices/SLICE_V16_COMMONS_PLAZA_BACKDROP_REDO.md`](slices/SLICE_V16_COMMONS_PLAZA_BACKDROP_REDO.md). |
 | 25 | Slice V17 - Asset Payload Optimization | SHIPPED 2026-05-11 - eight wired drop PNGs replaced by 192/256 WebP runtime derivatives, Tier 1 postcard replaced by a 384x512 WebP, originals preserved under `_originals/`, payload audit filed, full suite/build/browser proof. See [`slices/SLICE_V17_ASSET_PAYLOAD_OPTIMIZATION.md`](slices/SLICE_V17_ASSET_PAYLOAD_OPTIMIZATION.md). |
+| 26 | Slice V18 - Final Housekeeping And Screenshot Capture | SHIPPED 2026-05-11 - dev-only hub screenshot query overrides, repeatable `npm.cmd run screenshots:hub` script, 30 screenshot artifacts under `visuals/generated/screenshots/`, three full-suite stability passes, build proof, and browser smoke proof. See [`slices/SLICE_V18_FINAL_HOUSEKEEPING.md`](slices/SLICE_V18_FINAL_HOUSEKEEPING.md). |
 
-**Dev-only blockers** (not Codex-doable): Steamworks setup, store assets, human playtest, desktop packaging, content approval. See last section of [`STEAM_EA_READINESS_SELF_EVALUATION.md`](STEAM_EA_READINESS_SELF_EVALUATION.md).
+**Manual/external blockers** (not Codex-doable without new inputs): audio masters / 0.8b hybrid earcons, Commons raster plane generation, Commons human playtest verdict, Steamworks setup, store assets, desktop packaging, and content approval. See last section of [`STEAM_EA_READINESS_SELF_EVALUATION.md`](STEAM_EA_READINESS_SELF_EVALUATION.md).
 
 ---
 

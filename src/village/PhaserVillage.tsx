@@ -14,6 +14,7 @@ import {
 import type { BuildingId } from "../sim/types";
 import type { VillageVisualState } from "./visualState";
 import type { HubZoneId } from "./hubZones";
+import type { HubZonePlateState } from "./hubZonePlateArtifact";
 import type { CompanionVillagePlaceholder } from "./companionPlaceholders";
 
 export default function PhaserVillage({
@@ -27,7 +28,8 @@ export default function PhaserVillage({
   mode = "full",
   reducedMotion = false,
   ambientCuesSuppressed = false,
-  legacyHub = false
+  legacyHub = false,
+  hubZonePlateStateOverride = null
 }: {
   visualState: VillageVisualState;
   onVisitBuilding: (buildingId: BuildingId) => void;
@@ -40,6 +42,7 @@ export default function PhaserVillage({
   reducedMotion?: boolean;
   ambientCuesSuppressed?: boolean;
   legacyHub?: boolean;
+  hubZonePlateStateOverride?: HubZonePlateState | null;
 }) {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const gameRef = useRef<Phaser.Game | null>(null);
@@ -52,7 +55,8 @@ export default function PhaserVillage({
     ? currentZoneId
     : null;
   const hubZonePlateState = hubZonePlateZoneId
-    ? getHubZonePlateState(hubZonePlateZoneId, visualState, reducedMotion)
+    ? hubZonePlateStateOverride ??
+      getHubZonePlateState(hubZonePlateZoneId, visualState, reducedMotion)
     : null;
   const domBackdropActive = FEATURE_FLAGS.enableRainlinePlateV1;
   visitRef.current = onVisitBuilding;

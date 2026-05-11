@@ -77,6 +77,7 @@ import {
   getMissingCosts
 } from "./ui/format";
 import { useGameController } from "./ui/gameController";
+import { getDevHubScreenshotParamsFromLocation } from "./ui/qaState";
 import CreditsModal from "./ui/CreditsModal";
 import { ObjectivePanelMarker } from "./ui/ObjectivePanelMarker";
 import TitleScreen from "./ui/TitleScreen";
@@ -499,6 +500,14 @@ function App() {
   const topBarResources = useMemo(() => getTopBarResources(game), [game]);
   const topBarMiriLine = getMiriPanelLines(game)[0];
   const legacyHubEnabled = isLegacyHubFallbackEnabled();
+  const hubScreenshotParams = useMemo(
+    () => getDevHubScreenshotParamsFromLocation(),
+    []
+  );
+  const displayedHubZoneId = hubScreenshotParams?.zoneId ?? game.currentZoneId;
+  const displayedReducedMotion =
+    hubScreenshotParams?.reducedMotion ?? userSettings.reducedMotion;
+  const hubZonePlateStateOverride = hubScreenshotParams?.plateState ?? null;
   const launchMajorExpeditionWithCeremony = () => {
     const routeMemoryReward =
       getMajorExpeditionReadiness(game).rewardPreview.find(
@@ -826,7 +835,7 @@ function App() {
           "game-frame",
           activePanel ? "panel-open" : "",
           settingsOpen ? "settings-open" : "",
-          userSettings.reducedMotion ? "reduced-motion" : ""
+          displayedReducedMotion ? "reduced-motion" : ""
         ]
           .filter(Boolean)
           .join(" ")}
@@ -836,23 +845,26 @@ function App() {
           fallback={
             <div
               className="village-canvas"
-              data-current-zone={game.currentZoneId}
+              data-current-zone={displayedHubZoneId}
               data-legacy-hub={legacyHubEnabled ? "true" : "false"}
             >
               <div className="village-stage">
                 {FEATURE_FLAGS.enableRainlinePlateV1 &&
-                isHubZonePlateZoneId(game.currentZoneId) ? (
+                isHubZonePlateZoneId(displayedHubZoneId) ? (
                   <HubZonePlate
-                    zoneId={game.currentZoneId}
-                    state={getHubZonePlateState(
-                      game.currentZoneId,
-                      villageVisualState,
-                      userSettings.reducedMotion
-                    )}
-                    reducedMotion={userSettings.reducedMotion}
+                    zoneId={displayedHubZoneId}
+                    state={
+                      hubZonePlateStateOverride ??
+                      getHubZonePlateState(
+                        displayedHubZoneId,
+                        villageVisualState,
+                        displayedReducedMotion
+                      )
+                    }
+                    reducedMotion={displayedReducedMotion}
                   />
                 ) : null}
-                <LoadingTransition reducedMotion={userSettings.reducedMotion} />
+                <LoadingTransition reducedMotion={displayedReducedMotion} />
               </div>
             </div>
           }
@@ -863,11 +875,12 @@ function App() {
             onTalkToNpc={controller.talkToMiri}
             onOpenAtlas={() => controller.openPanel("atlas")}
             onEnterZone={controller.enterHubZone}
-            currentZoneId={game.currentZoneId}
+            currentZoneId={displayedHubZoneId}
             companionPlaceholders={companionPlaceholders}
-            reducedMotion={userSettings.reducedMotion}
+            reducedMotion={displayedReducedMotion}
             ambientCuesSuppressed={ambientCuesSuppressed}
             legacyHub={legacyHubEnabled}
+            hubZonePlateStateOverride={hubZonePlateStateOverride}
           />
         </Suspense>
 

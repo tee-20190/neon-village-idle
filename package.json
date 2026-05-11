@@ -8,6 +8,7 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview --host 127.0.0.1",
     "test": "vitest run",
+    "screenshots:hub": "vite-node scripts/capture-hub-screenshots.ts",
     "balance:sim": "vite-node scripts/balance-sim.ts",
     "balance:sim:forced-upgrades": "vite-node scripts/balance-sim.ts --forced-upgrades",
     "steam:achievements": "vite-node scripts/export-steam-achievements.ts"
@@ -28,6 +29,7 @@
     "@types/react": "^19.0.2",
     "@types/react-dom": "^19.0.2",
     "jsdom": "^25.0.1",
+    "playwright": "^1.59.1",
     "typescript": "^5.7.2",
     "vite-node": "^2.1.9",
     "vitest": "^2.1.8"
