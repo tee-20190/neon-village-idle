@@ -2,7 +2,7 @@
 
 **Single entry point for the Neon Village docs tree.** Read this first; every other doc is reachable from here.
 
-Last updated: 2026-05-11 (V18 final housekeeping and screenshot capture shipped; remaining blockers are manual/external).
+Last updated: 2026-05-11 (visual/audio unused-asset audit added; V18 remains shipped).
 
 ---
 
@@ -128,6 +128,7 @@ Read on demand; never act on alone. Each represents a decision moment whose outc
 | [`research/DESKTOP_HITTEST_GAUNTLET.md`](research/DESKTOP_HITTEST_GAUNTLET.md) | 2026-05-06 | Acceptance-test contract for Slice 0.12. Companion to RESEARCH doc. |
 | [`research/FORK_RESOLUTION_BIGNUMBER.md`](research/FORK_RESOLUTION_BIGNUMBER.md) | 2026-05-04 | Finite-cap fork resolution. Reconfirmed in Slice 0.9. |
 | [`research/ASSET_PAYLOAD_AUDIT_2026_05_11.md`](research/ASSET_PAYLOAD_AUDIT_2026_05_11.md) | 2026-05-11 | V17 asset payload audit. Records generated raster inventory, originals-preserved paths, WebP derivative sizes, and the about 81.66 MiB target runtime reduction. |
+| [`research/UNUSED_VISUAL_AUDIO_AUDIT_2026_05_11.md`](research/UNUSED_VISUAL_AUDIO_AUDIT_2026_05_11.md) | 2026-05-11 | Lead-designer handoff audit. Ranks usable idle visuals/audio, marks rejected/mismatched assets, separates masters from runtime candidates, and names the next visual/audio production gates. |
 
 ---
 
