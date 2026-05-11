@@ -2,7 +2,7 @@
 
 **Single entry point for the Neon Village docs tree.** Read this first; every other doc is reachable from here.
 
-Last updated: 2026-05-09 (Visual codex track complete through V15).
+Last updated: 2026-05-11 (V16 Commons Plaza backdrop redo shipped; V17 asset payload optimization next).
 
 ---
 
@@ -27,6 +27,7 @@ docs/
 ├── STEAM_EA_READINESS_SELF_EVALUATION.md   ← LIVE: Codex EA-blocker iteration log
 │
 ├── slices/                                 ← active slice specs (Codex /goal targets)
+├── design/                                 ← active design briefs (Claude.ai + Gemini Pro targets)
 ├── workstreams/                            ← cross-cutting locks (audio, retention, caps, automation)
 ├── research/                               ← point-in-time analyses + locked decisions
 └── archive/                                ← shipped/superseded historical artifacts
@@ -44,6 +45,7 @@ docs/
 | [`PHASE_1_PLAN.md`](PHASE_1_PLAN.md) | Hub — Phase 1 slice sequencing (0.7 → 0.13). Banner at top notes what's shipped. |
 | [`WORLD_ASCENSION_SPINE.md`](WORLD_ASCENSION_SPINE.md) | Hub — long-arc fiction, 3-tier roadmap, save schema v18. |
 | [`HYBRID_ROADMAP_2026_05_07.md`](HYBRID_ROADMAP_2026_05_07.md) | **LOCKED 2026-05-07** — Drops + Companions hybrid roadmap (slices 0.14–0.23). Triggered revisions to the three hub docs above + `workstreams/FINITE_CAP_CEILING_0.9.md`. |
+| [`HUB_VISUAL_DESIGN_DIRECTION.md`](HUB_VISUAL_DESIGN_DIRECTION.md) | **LOCKED 2026-05-09** — Hub backdrop re-spec produced from 3-turn GPT 5.5 Pro Extended collab. Side-on parallax outdoors + 3/4 cutaway diorama interiors. Supersedes Rainline Plate v1's "skyline/capsule backdrop" approach for the live walkable hub. Opens a new V16+ slice lane. |
 | [`STEAM_EA_READINESS_SELF_EVALUATION.md`](STEAM_EA_READINESS_SELF_EVALUATION.md) | Live append-only log of Codex EA-blocker iterations. Latest verdict at bottom. |
 
 ---
@@ -66,7 +68,7 @@ Codex `/goal` targets. Each spec is rigorously written: acceptance criteria, in/
 | [`slices/SLICE_0_11B_PRIMERS_SEALS_DENSITY.md`](slices/SLICE_0_11B_PRIMERS_SEALS_DENSITY.md) | SHIPPED 2026-05-08 | Primers/seals density wave: five primers, three seals, archive/condition support, companion placeholder weights, Miri lines, text-only reactions. |
 | [`slices/SLICE_0_11C_CONDITIONS_REMAINDER_DENSITY.md`](slices/SLICE_0_11C_CONDITIONS_REMAINDER_DENSITY.md) | SHIPPED 2026-05-08 | Conditions/remainder density wave: five routes, five projects, three primers, three seals, archive/condition support, hybrid gap-fill data, 50 tagged Miri lines, text-only reactions, cap/balance assertions, and browser boot proof. |
 | [`slices/SLICE_0_15_DROP_ROSTER_TABLES.md`](slices/SLICE_0_15_DROP_ROSTER_TABLES.md) | SHIPPED 2026-05-08 | Full non-visual Drops roster: 24 canonical IDs, six set tables, route-specific drop tables, cap assertions, and v20 legacy starter normalization. |
-| [`slices/SLICE_0_16_DISPATCH_LOCKER_REVEALS.md`](slices/SLICE_0_16_DISPATCH_LOCKER_REVEALS.md) | SHIPPED 2026-05-08 | Text-only Dispatch Locker and drop reveals: save-backed locker state, pure equip/reveal helpers, placeholder UI, and audio TODO hook. |
+| [`slices/SLICE_0_16_DISPATCH_LOCKER_REVEALS.md`](slices/SLICE_0_16_DISPATCH_LOCKER_REVEALS.md) | SHIPPED 2026-05-08 | Text-only Dispatch Locker and drop reveals: save-backed locker state, pure equip/reveal helpers, placeholder UI, and deferred audio cue hook. |
 | [`slices/SLICE_0_17_DROPS_POLISH_QA.md`](slices/SLICE_0_17_DROPS_POLISH_QA.md) | SHIPPED 2026-05-08 | Final non-visual Drops hardening: cozy route-find copy, return-summary integration, reduced-motion variants, and QA guardrails. |
 | [`slices/SLICE_0_18_COMPANION_SIM_FOUNDATION.md`](slices/SLICE_0_18_COMPANION_SIM_FOUNDATION.md) | SHIPPED 2026-05-08 | Companion simulation foundation: v21 save namespace, deterministic discovery RNG, capped bond progress, displayed slots, codex completion bonuses, and simulator cap assertions. |
 | [`slices/SLICE_0_19_COMPANION_ROSTER_TABLES.md`](slices/SLICE_0_19_COMPANION_ROSTER_TABLES.md) | SHIPPED 2026-05-08 | Companion first-ship roster and tables: 12 companion records, habitat metadata, route-context discovery weights, primer/condition gap-fill coverage, and cap assertions. |
@@ -89,8 +91,9 @@ Codex `/goal` targets. Each spec is rigorously written: acceptance criteria, in/
 | [`slices/SLICE_V13_REDUCED_MOTION_VERIFICATION_PASS.md`](slices/SLICE_V13_REDUCED_MOTION_VERIFICATION_PASS.md) | SHIPPED 2026-05-09 | Visual codex V13: reduced-motion fallback matrix hardening and verification coverage. |
 | [`slices/SLICE_V14_VISUAL_REACTIVITY_BINDING_AUDIT.md`](slices/SLICE_V14_VISUAL_REACTIVITY_BINDING_AUDIT.md) | SHIPPED 2026-05-09 | Visual codex V14: visual reactivity fan-out audit across drops, companions, evidence, sister chain, watershed seals, route memory, automation, and finite caps. |
 | [`slices/SLICE_V15_COHABITATION_PERF_PASS.md`](slices/SLICE_V15_COHABITATION_PERF_PASS.md) | SHIPPED 2026-05-09 | Visual codex V15: cohabitation, runtime perf, layout-shift, and final visual readiness pass. |
+| [`slices/SLICE_V16_COMMONS_PLAZA_BACKDROP_REDO.md`](slices/SLICE_V16_COMMONS_PLAZA_BACKDROP_REDO.md) | SHIPPED 2026-05-11 | Commons Plaza v2 backdrop scaffold: five Gemini raster plane slots, v1 fallback while planes are missing, lifted state-reactive SVG overlay, Phaser layer cohabitation, and browser smoke proof. |
 
-**RESUME FROM:** Visual codex track complete through V15. Next work is outside this visual/chrome `/goal`: audio masters, asset payload optimization, Steamworks/store packaging, desktop packaging, human playtest, or a separately scoped content-density lane.
+**RESUME FROM:** V16 Commons Plaza backdrop redo is shipped in code with the Claude SVG overlay mounted and five Gemini raster plane slots scaffolded. The five Commons raster PNGs remain external art inputs at `visuals/generated/hub/commons_plaza/plane{1-5}_*.png`; until they land, the live Commons plate intentionally uses the v1 Rainline Plate fallback behind the overlay. Next Codex target is V17 asset payload optimization. Remaining hub-zone briefs (rainline-dock → lantern-gate-plaza → glowhouse-interior → solder-nook-interior → project-board-archive) stay gated on a human Commons playtest verdict.
 
 **To add a new slice:** write the spec as `slices/SLICE_X_Y_NAME.md` mirroring the 0.13 spec's section structure. Then paste the `/goal` directive from the spec's top into Codex.
 
@@ -140,7 +143,7 @@ Read only for "why did we change direction?" archaeology. Do not act on. Each fi
 
 ## Current critical path (2026-05-09)
 
-**NON-VISUAL CODEX TRACK COMPLETE THROUGH 0.23. VISUAL CODEX TRACK COMPLETE THROUGH V15.** Drops, Companions, Atlas Evidence/Postcards, Sister Recognition, flagship visual replacements, chrome, reduced-motion coverage, reactivity fan-out, and final cohabitation/perf proof are shipped. Remaining EA work is outside this visual/chrome Codex queue: audio masters / 0.8b hybrid earcons, asset payload optimization, Steamworks setup, store assets, human playtest, desktop packaging, and content approval.
+**NON-VISUAL CODEX TRACK COMPLETE THROUGH 0.23. VISUAL CODEX TRACK COMPLETE THROUGH V16.** Drops, Companions, Atlas Evidence/Postcards, Sister Recognition, flagship visual replacements, chrome, reduced-motion coverage, reactivity fan-out, final cohabitation/perf proof, and the Commons Plaza v2 backdrop scaffold are shipped. Remaining EA work: V17 asset payload optimization, audio masters / 0.8b hybrid earcons, Commons raster plane generation, Commons human playtest, Steamworks setup, store assets, desktop packaging, and content approval.
 
 | # | Item | Status |
 |---|---|---|
@@ -159,7 +162,7 @@ Read only for "why did we change direction?" archaeology. Do not act on. Each fi
 | 13 | Slice 0.11b - Primers + Seals Density | SHIPPED 2026-05-08 - added five Memory Primers, three Watershed Seals, five Signal Archive records, two Rainline Conditions, companion placeholder weights, 50 tagged Miri lines, text-only visual-state markers, cap/balance assertions, and browser boot proof. See [`slices/SLICE_0_11B_PRIMERS_SEALS_DENSITY.md`](slices/SLICE_0_11B_PRIMERS_SEALS_DENSITY.md). |
 | 14 | Slice 0.11c - Conditions + Remainder Density | SHIPPED 2026-05-08 - added five routes, five projects, three Memory Primers, three Watershed Seals, five Signal Archive records, four Rainline Conditions, 0.11a-0.11c drop-hook coverage, 0.11b-0.11c companion placeholder weights, 50 tagged Miri lines, text-only visual-state markers, cap/balance assertions, and browser boot proof. See [`slices/SLICE_0_11C_CONDITIONS_REMAINDER_DENSITY.md`](slices/SLICE_0_11C_CONDITIONS_REMAINDER_DENSITY.md). |
 | 15 | Slice 0.15 - Drop Roster + Tables | SHIPPED 2026-05-08 - 24 canonical Drop IDs, six sets, route drop-table differentiation, cap assertions, no-bump v20 legacy starter normalization, full suite/build/balance/browser proof. See [`slices/SLICE_0_15_DROP_ROSTER_TABLES.md`](slices/SLICE_0_15_DROP_ROSTER_TABLES.md). |
-| 16 | Slice 0.16 - Dispatch Locker + Reveals | SHIPPED 2026-05-08 - text-only locker/reveal UI, additive v20 locker state, pure helpers, CSS-only fades, silent audio hook TODO, full suite/build/balance/browser proof. See [`slices/SLICE_0_16_DISPATCH_LOCKER_REVEALS.md`](slices/SLICE_0_16_DISPATCH_LOCKER_REVEALS.md). |
+| 16 | Slice 0.16 - Dispatch Locker + Reveals | SHIPPED 2026-05-08 - text-only locker/reveal UI, additive v20 locker state, pure helpers, CSS-only fades, deferred silent audio hook, full suite/build/balance/browser proof. See [`slices/SLICE_0_16_DISPATCH_LOCKER_REVEALS.md`](slices/SLICE_0_16_DISPATCH_LOCKER_REVEALS.md). |
 | 17 | Slice 0.17 - Drops polish + QA | SHIPPED 2026-05-08 - cozy route-find copy, drop-found return-summary integration, explicit reduced-motion locker behavior, focused QA tests, full suite/build/balance/browser proof. See [`slices/SLICE_0_17_DROPS_POLISH_QA.md`](slices/SLICE_0_17_DROPS_POLISH_QA.md). |
 | 18 | Slice 0.18 - Companion Sim Foundation | SHIPPED 2026-05-08 - v21 save namespace, deterministic starter discovery RNG, anti-AFK bond cap, three displayed slots, codex completion bonuses, and simulator cap assertions. See [`slices/SLICE_0_18_COMPANION_SIM_FOUNDATION.md`](slices/SLICE_0_18_COMPANION_SIM_FOUNDATION.md). |
 | 19 | Slice 0.19 - Companion Roster + Tables | SHIPPED 2026-05-08 - 12 companion records, habitat metadata, route-context discovery weights, primer/condition gap-fill coverage, cap assertions, full suite/build/balance/browser proof. See [`slices/SLICE_0_19_COMPANION_ROSTER_TABLES.md`](slices/SLICE_0_19_COMPANION_ROSTER_TABLES.md). |
@@ -167,6 +170,7 @@ Read only for "why did we change direction?" archaeology. Do not act on. Each fi
 | 21 | Slice 0.21 - Companion Polish + QA | SHIPPED 2026-05-08 - cozy companion presentation helper, text-only Habitat/Codex polish, reduced-motion CSS fallback, static placeholder guardrails, cap assertions, full suite/build/balance/browser proof. See [`slices/SLICE_0_21_COMPANION_POLISH_QA.md`](slices/SLICE_0_21_COMPANION_POLISH_QA.md). |
 | 22 | Slice 0.22 - Atlas Evidence + Postcards | SHIPPED 2026-05-08 - v22 world evidence migration, text-only evidence ledger/postcard surfaces, Dock/Atlas handoff, full suite/build/balance/browser proof. See [`slices/SLICE_0_22_ATLAS_EVIDENCE_POSTCARDS.md`](slices/SLICE_0_22_ATLAS_EVIDENCE_POSTCARDS.md). |
 | 23 | Slice 0.23 - Sister Recognition Chain | SHIPPED 2026-05-09 - text-only scene queue, evidence-reactive Sister lines, save-backed `sisterScenesSeen` dismissal, Atlas/Dock placeholder contracts, full suite/build/balance/browser proof. See [`slices/SLICE_0_23_SISTER_RECOGNITION_CHAIN.md`](slices/SLICE_0_23_SISTER_RECOGNITION_CHAIN.md). |
+| 24 | Slice V16 - Commons Plaza Backdrop Redo | SHIPPED 2026-05-11 - feature-flagged Commons v2 stack, five pending raster plane slots, v1 fallback, lifted SVG overlay, Phaser layer cohabitation, full suite/build/browser proof. See [`slices/SLICE_V16_COMMONS_PLAZA_BACKDROP_REDO.md`](slices/SLICE_V16_COMMONS_PLAZA_BACKDROP_REDO.md). |
 
 **Dev-only blockers** (not Codex-doable): Steamworks setup, store assets, human playtest, desktop packaging, content approval. See last section of [`STEAM_EA_READINESS_SELF_EVALUATION.md`](STEAM_EA_READINESS_SELF_EVALUATION.md).
 

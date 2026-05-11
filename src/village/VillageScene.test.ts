@@ -106,6 +106,19 @@ describe("VillageScene layout contract", () => {
     expect(setVisible).toHaveBeenNthCalledWith(2, true);
   });
 
+  it("keeps Phaser fallback paint behind the DOM hub plate while the DOM backdrop is active", () => {
+    const source = readFileSync(
+      resolve(process.cwd(), "src/village/VillageScene.ts"),
+      "utf8"
+    );
+
+    expect(source).toContain("if (!this.domBackdropActive) {\n      this.createRain();");
+    expect(source).toContain(
+      "if (!this.domBackdropActive) {\n      this.renderFallbackPlate(zone);"
+    );
+    expect(source).toContain("if (!this.domBackdropActive) {\n        this.createProps();");
+  });
+
   it("keeps painted building hit zones inside the strip scene bounds", () => {
     for (const definition of Object.values(BUILDING_RENDER_DEFS)) {
       expect(definition.x).toBeGreaterThanOrEqual(0);

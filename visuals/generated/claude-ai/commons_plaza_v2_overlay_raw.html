@@ -1,0 +1,846 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Commons Plaza — State-Reactive Overlay (V2)</title>
+<style>
+  /* Test harness only — NOT part of the overlay deliverable. */
+  html, body { margin:0; background:#05060b; color:#ecfff8; font-family: ui-sans-serif, system-ui, sans-serif; }
+  .frame {
+    position: relative;
+    width: min(96vw, 1600px);
+    aspect-ratio: 16 / 9;
+    margin: 24px auto 12px;
+    background:
+      linear-gradient(180deg, #0a0d18 0%, #0d111d 32%, #0e1422 60%, #0a1018 100%);
+    overflow: hidden;
+    box-shadow: 0 30px 80px rgba(0,0,0,0.6);
+    border-radius: 6px;
+  }
+  /* Painted plane stand-ins so the overlay reads in isolation. */
+  .plate-stub { position:absolute; inset:0; pointer-events:none; }
+  .plate-stub.sky {
+    background:
+      radial-gradient(120% 70% at 50% 80%, rgba(121,217,255,0.06), transparent 60%),
+      radial-gradient(70% 40% at 78% 70%, rgba(255,202,122,0.05), transparent 60%);
+  }
+  .plate-stub.silhouettes {
+    background:
+      linear-gradient(180deg, transparent 0 55%, #0a0e18 55% 60%, transparent 60%);
+    opacity: 0.7;
+  }
+  .plate-stub.mid {
+    background:
+      /* gate arch hint */
+      radial-gradient(160px 220px at 75% 56%, #11151f 0 60%, transparent 62%),
+      /* solder nook block */
+      linear-gradient(180deg, transparent 50%, #0c111c 50% 78%, transparent 78%),
+      /* board awning hint */
+      linear-gradient(180deg, transparent 56%, rgba(20,26,40,0.9) 56% 74%, transparent 74%);
+  }
+  .plate-stub.walk {
+    background:
+      linear-gradient(180deg, transparent 70%, #0a0f1a 70% 100%);
+  }
+  .plate-stub.foreground {
+    background:
+      /* awning top-right */
+      linear-gradient(180deg, #050811 0 12%, transparent 12%) right top / 18% 100% no-repeat,
+      /* string suggestion */
+      linear-gradient(180deg, transparent 14%, rgba(255,255,255,0.05) 14% 14.4%, transparent 14.4%);
+    mix-blend-mode: normal;
+  }
+  .overlay-host { position:absolute; inset:0; z-index: 5; }
+  .overlay-host svg { width:100%; height:100%; display:block; }
+
+  /* Tiny test-only state switcher (outside the overlay-root div) */
+  .switcher {
+    display:flex; gap:8px; flex-wrap:wrap; justify-content:center;
+    margin: 8px auto 28px; max-width: 1200px; font-size: 12px; letter-spacing: 0.06em;
+  }
+  .switcher button {
+    background: #10131f; color:#ecfff8; border: 1px solid rgba(132,247,213,0.22);
+    padding: 8px 14px; cursor:pointer; font: inherit; text-transform: uppercase;
+  }
+  .switcher button[aria-pressed="true"] { border-color:#84f7d5; color:#84f7d5; }
+  .switcher .sep { width: 1px; background: rgba(132,247,213,0.18); }
+  h1 { text-align:center; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; font-size: 12px; color: rgba(236,255,248,0.55); margin: 18px 0 0; }
+</style>
+</head>
+<body>
+
+<h1>Commons Plaza · State-Reactive Overlay · V2</h1>
+
+<div class="frame" aria-label="commons-plaza preview frame">
+  <div class="plate-stub sky"></div>
+  <div class="plate-stub silhouettes"></div>
+  <div class="plate-stub mid"></div>
+  <div class="plate-stub walk"></div>
+  <div class="plate-stub foreground"></div>
+
+  <div class="overlay-host">
+
+  <!-- =============== OVERLAY ROOT =============== -->
+  <div data-region="overlay-root" data-zone-id="commons-plaza" data-state="idle">
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 960 540"
+      width="100%" height="100%"
+      preserveAspectRatio="xMidYMid slice"
+      data-state="idle"
+      role="img" aria-label="Commons Plaza state-reactive overlay">
+
+      <style>
+        /* ---------- locked palette ---------- */
+        :root {
+          --ink: #080a12;
+          --ink-soft: #10131f;
+          --mint: #84f7d5;
+          --sky: #79d9ff;
+          --coral: #ff8c8c;
+          --amber: #ffca7a;
+          --violet: #9aa2ff;
+          --text: #ecfff8;
+          --text-mute: rgba(236,255,248,0.68);
+          --line: rgba(132,247,213,0.22);
+          --line-strong: rgba(132,247,213,0.52);
+        }
+
+        /* ---------- baseline element styles ---------- */
+        .bulb-core { fill: var(--amber); }
+        .bulb-halo { fill: url(#haloBulb); }
+        .gate-beacon-core { fill: var(--amber); }
+        .gate-beacon-halo { fill: url(#haloGate); }
+        .gate-beacon-halo-active { fill: url(#haloGateActive); opacity: 0; }
+        .slit-window { fill: var(--amber); }
+        .slit-window-halo { fill: url(#haloSlit); }
+        .slit-spark { fill: var(--mint); opacity: 0; }
+        .glowhouse-bleed { fill: url(#glowhouseBleed); }
+        .pylon-blink { fill: var(--violet); opacity: 0.18; }
+
+        .card-paper { fill: #1a2030; stroke: rgba(132,247,213,0.30); stroke-width: 0.7; }
+        .card-text { fill: var(--text); font-family: 'Caveat', 'Patrick Hand', 'Bradley Hand', cursive; font-size: 7px; letter-spacing: 0.4px; }
+        .card-text-mute { fill: var(--text-mute); font-family: 'Caveat', 'Patrick Hand', 'Bradley Hand', cursive; font-size: 5.4px; }
+        .card-stamp-planned { fill: none; stroke: var(--text-mute); stroke-width: 0.7; }
+        .card-stamp-built { fill: var(--mint); opacity: 0; }
+
+        .route-pin-dot { fill: var(--mint); opacity: 0; }
+        .route-pin-line { stroke: var(--line-strong); stroke-width: 0.8; fill: none; opacity: 0; stroke-dasharray: 2 2; }
+        .crate-body { fill: var(--ink-soft); stroke: var(--line-strong); stroke-width: 0.8; opacity: 0; transform-box: fill-box; transform-origin: center; }
+        .crate-tag { fill: var(--coral); opacity: 0; }
+        .crate-tether { stroke: var(--line); stroke-width: 0.6; fill: none; opacity: 0; }
+
+        .drone-marker { fill: var(--ink-soft); stroke: rgba(132,247,213,0.45); stroke-width: 0.5; }
+        .drone-ghost { fill: none; stroke: var(--line); stroke-width: 0.5; stroke-dasharray: 1.5 1.5; opacity: 0; }
+
+        .pennant-shape { fill: var(--coral); opacity: 0; transform-box: fill-box; transform-origin: 50% 100%; }
+        .pennant-line { stroke: var(--line-strong); stroke-width: 0.6; fill: none; opacity: 0; }
+
+        .puddle-ring { fill: none; stroke: var(--sky); stroke-width: 0.9; opacity: 0; }
+
+        .rain-streak { stroke: var(--sky); stroke-linecap: round; }
+        .rain-fg .rain-streak { stroke-width: 3; opacity: 0.42; }
+        .rain-mid .rain-streak { stroke-width: 2; opacity: 0.28; }
+        .rain-bk .rain-streak { stroke-width: 1.5; opacity: 0.18; }
+
+        .moss-dot { fill: var(--mint); opacity: 0; }
+        .hood-shroud { fill: var(--ink-soft); opacity: 0; }
+        .heavy-sheen { fill: url(#heavySheen); opacity: 0; }
+        .tarp-darken { fill: var(--ink-soft); opacity: 0; }
+        .dust-mote { fill: var(--amber); opacity: 0; }
+
+        /* ---------- IDLE animations ---------- */
+        @keyframes bulbPulse {
+          0%,100% { opacity: 0.62; }
+          50%     { opacity: 0.85; }
+        }
+        @keyframes gateBeaconPulse {
+          0%,100% { opacity: 0.62; }
+          50%     { opacity: 0.85; }
+        }
+        @keyframes gateBeaconHaloPulse {
+          0%,100% { opacity: 0.30; }
+          50%     { opacity: 0.42; }
+        }
+        @keyframes rainFall {
+          0%   { transform: translate3d(0, -60px, 0); }
+          100% { transform: translate3d(0, 600px, 0); }
+        }
+        @keyframes pylonBlink {
+          0%, 95.3%, 100% { opacity: 0.18; }
+          95.7%, 99.7%    { opacity: 0.40; }
+        }
+        @keyframes puddleRipple {
+          0%   { r: 4;  stroke-opacity: 0.42; opacity: 1; }
+          100% { r: 28; stroke-opacity: 0;    opacity: 0; }
+        }
+
+        /* idle bulb pulse (staggered) */
+        .bulb-1 .bulb-core { animation: bulbPulse 3.2s ease-in-out -0.0s infinite; }
+        .bulb-2 .bulb-core { animation: bulbPulse 3.2s ease-in-out -0.5s infinite; }
+        .bulb-3 .bulb-core { animation: bulbPulse 3.2s ease-in-out -1.0s infinite; }
+        .bulb-4 .bulb-core { animation: bulbPulse 3.2s ease-in-out -1.6s infinite; }
+        .bulb-5 .bulb-core { animation: bulbPulse 3.2s ease-in-out -2.1s infinite; }
+        .bulb-6 .bulb-core { animation: bulbPulse 3.2s ease-in-out -2.6s infinite; }
+
+        .gate-beacon-core      { animation: gateBeaconPulse 4.0s ease-in-out infinite; }
+        .gate-beacon-halo      { animation: gateBeaconHaloPulse 4.0s ease-in-out infinite; }
+
+        .pylon-blink { animation: pylonBlink 6s linear infinite; }
+
+        /* rain falls in all states except reduced-motion */
+        .rain-streak { animation: rainFall 1.4s linear infinite; }
+
+        /* idle puddle ripples — gentle, every 3-4s, staggered across puddles */
+        .puddle-1 .puddle-ring { animation: puddleRipple 1.4s ease-out 0s    infinite; animation-iteration-count: infinite; }
+        .puddle-2 .puddle-ring { animation: puddleRipple 1.4s ease-out -2.0s infinite; }
+        .puddle-3 .puddle-ring { animation: puddleRipple 1.4s ease-out -3.7s infinite; }
+        .puddle-4 .puddle-ring { animation: puddleRipple 1.4s ease-out -5.3s infinite; }
+        .puddle-1 { animation: pad1 14s linear infinite; }
+        .puddle-2 { animation: pad2 14s linear infinite; }
+        .puddle-3 { animation: pad3 14s linear infinite; }
+        .puddle-4 { animation: pad4 14s linear infinite; }
+        @keyframes pad1 { 0%, 6%, 100% { } } /* harmless decorative no-op padding to keep selectors stable */
+        @keyframes pad2 { 0%, 6%, 100% { } }
+        @keyframes pad3 { 0%, 6%, 100% { } }
+        @keyframes pad4 { 0%, 6%, 100% { } }
+
+        /* ---------- ACTIVE state deltas ---------- */
+        [data-state="active"] .gate-beacon-core { animation: none; opacity: 0.92; }
+        [data-state="active"] .gate-beacon-halo { animation: none; opacity: 0; }
+        [data-state="active"] .gate-beacon-halo-active { opacity: 0.46; }
+
+        [data-state="active"] .route-pin-dot   { opacity: 1; }
+        [data-state="active"] .route-pin-line  { opacity: 1; }
+        [data-state="active"] .crate-body      { opacity: 1; }
+        [data-state="active"] .crate-tag       { opacity: 1; }
+
+        [data-state="active"] .drone-2        { display: none; }
+        [data-state="active"] .drone-3        { display: none; }
+        [data-state="active"] .drone-2-ghost  { opacity: 1; }
+        [data-state="active"] .drone-3-ghost  { opacity: 1; }
+
+        /* faster puddle cadence in active */
+        [data-state="active"] .puddle-1 .puddle-ring,
+        [data-state="active"] .puddle-2 .puddle-ring,
+        [data-state="active"] .puddle-3 .puddle-ring,
+        [data-state="active"] .puddle-4 .puddle-ring {
+          animation-duration: 1.4s;
+        }
+        [data-state="active"] .puddle-1 .puddle-ring { animation-delay: -0.0s; animation-iteration-count: infinite; }
+        [data-state="active"] .puddle-2 .puddle-ring { animation-delay: -0.6s; }
+        [data-state="active"] .puddle-3 .puddle-ring { animation-delay: -1.0s; animation-duration: 1.6s; }
+        [data-state="active"] .puddle-4 .puddle-ring { animation-delay: -0.3s; animation-duration: 1.5s; }
+
+        /* ---------- EVENT-TRIGGER state ---------- */
+        @keyframes pennantRaise {
+          0%   { transform: translateY(20px); opacity: 0; }
+          15%  { transform: translateY(0px);  opacity: 0.95; }
+          80%  { transform: translateY(0px);  opacity: 0.95; }
+          100% { transform: translateY(0px);  opacity: 0; }
+        }
+        @keyframes pennantLineFade {
+          0%, 14% { opacity: 0; }
+          16%, 80% { opacity: 0.6; }
+          100% { opacity: 0; }
+        }
+        @keyframes cratePlop {
+          0%   { transform: scale(0.6); }
+          70%  { transform: scale(1.08); }
+          100% { transform: scale(1.0); }
+        }
+        @keyframes mintSpark {
+          0%   { opacity: 0; }
+          3.75%{ opacity: 0.82; }    /* 60ms peak in ~1.6s scope */
+          18.75%{ opacity: 0; }      /* 240ms decay window */
+          100% { opacity: 0; }
+        }
+        @keyframes builtStampReveal {
+          0%, 60% { opacity: 0; }
+          80%, 100% { opacity: 1; }
+        }
+        @keyframes plannedStampHide {
+          0%, 60% { opacity: 1; }
+          80%, 100% { opacity: 0; }
+        }
+        @keyframes triggerRipple {
+          0%   { r: 4;  stroke-opacity: 0.6; }
+          100% { r: 30; stroke-opacity: 0; }
+        }
+
+        [data-state="event-trigger"] .gate-beacon-core { animation: none; opacity: 0.92; }
+        [data-state="event-trigger"] .gate-beacon-halo { animation: none; opacity: 0; }
+        [data-state="event-trigger"] .gate-beacon-halo-active { opacity: 0.46; }
+
+        [data-state="event-trigger"] .route-pin-dot   { opacity: 1; }
+        [data-state="event-trigger"] .route-pin-line  { opacity: 1; }
+        [data-state="event-trigger"] .crate-body      { opacity: 1; animation: cratePlop 280ms cubic-bezier(.3,1.4,.5,1) 1 both; }
+        [data-state="event-trigger"] .crate-tag       { opacity: 1; }
+        [data-state="event-trigger"] .crate-tether    { opacity: 0.9; }
+
+        [data-state="event-trigger"] .drone-2        { display: none; }
+        [data-state="event-trigger"] .drone-3        { display: none; }
+        [data-state="event-trigger"] .drone-2-ghost  { opacity: 1; }
+        [data-state="event-trigger"] .drone-3-ghost  { opacity: 1; }
+
+        [data-state="event-trigger"] .pennant-shape  { animation: pennantRaise 1.6s ease-out 1 both; }
+        [data-state="event-trigger"] .pennant-line   { animation: pennantLineFade 1.6s linear 1 both; }
+        [data-state="event-trigger"] .slit-spark     { animation: mintSpark 1.6s ease-out 1 both; }
+        [data-state="event-trigger"] .card-stamp-built  { animation: builtStampReveal 1.6s ease-out 1 both; opacity: 1; }
+        [data-state="event-trigger"] .card-stamp-planned-anim { animation: plannedStampHide 1.6s ease-out 1 both; opacity: 0; }
+
+        /* localized event-trigger ripples around the crate puddle */
+        [data-state="event-trigger"] .puddle-3 .puddle-ring { animation: triggerRipple 0.9s ease-out 0s    1 both; stroke-width: 1.2; }
+        [data-state="event-trigger"] .puddle-3 .puddle-ring-2 { animation: triggerRipple 1.0s ease-out 0.18s 1 both; stroke-width: 0.8; opacity: 1; }
+        [data-state="event-trigger"] .puddle-2 .puddle-ring { animation: triggerRipple 1.0s ease-out 0.45s 1 both; }
+        [data-state="event-trigger"] .puddle-4 .puddle-ring { animation: triggerRipple 1.0s ease-out 0.55s 1 both; }
+        [data-state="event-trigger"] .puddle-1 .puddle-ring { animation: triggerRipple 1.1s ease-out 0.30s 1 both; opacity: 0; }
+
+        /* ---------- CONDITION-APPLIED (heavy rain — baseline modifier on idle) ---------- */
+        [data-state="condition-applied"] .heavy-sheen      { opacity: 0.12; }
+        [data-state="condition-applied"] .moss-dot         { opacity: 0.55; }
+        [data-state="condition-applied"] .hood-shroud      { opacity: 0.62; }
+        [data-state="condition-applied"] .tarp-darken      { opacity: 0.55; }
+        [data-state="condition-applied"] .rain-extra       { opacity: 1; }
+        [data-state="condition-applied"] .rain-fg .rain-streak { stroke-width: 3.4; }
+        [data-state="condition-applied"] .rain-mid .rain-streak { stroke-width: 2.2; }
+        [data-state="condition-applied"] .rain-bk .rain-streak  { stroke-width: 1.7; }
+        /* Length increase: scale streak via stroke-dasharray trick (lines are absolute, length already encoded geometrically — extras add density). */
+
+        /* ---------- REDUCED-MOTION ---------- */
+        [data-state="reduced-motion"] *,
+        [data-state="reduced-motion"] *::before,
+        [data-state="reduced-motion"] *::after {
+          animation: none !important;
+          transition: none !important;
+        }
+        [data-state="reduced-motion"] .bulb-core       { opacity: 0.74; }
+        [data-state="reduced-motion"] .gate-beacon-core{ opacity: 0.74; }
+        [data-state="reduced-motion"] .gate-beacon-halo{ opacity: 0.36; }
+        [data-state="reduced-motion"] .pylon-blink     { opacity: 0.40; }
+        [data-state="reduced-motion"] .puddle-ring     { opacity: 0.32; }
+        [data-state="reduced-motion"] .puddle-ring     { r: 12 !important; }
+        [data-state="reduced-motion"] .rain-streak     { /* freeze in mid-fall */ transform: translate3d(0, 220px, 0); }
+
+        @media (prefers-reduced-motion: reduce) {
+          * { animation: none !important; transition: none !important; }
+          .puddle-ring { opacity: 0.32; r: 12 !important; }
+          .rain-streak { transform: translate3d(0, 220px, 0); }
+        }
+      </style>
+
+      <!-- =============== DEFS =============== -->
+      <defs>
+        <!-- reflected-light halos: center bright, falloff to transparent (NOT magic auras) -->
+        <radialGradient id="haloBulb" cx="50%" cy="50%" r="50%">
+          <stop offset="0%"  stop-color="#ffca7a" stop-opacity="0.78"/>
+          <stop offset="35%" stop-color="#ffca7a" stop-opacity="0.42"/>
+          <stop offset="100%" stop-color="#ffca7a" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="haloGate" cx="50%" cy="50%" r="50%">
+          <stop offset="0%"  stop-color="#ffca7a" stop-opacity="0.85"/>
+          <stop offset="40%" stop-color="#ffca7a" stop-opacity="0.46"/>
+          <stop offset="100%" stop-color="#ffca7a" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="haloGateActive" cx="50%" cy="50%" r="50%">
+          <stop offset="0%"  stop-color="#ffca7a" stop-opacity="0.92"/>
+          <stop offset="45%" stop-color="#ffca7a" stop-opacity="0.50"/>
+          <stop offset="100%" stop-color="#ffca7a" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="haloSlit" cx="50%" cy="50%" r="50%">
+          <stop offset="0%"  stop-color="#ffca7a" stop-opacity="0.42"/>
+          <stop offset="55%" stop-color="#ffca7a" stop-opacity="0.18"/>
+          <stop offset="100%" stop-color="#ffca7a" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="glowhouseBleed" x1="0%" y1="0%" x2="100%" y2="60%">
+          <stop offset="0%"  stop-color="#84f7d5" stop-opacity="0.40"/>
+          <stop offset="55%" stop-color="#ffca7a" stop-opacity="0.22"/>
+          <stop offset="100%" stop-color="#ffca7a" stop-opacity="0"/>
+        </linearGradient>
+
+        <!-- Heavy-rain wet-ground sheen, lower 60% only (NOT a global tint) -->
+        <linearGradient id="heavySheen" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#9aa2ff" stop-opacity="0"/>
+          <stop offset="55%" stop-color="#79d9ff" stop-opacity="0.6"/>
+          <stop offset="100%" stop-color="#9aa2ff" stop-opacity="1"/>
+        </linearGradient>
+
+        <!-- Rain occlusion clip-paths -->
+        <clipPath id="commons-rain-mask" data-overlay-id="commons.rain.clip-awning">
+          <!-- visible region = full frame MINUS awning + arch. Implement as full-frame rect with two cutout polys via even-odd. -->
+          <path
+            fill-rule="evenodd"
+            d="
+              M 0 0 H 960 V 540 H 0 Z
+              M 800 0 L 960 0 L 960 130 L 800 145 Z
+              M 640 120 L 820 120 L 810 320 L 650 320 Z
+            "/>
+        </clipPath>
+
+        <!-- Card stamp paths -->
+        <symbol id="stampPlanned" overflow="visible">
+          <rect x="0" y="0" width="9" height="3.2" rx="0.4" class="card-stamp-planned"/>
+          <text x="0.6" y="2.4" class="card-text-mute" style="font-size:2.6px; letter-spacing:0.4px;">PLANNED</text>
+        </symbol>
+        <symbol id="stampBuilt" overflow="visible">
+          <rect x="0" y="0" width="7.2" height="3.2" rx="0.4" fill="#84f7d5" opacity="0.85"/>
+          <text x="0.6" y="2.4" style="font-size:2.6px; letter-spacing:0.4px; fill:#0a0d18; font-family: 'Caveat','Patrick Hand','Bradley Hand', cursive;">BUILT</text>
+        </symbol>
+      </defs>
+
+      <!-- =========================================================
+           4.4  GLOWHOUSE GREEN-GOLD BLEED
+           ========================================================= -->
+      <g data-region="glowhouse-bleed"
+         data-overlay-id="commons.glowhouse.bleed"
+         data-anchor-x="910" data-anchor-y="255">
+        <rect x="880" y="220" width="60" height="70" class="glowhouse-bleed"/>
+      </g>
+
+      <!-- =========================================================
+           4.3  SOLDER NOOK SLIT WINDOW + halo + (event) mint spark
+           ========================================================= -->
+      <g data-region="solder-nook-slit-window"
+         data-overlay-id="commons.solder-nook.slit-window"
+         data-anchor-x="180" data-anchor-y="280">
+        <!-- halo (reflected light, not radiating aura) -->
+        <circle cx="180" cy="282" r="16" class="slit-window-halo"/>
+        <!-- slit -->
+        <rect x="174" y="277" width="12" height="10" rx="0.6" class="slit-window" opacity="0.72"/>
+        <!-- mint spark, scoped to this window (event-trigger only) -->
+        <rect x="174" y="277" width="12" height="10" rx="0.6" class="slit-spark"/>
+      </g>
+
+      <!-- =========================================================
+           4.5  PROJECT BOARD CARDS
+           ========================================================= -->
+      <g data-region="project-board"
+         data-anchor-x="485" data-anchor-y="356">
+        <!-- pin-board backing (subtle, the actual board is on Plane 3 — this is just the overlay cards) -->
+        <rect x="448" y="318" width="74" height="76" fill="#0d111c" opacity="0.55" rx="1"/>
+        <!-- board hand-drawn header -->
+        <text x="452" y="325" class="card-text-mute" style="font-size:4.8px;">project board · evening</text>
+
+        <!-- Card 1 -->
+        <g data-overlay-id="commons.project-board.card-1"
+           data-anchor-x="462" data-anchor-y="338"
+           transform="translate(452 332) rotate(-3)">
+          <rect width="24" height="16" class="card-paper" rx="0.6"/>
+          <circle cx="2" cy="2" r="0.7" fill="var(--mint)" opacity="0.7"/>
+          <text x="3.5" y="4.4" class="card-text">Mossway</text>
+          <text x="3.5" y="8.4" class="card-text-mute">RT-014 · 3 nodes</text>
+          <g transform="translate(3.5 10.4)" class="card-stamp-planned-anim"><use href="#stampPlanned"/></g>
+          <g transform="translate(3.5 10.4)"><use href="#stampBuilt" class="card-stamp-built"/></g>
+        </g>
+
+        <!-- Card 2 -->
+        <g data-overlay-id="commons.project-board.card-2"
+           data-anchor-x="490" data-anchor-y="340"
+           transform="translate(478 334) rotate(2)">
+          <rect width="24" height="16" class="card-paper" rx="0.6"/>
+          <circle cx="2" cy="2" r="0.7" fill="var(--mint)" opacity="0.7"/>
+          <text x="3.5" y="4.4" class="card-text">Old Cistern</text>
+          <text x="3.5" y="8.4" class="card-text-mute">RT-022 · 5 nodes</text>
+          <g transform="translate(3.5 10.4)"><use href="#stampPlanned"/></g>
+        </g>
+
+        <!-- Card 3 -->
+        <g data-overlay-id="commons.project-board.card-3"
+           data-anchor-x="466" data-anchor-y="362"
+           transform="translate(454 354) rotate(-1)">
+          <rect width="24" height="16" class="card-paper" rx="0.6"/>
+          <circle cx="2" cy="2" r="0.7" fill="var(--violet)" opacity="0.7"/>
+          <text x="3.5" y="4.4" class="card-text">Pylon Walk</text>
+          <text x="3.5" y="8.4" class="card-text-mute">RT-007 · archive</text>
+          <g transform="translate(3.5 10.4)"><use href="#stampPlanned"/></g>
+        </g>
+
+        <!-- Card 4 -->
+        <g data-overlay-id="commons.project-board.card-4"
+           data-anchor-x="494" data-anchor-y="362"
+           transform="translate(482 356) rotate(4)">
+          <rect width="24" height="16" class="card-paper" rx="0.6"/>
+          <circle cx="2" cy="2" r="0.7" fill="var(--mint)" opacity="0.7"/>
+          <text x="3.5" y="4.4" class="card-text">Rainline 3</text>
+          <text x="3.5" y="8.4" class="card-text-mute">RT-031 · 2 nodes</text>
+          <g transform="translate(3.5 10.4)"><use href="#stampPlanned"/></g>
+        </g>
+
+        <!-- Card 5 (extra; appears at all states) -->
+        <g data-overlay-id="commons.project-board.card-5"
+           data-anchor-x="476" data-anchor-y="382"
+           transform="translate(465 376) rotate(-2)">
+          <rect width="24" height="16" class="card-paper" rx="0.6"/>
+          <circle cx="2" cy="2" r="0.7" fill="var(--amber)" opacity="0.6"/>
+          <text x="3.5" y="4.4" class="card-text">Bell Cut</text>
+          <text x="3.5" y="8.4" class="card-text-mute">RT-002 · built</text>
+          <g transform="translate(3.5 10.4)"><use href="#stampBuilt" style="opacity:1"/></g>
+        </g>
+
+        <!-- Card 6 (extra) -->
+        <g data-overlay-id="commons.project-board.card-6"
+           data-anchor-x="500" data-anchor-y="380"
+           transform="translate(491 374) rotate(3)">
+          <rect width="24" height="16" class="card-paper" rx="0.6"/>
+          <circle cx="2" cy="2" r="0.7" fill="var(--sky)" opacity="0.6"/>
+          <text x="3.5" y="4.4" class="card-text">Fog March</text>
+          <text x="3.5" y="8.4" class="card-text-mute">RT-018 · plan'd</text>
+          <g transform="translate(3.5 10.4)"><use href="#stampPlanned"/></g>
+        </g>
+      </g>
+
+      <!-- =========================================================
+           4.1  HANGING LANTERN STRING — bulbs + halos + drip
+           ========================================================= -->
+      <g data-region="lantern-string">
+        <!-- subtle cable hint (Plane 5 owns the rope; this is the under-bulb glow seam) -->
+        <path d="M 110 88 Q 290 122, 480 116 Q 670 118, 842 102"
+              stroke="rgba(132,247,213,0.08)" stroke-width="0.5" fill="none"/>
+
+        <!-- bulb 1 -->
+        <g class="bulb bulb-1"
+           data-overlay-id="commons.lantern-string.bulb-1"
+           data-anchor-x="110" data-anchor-y="88">
+          <circle cx="110" cy="88" r="22" class="bulb-halo"/>
+          <ellipse cx="110" cy="88" rx="3.6" ry="4.6" class="bulb-core" opacity="0.78"/>
+          <!-- moss dots (heavy rain only) -->
+          <circle cx="106" cy="84" r="0.7" class="moss-dot"/>
+          <circle cx="113" cy="83.5" r="0.6" class="moss-dot"/>
+          <circle cx="109" cy="86" r="0.5" class="moss-dot"/>
+        </g>
+
+        <!-- bulb 2 -->
+        <g class="bulb bulb-2"
+           data-overlay-id="commons.lantern-string.bulb-2"
+           data-anchor-x="290" data-anchor-y="122">
+          <circle cx="290" cy="122" r="22" class="bulb-halo"/>
+          <ellipse cx="290" cy="122" rx="3.6" ry="4.6" class="bulb-core" opacity="0.78"/>
+          <!-- hood (heavy rain only) -->
+          <path d="M 285 116 q 5 -3 10 0 l -1 3 q -4 -2 -8 0 z" class="hood-shroud"/>
+        </g>
+
+        <!-- bulb 3 -->
+        <g class="bulb bulb-3"
+           data-overlay-id="commons.lantern-string.bulb-3"
+           data-anchor-x="480" data-anchor-y="116">
+          <circle cx="480" cy="116" r="22" class="bulb-halo"/>
+          <ellipse cx="480" cy="116" rx="3.6" ry="4.6" class="bulb-core" opacity="0.78"/>
+          <!-- drip droplet -->
+          <ellipse cx="480" cy="123" rx="0.7" ry="1.2" fill="var(--sky)" opacity="0.5"/>
+          <circle cx="476" cy="111" r="0.6" class="moss-dot"/>
+          <circle cx="484" cy="112" r="0.5" class="moss-dot"/>
+        </g>
+
+        <!-- bulb 4 -->
+        <g class="bulb bulb-4"
+           data-overlay-id="commons.lantern-string.bulb-4"
+           data-anchor-x="670" data-anchor-y="118">
+          <circle cx="670" cy="118" r="22" class="bulb-halo"/>
+          <ellipse cx="670" cy="118" rx="3.6" ry="4.6" class="bulb-core" opacity="0.78"/>
+          <path d="M 665 112 q 5 -3 10 0 l -1 3 q -4 -2 -8 0 z" class="hood-shroud"/>
+        </g>
+
+        <!-- bulb 5 -->
+        <g class="bulb bulb-5"
+           data-overlay-id="commons.lantern-string.bulb-5"
+           data-anchor-x="780" data-anchor-y="108">
+          <circle cx="780" cy="108" r="22" class="bulb-halo"/>
+          <ellipse cx="780" cy="108" rx="3.6" ry="4.6" class="bulb-core" opacity="0.78"/>
+          <circle cx="777" cy="103" r="0.5" class="moss-dot"/>
+          <circle cx="783" cy="103" r="0.5" class="moss-dot"/>
+        </g>
+
+        <!-- bulb 6 -->
+        <g class="bulb bulb-6"
+           data-overlay-id="commons.lantern-string.bulb-6"
+           data-anchor-x="842" data-anchor-y="102">
+          <circle cx="842" cy="102" r="22" class="bulb-halo"/>
+          <ellipse cx="842" cy="102" rx="3.6" ry="4.6" class="bulb-core" opacity="0.78"/>
+        </g>
+      </g>
+
+      <!-- =========================================================
+           4.2  LANTERN GATE BEACON
+           ========================================================= -->
+      <g data-region="lantern-gate-beacon"
+         data-overlay-id="commons.lantern-gate.beacon"
+         data-anchor-x="720" data-anchor-y="240">
+        <circle cx="720" cy="240" r="46" class="gate-beacon-halo"/>
+        <circle cx="720" cy="240" r="52" class="gate-beacon-halo-active"/>
+        <circle cx="720" cy="240" r="4.6" class="gate-beacon-core" opacity="0.85"/>
+      </g>
+
+      <!-- =========================================================
+           PYLON BLINK POINT (small SVG point on Plane 1 territory)
+           ========================================================= -->
+      <g data-region="pylon-blink"
+         data-overlay-id="commons.pylon.blink-point"
+         data-anchor-x="120" data-anchor-y="60">
+        <circle cx="120" cy="60" r="2" class="pylon-blink"/>
+      </g>
+
+      <!-- =========================================================
+           4.6  WALK PLANE — drones, route pin, crate, pennant
+           ========================================================= -->
+      <!-- Drones on Solder Nook bench -->
+      <g data-region="solder-nook-drones">
+        <g data-overlay-id="commons.solder-nook.drone-1" data-anchor-x="140" data-anchor-y="380" class="drone-1">
+          <rect x="132" y="376" width="16" height="8" rx="1" class="drone-marker"/>
+        </g>
+        <g data-overlay-id="commons.solder-nook.drone-2" data-anchor-x="165" data-anchor-y="378" class="drone-2">
+          <rect x="157" y="374" width="16" height="8" rx="1" class="drone-marker"/>
+        </g>
+        <g data-overlay-id="commons.solder-nook.drone-3" data-anchor-x="190" data-anchor-y="376" class="drone-3">
+          <rect x="182" y="372" width="16" height="8" rx="1" class="drone-marker"/>
+        </g>
+        <!-- ghosts shown when drone-2/3 are out -->
+        <rect x="157" y="374" width="16" height="8" rx="1" class="drone-ghost drone-2-ghost"/>
+        <rect x="182" y="372" width="16" height="8" rx="1" class="drone-ghost drone-3-ghost"/>
+      </g>
+
+      <!-- Route pin marker + stringline -->
+      <g data-region="route-pin" data-overlay-id="commons.walk-plane.route-pin"
+         data-anchor-x="580" data-anchor-y="440">
+        <path d="M 582 442 L 720 250" class="route-pin-line"/>
+        <circle cx="580" cy="440" r="3" class="route-pin-dot"/>
+        <circle cx="580" cy="440" r="6" class="route-pin-dot" opacity="0.25"/>
+      </g>
+
+      <!-- Dispatch crate + tag + tether -->
+      <g data-region="dispatch-crate" data-overlay-id="commons.walk-plane.dispatch-crate"
+         data-anchor-x="540" data-anchor-y="460">
+        <path d="M 540 460 Q 600 440 720 250" class="crate-tether"/>
+        <g class="crate-body">
+          <rect x="516" y="444" width="48" height="32" rx="1.4"/>
+          <line x1="516" y1="460" x2="564" y2="460" stroke="var(--line)" stroke-width="0.6"/>
+          <line x1="540" y1="444" x2="540" y2="476" stroke="var(--line)" stroke-width="0.6"/>
+        </g>
+        <rect x="555" y="446" width="9" height="4" class="crate-tag" rx="0.4"/>
+      </g>
+
+      <!-- Return pennant -->
+      <g data-region="return-pennant" data-overlay-id="commons.gate.return-pennant"
+         data-anchor-x="720" data-anchor-y="175">
+        <path d="M 720 175 L 720 195" class="pennant-line"/>
+        <path d="M 720 175 L 736 181 L 720 187 Z" class="pennant-shape"/>
+      </g>
+
+      <!-- =========================================================
+           4.7  PUDDLE RIPPLES
+           ========================================================= -->
+      <g data-region="puddles">
+        <g class="puddle puddle-1"
+           data-overlay-id="commons.walk-plane.puddle-1"
+           data-anchor-x="220" data-anchor-y="480">
+          <circle cx="220" cy="480" r="4" class="puddle-ring"/>
+        </g>
+        <g class="puddle puddle-2"
+           data-overlay-id="commons.walk-plane.puddle-2"
+           data-anchor-x="380" data-anchor-y="495">
+          <circle cx="380" cy="495" r="4" class="puddle-ring"/>
+        </g>
+        <g class="puddle puddle-3"
+           data-overlay-id="commons.walk-plane.puddle-3"
+           data-anchor-x="580" data-anchor-y="488">
+          <circle cx="580" cy="488" r="4" class="puddle-ring"/>
+          <circle cx="580" cy="488" r="4" class="puddle-ring puddle-ring-2"/>
+        </g>
+        <g class="puddle puddle-4"
+           data-overlay-id="commons.walk-plane.puddle-4"
+           data-anchor-x="740" data-anchor-y="490">
+          <circle cx="740" cy="490" r="4" class="puddle-ring"/>
+        </g>
+      </g>
+
+      <!-- =========================================================
+           4.8  RAIN MASK — clipped by awning + arch
+           ========================================================= -->
+      <g data-region="rain" clip-path="url(#commons-rain-mask)">
+
+        <!-- BACK rain layer: ~30 streaks, opacity 0.18, 1.5px, 12-22px lengths -->
+        <g class="rain-bk" data-overlay-id="commons.rain.back-layer">
+          <!-- generated streaks; angle ~13° from vertical: dx≈0.23·dy -->
+          <line class="rain-streak" x1="20"  y1="0"   x2="24"  y2="18"  style="animation-delay: -0.05s;"/>
+          <line class="rain-streak" x1="60"  y1="-10" x2="65"  y2="12"  style="animation-delay: -0.31s;"/>
+          <line class="rain-streak" x1="100" y1="0"   x2="103" y2="14"  style="animation-delay: -0.62s;"/>
+          <line class="rain-streak" x1="140" y1="-12" x2="144" y2="8"   style="animation-delay: -0.18s;"/>
+          <line class="rain-streak" x1="180" y1="0"   x2="184" y2="20"  style="animation-delay: -0.91s;"/>
+          <line class="rain-streak" x1="225" y1="-8"  x2="228" y2="14"  style="animation-delay: -0.43s;"/>
+          <line class="rain-streak" x1="265" y1="0"   x2="268" y2="16"  style="animation-delay: -1.10s;"/>
+          <line class="rain-streak" x1="305" y1="-10" x2="309" y2="10"  style="animation-delay: -0.21s;"/>
+          <line class="rain-streak" x1="345" y1="0"   x2="349" y2="20"  style="animation-delay: -0.78s;"/>
+          <line class="rain-streak" x1="385" y1="-6"  x2="389" y2="14"  style="animation-delay: -0.36s;"/>
+          <line class="rain-streak" x1="425" y1="0"   x2="429" y2="22"  style="animation-delay: -0.55s;"/>
+          <line class="rain-streak" x1="465" y1="-12" x2="469" y2="6"   style="animation-delay: -1.20s;"/>
+          <line class="rain-streak" x1="505" y1="0"   x2="509" y2="18"  style="animation-delay: -0.07s;"/>
+          <line class="rain-streak" x1="545" y1="-8"  x2="548" y2="12"  style="animation-delay: -0.84s;"/>
+          <line class="rain-streak" x1="585" y1="0"   x2="589" y2="20"  style="animation-delay: -0.40s;"/>
+          <line class="rain-streak" x1="625" y1="-4"  x2="629" y2="16"  style="animation-delay: -0.66s;"/>
+          <line class="rain-streak" x1="665" y1="0"   x2="668" y2="14"  style="animation-delay: -1.05s;"/>
+          <line class="rain-streak" x1="705" y1="-10" x2="709" y2="10"  style="animation-delay: -0.27s;"/>
+          <line class="rain-streak" x1="745" y1="0"   x2="749" y2="22"  style="animation-delay: -0.49s;"/>
+          <line class="rain-streak" x1="785" y1="-6"  x2="789" y2="14"  style="animation-delay: -0.92s;"/>
+          <line class="rain-streak" x1="825" y1="0"   x2="828" y2="14"  style="animation-delay: -0.13s;"/>
+          <line class="rain-streak" x1="865" y1="-8"  x2="869" y2="12"  style="animation-delay: -0.71s;"/>
+          <line class="rain-streak" x1="905" y1="0"   x2="909" y2="20"  style="animation-delay: -0.34s;"/>
+          <line class="rain-streak" x1="940" y1="-10" x2="944" y2="10"  style="animation-delay: -1.03s;"/>
+          <line class="rain-streak" x1="40"  y1="180" x2="44"  y2="200" style="animation-delay: -0.59s;"/>
+          <line class="rain-streak" x1="200" y1="200" x2="204" y2="220" style="animation-delay: -0.24s;"/>
+          <line class="rain-streak" x1="360" y1="160" x2="364" y2="180" style="animation-delay: -0.98s;"/>
+          <line class="rain-streak" x1="520" y1="220" x2="524" y2="240" style="animation-delay: -0.46s;"/>
+          <line class="rain-streak" x1="680" y1="180" x2="684" y2="200" style="animation-delay: -0.81s;"/>
+          <line class="rain-streak" x1="840" y1="200" x2="844" y2="220" style="animation-delay: -0.16s;"/>
+          <!-- extras enabled in heavy rain -->
+          <g class="rain-extra" style="opacity:0">
+            <line class="rain-streak" x1="80"  y1="100" x2="84"  y2="120" style="animation-delay: -0.55s;"/>
+            <line class="rain-streak" x1="280" y1="60"  x2="284" y2="82"  style="animation-delay: -0.22s;"/>
+            <line class="rain-streak" x1="440" y1="120" x2="444" y2="140" style="animation-delay: -0.95s;"/>
+            <line class="rain-streak" x1="600" y1="60"  x2="604" y2="80"  style="animation-delay: -0.41s;"/>
+            <line class="rain-streak" x1="760" y1="100" x2="764" y2="118" style="animation-delay: -0.79s;"/>
+            <line class="rain-streak" x1="900" y1="160" x2="904" y2="180" style="animation-delay: -0.30s;"/>
+            <line class="rain-streak" x1="120" y1="240" x2="124" y2="260" style="animation-delay: -1.10s;"/>
+            <line class="rain-streak" x1="320" y1="260" x2="324" y2="278" style="animation-delay: -0.62s;"/>
+            <line class="rain-streak" x1="480" y1="280" x2="484" y2="300" style="animation-delay: -0.17s;"/>
+            <line class="rain-streak" x1="640" y1="240" x2="644" y2="262" style="animation-delay: -0.88s;"/>
+            <line class="rain-streak" x1="800" y1="260" x2="804" y2="278" style="animation-delay: -0.36s;"/>
+            <line class="rain-streak" x1="920" y1="280" x2="924" y2="298" style="animation-delay: -0.74s;"/>
+          </g>
+        </g>
+
+        <!-- MID rain layer: ~38 streaks, opacity 0.28, 2px, 16-28px lengths -->
+        <g class="rain-mid" data-overlay-id="commons.rain.mid-layer">
+          <line class="rain-streak" x1="30"  y1="-30" x2="35"  y2="-2"  style="animation-delay: -0.12s;"/>
+          <line class="rain-streak" x1="70"  y1="0"   x2="76"  y2="26"  style="animation-delay: -0.38s;"/>
+          <line class="rain-streak" x1="110" y1="-20" x2="115" y2="6"   style="animation-delay: -0.81s;"/>
+          <line class="rain-streak" x1="150" y1="0"   x2="156" y2="24"  style="animation-delay: -0.04s;"/>
+          <line class="rain-streak" x1="190" y1="-10" x2="195" y2="14"  style="animation-delay: -0.59s;"/>
+          <line class="rain-streak" x1="230" y1="0"   x2="236" y2="26"  style="animation-delay: -0.21s;"/>
+          <line class="rain-streak" x1="270" y1="-30" x2="275" y2="-2"  style="animation-delay: -1.05s;"/>
+          <line class="rain-streak" x1="310" y1="0"   x2="316" y2="22"  style="animation-delay: -0.41s;"/>
+          <line class="rain-streak" x1="350" y1="-15" x2="356" y2="11"  style="animation-delay: -0.74s;"/>
+          <line class="rain-streak" x1="390" y1="0"   x2="396" y2="28"  style="animation-delay: -0.16s;"/>
+          <line class="rain-streak" x1="430" y1="-25" x2="435" y2="-1"  style="animation-delay: -0.93s;"/>
+          <line class="rain-streak" x1="470" y1="0"   x2="476" y2="26"  style="animation-delay: -0.27s;"/>
+          <line class="rain-streak" x1="510" y1="-10" x2="516" y2="16"  style="animation-delay: -0.65s;"/>
+          <line class="rain-streak" x1="550" y1="0"   x2="556" y2="22"  style="animation-delay: -0.10s;"/>
+          <line class="rain-streak" x1="590" y1="-30" x2="595" y2="-4"  style="animation-delay: -0.49s;"/>
+          <line class="rain-streak" x1="630" y1="0"   x2="636" y2="24"  style="animation-delay: -0.86s;"/>
+          <line class="rain-streak" x1="670" y1="-12" x2="676" y2="14"  style="animation-delay: -0.31s;"/>
+          <line class="rain-streak" x1="710" y1="0"   x2="716" y2="26"  style="animation-delay: -1.13s;"/>
+          <line class="rain-streak" x1="750" y1="-22" x2="755" y2="0"   style="animation-delay: -0.45s;"/>
+          <line class="rain-streak" x1="790" y1="0"   x2="796" y2="22"  style="animation-delay: -0.78s;"/>
+          <line class="rain-streak" x1="830" y1="-14" x2="836" y2="12"  style="animation-delay: -0.20s;"/>
+          <line class="rain-streak" x1="870" y1="0"   x2="876" y2="26"  style="animation-delay: -0.62s;"/>
+          <line class="rain-streak" x1="910" y1="-30" x2="915" y2="-2"  style="animation-delay: -1.00s;"/>
+          <line class="rain-streak" x1="950" y1="0"   x2="956" y2="22"  style="animation-delay: -0.34s;"/>
+          <line class="rain-streak" x1="50"  y1="200" x2="56"  y2="226" style="animation-delay: -0.55s;"/>
+          <line class="rain-streak" x1="170" y1="160" x2="176" y2="184" style="animation-delay: -0.18s;"/>
+          <line class="rain-streak" x1="290" y1="220" x2="296" y2="244" style="animation-delay: -0.92s;"/>
+          <line class="rain-streak" x1="410" y1="180" x2="416" y2="206" style="animation-delay: -0.25s;"/>
+          <line class="rain-streak" x1="530" y1="240" x2="536" y2="266" style="animation-delay: -0.71s;"/>
+          <line class="rain-streak" x1="650" y1="200" x2="656" y2="224" style="animation-delay: -0.13s;"/>
+          <!-- extras enabled in heavy rain -->
+          <g class="rain-extra" style="opacity:0">
+            <line class="rain-streak" x1="100" y1="80"  x2="106" y2="106" style="animation-delay: -0.48s;"/>
+            <line class="rain-streak" x1="220" y1="60"  x2="226" y2="84"  style="animation-delay: -0.16s;"/>
+            <line class="rain-streak" x1="340" y1="100" x2="346" y2="124" style="animation-delay: -0.85s;"/>
+            <line class="rain-streak" x1="460" y1="60"  x2="466" y2="86"  style="animation-delay: -0.32s;"/>
+            <line class="rain-streak" x1="580" y1="100" x2="586" y2="126" style="animation-delay: -0.69s;"/>
+            <line class="rain-streak" x1="700" y1="80"  x2="706" y2="104" style="animation-delay: -0.07s;"/>
+            <line class="rain-streak" x1="820" y1="120" x2="826" y2="146" style="animation-delay: -0.97s;"/>
+            <line class="rain-streak" x1="940" y1="100" x2="946" y2="124" style="animation-delay: -0.40s;"/>
+            <line class="rain-streak" x1="60"  y1="320" x2="66"  y2="346" style="animation-delay: -0.74s;"/>
+            <line class="rain-streak" x1="180" y1="300" x2="186" y2="324" style="animation-delay: -0.22s;"/>
+            <line class="rain-streak" x1="300" y1="340" x2="306" y2="364" style="animation-delay: -0.55s;"/>
+            <line class="rain-streak" x1="420" y1="320" x2="426" y2="344" style="animation-delay: -1.05s;"/>
+            <line class="rain-streak" x1="540" y1="340" x2="546" y2="366" style="animation-delay: -0.36s;"/>
+            <line class="rain-streak" x1="660" y1="300" x2="666" y2="324" style="animation-delay: -0.86s;"/>
+            <line class="rain-streak" x1="780" y1="340" x2="786" y2="364" style="animation-delay: -0.20s;"/>
+            <line class="rain-streak" x1="900" y1="320" x2="906" y2="346" style="animation-delay: -0.61s;"/>
+          </g>
+        </g>
+
+        <!-- FOREGROUND rain layer: ~14 streaks, opacity 0.42, 3px, 20-36px lengths -->
+        <g class="rain-fg" data-overlay-id="commons.rain.foreground-layer">
+          <line class="rain-streak" x1="40"  y1="-40" x2="48"  y2="-4"  style="animation-delay: -0.15s;"/>
+          <line class="rain-streak" x1="120" y1="0"   x2="128" y2="32"  style="animation-delay: -0.74s;"/>
+          <line class="rain-streak" x1="200" y1="-20" x2="208" y2="14"  style="animation-delay: -0.32s;"/>
+          <line class="rain-streak" x1="280" y1="0"   x2="288" y2="36"  style="animation-delay: -1.10s;"/>
+          <line class="rain-streak" x1="360" y1="-30" x2="368" y2="6"   style="animation-delay: -0.51s;"/>
+          <line class="rain-streak" x1="440" y1="0"   x2="448" y2="32"  style="animation-delay: -0.93s;"/>
+          <line class="rain-streak" x1="520" y1="-10" x2="528" y2="22"  style="animation-delay: -0.21s;"/>
+          <line class="rain-streak" x1="600" y1="0"   x2="608" y2="34"  style="animation-delay: -0.66s;"/>
+          <line class="rain-streak" x1="680" y1="-30" x2="688" y2="2"   style="animation-delay: -1.05s;"/>
+          <line class="rain-streak" x1="760" y1="0"   x2="768" y2="30"  style="animation-delay: -0.40s;"/>
+          <line class="rain-streak" x1="840" y1="-15" x2="848" y2="20"  style="animation-delay: -0.85s;"/>
+          <line class="rain-streak" x1="920" y1="0"   x2="928" y2="34"  style="animation-delay: -0.27s;"/>
+          <line class="rain-streak" x1="80"  y1="220" x2="88"  y2="252" style="animation-delay: -0.57s;"/>
+          <line class="rain-streak" x1="640" y1="180" x2="648" y2="214" style="animation-delay: -0.18s;"/>
+          <!-- heavy-rain extras -->
+          <g class="rain-extra" style="opacity:0">
+            <line class="rain-streak" x1="170" y1="240" x2="178" y2="276" style="animation-delay: -0.42s;"/>
+            <line class="rain-streak" x1="320" y1="260" x2="328" y2="294" style="animation-delay: -0.96s;"/>
+            <line class="rain-streak" x1="480" y1="280" x2="488" y2="316" style="animation-delay: -0.30s;"/>
+            <line class="rain-streak" x1="720" y1="240" x2="728" y2="272" style="animation-delay: -0.79s;"/>
+            <line class="rain-streak" x1="880" y1="260" x2="888" y2="296" style="animation-delay: -0.13s;"/>
+            <line class="rain-streak" x1="240" y1="120" x2="248" y2="156" style="animation-delay: -0.65s;"/>
+            <line class="rain-streak" x1="540" y1="100" x2="548" y2="134" style="animation-delay: -0.24s;"/>
+            <line class="rain-streak" x1="780" y1="140" x2="788" y2="172" style="animation-delay: -1.00s;"/>
+          </g>
+        </g>
+      </g>
+
+      <!-- =========================================================
+           CONDITION-APPLIED MATERIAL MODIFIERS
+           ========================================================= -->
+      <!-- heavy-rain wet-ground sheen — bottom 60% only (NOT global) -->
+      <rect x="0" y="216" width="960" height="324" class="heavy-sheen"/>
+      <!-- tarp darken (Solder Nook tarp) -->
+      <path d="M 100 320 Q 160 312 230 320 L 230 348 L 100 348 Z" class="tarp-darken"/>
+      <!-- dust motes for dry-rain alt (kept here so codex can flip a class to surface; default off) -->
+      <g data-region="dust-motes" opacity="0">
+        <circle cx="120" cy="510" r="0.8" class="dust-mote" style="opacity:0.18"/>
+        <circle cx="200" cy="500" r="0.7" class="dust-mote" style="opacity:0.18"/>
+        <circle cx="320" cy="515" r="0.9" class="dust-mote" style="opacity:0.18"/>
+        <circle cx="540" cy="505" r="0.7" class="dust-mote" style="opacity:0.18"/>
+        <circle cx="780" cy="510" r="0.8" class="dust-mote" style="opacity:0.18"/>
+      </g>
+
+    </svg>
+  </div>
+  </div>
+</div>
+
+<!-- Test-harness state switcher (NOT part of the deliverable overlay) -->
+<div class="switcher" role="tablist" aria-label="state switcher">
+  <button data-go="idle" aria-pressed="true">idle</button>
+  <button data-go="active">active</button>
+  <button data-go="event-trigger">event-trigger</button>
+  <button data-go="condition-applied">condition-applied (heavy rain)</button>
+  <button data-go="reduced-motion">reduced-motion</button>
+</div>
+
+<script>
+  // Test-harness only. Codex toggles data-state at runtime in production.
+  const root = document.querySelector('[data-region="overlay-root"]');
+  const svg  = root.querySelector('svg');
+  const btns = document.querySelectorAll('.switcher button');
+  function go(state) {
+    root.setAttribute('data-state', state);
+    svg.setAttribute('data-state', state);
+    btns.forEach(b => b.setAttribute('aria-pressed', b.dataset.go === state ? 'true' : 'false'));
+    if (state === 'event-trigger') {
+      // re-trigger one-shot animations by removing/reattaching the SVG element
+      const parent = svg.parentNode;
+      const next = svg.nextSibling;
+      parent.removeChild(svg);
+      // force reflow
+      void parent.offsetWidth;
+      parent.insertBefore(svg, next);
+    }
+  }
+  btns.forEach(b => b.addEventListener('click', () => go(b.dataset.go)));
+</script>
+
+</body>
+</html>

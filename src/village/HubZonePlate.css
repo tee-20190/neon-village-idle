@@ -43,6 +43,73 @@
   z-index: 3;
 }
 
+.hub-zone-plate-shell-commons-v2 {
+  z-index: auto;
+  isolation: auto;
+}
+
+.commons-plaza-v2-stack,
+.commons-plaza-v2-layer,
+.commons-plaza-v2-overlay,
+.commons-plaza-v2-overlay svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.commons-plaza-v2-stack {
+  overflow: hidden;
+  background: #080a12;
+}
+
+.commons-plaza-v2-layer,
+.commons-plaza-v2-overlay {
+  pointer-events: none;
+}
+
+.commons-plaza-v2-plane img,
+.commons-plaza-v2-plane-placeholder {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.commons-plaza-v2-plane img {
+  display: block;
+  object-fit: cover;
+  opacity: 1;
+}
+
+.commons-plaza-v2-plane[data-plane-loaded="false"] img {
+  opacity: 0;
+}
+
+.commons-plaza-v2-plane-placeholder {
+  background: transparent;
+}
+
+.commons-plaza-v2-plane[data-plane-loaded="true"] .commons-plaza-v2-plane-placeholder {
+  display: none;
+}
+
+.commons-plaza-v2-stack .commons-plaza-v2-fallback.rainline-plate-shell {
+  z-index: 2;
+}
+
+.commons-plaza-v2-fallback[hidden] {
+  display: none;
+}
+
+.commons-plaza-v2-overlay {
+  z-index: 5;
+}
+
+.commons-plaza-v2-overlay svg {
+  display: block;
+}
+
 .hub-zone-plate-shell[data-state="active"] .hub-zone-plate-svg-state {
   opacity: 0.18;
 }

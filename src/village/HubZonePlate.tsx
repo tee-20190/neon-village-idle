@@ -1,5 +1,7 @@
 import { useMemo, useRef, type CSSProperties } from "react";
 
+import { FEATURE_FLAGS } from "../config/featureFlags";
+import { CommonsPlazaV2Stack } from "./CommonsPlazaV2Stack";
 import {
   getHubZoneForBuilding,
   getVisibleVillageAssetIdsForHubZone,
@@ -57,6 +59,25 @@ export default function HubZonePlate({
   const setOverlayRef = (overlayId: string) => (node: HTMLDivElement | null) => {
     overlayRefs.current[overlayId] = node;
   };
+
+  if (zoneId === "commons-plaza" && FEATURE_FLAGS.enableCommonsPlazaV2) {
+    return (
+      <div
+        className="hub-zone-plate-shell hub-zone-plate-shell-commons-v2"
+        data-region="zone-backdrop"
+        data-zone-id={zoneId}
+        data-state={state}
+        data-reduced-motion={reducedMotion ? "true" : undefined}
+        aria-hidden="true"
+      >
+        <CommonsPlazaV2Stack state={state} reducedMotion={reducedMotion} />
+        <HubZonePlateOverlayLayer
+          regions={mountRegions}
+          setOverlayRef={setOverlayRef}
+        />
+      </div>
+    );
+  }
 
   if (!isV2HubZonePlateZoneId(zoneId)) {
     return (

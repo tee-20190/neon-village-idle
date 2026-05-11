@@ -287,7 +287,9 @@ export class VillageScene extends Phaser.Scene {
     if (this.isWalkableMode()) {
       this.createPlayer();
     }
-    this.createRain();
+    if (!this.domBackdropActive) {
+      this.createRain();
+    }
     if (this.player) {
       this.physics.add.collider(this.player, this.blockers);
     }
@@ -436,10 +438,14 @@ export class VillageScene extends Phaser.Scene {
 
     const zone = HUB_ZONE_REGISTRY[this.currentZoneId];
     this.reactionController?.setCurrentHubZone(this.currentZoneId);
-    this.renderFallbackPlate(zone);
+    if (!this.domBackdropActive) {
+      this.renderFallbackPlate(zone);
+    }
     if (this.currentZoneId === "commons-plaza") {
       this.createBuildings();
-      this.createProps();
+      if (!this.domBackdropActive) {
+        this.createProps();
+      }
     }
     this.createZonePanelTriggers(zone.panelTriggers);
     this.createZoneTransitionTriggers(zone.transitions);

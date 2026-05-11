@@ -1,6 +1,7 @@
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { FEATURE_FLAGS } from "../config/featureFlags";
 import { createInitialGameState } from "../sim/state";
 import HubZonePlate, {
   getHubZonePlateMountRegions,
@@ -23,6 +24,7 @@ const COMMONS_RAINLINE_ANCHORS = [
 ] as const;
 
 afterEach(() => {
+  setCommonsPlazaV2Flag(true);
   cleanup();
 });
 
@@ -98,6 +100,52 @@ describe("HubZonePlate", () => {
     expect(
       container.querySelector('[data-overlay-id="registry-player-spawn"]')
     ).toBeTruthy();
+  });
+
+  it("renders the Commons Plaza V2 stack by default while keeping v1 fallback mounted", () => {
+    const { container } = render(
+      <HubZonePlate
+        zoneId="commons-plaza"
+        state="event-trigger"
+        reducedMotion={false}
+      />
+    );
+
+    expect(
+      container.querySelector('[data-region="commons-plaza-v2-stack"]')
+    ).toBeTruthy();
+    expect(
+      container.querySelector('[data-region="raster-fallback"]')
+    ).toBeTruthy();
+    expect(
+      container.querySelector(
+        '[data-overlay-id="commons.walk-plane.dispatch-crate"]'
+      )
+    ).toBeTruthy();
+    expect(container.querySelector(".hub-zone-plate-shell-commons-v2"))
+      .toBeTruthy();
+  });
+
+  it("falls back to the Rainline Plate v1 branch when Commons V2 is disabled", () => {
+    setCommonsPlazaV2Flag(false);
+
+    const { container } = render(
+      <HubZonePlate
+        zoneId="commons-plaza"
+        state="active"
+        reducedMotion={false}
+      />
+    );
+
+    expect(
+      container.querySelector('[data-region="commons-plaza-v2-stack"]')
+    ).toBeNull();
+    expect(
+      container.querySelector('[data-region="root"][data-zone-id="commons-plaza"]')
+    ).toBeTruthy();
+    for (const anchorName of COMMONS_RAINLINE_ANCHORS) {
+      expect(container.querySelector(`[data-anchor="${anchorName}"]`)).toBeTruthy();
+    }
   });
 
   it("exposes at least twenty-four total mount anchors across V2 zones", () => {
@@ -177,4 +225,9 @@ function withVisual(
     },
     activeAssetIds
   };
+}
+
+function setCommonsPlazaV2Flag(enabled: boolean) {
+  (FEATURE_FLAGS as { enableCommonsPlazaV2: boolean }).enableCommonsPlazaV2 =
+    enabled;
 }
