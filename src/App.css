@@ -2390,6 +2390,75 @@ button:not(:disabled):focus-visible {
   box-shadow: inset 0 1px 0 rgba(236, 255, 248, 0.035);
 }
 
+.project-board-feature-art {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(144px, 0.82fr) minmax(0, 1fr);
+  min-height: 164px;
+  overflow: hidden;
+  border: 1px solid rgba(132, 247, 213, 0.24);
+  border-radius: 8px;
+  background:
+    radial-gradient(circle at 24% 28%, rgba(132, 247, 213, 0.18), transparent 36%),
+    linear-gradient(135deg, rgba(121, 217, 255, 0.08), rgba(5, 10, 18, 0.78));
+  box-shadow:
+    inset 0 1px 0 rgba(236, 255, 248, 0.08),
+    0 14px 34px rgba(0, 0, 0, 0.22);
+  isolation: isolate;
+}
+
+.project-board-feature-art::after {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background:
+    linear-gradient(90deg, transparent 0 34%, rgba(5, 10, 18, 0.24) 56%, rgba(5, 10, 18, 0.72) 100%),
+    repeating-linear-gradient(0deg, rgba(132, 247, 213, 0.04) 0 1px, transparent 1px 18px);
+  content: "";
+  pointer-events: none;
+}
+
+.project-board-feature-art img {
+  position: relative;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 164px;
+  object-fit: cover;
+}
+
+.project-board-feature-copy {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  gap: 6px;
+  align-content: end;
+  min-width: 0;
+  padding: 14px;
+  background:
+    linear-gradient(90deg, rgba(5, 10, 18, 0.24), rgba(5, 10, 18, 0.68));
+}
+
+.project-board-feature-copy span {
+  color: var(--mint);
+  font-size: 10px;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.project-board-feature-copy strong {
+  color: var(--text);
+  font-family: "Fraunces", serif;
+  font-size: 22px;
+  line-height: 1.05;
+}
+
+.project-board-feature-copy small {
+  color: var(--text-muted);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
 .project-card.complete {
   border-color: rgba(132, 247, 213, 0.38);
   background: rgba(132, 247, 213, 0.08);
@@ -3301,8 +3370,18 @@ button:not(:disabled):focus-visible {
 
   .route-card-top,
   .project-card-heading,
+  .project-board-feature-art,
   .miri-dialog-card {
     grid-template-columns: 1fr;
+  }
+
+  .project-board-feature-art img {
+    max-height: 180px;
+    min-height: 140px;
+  }
+
+  .project-board-feature-copy {
+    background: rgba(5, 10, 18, 0.72);
   }
 
   .route-thumb {

@@ -32,6 +32,13 @@ const PROJECT_ICON_URLS: Partial<Record<VillageProjectId, string>> = {
   ).href
 };
 
+export const PROJECT_BOARD_FEATURE_ART_URLS = {
+  switchyardActive: new URL(
+    "../../visuals/generated/runtime/project_board_switchyard_active_512.webp",
+    import.meta.url
+  ).href
+} as const;
+
 function getCompletionState(
   completed: boolean,
   locked: boolean,
@@ -88,6 +95,7 @@ export function ProjectBoardPanel({
   const completedCount = PROJECT_ORDER.filter((projectId) =>
     isVillageProjectCompleted(game, projectId)
   ).length;
+  const switchyardMapped = isVillageProjectCompleted(game, "map-the-switchyard");
   const allProjectsComplete = completedCount === PROJECT_ORDER.length;
   const firstAffordableProjectId = PROJECT_ORDER.find((projectId) =>
     canCompleteVillageProject(game, projectId)
@@ -139,6 +147,32 @@ export function ProjectBoardPanel({
           </div>
         </div>
       </div>
+      {switchyardMapped && (
+        <section
+          className="project-board-feature-art"
+          data-project-art="map-the-switchyard"
+          data-state="switchyard-mapped"
+          aria-label="Switchyard mapped board art"
+        >
+          <img
+            src={PROJECT_BOARD_FEATURE_ART_URLS.switchyardActive}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            onError={(event) => {
+              event.currentTarget.hidden = true;
+            }}
+          />
+          <div className="project-board-feature-copy">
+            <span>Board state</span>
+            <strong>Switchyard mapped</strong>
+            <small>
+              Route stringlines are active. The Neon Drain Switchyard is a
+              commons plan now, not a rumor.
+            </small>
+          </div>
+        </section>
+      )}
       <div
         className={
           allProjectsComplete ? "project-list all-complete" : "project-list"

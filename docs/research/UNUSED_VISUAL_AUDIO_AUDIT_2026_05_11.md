@@ -12,10 +12,9 @@ The project is not out of art.
 
 Most large "unused" files are source masters, rejected variants, screenshot evidence, or originals whose optimized derivatives are already wired. The actually actionable unused bucket is smaller and should be handled deliberately.
 
-Highest-leverage existing assets still worth using after V19:
+Highest-leverage existing assets still worth using after V20:
 
-1. Existing state-specific building alternates:
-   - `visuals/generated/buildings/project_board_t3_switchyard_active.png`
+1. Remaining state-specific building alternates:
    - `visuals/generated/buildings/lantern_gate_t3_beacon_lit.png`
    - `visuals/generated/buildings/glowhouse_t3_skylights.png`
 2. `visuals/generated/hub_marks/rainline_commons_hub_mark_4k_alpha*.png`
@@ -39,7 +38,7 @@ Audio is different: the production audio set is largely wired. The remaining hig
 | Rank | Asset | Usable? | Leverage | Why |
 |---:|---|---|---|---|
 | 1 | `visuals/generated/video/vid_rain_ambience.webm` | Shipped V19 | High | Mounted on the title screen by `src/ui/TitleScreen.tsx` as a muted ambience layer. Reduced Motion omits the video element and keeps the existing static/SVG title fallback. Verified 2026-05-11 with targeted tests, full suite, build, and browser smoke. |
-| 2 | `visuals/generated/buildings/project_board_t3_switchyard_active.png` | Yes | High | Strong state-specific Project Board art. Current runtime uses generic/sprite derivatives and a 256 project icon, but this richer "switchyard active" piece could upgrade a project completion/detail surface after optimization. |
+| 2 | `visuals/generated/buildings/project_board_t3_switchyard_active.png` | Shipped V20 | High | Runtime derivative `visuals/generated/runtime/project_board_switchyard_active_512.webp` now mounts in `src/ui/ProjectBoardPanel.tsx` only after `map-the-switchyard` is completed. Source master remains preserved. |
 | 3 | `visuals/generated/buildings/lantern_gate_t3_beacon_lit.png` | Yes, with caution | Medium-high | Strong dispatch/gate state art. Purple beacon lights are slightly off the locked palette, so use after a small review/crop/downscale pass, not blindly as a flagship. |
 | 4 | `visuals/generated/buildings/glowhouse_t3_skylights.png` | Yes | Medium-high | Better visual read for "skylights completed" than the current generic Glowhouse overlay path. Good candidate for a project-detail or Glowhouse state card after runtime derivative generation. |
 | 5 | `visuals/generated/hub_marks/rainline_commons_hub_mark_4k_alpha*.png` | Yes, constrained | Medium | Registry says approved/parked. Use for menu/Atlas/zone identity or Steam support, not diegetic signage inside the world. Needs alpha cleanup/downscale before runtime. |
@@ -72,6 +71,7 @@ Do not count these as unused just because the masters are not imported directly.
 | Drop originals/raws in `visuals/generated/drops/` | Optimized 192/256 WebP derivatives in `src/ui/DropIcon.tsx`. |
 | Tier 1 Greenline postcard original | Optimized `tier_1_greenline_postcard_384.webp` in `src/ui/TierPostcard.tsx` and `src/village/visualAssetManifest.ts`. |
 | Building base sprites | `visuals/generated/buildings/sprites/*.png` are loaded by `src/village/VillageScene.ts`. |
+| `project_board_t3_switchyard_active.png` | Downscaled to `visuals/generated/runtime/project_board_switchyard_active_512.webp` and mounted in `src/ui/ProjectBoardPanel.tsx` for the mapped Switchyard board state. |
 | Miri portrait master | Runtime derivative `visuals/generated/runtime/portrait_miri_256.png` is imported by `src/App.tsx`. |
 | `vid_gate_dispatch.webm` | Runtime referenced by `src/App.tsx`. |
 | Steam canonical capsule family | Store/upload assets, not general in-game idle art. Title currently uses `cap_header.png` and `cap_logo.png`. |
@@ -130,5 +130,5 @@ Claude/GPT outputs should be treated as inputs, not authority. Before asking for
 
 The practical next design slice is now one of:
 
-- evaluate and, if worthwhile, mount a state-specific building alternate after runtime-safe derivative generation, starting with `project_board_t3_switchyard_active.png`;
+- evaluate and, if worthwhile, mount remaining state-specific building alternates after runtime-safe derivative generation, starting with `lantern_gate_t3_beacon_lit.png` or `glowhouse_t3_skylights.png`;
 - produce and land the Commons Plaza raster planes, then playtest before continuing hub-zone production.
