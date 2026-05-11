@@ -1041,6 +1041,17 @@ button:not(:disabled):focus-visible {
     drop-shadow(0 0 22px rgba(132, 247, 213, 0.14));
 }
 
+.building-showcase-greenhouse-skylights {
+  background:
+    radial-gradient(circle at 52% 28%, rgba(255, 202, 122, 0.18), transparent 34%),
+    radial-gradient(circle at 68% 70%, rgba(132, 247, 213, 0.16), transparent 36%),
+    linear-gradient(180deg, rgba(121, 217, 255, 0.08), rgba(7, 11, 18, 0.78));
+}
+
+.building-showcase-greenhouse-skylights img {
+  width: min(236px, 82%);
+}
+
 .building-showcase-workshop {
   background:
     radial-gradient(circle at 50% 72%, rgba(255, 202, 122, 0.2), transparent 34%),
@@ -3398,6 +3409,10 @@ button:not(:disabled):focus-visible {
 
   .building-showcase-workshop img {
     width: min(164px, 72%);
+  }
+
+  .building-showcase-greenhouse-skylights img {
+    width: min(174px, 78%);
   }
 
   .panel-stats {

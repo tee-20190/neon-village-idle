@@ -14,6 +14,7 @@ Status legend:
 | `glowhouse_t1` | building | Glowhouse base — patched grow racks, warm window glow | 512×512 PNG | GPT Image 2 | **approved (HERO ANCHOR)** |
 | `glowhouse_t2` | building | Glowhouse + skylights project | 512×512 PNG | GPT Image 2 (thinking) | **approved** |
 | `glowhouse_t3` | building | Glowhouse fully developed (vine canopy, extra pane stack) | 512×512 PNG | GPT Image 2 (thinking) | **approved** |
+| `glowhouse_t3_skylights` | building alternate | Glowhouse skylights-complete panel state; source master preserved, runtime derivative mounted by V21 at `visuals/generated/runtime/glowhouse_skylights_512.webp` | 1254x1254 PNG master -> 512x512 WebP runtime | GPT Image 2 (thinking) + alpha recovery/downscale | **approved; mounted V21** |
 | `solder_nook_t1` | building | Solder Nook base — cramped bench, soldering iron, scrap shelf | 512×512 PNG | GPT Image 2 (thinking) | **approved** |
 | `solder_nook_t2` | building | Solder Nook with extra workbench panel + drone-packing rack | 512×512 PNG | GPT Image 2 (thinking) | **approved** |
 | `solder_nook_t3` | building | Solder Nook fully developed (CRT route terminal + hanging plants) | 512×512 PNG | GPT Image 2 (thinking) | **approved** |

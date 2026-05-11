@@ -381,6 +381,35 @@ describe("objective target routing", () => {
     ).toBe(true);
   });
 
+  it("swaps the Glowhouse showcase to the skylights derivative after the project is complete", () => {
+    const skylightsState: GameState = {
+      ...createInitialGameState(),
+      villageProjects: {
+        completedProjectIds: ["patch-glowhouse-skylights"]
+      }
+    };
+
+    const { container } = render(
+      React.createElement(GreenhousePanel, {
+        game: skylightsState,
+        objective: getRunObjective(skylightsState),
+        onPressGrow: vi.fn(),
+        onBuy: vi.fn()
+      })
+    );
+    const skylightsArt = container.querySelector(
+      '[data-building-art-state="skylights-patched"]'
+    );
+    const skylightsImage =
+      skylightsArt?.querySelector<HTMLImageElement>("img");
+
+    expect(skylightsImage?.getAttribute("src")).toContain(
+      "glowhouse_skylights_512.webp"
+    );
+    fireEvent.error(skylightsImage!);
+    expect(skylightsImage?.hidden).toBe(true);
+  });
+
   it("calls workshop bulk conversion handlers with max sim batches", () => {
     const pressState = makeMarketPartsReady();
     const onConvertBiomassToParts = vi.fn();

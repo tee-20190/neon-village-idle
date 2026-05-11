@@ -296,6 +296,10 @@ const BUILDING_ART_URLS = {
     "../visuals/generated/buildings/sprites/glowhouse_t1.png",
     import.meta.url
   ).href,
+  greenhouseSkylights: new URL(
+    "../visuals/generated/runtime/glowhouse_skylights_512.webp",
+    import.meta.url
+  ).href,
   workshop: new URL(
     "../visuals/generated/buildings/sprites/solder_nook_t1.png",
     import.meta.url
@@ -2255,6 +2259,10 @@ export function GreenhousePanel({
   const rates = getRates(game);
   const isObjectiveTarget = objective.targetPanel === "greenhouse";
   const needsFirstGrow = game.onboarding.firstActionAt.greenhouse === null;
+  const skylightsPatched = isVillageProjectCompleted(
+    game,
+    "patch-glowhouse-skylights"
+  );
   const growOnceButton = needsFirstGrow ? (
     <button
       type="button"
@@ -2278,8 +2286,18 @@ export function GreenhousePanel({
     <div className="panel-grid">
       {isObjectiveTarget && growOnceButton}
       <BuildingShowcase
-        className="building-showcase-greenhouse"
-        imageUrl={BUILDING_ART_URLS.greenhouse}
+        className={[
+          "building-showcase-greenhouse",
+          skylightsPatched ? "building-showcase-greenhouse-skylights" : ""
+        ]
+          .filter(Boolean)
+          .join(" ")}
+        imageUrl={
+          skylightsPatched
+            ? BUILDING_ART_URLS.greenhouseSkylights
+            : BUILDING_ART_URLS.greenhouse
+        }
+        state={skylightsPatched ? "skylights-patched" : "baseline"}
       />
       <p className="panel-copy">
         Rainwater runs across repaired glass, warm racks, and gutter trays here.
@@ -2540,17 +2558,26 @@ export function WorkshopPanel({
 
 function BuildingShowcase({
   imageUrl,
-  className
+  className,
+  state
 }: {
   imageUrl: string;
   className: string;
+  state?: string;
 }) {
   return (
     <div
       className={["building-showcase", className].join(" ")}
+      data-building-art-state={state}
       aria-hidden="true"
     >
-      <img src={imageUrl} alt="" />
+      <img
+        src={imageUrl}
+        alt=""
+        onError={(event) => {
+          event.currentTarget.hidden = true;
+        }}
+      />
     </div>
   );
 }
