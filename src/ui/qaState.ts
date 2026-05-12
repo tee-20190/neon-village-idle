@@ -37,6 +37,7 @@ export interface DevHubScreenshotParams {
 }
 
 type DevQaStateId =
+  | "visual-initial-village"
   | "first-route-return"
   | "first-project-ready"
   | "first-major-ready"
@@ -69,6 +70,11 @@ export function getDevQaStateFromLocation(): DevQaStateFixture | null {
   if (!qaState) return null;
 
   switch (qaState) {
+    case "visual-initial-village":
+      return {
+        state: markOnboardingDone(createInitialGameState(0)),
+        activePanel: null
+      };
     case "first-route-return":
       return {
         state: makeFirstRouteReturnState(),

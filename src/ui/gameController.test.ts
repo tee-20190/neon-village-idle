@@ -478,9 +478,23 @@ describe("objective target routing", () => {
       })
     );
 
+    const metricLabels = Array.from(container.querySelectorAll(".metric span"));
+
+    expect(metricLabels.map((node) => node.textContent)).toEqual(
+      expect.arrayContaining([
+        "Bio",
+        "Parts",
+        "Sup",
+        "Scrap",
+        "Data",
+        "Plans",
+        "Memory",
+        "Growth"
+      ])
+    );
     expect(
-      Array.from(container.querySelectorAll(".metric span")).map(
-        (node) => node.textContent
+      metricLabels.map(
+        (node) => node.getAttribute("aria-label") ?? node.textContent
       )
     ).toEqual(
       expect.arrayContaining([

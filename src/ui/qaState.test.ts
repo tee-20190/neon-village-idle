@@ -10,6 +10,15 @@ afterEach(() => {
 });
 
 describe("dev QA screenshot params", () => {
+  it("provides a whole-app initial village visual QA fixture", () => {
+    window.history.pushState(null, "", "/?qaState=visual-initial-village");
+
+    const fixture = getDevQaStateFromLocation();
+    expect(fixture?.activePanel).toBeNull();
+    expect(fixture?.state.onboarding.viewedPanelIds).toContain("greenhouse");
+    expect(fixture?.state.buildings.greenhouse.quickbarAvailable).toBe(true);
+  });
+
   it("accepts valid hub zone and plate state params without persisting UI panels", () => {
     window.history.pushState(
       null,

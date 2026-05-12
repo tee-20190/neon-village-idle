@@ -354,7 +354,7 @@ function DropSilhouette({
     <svg
       className={className}
       viewBox="0 0 120 90"
-      preserveAspectRatio="xMidYEnd meet"
+      preserveAspectRatio="xMidYMax meet"
       aria-hidden="true"
     >
       {pedestal && (

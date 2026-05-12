@@ -11,6 +11,12 @@ Out-of-scope guardrails preserved:
 
 Verdict: no code-side shipping blocker found in this pass remains unresolved. The game is not Steam-shipped; the remaining blockers are production, asset, platform, and external validation work that Codex cannot complete alone.
 
+## Visual QA Harness Addendum
+
+Added 2026-05-12: the repo now has a whole-app visual QA harness at `npm.cmd run visual:qa`. It starts or targets a Vite dev server, captures canonical title/gameplay/panel/modal/reduced-motion screenshots across desktop, tablet, and mobile-ish viewports, and writes `test-results/visual-qa/latest/report.json` plus `summary.md`.
+
+This is a measurable failure gate, not an art-taste oracle. It catches layout overflow, duplicate UI surfaces, clipped HUD/quickbar/resource text, panel/modal safe-zone problems, root-count errors, fresh console/page errors, conservative blank/black/debug-color screenshot symptoms, and suspicious visible debug/placeholder tokens. Human review is still required for composition, Steam screenshot quality, art direction, and cozy feel.
+
 ## Iteration 1: Offline Catch-Up Integrity
 
 Ranked shipping blockers:

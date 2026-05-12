@@ -291,7 +291,7 @@ export default function TitleScreen({
 
       <footer data-region="footer">
         <div className="footer-hairline" aria-hidden="true" />
-        <div className="footer-copy">© 2026 Rainline Commons Studio</div>
+        <div className="footer-copy">Copyright 2026 Rainline Commons Studio</div>
         <div className="footer-hint" id="press-any">
           press any key to continue
         </div>

@@ -2,7 +2,7 @@
 
 **Single entry point for the Neon Village docs tree.** Read this first; every other doc is reachable from here.
 
-Last updated: 2026-05-12 (V24 player portrait evaluation parked; unused-asset audit reconciled).
+Last updated: 2026-05-12 (Visual QA harness added; V24 player portrait evaluation parked; unused-asset audit reconciled).
 
 ---
 
@@ -24,6 +24,7 @@ docs/
 ├── STEAM_VISION.md                         ← HUB: strategy
 ├── PHASE_1_PLAN.md                         ← HUB: slice sequencer
 ├── WORLD_ASCENSION_SPINE.md                ← HUB: lore + save schema
+├── VISUAL_QA.md                            ← LIVE: screenshot/layout harness
 ├── STEAM_EA_READINESS_SELF_EVALUATION.md   ← LIVE: Codex EA-blocker iteration log
 │
 ├── slices/                                 ← active slice specs (Codex /goal targets)
@@ -44,6 +45,7 @@ docs/
 | [`STEAM_VISION.md`](STEAM_VISION.md) | Hub — strategy, lane lock, pitch, fork resolutions, realistic timeline. |
 | [`PHASE_1_PLAN.md`](PHASE_1_PLAN.md) | Hub — Phase 1 slice sequencing (0.7 → 0.13). Banner at top notes what's shipped. |
 | [`WORLD_ASCENSION_SPINE.md`](WORLD_ASCENSION_SPINE.md) | Hub — long-arc fiction, 3-tier roadmap, save schema v18. |
+| [`VISUAL_QA.md`](VISUAL_QA.md) | Live visual QA harness runbook, failure taxonomy, canonical screenshots/report contract, and limits. |
 | [`HYBRID_ROADMAP_2026_05_07.md`](HYBRID_ROADMAP_2026_05_07.md) | **LOCKED 2026-05-07** — Drops + Companions hybrid roadmap (slices 0.14–0.23). Triggered revisions to the three hub docs above + `workstreams/FINITE_CAP_CEILING_0.9.md`. |
 | [`HUB_VISUAL_DESIGN_DIRECTION.md`](HUB_VISUAL_DESIGN_DIRECTION.md) | **LOCKED 2026-05-09** — Hub backdrop re-spec produced from 3-turn GPT 5.5 Pro Extended collab. Side-on parallax outdoors + 3/4 cutaway diorama interiors. Supersedes Rainline Plate v1's "skyline/capsule backdrop" approach for the live walkable hub. Opens a new V16+ slice lane. |
 | [`STEAM_EA_READINESS_SELF_EVALUATION.md`](STEAM_EA_READINESS_SELF_EVALUATION.md) | Live append-only log of Codex EA-blocker iterations. Latest verdict at bottom. |
@@ -153,7 +155,7 @@ Read only for "why did we change direction?" archaeology. Do not act on. Each fi
 
 ## Current critical path (2026-05-12)
 
-**NON-VISUAL CODEX TRACK COMPLETE THROUGH 0.23. VISUAL CODEX TRACK COMPLETE THROUGH V24.** Drops, Companions, Atlas Evidence/Postcards, Sister Recognition, flagship visual replacements, chrome, reduced-motion coverage, reactivity fan-out, final cohabitation/perf proof, the Commons Plaza v2 backdrop scaffold, V17 runtime asset optimization, V18 screenshot/reviewability housekeeping, V19 title rain ambience, V20 Project Board switchyard art, V21 Glowhouse skylights art, V22 Lantern Gate beacon art evaluation, V23 Rainline hub mark Atlas mount, and V24 player portrait evaluation are complete. Remaining EA work: audio masters / 0.8b hybrid earcons, Commons raster plane generation, Commons human playtest, Steamworks setup, store assets, desktop packaging, content approval, and only surface-specific future asset utilization.
+**NON-VISUAL CODEX TRACK COMPLETE THROUGH 0.23. VISUAL CODEX TRACK COMPLETE THROUGH V24. VISUAL QA HARNESS LIVE.** Drops, Companions, Atlas Evidence/Postcards, Sister Recognition, flagship visual replacements, chrome, reduced-motion coverage, reactivity fan-out, final cohabitation/perf proof, the Commons Plaza v2 backdrop scaffold, V17 runtime asset optimization, V18 screenshot/reviewability housekeeping, V19 title rain ambience, V20 Project Board switchyard art, V21 Glowhouse skylights art, V22 Lantern Gate beacon art evaluation, V23 Rainline hub mark Atlas mount, V24 player portrait evaluation, and the whole-app `npm.cmd run visual:qa` screenshot/report harness are complete. Remaining EA work: audio masters / 0.8b hybrid earcons, Commons raster plane generation, Commons human playtest, Steamworks setup, store assets, desktop packaging, content approval, and only surface-specific future asset utilization.
 
 | # | Item | Status |
 |---|---|---|

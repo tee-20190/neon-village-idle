@@ -134,7 +134,7 @@
     
     [data-region="tier-0"] {
       position: absolute;
-      z-index: 50;
+      z-index: 20;
       left: 50%;
       bottom: 14%;
       transform: translateX(-50%);
@@ -217,7 +217,7 @@
 
     .rainline-commons-hub-mark {
       position: absolute;
-      z-index: 48;
+      z-index: 22;
       top: 10px;
       left: clamp(142px, 15%, 190px);
       width: clamp(120px, 13%, 170px);
@@ -535,7 +535,7 @@
     }
     .first-route-hint {
       position: absolute;
-      z-index: 60;
+      z-index: 24;
       left: 50%;
       bottom: -58px;
       transform: translateX(-50%);

@@ -3530,13 +3530,7 @@ button:not(:disabled):focus-visible {
   }
 
   .resource-strip .metric-label {
-    font-size: 0;
-  }
-
-  .resource-strip .metric-label::after {
-    content: attr(data-short-label);
     font-size: 9px;
-    line-height: 1;
   }
 }
 

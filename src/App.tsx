@@ -421,6 +421,11 @@ function isLegacyHubFallbackEnabled(): boolean {
   );
 }
 
+function isDevFirstRoutePickerOpen(): boolean {
+  if (!import.meta.env.DEV) return false;
+  return new URLSearchParams(window.location.search).get("qaModal") === "first-route-picker";
+}
+
 function getRouteArtStyle(routeId: RouteId) {
   return {
     backgroundImage: `url(${ROUTE_ART_URLS[routeId]})`
@@ -465,7 +470,9 @@ function App() {
   );
   const [majorExpeditionCeremony, setMajorExpeditionCeremony] =
     useState<MajorExpeditionCeremonyState | null>(null);
-  const [firstRoutePickerOpen, setFirstRoutePickerOpen] = useState(false);
+  const [firstRoutePickerOpen, setFirstRoutePickerOpen] = useState(
+    isDevFirstRoutePickerOpen
+  );
   const [chromeToasts, setChromeToasts] = useState<ToastContent[]>([]);
   const [revealCards, setRevealCards] = useState<RevealCardMount[]>([]);
   const [sisterScenelets, setSisterScenelets] = useState<SisterSceneletMount[]>(
@@ -1596,6 +1603,7 @@ export function ResourceStrip({
     >
       <Metric
         label="Biomass"
+        shortLabel="Bio"
         value={formatResourceAmount("biomass", game.resources.biomass)}
         atCap={isResourceAtCap("biomass", game.resources.biomass)}
         hint={
@@ -1607,6 +1615,7 @@ export function ResourceStrip({
       />
       <Metric
         label="Parts"
+        shortLabel="Parts"
         value={formatResourceAmount("parts", game.resources.parts)}
         atCap={isResourceAtCap("parts", game.resources.parts)}
         hint={
@@ -1618,6 +1627,7 @@ export function ResourceStrip({
       />
       <Metric
         label="Supplies"
+        shortLabel="Sup"
         value={formatResourceAmount("supplies", game.resources.supplies)}
         atCap={isResourceAtCap("supplies", game.resources.supplies)}
         hint={
@@ -1629,6 +1639,7 @@ export function ResourceStrip({
       />
       <Metric
         label="Scrap"
+        shortLabel="Scrap"
         value={formatResourceAmount("scrap", game.resources.scrap)}
         atCap={isResourceAtCap("scrap", game.resources.scrap)}
         hint={
@@ -1640,7 +1651,7 @@ export function ResourceStrip({
       />
       <Metric
         label="Route Data"
-        shortLabel="R. Data"
+        shortLabel="Data"
         value={formatResourceAmount("routeData", game.resources.routeData)}
         atCap={isResourceAtCap("routeData", game.resources.routeData)}
         hint={
@@ -1991,8 +2002,13 @@ export function Metric({
         .join(" ")}
     >
       {iconUrl && <img src={iconUrl} alt="" aria-hidden="true" />}
-      <span className="metric-label" data-short-label={shortLabel ?? label}>
-        {label}
+      <span
+        className="metric-label"
+        data-short-label={shortLabel ?? label}
+        aria-label={shortLabel ? label : undefined}
+        title={shortLabel ? label : undefined}
+      >
+        {shortLabel ?? label}
       </span>
       <strong>{value}</strong>
       {hint ? <small className="metric-hint">{hint}</small> : null}
