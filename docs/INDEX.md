@@ -48,6 +48,7 @@ docs/
 | [`WORLD_ASCENSION_SPINE.md`](WORLD_ASCENSION_SPINE.md) | Hub — long-arc fiction, 3-tier roadmap, save schema v18. |
 | [`AI_TEAM_OPERATING_MODEL.md`](AI_TEAM_OPERATING_MODEL.md) | Live operating model for Codex-led coordination across GPT 5.5 Pro Extended, Claude Opus 4.7 / Claude Code, Claude.ai Design, and Gemini / Google AI Studio. |
 | [`VISUAL_QA.md`](VISUAL_QA.md) | Live visual QA harness runbook, failure taxonomy, canonical screenshots/report contract, and limits. |
+| [`EA_FIRST_SESSION_PLAYTEST_PACKET_2026_05_12.md`](EA_FIRST_SESSION_PLAYTEST_PACKET_2026_05_12.md) | **LIVE 2026-05-12** - first-session 15/60/120 minute playtest packet, telemetry export instructions, and pass/fail gates before more hub-zone art. |
 | [`HYBRID_ROADMAP_2026_05_07.md`](HYBRID_ROADMAP_2026_05_07.md) | **LOCKED 2026-05-07** — Drops + Companions hybrid roadmap (slices 0.14–0.23). Triggered revisions to the three hub docs above + `workstreams/FINITE_CAP_CEILING_0.9.md`. |
 | [`HUB_VISUAL_DESIGN_DIRECTION.md`](HUB_VISUAL_DESIGN_DIRECTION.md) | **LOCKED 2026-05-09** — Hub backdrop re-spec produced from 3-turn GPT 5.5 Pro Extended collab. Side-on parallax outdoors + 3/4 cutaway diorama interiors. Supersedes Rainline Plate v1's "skyline/capsule backdrop" approach for the live walkable hub. Opens a new V16+ slice lane. |
 | [`STEAM_EA_READINESS_SELF_EVALUATION.md`](STEAM_EA_READINESS_SELF_EVALUATION.md) | Live append-only log of Codex EA-blocker iterations. Latest verdict at bottom. |
@@ -139,6 +140,7 @@ Read on demand; never act on alone. Each represents a decision moment whose outc
 | [`research/FORK_RESOLUTION_BIGNUMBER.md`](research/FORK_RESOLUTION_BIGNUMBER.md) | 2026-05-04 | Finite-cap fork resolution. Reconfirmed in Slice 0.9. |
 | [`research/ASSET_PAYLOAD_AUDIT_2026_05_11.md`](research/ASSET_PAYLOAD_AUDIT_2026_05_11.md) | 2026-05-11 | V17 asset payload audit. Records generated raster inventory, originals-preserved paths, WebP derivative sizes, and the about 81.66 MiB target runtime reduction. |
 | [`research/UNUSED_VISUAL_AUDIO_AUDIT_2026_05_11.md`](research/UNUSED_VISUAL_AUDIO_AUDIT_2026_05_11.md) | 2026-05-11 | Lead-designer handoff audit. Ranks usable idle visuals/audio, marks rejected/mismatched assets, separates masters from runtime candidates, and names the next visual/audio production gates. |
+| [`research/HUB_ZONE_MECHANICAL_ANSWER_AUDIT_2026_05_12.md`](research/HUB_ZONE_MECHANICAL_ANSWER_AUDIT_2026_05_12.md) | 2026-05-12 | Hub-zone mechanical-answer audit that blocks unsupported art before playtest evidence. |
 
 ---
 

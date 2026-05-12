@@ -76,6 +76,16 @@ import {
   parseImportedSavePayload,
   saveGameToLocalStorage
 } from "./localStorageSave";
+import {
+  recordPlaytestCompanionDisplay,
+  recordPlaytestCompanionRemoval,
+  recordPlaytestDropEquip,
+  recordPlaytestMajorExpeditionAttempt,
+  recordPlaytestManualConversion,
+  recordPlaytestPanelOpen,
+  recordPlaytestStateTransition,
+  recordPlaytestWatershedAttempt
+} from "./playtestTelemetry";
 import { getDevQaStateFromLocation } from "./qaState";
 
 export type ActivePanel =
@@ -157,9 +167,14 @@ export function useGameController(callbacks: GameControllerCallbacks = {}) {
     };
   }, [debouncedSave]);
 
-  const mutate = useCallback((action: (state: GameState) => GameState) => {
+  const mutate = useCallback((
+    action: (state: GameState) => GameState,
+    onAfter?: (previous: GameState, next: GameState) => void
+  ) => {
     setGame((current) => {
       const next = syncAchievements(action(current));
+      recordPlaytestStateTransition(current, next);
+      onAfter?.(current, next);
       notifyExpeditionLifecycle(current, next);
       return next;
     });
@@ -167,6 +182,7 @@ export function useGameController(callbacks: GameControllerCallbacks = {}) {
 
   const openPanel = useCallback((panel: ActivePanel) => {
     setActivePanel(panel);
+    recordPlaytestPanelOpen(panel, "open_panel", game);
     if (
       panel === "greenhouse" ||
       panel === "workshop" ||
@@ -175,13 +191,18 @@ export function useGameController(callbacks: GameControllerCallbacks = {}) {
     ) {
       mutate((state) => markPanelViewed(state, panel));
     }
-  }, [mutate]);
+  }, [game, mutate]);
 
   const activateObjective = useCallback((objective: RunObjective) => {
     if (objective.targetRouteId) {
       setSelectedRoute(objective.targetRouteId);
     }
     setActivePanel(objective.targetPanel ?? null);
+    recordPlaytestPanelOpen(
+      objective.targetPanel ?? null,
+      "objective",
+      game
+    );
     const targetPanel = objective.targetPanel;
     if (isBuildingPanel(targetPanel)) {
       mutate((state) => markPanelViewed(state, targetPanel));
@@ -211,7 +232,7 @@ export function useGameController(callbacks: GameControllerCallbacks = {}) {
       });
       return withVisitNotificationIfNeeded(current, next, objective);
     });
-  }, [mutate]);
+  }, [game, mutate]);
 
   const visitBuilding = useCallback((buildingId: BuildingId) => {
     setGame((current) => {
@@ -227,7 +248,8 @@ export function useGameController(callbacks: GameControllerCallbacks = {}) {
       };
     });
     setActivePanel(BUILDINGS[buildingId].panelId);
-  }, []);
+    recordPlaytestPanelOpen(BUILDINGS[buildingId].panelId, "visit_building", game);
+  }, [game]);
 
   const enterHubZone = useCallback((zoneId: HubZoneId) => {
     setGame((current) =>
@@ -321,10 +343,38 @@ export function useGameController(callbacks: GameControllerCallbacks = {}) {
       mutate((state) => buyUpgrade(state, upgradeId)),
     pressGlowhouseBiomass: () => mutate(pressGlowhouseBiomass),
     convertBiomassToParts: (batches: number) =>
-      mutate((state) => convertBiomassToParts(state, batches)),
+      mutate(
+        (state) => convertBiomassToParts(state, batches),
+        (previous, next) =>
+          recordPlaytestManualConversion(
+            previous,
+            next,
+            "biomass_to_parts",
+            batches
+          )
+      ),
     convertPartsToSupplies: (batches: number) =>
-      mutate((state) => convertPartsToSupplies(state, batches)),
-    pressWorkshopSmartPlan: () => mutate(pressWorkshopSmartPlan),
+      mutate(
+        (state) => convertPartsToSupplies(state, batches),
+        (previous, next) =>
+          recordPlaytestManualConversion(
+            previous,
+            next,
+            "parts_to_supplies",
+            batches
+          )
+      ),
+    pressWorkshopSmartPlan: () =>
+      mutate(
+        pressWorkshopSmartPlan,
+        (previous, next) =>
+          recordPlaytestManualConversion(
+            previous,
+            next,
+            "smart_parts_plan",
+            0
+          )
+      ),
     setAutomationConfig: (patch: Partial<AutomationState>) =>
       mutate((state) => setAutomationConfig(state, patch)),
     completeProject: (projectId: VillageProjectId) =>
@@ -338,16 +388,28 @@ export function useGameController(callbacks: GameControllerCallbacks = {}) {
     selectDropInstance: (instanceId: number | null) =>
       mutate((state) => selectDropInstance(state, instanceId)),
     equipDropInstance: (instanceId: number) =>
-      mutate((state) => equipDropInstance(state, instanceId)),
+      mutate(
+        (state) => equipDropInstance(state, instanceId),
+        (previous, next) =>
+          recordPlaytestDropEquip(previous, next, instanceId)
+      ),
     acknowledgeDropReveal: (instanceId: number) =>
       mutate((state) => acknowledgeDropReveal(state, instanceId)),
     acknowledgeAllDropReveals: () => mutate(acknowledgeAllDropReveals),
     selectCompanionInstance: (instanceId: number | null) =>
       mutate((state) => selectCompanionInstance(state, instanceId)),
     displayCompanionInSlot: (instanceId: number, slotIndex: 0 | 1 | 2) =>
-      mutate((state) => displayCompanionInSlot(state, instanceId, slotIndex)),
+      mutate(
+        (state) => displayCompanionInSlot(state, instanceId, slotIndex),
+        (previous, next) =>
+          recordPlaytestCompanionDisplay(previous, next, instanceId, slotIndex)
+      ),
     removeCompanionFromDisplaySlot: (slotIndex: 0 | 1 | 2) =>
-      mutate((state) => removeCompanionFromDisplaySlot(state, slotIndex)),
+      mutate(
+        (state) => removeCompanionFromDisplaySlot(state, slotIndex),
+        (previous, next) =>
+          recordPlaytestCompanionRemoval(previous, next, slotIndex)
+      ),
     selectCompanionHabitat: (habitat: CompanionHabitatId | "all") =>
       mutate((state) => selectCompanionHabitat(state, habitat)),
     acknowledgeCompanionReveal: (instanceId: number) =>
@@ -362,13 +424,20 @@ export function useGameController(callbacks: GameControllerCallbacks = {}) {
       mutate((state) => featureWorldPostcard(state, postcardId)),
     acknowledgeSisterScene: (sceneId: SisterSceneId) =>
       mutate((state) => acknowledgeSisterScene(state, sceneId)),
-    launchMajorExpedition: () => mutate(completeMajorExpedition),
+    launchMajorExpedition: () =>
+      mutate(
+        completeMajorExpedition,
+        (previous, next) =>
+          recordPlaytestMajorExpeditionAttempt(previous, next)
+      ),
     completeWatershed: (
       onAfter?: (previous: GameState, next: GameState) => void
     ) => {
       const completed = completeWatershed(game);
+      recordPlaytestWatershedAttempt(game, completed);
       if (completed === game) return;
       const next = syncAchievements(completed);
+      recordPlaytestStateTransition(game, next);
       setGame(next);
       onAfter?.(game, next);
     },

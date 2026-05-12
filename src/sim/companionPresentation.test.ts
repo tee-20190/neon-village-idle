@@ -29,9 +29,9 @@ describe("companion presentation copy", () => {
       revealTitle: "Rowan Sprout found the warm path back",
       revealBody:
         "Market Alley Ruins left a remembered visitor for the Glowhouse habitat.",
-      revealDetail: "+3 route yield / bond level 2",
+      revealDetail: "+0.3% route yield / bond level 2",
       rosterDetail: "Glowhouse habitat / bond level 2",
-      displayedDetail: "+3 route yield / bond level 2"
+      displayedDetail: "+0.3% route yield / bond level 2"
     });
     expect(copy?.selectedDetail).toContain("displayed in slot 1");
     expectCopyAllowsNoForbiddenTerms(copy);
@@ -45,7 +45,7 @@ describe("companion presentation copy", () => {
 
     expect(copy?.revealBody).toContain("Flooded Server Farm");
     expect(copy?.revealBody).toContain("Commons Plaza habitat");
-    expect(copy?.revealDetail).toBe("+3 route duration / bond level 1");
+    expect(copy?.revealDetail).toBe("-0.015% route time / bond level 1");
     expect(copy?.selectedDetail).toContain("not displayed");
     expectCopyAllowsNoForbiddenTerms(copy);
   });

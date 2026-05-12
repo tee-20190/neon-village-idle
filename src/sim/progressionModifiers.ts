@@ -15,6 +15,11 @@ export const MAX_EFFECTIVE_CONDITION_PENALTY_RELIEF_PERCENT = 20;
 export const MAX_EFFECTIVE_SUPPLY_REFUND_CHANCE_PERCENT = 20;
 export const MAX_SUPPLY_REFUND_AMOUNT = 4;
 
+const RESERVED_CHANNEL_LABELS: Partial<Record<ModifierChannel, string>> = {
+  rare_evidence_chance: "reserved evidence note",
+  major_expedition_prep: "reserved departure note"
+};
+
 export interface EffectiveProgressionModifiers {
   readonly byChannel: Record<ModifierChannel, number>;
   readonly routeYieldMultiplier: number;
@@ -116,6 +121,38 @@ export function rollSupplyRefundAmount(
   return Math.min(spent, MAX_SUPPLY_REFUND_AMOUNT);
 }
 
+export function formatEffectiveModifierLabel(
+  channel: ModifierChannel,
+  value: number
+): string {
+  const reservedLabel = RESERVED_CHANNEL_LABELS[channel];
+  if (reservedLabel) {
+    return `${reservedLabel} (reserved, no active effect)`;
+  }
+
+  switch (channel) {
+    case "route_yield":
+      return `+${formatEffectivePercent(
+        value * ROUTE_YIELD_POINT_TO_PERCENT
+      )}% route yield`;
+    case "route_duration":
+      return `-${formatEffectivePercent(
+        value * ROUTE_DURATION_POINT_TO_PERCENT
+      )}% route time`;
+    case "condition_tolerance":
+      return `${formatEffectivePercent(
+        value * CONDITION_TOLERANCE_POINT_TO_RELIEF_PERCENT
+      )}% condition relief`;
+    case "supply_refund_chance":
+      return `+${formatEffectivePercent(
+        value * SUPPLY_REFUND_POINT_TO_CHANCE_PERCENT
+      )}% supply refund chance`;
+    case "rare_evidence_chance":
+    case "major_expedition_prep":
+      return `${channel.replaceAll("_", " ")} (reserved, no active effect)`;
+  }
+}
+
 function createEmptyModifierRecord(): Record<ModifierChannel, number> {
   return Object.fromEntries(
     MODIFIER_CHANNELS.map((channel) => [channel, 0])
@@ -128,6 +165,12 @@ function roundModifier(value: number): number {
 
 function roundMultiplier(value: number): number {
   return Math.round(value * 1_000_000) / 1_000_000;
+}
+
+function formatEffectivePercent(value: number): string {
+  if (value === 0) return "0";
+  if (Math.abs(value) < 0.1) return value.toFixed(3).replace(/0+$/, "").replace(/\.$/, "");
+  return Number.isInteger(value) ? value.toFixed(0) : value.toFixed(1);
 }
 
 function randomUnit(seed: number, routeId: RouteId, field: string): number {

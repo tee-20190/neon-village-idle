@@ -28,19 +28,19 @@ describe("drop presentation copy", () => {
           slotLabel: "Lens",
           originName: "Market Alley Ruins",
           setName: "Canal Silt",
-          modifierLabel: "+2 route yield"
+          modifierLabel: "+0.2% route yield"
         }),
         expect.objectContaining({
           title: "Canal Spool",
           rarityLabel: "Uncommon",
           slotLabel: "Kit",
-          modifierLabel: "+4 supply return"
+          modifierLabel: "+2% supply refund chance"
         }),
         expect.objectContaining({
           title: "Pebble Knot",
           rarityLabel: "Rare",
           slotLabel: "Charm",
-          modifierLabel: "+5 condition tolerance"
+          modifierLabel: "2.5% condition relief"
         })
       ])
     );

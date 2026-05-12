@@ -54,6 +54,8 @@ describe("CompanionHabitatPanel", () => {
     expect(screen.getByText("3 / 12 known in the journal")).toBeTruthy();
     expect(screen.getAllByText("Rowan Sprout").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Dock Mote").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("+0.3% route yield").length).toBeGreaterThan(0);
+    expect(screen.queryByText("+3 route yield")).toBeNull();
     expect(screen.getAllByText("?").length).toBeGreaterThan(0);
     expect(document.querySelector("img")).toBeNull();
 

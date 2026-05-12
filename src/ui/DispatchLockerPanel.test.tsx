@@ -59,6 +59,8 @@ describe("DispatchLockerPanel", () => {
     expect(screen.getByText("New route finds")).toBeTruthy();
     expect(screen.getAllByText("Silt Glass").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Canal Spool").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("+2% supply refund chance").length).toBeGreaterThan(0);
+    expect(screen.queryByText("+4 supply return")).toBeNull();
     expect(screen.getByText("3 / 24 stowed")).toBeTruthy();
     expect(
       container.querySelectorAll('[data-region="reveal-card"][data-card-type="drop"]')
@@ -130,6 +132,8 @@ describe("DispatchLockerPanel", () => {
 
     expect(screen.getByText("Selected find")).toBeTruthy();
     expect(screen.getAllByText("Canal Spool").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("+2% supply refund chance").length).toBeGreaterThan(0);
+    expect(screen.queryByText("+4 supply return")).toBeNull();
     expect(screen.getAllByText("Equipped").length).toBeGreaterThan(0);
     expect(screen.queryByText("New route finds")).toBeNull();
     expect(

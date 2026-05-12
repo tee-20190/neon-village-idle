@@ -7,6 +7,7 @@ import type {
   CompanionInstance,
   ModifierChannel
 } from "./types";
+import { formatEffectiveModifierLabel } from "./progressionModifiers";
 
 export interface CompanionPresentationCopy {
   readonly revealTitle: string;
@@ -38,11 +39,6 @@ const HABITAT_LABELS = {
   glowhouse: "Glowhouse habitat",
   plaza: "Commons Plaza habitat"
 } as const satisfies Record<CompanionDefinition["habitat"], string>;
-
-const RESERVED_CHANNEL_LABELS: Partial<Record<ModifierChannel, string>> = {
-  rare_evidence_chance: "reserved evidence note",
-  major_expedition_prep: "reserved departure note"
-};
 
 export function getCompanionPresentationCopy(
   instance: CompanionInstance,
@@ -111,14 +107,5 @@ function getOriginName(instance: CompanionInstance): string {
 }
 
 function formatModifierLabel(channel: ModifierChannel, value: number): string {
-  const reservedLabel = RESERVED_CHANNEL_LABELS[channel];
-  if (reservedLabel) {
-    return `${reservedLabel} (reserved, no active effect)`;
-  }
-
-  return `+${formatModifier(value)} ${channel.replaceAll("_", " ")}`;
-}
-
-function formatModifier(value: number): string {
-  return Number.isInteger(value) ? value.toFixed(0) : value.toFixed(1);
+  return formatEffectiveModifierLabel(channel, value);
 }

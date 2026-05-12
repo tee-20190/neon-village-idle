@@ -65,7 +65,7 @@ describe("Reveal cards", () => {
     ).toBeTruthy();
     expect(screen.getByText("Canal Spool")).toBeTruthy();
     expect(screen.getByText("Kit")).toBeTruthy();
-    expect(screen.getByText("+4 supply return")).toBeTruthy();
+    expect(screen.getByText("+2% supply refund chance")).toBeTruthy();
     expect(screen.getByText("from: market alley ruins")).toBeTruthy();
     expect(screen.getByText("Minted copper wire keeps one more bridge note dry."))
       .toBeTruthy();
@@ -91,7 +91,7 @@ describe("Reveal cards", () => {
     expect(card?.getAttribute("data-card-rarity")).toBe("epic");
     expect(screen.getByText("Mudprint Fern")).toBeTruthy();
     expect(screen.getByText("glowhouse")).toBeTruthy();
-    expect(screen.getByText("+2 condition tolerance")).toBeTruthy();
+    expect(screen.getByText("1% condition relief")).toBeTruthy();
     expect(screen.getByText("habitat: glowhouse habitat")).toBeTruthy();
     expect(
       screen.getByText("A damp little frond that keeps track of where boots sank deepest.")

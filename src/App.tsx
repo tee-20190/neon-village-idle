@@ -117,6 +117,13 @@ import {
   getMajorExpeditionPlanCopy,
   PrestigePanel
 } from "./ui/PrestigePanel";
+import {
+  clearRuntimePlaytestTelemetry,
+  createRuntimePlaytestTelemetryExport,
+  getRuntimePlaytestTelemetryEventCount,
+  installPlaytestIdleOutTracking,
+  isRuntimePlaytestTelemetryEnabled
+} from "./ui/playtestTelemetry";
 import { DispatchLockerPanel } from "./ui/DispatchLockerPanel";
 import { CompanionHabitatPanel } from "./ui/CompanionHabitatPanel";
 import { ProjectBoardPanel } from "./ui/ProjectBoardPanel";
@@ -544,6 +551,24 @@ function App() {
     );
     setSaveTransferMessage("Save file exported.");
   };
+  const exportPlaytestTelemetryFile = () => {
+    const telemetryExport = createRuntimePlaytestTelemetryExport({
+      game,
+      activePanel,
+      selectedRoute,
+      reducedMotion: userSettings.reducedMotion
+    });
+    downloadTextFile(
+      telemetryExport.filename,
+      telemetryExport.payload,
+      telemetryExport.mimeType
+    );
+    setSaveTransferMessage("Playtest telemetry exported.");
+  };
+  const clearPlaytestTelemetryFile = () => {
+    clearRuntimePlaytestTelemetry();
+    setSaveTransferMessage("Playtest telemetry cleared.");
+  };
   const importSaveFile = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.currentTarget.files?.[0];
     if (!file) return;
@@ -572,6 +597,8 @@ function App() {
       destroyAudioEngine();
     };
   }, []);
+
+  useEffect(() => installPlaytestIdleOutTracking(), []);
 
   useEffect(() => {
     if (!titleScreenVisible) return;
@@ -618,6 +645,13 @@ function App() {
       return next;
     });
   };
+  const playtestTelemetryControls = isRuntimePlaytestTelemetryEnabled()
+    ? {
+        eventCount: getRuntimePlaytestTelemetryEventCount(),
+        onExportTelemetry: exportPlaytestTelemetryFile,
+        onClearTelemetry: clearPlaytestTelemetryFile
+      }
+    : null;
   const dismissTitleWithNewVillage = () => {
     controller.newGame();
     setSettingsOpen(false);
@@ -813,6 +847,7 @@ function App() {
                 unlockedAchievementCount={unlockedAchievementCount}
                 importSaveInputRef={importSaveInputRef}
                 saveTransferMessage={saveTransferMessage}
+                playtestTelemetry={playtestTelemetryControls}
                 userSettings={userSettings}
                 onExportSave={exportSaveFile}
                 onImportSave={importSaveFile}
@@ -924,6 +959,7 @@ function App() {
                     unlockedAchievementCount={unlockedAchievementCount}
                     importSaveInputRef={importSaveInputRef}
                     saveTransferMessage={saveTransferMessage}
+                    playtestTelemetry={playtestTelemetryControls}
                     userSettings={userSettings}
                     onExportSave={exportSaveFile}
                     onImportSave={importSaveFile}
@@ -1197,11 +1233,18 @@ function App() {
   );
 }
 
+type PlaytestTelemetryMenuControls = {
+  readonly eventCount: number;
+  readonly onExportTelemetry: () => void;
+  readonly onClearTelemetry: () => void;
+};
+
 function SettingsPopover({
   achievementStatuses,
   unlockedAchievementCount,
   importSaveInputRef,
   saveTransferMessage,
+  playtestTelemetry,
   userSettings,
   onExportSave,
   onImportSave,
@@ -1213,6 +1256,7 @@ function SettingsPopover({
   unlockedAchievementCount: number;
   importSaveInputRef: RefObject<HTMLInputElement | null>;
   saveTransferMessage: string | null;
+  playtestTelemetry: PlaytestTelemetryMenuControls | null;
   userSettings: UserSettings;
   onExportSave: () => void;
   onImportSave: (event: ChangeEvent<HTMLInputElement>) => void | Promise<void>;
@@ -1258,6 +1302,28 @@ function SettingsPopover({
         aria-label="Import save file"
         onChange={onImportSave}
       />
+      {playtestTelemetry && (
+        <>
+          <button
+            className="settings-utility-action"
+            role="menuitem"
+            onClick={playtestTelemetry.onExportTelemetry}
+          >
+            <span className="menu-label">Export Playtest JSON</span>
+            <span className="menu-detail">
+              Local dev log, {playtestTelemetry.eventCount} events
+            </span>
+          </button>
+          <button
+            className="settings-utility-action"
+            role="menuitem"
+            onClick={playtestTelemetry.onClearTelemetry}
+          >
+            <span className="menu-label">Clear Playtest Log</span>
+            <span className="menu-detail">Reset local telemetry only</span>
+          </button>
+        </>
+      )}
       {saveTransferMessage && (
         saveTransferMessage.toLowerCase().includes("failed") ? (
           <SaveFailedBanner

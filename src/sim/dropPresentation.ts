@@ -8,20 +8,7 @@ import type {
   DropSlot,
   ModifierChannel
 } from "./types";
-
-const CHANNEL_LABELS: Record<ModifierChannel, string> = {
-  route_yield: "route yield",
-  route_duration: "route time",
-  condition_tolerance: "condition tolerance",
-  rare_evidence_chance: "reserved evidence note",
-  major_expedition_prep: "reserved departure note",
-  supply_refund_chance: "supply return"
-};
-
-const RESERVED_CHANNELS = new Set<ModifierChannel>([
-  "rare_evidence_chance",
-  "major_expedition_prep"
-]);
+import { formatEffectiveModifierLabel } from "./progressionModifiers";
 
 export const DROP_SLOT_LABELS: Record<DropSlot, string> = {
   lens: "Lens",
@@ -77,11 +64,7 @@ export function formatDropModifierLabel(
   channel: ModifierChannel,
   value: number
 ): string {
-  if (RESERVED_CHANNELS.has(channel)) {
-    return `${CHANNEL_LABELS[channel]} (reserved, no active effect)`;
-  }
-
-  return `+${formatPercent(value)} ${CHANNEL_LABELS[channel]}`;
+  return formatEffectiveModifierLabel(channel, value);
 }
 
 function titleCase(value: string): string {
@@ -89,8 +72,4 @@ function titleCase(value: string): string {
     .split("_")
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
     .join(" ");
-}
-
-function formatPercent(value: number): string {
-  return Number.isInteger(value) ? value.toFixed(0) : value.toFixed(1);
 }

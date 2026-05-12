@@ -19,7 +19,8 @@ import {
   CONDITION_TOLERANCE_POINT_TO_RELIEF_PERCENT,
   ROUTE_DURATION_POINT_TO_PERCENT,
   SUPPLY_REFUND_POINT_TO_CHANCE_PERCENT,
-  ROUTE_YIELD_POINT_TO_PERCENT
+  ROUTE_YIELD_POINT_TO_PERCENT,
+  formatEffectiveModifierLabel
 } from "./progressionModifiers";
 import { getAllCompanionDefinitions } from "../content/companionDefinitions";
 import {
@@ -40,6 +41,24 @@ import type {
 } from "./types";
 
 describe("effective progression modifiers", () => {
+  it("formats player-facing labels as felt effective power", () => {
+    expect(formatEffectiveModifierLabel("route_yield", 2)).toBe(
+      "+0.2% route yield"
+    );
+    expect(formatEffectiveModifierLabel("route_duration", 3)).toBe(
+      "-0.015% route time"
+    );
+    expect(formatEffectiveModifierLabel("condition_tolerance", 5)).toBe(
+      "2.5% condition relief"
+    );
+    expect(formatEffectiveModifierLabel("supply_refund_chance", 4)).toBe(
+      "+2% supply refund chance"
+    );
+    expect(formatEffectiveModifierLabel("major_expedition_prep", 4)).toContain(
+      "reserved, no active effect"
+    );
+  });
+
   it("keeps route previews and duration unchanged without active collection power", () => {
     const state = withResources(createInitialGameState(), { supplies: 10 });
 
