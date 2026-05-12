@@ -288,6 +288,31 @@ describe("VillageScene layout contract", () => {
     expect(source).not.toContain("E / click:");
   });
 
+  it("routes Phaser world text through the visual QA surface registry", () => {
+    const source = readFileSync(
+      resolve(process.cwd(), "src/village/VillageScene.ts"),
+      "utf8"
+    );
+    const reactionControllerSource = readFileSync(
+      resolve(process.cwd(), "src/phaser/village/VillageVisualReactionController.ts"),
+      "utf8"
+    );
+    const directTextFactoryCalls =
+      source.match(/\bthis\.add\s*\.\s*text\s*\(/g) ?? [];
+    const controllerTextFactoryCalls =
+      reactionControllerSource.match(/\bscene\.add\s*\.\s*text\s*\(/g) ?? [];
+
+    expect(directTextFactoryCalls).toHaveLength(1);
+    expect(controllerTextFactoryCalls).toHaveLength(1);
+    expect(source).toContain("private addVisualQaTextSurface(");
+    expect(source).toContain("private registerVisualQaRectSurface(");
+    expect(source).toContain("window.__NEON_VISUAL_QA_WORLD__");
+    expect(source).toContain("surfaces,");
+    expect(reactionControllerSource).toContain("private debugLabel");
+    expect(reactionControllerSource).toContain(".setAlpha(0)");
+    expect(source).not.toContain("getVisualQaTextSurface(");
+  });
+
   it("defaults to full mode while keeping strip and expanded modes reachable", () => {
     const defaultScene = new VillageScene(vi.fn(), vi.fn());
     const stripScene = new VillageScene(vi.fn(), vi.fn(), { mode: "strip" });

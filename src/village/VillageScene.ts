@@ -146,26 +146,56 @@ export interface VillageSceneDiagnostics {
   readonly mountedZoneRefs: readonly string[];
 }
 
-interface VisualQaWorldTextSurface {
+type VisualQaWorldSurfaceKind =
+  | "interaction-prompt"
+  | "npc-bubble"
+  | "world-label"
+  | "world-overlay"
+  | "fallback-zone-label"
+  | "panel-trigger-label"
+  | "transition-label"
+  | "rainline-atlas-label"
+  | "dock-postcard-rack"
+  | "npc-label"
+  | "zone-arrival-label"
+  | "companion-placeholder-label";
+
+type VisualQaWorldSurfaceScope = "scene" | "zone" | "companion";
+
+interface VisualQaWorldRect {
+  readonly left: number;
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+interface VisualQaWorldSurface {
   readonly id: string;
-  readonly kind: "interaction-prompt" | "npc-bubble";
+  readonly kind: VisualQaWorldSurfaceKind;
   readonly text: string;
   readonly visible: boolean;
-  readonly worldRect: {
-    readonly left: number;
-    readonly top: number;
-    readonly right: number;
-    readonly bottom: number;
-    readonly width: number;
-    readonly height: number;
-  };
+  readonly safeZone: boolean;
+  readonly worldRect: VisualQaWorldRect;
+}
+
+interface VisualQaWorldSurfaceRegistration {
+  readonly id: string;
+  readonly kind: VisualQaWorldSurfaceKind;
+  readonly scope: VisualQaWorldSurfaceScope;
+  readonly safeZone: boolean;
+  readonly getText: () => string;
+  readonly getVisible: () => boolean;
+  readonly getWorldRect: () => VisualQaWorldRect | null;
 }
 
 interface VisualQaWorldSnapshot {
   readonly sceneWidth: number;
   readonly sceneHeight: number;
   readonly worldPromptsSuppressed: boolean;
-  readonly textSurfaces: readonly VisualQaWorldTextSurface[];
+  readonly surfaces: readonly VisualQaWorldSurface[];
+  readonly textSurfaces: readonly VisualQaWorldSurface[];
 }
 
 declare global {
@@ -227,6 +257,7 @@ export class VillageScene extends Phaser.Scene {
   private zoneObjects: Phaser.GameObjects.GameObject[] = [];
   private prompt?: Phaser.GameObjects.Text;
   private npcBubble?: Phaser.GameObjects.Text;
+  private npcLabel?: Phaser.GameObjects.Text;
   private rain!: Phaser.GameObjects.Group;
   private reactiveVisuals!: Phaser.GameObjects.Graphics;
   private reactionController: VillageVisualReactionController | null = null;
@@ -266,6 +297,8 @@ export class VillageScene extends Phaser.Scene {
   private zoneArrivalLabel?: Phaser.GameObjects.Text;
   private companionPlaceholders: readonly CompanionVillagePlaceholder[] = [];
   private companionPlaceholderObjects: Phaser.GameObjects.GameObject[] = [];
+  private readonly visualQaWorldSurfaces =
+    new Map<string, VisualQaWorldSurfaceRegistration>();
 
   constructor(
     private readonly onVisitBuilding: (buildingId: BuildingId) => void,
@@ -332,8 +365,13 @@ export class VillageScene extends Phaser.Scene {
         Phaser.Input.Keyboard.Key
       >;
 
-      this.prompt = this.add
-        .text(780, 448, this.getIdlePromptText(), {
+      this.prompt = this.addVisualQaTextSurface(
+        "interaction-prompt",
+        "interaction-prompt",
+        VILLAGE_SCENE_WIDTH / 2,
+        448,
+        this.getIdlePromptText(),
+        {
           fontFamily: "Inter, Segoe UI, sans-serif",
           fontSize: "22px",
           color: "#ecfff8",
@@ -342,7 +380,9 @@ export class VillageScene extends Phaser.Scene {
           align: "center",
           wordWrap: { width: 520 },
           resolution: 2
-        })
+        },
+        { scope: "scene" }
+      )
         .setOrigin(0.5)
         .setDepth(20);
       this.registerGroundClickHandler();
@@ -498,6 +538,7 @@ export class VillageScene extends Phaser.Scene {
 
   private teardownActiveZone() {
     this.clearCompanionPlaceholderObjects();
+    this.clearVisualQaWorldSurfaces("zone");
     for (const object of this.zoneObjects) {
       object.destroy();
     }
@@ -516,6 +557,7 @@ export class VillageScene extends Phaser.Scene {
     this.atlasTooltip = undefined;
     this.dockPostcardRack = undefined;
     this.dockPostcardRackText = undefined;
+    this.npcLabel = undefined;
     this.zoneArrivalLabel = undefined;
     this.blockers?.clear(true, true);
   }
@@ -525,6 +567,147 @@ export class VillageScene extends Phaser.Scene {
   ): T {
     this.zoneObjects.push(object);
     return object;
+  }
+
+  // Visual QA projects these world-space surfaces into the DOM viewport.
+  // Route new Phaser labels through this helper so safe-zone checks see them.
+  private addVisualQaTextSurface(
+    id: string,
+    kind: VisualQaWorldSurfaceKind,
+    x: number,
+    y: number,
+    text: string | string[],
+    style: Phaser.Types.GameObjects.Text.TextStyle,
+    options: {
+      readonly scope?: VisualQaWorldSurfaceScope;
+      readonly safeZone?: boolean;
+    } = {}
+  ): Phaser.GameObjects.Text {
+    const textObject = this.add.text(x, y, text, style);
+    this.registerVisualQaTextSurface(id, kind, textObject, options);
+    return textObject;
+  }
+
+  private registerVisualQaTextSurface(
+    id: string,
+    kind: VisualQaWorldSurfaceKind,
+    textObject: Phaser.GameObjects.Text,
+    options: {
+      readonly scope?: VisualQaWorldSurfaceScope;
+      readonly safeZone?: boolean;
+    } = {}
+  ) {
+    this.visualQaWorldSurfaces.set(id, {
+      id,
+      kind,
+      scope: options.scope ?? "zone",
+      safeZone: options.safeZone ?? true,
+      getText: () => textObject.text,
+      getVisible: () => this.isVisualQaGameObjectVisible(textObject),
+      getWorldRect: () => this.getVisualQaGameObjectBounds(textObject)
+    });
+  }
+
+  private registerVisualQaRectSurface(
+    id: string,
+    kind: VisualQaWorldSurfaceKind,
+    getWorldRect: () => VisualQaWorldRect | null,
+    options: {
+      readonly scope?: VisualQaWorldSurfaceScope;
+      readonly safeZone?: boolean;
+      readonly text?: string;
+      readonly getVisible?: () => boolean;
+    } = {}
+  ) {
+    this.visualQaWorldSurfaces.set(id, {
+      id,
+      kind,
+      scope: options.scope ?? "zone",
+      safeZone: options.safeZone ?? true,
+      getText: () => options.text ?? "",
+      getVisible: options.getVisible ?? (() => true),
+      getWorldRect
+    });
+  }
+
+  private clearVisualQaWorldSurfaces(scope: VisualQaWorldSurfaceScope) {
+    for (const [id, surface] of this.visualQaWorldSurfaces.entries()) {
+      if (surface.scope === scope) {
+        this.visualQaWorldSurfaces.delete(id);
+      }
+    }
+    this.publishVisualQaWorldMetadata();
+  }
+
+  private makeWorldRectFromCenter(
+    x: number,
+    y: number,
+    width: number,
+    height: number
+  ): VisualQaWorldRect {
+    const left = x - width / 2;
+    const top = y - height / 2;
+    return {
+      left,
+      top,
+      right: left + width,
+      bottom: top + height,
+      width,
+      height
+    };
+  }
+
+  private isVisualQaGameObjectVisible(object: unknown): boolean {
+    let current:
+      | {
+          active?: boolean;
+          visible?: boolean;
+          alpha?: number;
+          parentContainer?: unknown;
+        }
+      | undefined = object as {
+      active?: boolean;
+      visible?: boolean;
+      alpha?: number;
+      parentContainer?: unknown;
+    };
+
+    while (current) {
+      if (current.active === false || current.visible === false) return false;
+      if (typeof current.alpha === "number" && current.alpha <= 0.01) {
+        return false;
+      }
+      current = current.parentContainer as typeof current | undefined;
+    }
+
+    return true;
+  }
+
+  private getVisualQaGameObjectBounds(
+    object: Phaser.GameObjects.GameObject
+  ): VisualQaWorldRect | null {
+    if (
+      !(
+        "getBounds" in object &&
+        typeof object.getBounds === "function"
+      )
+    ) {
+      return null;
+    }
+
+    try {
+      const bounds = object.getBounds();
+      return {
+        left: bounds.left,
+        top: bounds.top,
+        right: bounds.right,
+        bottom: bounds.bottom,
+        width: bounds.width,
+        height: bounds.height
+      };
+    } catch {
+      return null;
+    }
   }
 
   private refreshCompanionPlaceholders() {
@@ -546,23 +729,47 @@ export class VillageScene extends Phaser.Scene {
         .lineStyle(2, 0xffca7a, 0.6)
         .strokeRoundedRect(-52, -28, 104, 56, 8);
       body.fillStyle(0x84f7d5, 0.2).fillRect(-36, -8, 72, 16);
-      const initials = this.add
-        .text(0, -7, placeholder.initials, {
+      this.registerVisualQaRectSurface(
+        `companion-placeholder:${placeholder.instanceId}`,
+        "world-overlay",
+        () => this.makeWorldRectFromCenter(container.x, container.y, 104, 56),
+        {
+          scope: "companion",
+          text: placeholder.name,
+          getVisible: () => this.isVisualQaGameObjectVisible(container)
+        }
+      );
+      const initials = this.addVisualQaTextSurface(
+        `companion-placeholder-initials:${placeholder.instanceId}`,
+        "companion-placeholder-label",
+        0,
+        -7,
+        placeholder.initials,
+        {
           fontFamily: "ui-monospace, SFMono-Regular, Consolas, monospace",
           fontSize: "17px",
           color: "#ecfff8",
           resolution: 2
-        })
+        },
+        { scope: "companion" }
+      )
         .setOrigin(0.5);
-      const label = this.add
-        .text(0, 34, placeholder.name, {
+      const label = this.addVisualQaTextSurface(
+        `companion-placeholder-label:${placeholder.instanceId}`,
+        "companion-placeholder-label",
+        0,
+        34,
+        placeholder.name,
+        {
           fontFamily: "Inter, Segoe UI, sans-serif",
           fontSize: "13px",
           color: "#ecfff8",
           backgroundColor: "rgba(7, 11, 18, 0.72)",
           padding: { x: 7, y: 3 },
           resolution: 2
-        })
+        },
+        { scope: "companion" }
+      )
         .setOrigin(0.5, 0);
       container.add([body, initials, label]);
       this.companionPlaceholderObjects.push(container);
@@ -570,6 +777,7 @@ export class VillageScene extends Phaser.Scene {
   }
 
   private clearCompanionPlaceholderObjects() {
+    this.clearVisualQaWorldSurfaces("companion");
     for (const object of this.companionPlaceholderObjects) {
       object.destroy();
     }
@@ -593,15 +801,22 @@ export class VillageScene extends Phaser.Scene {
     graphics.strokeRect(24, 24, VILLAGE_SCENE_WIDTH - 48, VILLAGE_SCENE_HEIGHT - 48);
 
     this.trackZoneObject(
-      this.add
-        .text(28, VILLAGE_SCENE_HEIGHT - 28, zone.displayName, {
+      this.addVisualQaTextSurface(
+        `fallback-zone-label:${this.currentZoneId}`,
+        "fallback-zone-label",
+        28,
+        VILLAGE_SCENE_HEIGHT - 28,
+        zone.displayName,
+        {
           fontFamily: "ui-monospace, SFMono-Regular, Consolas, monospace",
           fontSize: "13px",
           color: "#ecfff8",
           backgroundColor: "rgba(7, 11, 18, 0.62)",
           padding: { x: 8, y: 4 },
           resolution: 2
-        })
+        },
+        { scope: "zone" }
+      )
         .setOrigin(0, 1)
         .setDepth(-80)
     );
@@ -636,6 +851,16 @@ export class VillageScene extends Phaser.Scene {
       const container = this.trackZoneObject(
         this.add.container(x, y).setDepth(8).setName(`panel-trigger:${trigger.opensPanelFor}`)
       );
+      this.registerVisualQaRectSurface(
+        `panel-trigger-overlay:${trigger.opensPanelFor}`,
+        "world-overlay",
+        () => this.makeWorldRectFromCenter(x, y, 124, 96),
+        {
+          scope: "zone",
+          text: trigger.label,
+          getVisible: () => this.isVisualQaGameObjectVisible(container)
+        }
+      );
       const body = this.add.graphics();
       body
         .fillStyle(0x07111e, 0.82)
@@ -645,15 +870,22 @@ export class VillageScene extends Phaser.Scene {
       body.fillStyle(0xffca7a, 0.78).fillRect(-34, -4, 68, 8);
       body.fillStyle(0x79d9ff, 0.56).fillCircle(-42, -6, 5);
       body.fillStyle(0x84f7d5, 0.64).fillCircle(42, 6, 5);
-      const label = this.add
-        .text(0, 40, trigger.label, {
+      const label = this.addVisualQaTextSurface(
+        `panel-trigger-label:${trigger.opensPanelFor}`,
+        "panel-trigger-label",
+        0,
+        40,
+        trigger.label,
+        {
           fontFamily: "Inter, Segoe UI, sans-serif",
           fontSize: "15px",
           color: "#ecfff8",
           backgroundColor: "rgba(7, 11, 18, 0.72)",
           padding: { x: 8, y: 4 },
           resolution: 2
-        })
+        },
+        { scope: "zone" }
+      )
         .setOrigin(0.5, 0);
       container.add([body, label]);
 
@@ -682,6 +914,16 @@ export class VillageScene extends Phaser.Scene {
           .setDepth(7)
           .setName(`transition-trigger:${trigger.fromZone}->${trigger.toZone}`)
       );
+      this.registerVisualQaRectSurface(
+        `transition-overlay:${trigger.fromZone}->${trigger.toZone}`,
+        "world-overlay",
+        () => this.makeWorldRectFromCenter(anchor.x, anchor.y, 116, 82),
+        {
+          scope: "zone",
+          text: locked ? "Locked path" : this.getTransitionLabel(trigger),
+          getVisible: () => this.isVisualQaGameObjectVisible(container)
+        }
+      );
       const body = this.add.graphics();
       const color = locked ? 0x4b5568 : 0xffca7a;
       body
@@ -690,15 +932,22 @@ export class VillageScene extends Phaser.Scene {
         .lineStyle(3, color, locked ? 0.34 : 0.72)
         .strokeRoundedRect(-58, -20, 116, 40, 8);
       body.fillStyle(color, locked ? 0.28 : 0.82).fillTriangle(0, -8, -10, 8, 10, 8);
-      const label = this.add
-        .text(0, 30, locked ? "Locked path" : this.getTransitionLabel(trigger), {
+      const label = this.addVisualQaTextSurface(
+        `transition-label:${trigger.fromZone}->${trigger.toZone}`,
+        "transition-label",
+        0,
+        30,
+        locked ? "Locked path" : this.getTransitionLabel(trigger),
+        {
           fontFamily: "Inter, Segoe UI, sans-serif",
           fontSize: "14px",
           color: "#ecfff8",
           backgroundColor: "rgba(7, 11, 18, 0.72)",
           padding: { x: 8, y: 4 },
           resolution: 2
-        })
+        },
+        { scope: "zone" }
+      )
         .setOrigin(0.5, 0);
       container.add([body, label]);
 
@@ -949,6 +1198,16 @@ export class VillageScene extends Phaser.Scene {
       .container(x, y)
       .setDepth(9)
       .setName("rainline-atlas-object"));
+    this.registerVisualQaRectSurface(
+      "rainline-atlas-object",
+      "world-overlay",
+      () => this.makeWorldRectFromCenter(x, y, width, height),
+      {
+        scope: "zone",
+        text: "Rainline Atlas",
+        getVisible: () => this.isVisualQaGameObjectVisible(atlas)
+      }
+    );
     const body = this.add.graphics();
     body
       .fillStyle(0x07111e, 0.84)
@@ -963,14 +1222,21 @@ export class VillageScene extends Phaser.Scene {
     body.fillStyle(0x79d9ff, 0.8).fillCircle(-23, -12, 4);
     body.fillStyle(0xffca7a, 0.86).fillCircle(24, 2, 4);
     body.fillStyle(0x84f7d5, 0.88).fillCircle(18, 16, 4);
-    const label = this.add
-      .text(0, -1, "AT", {
+    const label = this.addVisualQaTextSurface(
+      "rainline-atlas-monogram",
+      "rainline-atlas-label",
+      0,
+      -1,
+      "AT",
+      {
         fontFamily: "Inter, Segoe UI, sans-serif",
         fontSize: "16px",
         fontStyle: "900",
         color: "#ecfff8",
         resolution: 2
-      })
+      },
+      { scope: "zone" }
+    )
       .setOrigin(0.5)
       .setAlpha(0.9);
     atlas.add([body, label]);
@@ -986,15 +1252,22 @@ export class VillageScene extends Phaser.Scene {
         this.queueInteractionAt(x, y, "up", () => this.openRainlineAtlas())
       ));
 
-    this.atlasTooltip = this.trackZoneObject(this.add
-      .text(x, y - height / 2 - 12, "Rainline Atlas", {
+    this.atlasTooltip = this.trackZoneObject(this.addVisualQaTextSurface(
+      "rainline-atlas-tooltip",
+      "rainline-atlas-label",
+      x,
+      y - height / 2 - 12,
+      "Rainline Atlas",
+      {
         fontFamily: "Inter, Segoe UI, sans-serif",
         fontSize: "16px",
         color: "#ecfff8",
         backgroundColor: "rgba(7, 11, 18, 0.78)",
         padding: { x: 10, y: 6 },
         resolution: 2
-      })
+      },
+      { scope: "zone" }
+    )
       .setOrigin(0.5, 1)
       .setDepth(21)
       .setAlpha(0));
@@ -1010,6 +1283,16 @@ export class VillageScene extends Phaser.Scene {
         .setDepth(8)
         .setName("dock-postcard-rack")
     );
+    this.registerVisualQaRectSurface(
+      "dock-postcard-rack",
+      "dock-postcard-rack",
+      () => this.makeWorldRectFromCenter(rack.x, rack.y, 300, 92),
+      {
+        scope: "zone",
+        text: "Remembered postcards",
+        getVisible: () => this.isVisualQaGameObjectVisible(rack)
+      }
+    );
     const body = this.add.graphics();
     body
       .fillStyle(0x07111e, 0.82)
@@ -1019,15 +1302,22 @@ export class VillageScene extends Phaser.Scene {
     body.fillStyle(0x84f7d5, 0.28).fillRect(-128, -12, 52, 28);
     body.fillStyle(0xffca7a, 0.24).fillRect(-62, -12, 52, 28);
     body.fillStyle(0x79d9ff, 0.22).fillRect(4, -12, 52, 28);
-    const text = this.add
-      .text(70, -32, "", {
+    const text = this.addVisualQaTextSurface(
+      "dock-postcard-rack-text",
+      "dock-postcard-rack",
+      70,
+      -32,
+      "",
+      {
         fontFamily: "Inter, Segoe UI, sans-serif",
         fontSize: "14px",
         color: "#ecfff8",
         lineSpacing: 4,
         wordWrap: { width: 150 },
         resolution: 2
-      })
+      },
+      { scope: "zone" }
+    )
       .setOrigin(0.5, 0);
     rack.add([body, text]);
     this.dockPostcardRack = rack;
@@ -1141,18 +1431,30 @@ export class VillageScene extends Phaser.Scene {
         this.queueInteractionAt(x, y, npcFacing, () => this.talkToNpc())
       ));
 
-    this.trackZoneObject(this.add
-      .text(x, y + 24, label, {
+    this.npcLabel = this.trackZoneObject(this.addVisualQaTextSurface(
+      `npc-label:${anchor.npcId}`,
+      "npc-label",
+      x,
+      y + 24,
+      label,
+      {
         fontFamily: "Inter, Segoe UI, sans-serif",
         fontSize: "16px",
         color: anchor.npcId === "sister" ? "#84f7d5" : "#ffca7a",
         resolution: 2
-      })
+      },
+      { scope: "zone" }
+    )
       .setOrigin(0.5)
       .setDepth(7));
 
-    this.npcBubble = this.trackZoneObject(this.add
-      .text(x + 84, y - 12, getNpcAmbientLine(anchor.npcId, this.visualState, this.currentZoneId), {
+    this.npcBubble = this.trackZoneObject(this.addVisualQaTextSurface(
+      "npc-bubble",
+      "npc-bubble",
+      x - 26,
+      y - 12,
+      getNpcAmbientLine(anchor.npcId, this.visualState, this.currentZoneId),
+      {
         fontFamily: "Inter, Segoe UI, sans-serif",
         fontSize: "15px",
         color: "#ecfff8",
@@ -1160,7 +1462,10 @@ export class VillageScene extends Phaser.Scene {
         padding: { x: 12, y: 8 },
         wordWrap: { width: 270 },
         resolution: 2
-      })
+      },
+      { scope: "zone" }
+    )
+      .setOrigin(1, 0)
       .setDepth(7)
       .setAlpha(this.isWalkableMode() ? 0.88 : 0));
     this.npcInteractionAnchor = { x, y, label, npcId: anchor.npcId };
@@ -1172,8 +1477,10 @@ export class VillageScene extends Phaser.Scene {
       this.isWalkableMode() &&
       !this.worldPromptsSuppressed &&
       !this.prefersTapPrompts();
-    this.prompt?.setVisible(visible);
-    this.npcBubble?.setVisible(visible);
+    this.prompt?.setVisible?.(visible);
+    this.npcBubble?.setVisible?.(visible);
+    this.npcLabel?.setVisible?.(visible);
+    this.zoneArrivalLabel?.setVisible?.(visible);
     this.publishVisualQaWorldMetadata();
   }
 
@@ -1388,10 +1695,11 @@ export class VillageScene extends Phaser.Scene {
 
     this.visitedZoneLabels.add(this.currentZoneId);
     const label = this.trackZoneObject(
-      add
-        .text(
+      this.addVisualQaTextSurface(
+          `zone-arrival-label:${this.currentZoneId}`,
+          "zone-arrival-label",
           VILLAGE_SCENE_WIDTH / 2,
-          46,
+          this.prefersTapPrompts() ? 122 : 118,
           this.reducedMotion
             ? HUB_ZONE_REGISTRY[this.currentZoneId].displayName
             : `Entered ${HUB_ZONE_REGISTRY[this.currentZoneId].displayName}`,
@@ -1402,13 +1710,15 @@ export class VillageScene extends Phaser.Scene {
             backgroundColor: "rgba(7, 11, 18, 0.76)",
             padding: { x: 12, y: 6 },
             resolution: 2
-          }
+          },
+          { scope: "zone" }
         )
         .setOrigin(0.5)
         .setDepth(22)
         .setAlpha(0.94)
     );
     this.zoneArrivalLabel = label;
+    this.updateWorldPromptVisibility();
 
     if (!this.reducedMotion) {
       this.tweens?.add({
@@ -1583,8 +1893,7 @@ export class VillageScene extends Phaser.Scene {
       typeof view?.innerWidth === "number" && view.innerWidth <= 700;
     const coarsePointer =
       view?.matchMedia?.("(pointer: coarse)")?.matches ?? false;
-    const touchDevice = Boolean(this.sys?.game?.device?.input?.touch);
-    return compactViewport || coarsePointer || touchDevice;
+    return compactViewport || coarsePointer;
   }
 
   private updateRain(delta: number) {
@@ -1712,42 +2021,27 @@ export class VillageScene extends Phaser.Scene {
 
   private publishVisualQaWorldMetadata() {
     if (!import.meta.env.DEV || typeof window === "undefined") return;
+    const surfaces = Array.from(this.visualQaWorldSurfaces.values())
+      .map((surface): VisualQaWorldSurface | null => {
+        const worldRect = surface.getWorldRect();
+        if (!worldRect) return null;
+        return {
+          id: surface.id,
+          kind: surface.kind,
+          text: surface.getText(),
+          visible: surface.getVisible(),
+          safeZone: surface.safeZone,
+          worldRect
+        };
+      })
+      .filter((surface): surface is VisualQaWorldSurface => Boolean(surface));
+
     window.__NEON_VISUAL_QA_WORLD__ = {
       sceneWidth: VILLAGE_SCENE_WIDTH,
       sceneHeight: VILLAGE_SCENE_HEIGHT,
       worldPromptsSuppressed: this.worldPromptsSuppressed,
-      textSurfaces: [
-        this.getVisualQaTextSurface(
-          "interaction-prompt",
-          "interaction-prompt",
-          this.prompt
-        ),
-        this.getVisualQaTextSurface("npc-bubble", "npc-bubble", this.npcBubble)
-      ].filter((surface): surface is VisualQaWorldTextSurface => Boolean(surface))
-    };
-  }
-
-  private getVisualQaTextSurface(
-    id: string,
-    kind: VisualQaWorldTextSurface["kind"],
-    textObject?: Phaser.GameObjects.Text
-  ): VisualQaWorldTextSurface | null {
-    if (!textObject) return null;
-    if (typeof textObject.getBounds !== "function") return null;
-    const bounds = textObject.getBounds();
-    return {
-      id,
-      kind,
-      text: textObject.text,
-      visible: textObject.visible && textObject.alpha > 0.01,
-      worldRect: {
-        left: bounds.left,
-        top: bounds.top,
-        right: bounds.right,
-        bottom: bounds.bottom,
-        width: bounds.width,
-        height: bounds.height
-      }
+      surfaces,
+      textSurfaces: surfaces
     };
   }
 

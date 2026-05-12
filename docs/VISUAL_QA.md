@@ -61,6 +61,7 @@ Canonical states:
 Canonical viewports:
 
 - `desktop-wide` at `1440x900`.
+- `desktop-720p` at `1280x720`.
 - `desktop-narrow` at `1180x720`.
 - `tablet` at `820x1180`.
 - `mobile` at `390x844`.
@@ -83,7 +84,8 @@ The harness checks:
 - duplicate top-HUD resources plus bottom resource strip are reported;
 - visible suspicious tokens such as `debug`, `hitbox`, `wireframe`, `placeholder`, `todo`, and raw underscore IDs are reported;
 - unusually high z-index layers are reported.
-- dev-only Phaser metadata for interaction prompts and NPC bubbles is mapped back into viewport space and checked against fixed HUD/panel safe zones;
+- dev-only Phaser metadata for registered world text and world-overlay rectangles is mapped back into viewport space and checked against fixed HUD/panel safe zones;
+- `VillageScene` routes Phaser text through a QA-aware helper so future world labels enter the metadata registry by default;
 - known Commons Plaza world-overlay watchlist items that read as debug geometry or micro debug text are reported if visible.
 
 Image heuristics intentionally stay conservative:

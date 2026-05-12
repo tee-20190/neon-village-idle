@@ -71,11 +71,12 @@ interface LayoutReport {
   readonly failures: Failure[];
 }
 
-interface WorldTextSurfaceReport {
+interface WorldSurfaceReport {
   readonly id: string;
-  readonly kind: "interaction-prompt" | "npc-bubble";
+  readonly kind: string;
   readonly text: string;
   readonly visible: boolean;
+  readonly safeZone: boolean;
   readonly worldRect: RectSnapshot;
 }
 
@@ -83,7 +84,8 @@ interface WorldVisualQaReport {
   readonly sceneWidth: number;
   readonly sceneHeight: number;
   readonly worldPromptsSuppressed: boolean;
-  readonly textSurfaces: readonly WorldTextSurfaceReport[];
+  readonly surfaces: readonly WorldSurfaceReport[];
+  readonly textSurfaces: readonly WorldSurfaceReport[];
 }
 
 interface ImageReport {
@@ -137,6 +139,7 @@ const SCREENSHOT_DIR_NAME = "screenshots";
 
 const VIEWPORTS: readonly ViewportSpec[] = [
   { id: "desktop-wide", width: 1440, height: 900 },
+  { id: "desktop-720p", width: 1280, height: 720 },
   { id: "desktop-narrow", width: 1180, height: 720 },
   { id: "tablet", width: 820, height: 1180 },
   { id: "mobile", width: 390, height: 844 }
@@ -720,26 +723,33 @@ function runLayoutChecks(): LayoutReport {
       return null;
     }
 
+    const surfaces = (Array.isArray(raw.surfaces)
+      ? raw.surfaces
+      : Array.isArray(raw.textSurfaces)
+        ? raw.textSurfaces
+        : []
+    ).map((surface) => ({
+      id: String(surface.id),
+      kind: String(surface.kind ?? "world-surface"),
+      text: String(surface.text ?? ""),
+      visible: Boolean(surface.visible),
+      safeZone: surface.safeZone !== false,
+      worldRect: {
+        left: roundForBrowser(surface.worldRect.left),
+        top: roundForBrowser(surface.worldRect.top),
+        right: roundForBrowser(surface.worldRect.right),
+        bottom: roundForBrowser(surface.worldRect.bottom),
+        width: roundForBrowser(surface.worldRect.width),
+        height: roundForBrowser(surface.worldRect.height)
+      }
+    }));
+
     return {
       sceneWidth: raw.sceneWidth,
       sceneHeight: raw.sceneHeight,
       worldPromptsSuppressed: Boolean(raw.worldPromptsSuppressed),
-      textSurfaces: Array.isArray(raw.textSurfaces)
-        ? raw.textSurfaces.map((surface) => ({
-            id: String(surface.id),
-            kind: surface.kind,
-            text: String(surface.text ?? ""),
-            visible: Boolean(surface.visible),
-            worldRect: {
-              left: roundForBrowser(surface.worldRect.left),
-              top: roundForBrowser(surface.worldRect.top),
-              right: roundForBrowser(surface.worldRect.right),
-              bottom: roundForBrowser(surface.worldRect.bottom),
-              width: roundForBrowser(surface.worldRect.width),
-              height: roundForBrowser(surface.worldRect.height)
-            }
-          }))
-        : []
+      surfaces,
+      textSurfaces: surfaces
     };
   };
   const mapWorldRectToScreen = (
@@ -770,6 +780,7 @@ function runLayoutChecks(): LayoutReport {
     const obscuringSurfaces = [
       ...Array.from(document.querySelectorAll('[data-region="top-bar"]')),
       ...Array.from(document.querySelectorAll(".objective-strip")),
+      ...Array.from(document.querySelectorAll(".expedition-dock-card")),
       ...Array.from(document.querySelectorAll('[data-region="panel-frame"]')),
       ...Array.from(document.querySelectorAll('[role="dialog"]')),
       ...Array.from(document.querySelectorAll(".resource-strip")),
@@ -781,16 +792,16 @@ function runLayoutChecks(): LayoutReport {
         rect: getRect(element)
       }));
 
-    for (const surface of world.textSurfaces) {
-      if (!surface.visible) continue;
+    for (const surface of world.surfaces) {
+      if (!surface.visible || !surface.safeZone) continue;
       const screenRect = mapWorldRectToScreen(surface.worldRect, world, canvasRect);
       if (!fitsViewport(screenRect, viewport, 1)) {
         failures.push({
-          id: "world-text-out-of-viewport",
+          id: "world-surface-out-of-viewport",
           severity: "error",
           selector: surface.id,
           rect: screenRect,
-          message: `World text surface "${surface.text}" is cut off by the viewport.`
+          message: `World surface ${surface.kind} "${surface.text}" is cut off by the viewport.`
         });
       }
 
@@ -800,11 +811,11 @@ function runLayoutChecks(): LayoutReport {
           continue;
         }
         failures.push({
-          id: "world-text-covered-by-ui",
+          id: "world-surface-covered-by-ui",
           severity: "error",
           selector: `${surface.id} + ${overlay.selector}`,
           rect: screenRect,
-          message: `World text surface "${surface.text}" overlaps fixed UI ${overlay.selector}.`
+          message: `World surface ${surface.kind} "${surface.text}" overlaps fixed UI ${overlay.selector}.`
         });
       }
     }
