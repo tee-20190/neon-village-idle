@@ -14,6 +14,7 @@ import type {
   GameState,
   RouteId
 } from "../sim/types";
+import type { HubZoneId } from "../village/hubZones";
 import type { ActivePanel } from "./gameController";
 
 const TELEMETRY_SCHEMA_VERSION = 1;
@@ -35,6 +36,14 @@ export type PlaytestTelemetryEvent =
       readonly type: "panel_open";
       readonly panelId: string;
       readonly source: string;
+      readonly gameElapsedMs: number;
+    }
+  | {
+      readonly id: string;
+      readonly timestampMs: number;
+      readonly type: "zone_entered";
+      readonly zoneId: HubZoneId;
+      readonly previousZoneId: HubZoneId;
       readonly gameElapsedMs: number;
     }
   | {
@@ -118,7 +127,7 @@ export type PlaytestTelemetryEvent =
       readonly type: "manual_conversion";
       readonly conversion: "biomass_to_parts" | "parts_to_supplies" | "smart_parts_plan";
       readonly requestedBatches: number;
-      readonly actualBatches: number;
+      readonly deliveredUnits: number;
       readonly beforeResources: {
         readonly biomass: number;
         readonly parts: number;
@@ -197,18 +206,21 @@ export class PlaytestTelemetryRecorder {
   private events: PlaytestTelemetryEvent[];
   private readonly enabled: boolean;
   private readonly now: () => number;
-  private readonly sessionId: string;
+  private sessionId: string;
+  private readonly createSessionId: () => string;
   private readonly storage: TelemetryStorage | null;
 
   constructor({
     enabled = true,
     now = () => Date.now(),
-    sessionId = `playtest-${now()}`,
+    createSessionId = () => createPlaytestSessionId(now),
+    sessionId = createSessionId(),
     storage = null,
     loadExisting = false
   }: {
     readonly enabled?: boolean;
     readonly now?: () => number;
+    readonly createSessionId?: () => string;
     readonly sessionId?: string;
     readonly storage?: TelemetryStorage | null;
     readonly loadExisting?: boolean;
@@ -216,6 +228,7 @@ export class PlaytestTelemetryRecorder {
     this.enabled = enabled;
     this.now = now;
     this.sessionId = sessionId;
+    this.createSessionId = createSessionId;
     this.storage = storage;
     this.events = loadExisting ? readStoredEvents(storage) : [];
   }
@@ -239,6 +252,8 @@ export class PlaytestTelemetryRecorder {
   clear(): void {
     this.events = [];
     this.storage?.removeItem(TELEMETRY_STORAGE_KEY);
+    this.sessionId = this.createSessionId();
+    this.storage?.setItem(TELEMETRY_SESSION_KEY, this.sessionId);
   }
 
   exportJson(context: PlaytestTelemetryExportContext): string {
@@ -306,6 +321,21 @@ export function recordPlaytestPanelOpen(
     type: "panel_open",
     panelId,
     source,
+    gameElapsedMs: game.totalElapsedMs
+  });
+}
+
+export function recordPlaytestZoneEntered(
+  previousZoneId: HubZoneId,
+  zoneId: HubZoneId,
+  game: GameState,
+  recorder = getRuntimeRecorder()
+): void {
+  if (!recorder || previousZoneId === zoneId) return;
+  recorder.record({
+    type: "zone_entered",
+    zoneId,
+    previousZoneId,
     gameElapsedMs: game.totalElapsedMs
   });
 }
@@ -433,7 +463,7 @@ export function recordPlaytestManualConversion(
   recorder = getRuntimeRecorder()
 ): void {
   if (!recorder) return;
-  const actualBatches =
+  const deliveredUnits =
     conversion === "parts_to_supplies"
       ? Math.max(0, next.resources.supplies - previous.resources.supplies)
       : Math.max(0, next.resources.parts - previous.resources.parts);
@@ -441,7 +471,7 @@ export function recordPlaytestManualConversion(
     type: "manual_conversion",
     conversion,
     requestedBatches,
-    actualBatches,
+    deliveredUnits,
     beforeResources: pickWorkshopResources(previous),
     afterResources: pickWorkshopResources(next)
   });
@@ -561,6 +591,12 @@ function getOrCreateSessionId(storage: TelemetryStorage): string {
   const sessionId = `playtest-${Date.now().toString(36)}`;
   storage.setItem(TELEMETRY_SESSION_KEY, sessionId);
   return sessionId;
+}
+
+function createPlaytestSessionId(now: () => number): string {
+  return `playtest-${now().toString(36)}-${Math.random()
+    .toString(36)
+    .slice(2, 8)}`;
 }
 
 function readStoredEvents(

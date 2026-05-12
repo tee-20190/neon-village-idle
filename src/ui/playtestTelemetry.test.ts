@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   advanceGame,
+  completeWatershed,
+  convertBiomassToParts,
   createInitialGameState,
   startExpedition
 } from "../sim/core";
+import { WATERSHED_CONFIG } from "../sim/balance";
 import type {
   CompanionInstance,
   DropInstance,
@@ -13,9 +16,14 @@ import {
   PlaytestTelemetryRecorder,
   type PlaytestTelemetryEvent,
   recordPlaytestCompanionDisplay,
+  recordPlaytestCompanionRemoval,
   recordPlaytestDropEquip,
+  recordPlaytestMajorExpeditionAttempt,
+  recordPlaytestManualConversion,
   recordPlaytestPanelOpen,
-  recordPlaytestStateTransition
+  recordPlaytestStateTransition,
+  recordPlaytestWatershedAttempt,
+  recordPlaytestZoneEntered
 } from "./playtestTelemetry";
 
 describe("playtest telemetry", () => {
@@ -146,6 +154,214 @@ describe("playtest telemetry", () => {
         .toBeGreaterThan(0);
     }
   });
+
+  it("rotates session identity on clear before the next tester", () => {
+    const storage = createMemoryStorage();
+    let nextSessionId = "tester-two";
+    const recorder = new PlaytestTelemetryRecorder({
+      sessionId: "tester-one",
+      createSessionId: () => nextSessionId,
+      storage,
+      now: () => 4000
+    });
+    const game = createInitialGameState(0);
+
+    recordPlaytestPanelOpen("miri", "test", game, recorder);
+    recorder.clear();
+    recordPlaytestPanelOpen("miri", "test", game, recorder);
+
+    const exported = exportEvents(recorder, game);
+
+    expect(exported.sessionId).toBe("tester-two");
+    expect(exported.events).toHaveLength(1);
+    expect(exported.events[0]).toMatchObject({
+      id: "tester-two-1",
+      type: "panel_open"
+    });
+
+    nextSessionId = "tester-three";
+    recorder.clear();
+    recordPlaytestPanelOpen("miri", "test", game, recorder);
+
+    expect(exportEvents(recorder, game).events[0]).toMatchObject({
+      id: "tester-three-1"
+    });
+  });
+
+  it("loads existing local events from storage for export continuity", () => {
+    const storage = createMemoryStorage();
+    const game = createInitialGameState(0);
+    const firstRecorder = new PlaytestTelemetryRecorder({
+      sessionId: "stored-session",
+      storage,
+      now: () => 5000
+    });
+    recordPlaytestPanelOpen("workshop", "test", game, firstRecorder);
+
+    const resumedRecorder = new PlaytestTelemetryRecorder({
+      sessionId: "stored-session",
+      storage,
+      loadExisting: true,
+      now: () => 6000
+    });
+    recordPlaytestZoneEntered(
+      "commons-plaza",
+      "solder-nook-interior",
+      game,
+      resumedRecorder
+    );
+
+    expect(exportEvents(resumedRecorder, game).events).toMatchObject([
+      {
+        id: "stored-session-1",
+        type: "panel_open",
+        panelId: "workshop"
+      },
+      {
+        id: "stored-session-2",
+        type: "zone_entered",
+        previousZoneId: "commons-plaza",
+        zoneId: "solder-nook-interior"
+      }
+    ]);
+  });
+
+  it("records manual conversion delivered units instead of misnamed batches", () => {
+    const recorder = new PlaytestTelemetryRecorder({
+      sessionId: "conversion-session",
+      now: () => 7000
+    });
+    const before = withResources(createInitialGameState(0), { biomass: 30 });
+    const after = convertBiomassToParts(before, 3);
+
+    recordPlaytestManualConversion(
+      before,
+      after,
+      "biomass_to_parts",
+      3,
+      recorder
+    );
+
+    expect(exportEvents(recorder, after).events[0]).toMatchObject({
+      type: "manual_conversion",
+      requestedBatches: 3,
+      deliveredUnits: after.resources.parts - before.resources.parts
+    });
+    expect(exportEvents(recorder, after).events[0]).not.toHaveProperty(
+      "actualBatches"
+    );
+  });
+
+  it("records companion clears as unequip events", () => {
+    const recorder = new PlaytestTelemetryRecorder({
+      sessionId: "clear-companion-session",
+      now: () => 8000
+    });
+    const before = withCompanions(createInitialGameState(0), [
+      makeCompanion(1, "companion.rowan_sprout")
+    ], [1, null, null]);
+    const after = {
+      ...before,
+      companions: {
+        ...before.companions,
+        displayed: [null, null, null] as GameState["companions"]["displayed"]
+      }
+    };
+
+    recordPlaytestCompanionRemoval(before, after, 0, recorder);
+
+    expect(exportEvents(recorder, after).events[0]).toMatchObject({
+      type: "companion_unequipped",
+      slotIndex: 0,
+      instanceId: 1,
+      reason: "cleared"
+    });
+  });
+
+  it("records major expedition and watershed attempt outcomes", () => {
+    const recorder = new PlaytestTelemetryRecorder({
+      sessionId: "attempt-session",
+      now: () => 9000
+    });
+    const beforeMajor = createInitialGameState(0);
+    const afterMajor = withMajorExpeditions(beforeMajor, 1);
+    const readyForWatershed = withMajorExpeditions(
+      beforeMajor,
+      WATERSHED_CONFIG.requiredMajorExpeditions
+    );
+    const afterWatershed = completeWatershed(readyForWatershed);
+
+    recordPlaytestMajorExpeditionAttempt(beforeMajor, afterMajor, recorder);
+    recordPlaytestWatershedAttempt(
+      readyForWatershed,
+      afterWatershed,
+      recorder
+    );
+
+    expect(exportEvents(recorder, afterWatershed).events).toMatchObject([
+      {
+        type: "major_expedition_attempt",
+        success: true,
+        beforeGenerationMajorExpeditions: 0,
+        afterGenerationMajorExpeditions: 1
+      },
+      {
+        type: "watershed_attempt",
+        success: true,
+        beforeLifetimeMarks: 0,
+        afterLifetimeMarks: 1,
+        firstWatershed: true
+      }
+    ]);
+  });
+
+  it("records first Watershed approach, ready, and completed signals", () => {
+    const recorder = new PlaytestTelemetryRecorder({
+      sessionId: "watershed-session",
+      now: () => 10_000
+    });
+    const base = createInitialGameState(0);
+    const beforeReveal = withMajorExpeditions(
+      base,
+      WATERSHED_CONFIG.revealMajorExpeditions - 1
+    );
+    const revealed = withMajorExpeditions(
+      base,
+      WATERSHED_CONFIG.revealMajorExpeditions
+    );
+    const beforeReady = withMajorExpeditions(
+      base,
+      WATERSHED_CONFIG.requiredMajorExpeditions - 1
+    );
+    const ready = withMajorExpeditions(
+      base,
+      WATERSHED_CONFIG.requiredMajorExpeditions
+    );
+    const completed = completeWatershed(ready);
+
+    recordPlaytestStateTransition(beforeReveal, revealed, recorder);
+    recordPlaytestStateTransition(beforeReady, ready, recorder);
+    recordPlaytestStateTransition(ready, completed, recorder);
+
+    expect(exportEvents(recorder, completed).events).toMatchObject([
+      {
+        type: "first_watershed_signal",
+        signal: "approach",
+        majorExpeditionsThisGeneration: WATERSHED_CONFIG.revealMajorExpeditions
+      },
+      {
+        type: "first_watershed_signal",
+        signal: "ready",
+        majorExpeditionsThisGeneration:
+          WATERSHED_CONFIG.requiredMajorExpeditions
+      },
+      {
+        type: "first_watershed_signal",
+        signal: "completed",
+        lifetimeMarks: 1
+      }
+    ]);
+  });
 });
 
 function exportEvents(
@@ -183,6 +399,40 @@ function withResources(
     resources: {
       ...state.resources,
       ...resources
+    }
+  };
+}
+
+function withMajorExpeditions(
+  state: GameState,
+  majorExpeditionsThisGeneration: number
+): GameState {
+  return {
+    ...state,
+    prestige: {
+      ...state.prestige,
+      runs: Math.max(state.prestige.runs, majorExpeditionsThisGeneration),
+      watershed: {
+        ...state.prestige.watershed,
+        majorExpeditionsThisGeneration
+      }
+    }
+  };
+}
+
+function createMemoryStorage(): {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem(key: string): void;
+} {
+  const values = new Map<string, string>();
+  return {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      values.set(key, value);
+    },
+    removeItem: (key: string) => {
+      values.delete(key);
     }
   };
 }

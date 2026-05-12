@@ -125,9 +125,8 @@ export function formatEffectiveModifierLabel(
   channel: ModifierChannel,
   value: number
 ): string {
-  const reservedLabel = RESERVED_CHANNEL_LABELS[channel];
-  if (reservedLabel) {
-    return `${reservedLabel} (reserved, no active effect)`;
+  if (RESERVED_CHANNEL_LABELS[channel]) {
+    return formatReservedModifierLabel(channel);
   }
 
   switch (channel) {
@@ -147,10 +146,15 @@ export function formatEffectiveModifierLabel(
       return `+${formatEffectivePercent(
         value * SUPPLY_REFUND_POINT_TO_CHANCE_PERCENT
       )}% supply refund chance`;
-    case "rare_evidence_chance":
-    case "major_expedition_prep":
-      return `${channel.replaceAll("_", " ")} (reserved, no active effect)`;
+    default:
+      return formatReservedModifierLabel(channel);
   }
+}
+
+function formatReservedModifierLabel(channel: ModifierChannel): string {
+  return `${
+    RESERVED_CHANNEL_LABELS[channel] ?? channel.replaceAll("_", " ")
+  } (reserved, no active effect)`;
 }
 
 function createEmptyModifierRecord(): Record<ModifierChannel, number> {

@@ -54,7 +54,7 @@ Pass thresholds:
 - Whether they display, clear, or swap a companion unprompted.
 - Whether they can say what changed because of an equip.
 - Whether they can name a set they want to complete.
-- Whether hub-zone movement changes a resource decision or just feels decorative.
+- Whether hub-zone movement changes a resource decision or just feels decorative. Use telemetry to see where they moved; use observer notes and post-session answers to judge whether the walk changed a decision.
 
 Pass thresholds:
 
@@ -76,6 +76,8 @@ Pass thresholds:
 - >=70% articulate next goal.
 - At least one voluntarily reaches first Watershed.
 
+Current `npm run balance:sim` reaches first Watershed at about 4h 48m on the scripted objective path. Treat the 120-minute Watershed threshold as a hard evidence gate for unusually strong player pull or a retune trigger, not as an expected automated outcome.
+
 ## Telemetry Export
 
 Telemetry is dev-only and local. It does not send data anywhere.
@@ -89,6 +91,7 @@ Telemetry is dev-only and local. It does not send data anywhere.
 Expected telemetry signals:
 
 - panel opens
+- hub-zone entries
 - drop equip/replacement events
 - companion display/clear/replacement events
 - before/after effective modifier percentages

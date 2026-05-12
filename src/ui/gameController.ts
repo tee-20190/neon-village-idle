@@ -84,7 +84,8 @@ import {
   recordPlaytestManualConversion,
   recordPlaytestPanelOpen,
   recordPlaytestStateTransition,
-  recordPlaytestWatershedAttempt
+  recordPlaytestWatershedAttempt,
+  recordPlaytestZoneEntered
 } from "./playtestTelemetry";
 import { getDevQaStateFromLocation } from "./qaState";
 
@@ -252,6 +253,7 @@ export function useGameController(callbacks: GameControllerCallbacks = {}) {
   }, [game]);
 
   const enterHubZone = useCallback((zoneId: HubZoneId) => {
+    recordPlaytestZoneEntered(game.currentZoneId, zoneId, game);
     setGame((current) =>
       current.currentZoneId === zoneId
         ? current
@@ -261,7 +263,7 @@ export function useGameController(callbacks: GameControllerCallbacks = {}) {
           }
     );
     setActivePanel(null);
-  }, []);
+  }, [game]);
 
   const load = useCallback(() => {
     setGame(syncAchievements(loadGameFromLocalStorage()));
@@ -382,6 +384,7 @@ export function useGameController(callbacks: GameControllerCallbacks = {}) {
     talkToMiri: () => {
       mutate(talkToMiri);
       setActivePanel("miri");
+      recordPlaytestPanelOpen("miri", "talk_to_miri", game);
     },
     startSelectedExpedition: () =>
       mutate((state) => startExpedition(state, selectedRoute)),
