@@ -12,11 +12,10 @@ The project is not out of art.
 
 Most large "unused" files are source masters, rejected variants, screenshot evidence, or originals whose optimized derivatives are already wired. The actually actionable unused bucket is smaller and should be handled deliberately.
 
-Highest-leverage existing assets still worth using after V22:
+Highest-leverage existing assets still worth evaluating after V23:
 
-1. `visuals/generated/hub_marks/rainline_commons_hub_mark_4k_alpha*.png`
-2. `visuals/generated/portraits/portrait_player.jpg`
-3. Old whole-village runtime backdrops as fallback/reference only:
+1. `visuals/generated/portraits/portrait_player.jpg`
+2. Old whole-village runtime backdrops as fallback/reference only:
    - `visuals/generated/runtime/village_hero_v2_runtime.jpg`
    - `visuals/generated/runtime/hub_backdrop_v2_fallback_runtime.jpg`
 
@@ -38,7 +37,7 @@ Audio is different: the production audio set is largely wired. The remaining hig
 | 2 | `visuals/generated/buildings/project_board_t3_switchyard_active.png` | Shipped V20 | High | Runtime derivative `visuals/generated/runtime/project_board_switchyard_active_512.webp` now mounts in `src/ui/ProjectBoardPanel.tsx` only after `map-the-switchyard` is completed. Source master remains preserved. |
 | 3 | `visuals/generated/buildings/glowhouse_t3_skylights.png` | Shipped V21 | Medium-high | Runtime derivative `visuals/generated/runtime/glowhouse_skylights_512.webp` now mounts in `src/App.tsx` inside `GreenhousePanel` only after `patch-glowhouse-skylights` is completed. Source master remains preserved. |
 | 4 | `visuals/generated/buildings/lantern_gate_t3_beacon_lit.png` | Parked V22 | Medium if repaired | Source is visually strong but not runtime-ready: opaque baked checkerboard persists through enclosed arch/cable regions, aggressive alpha cleanup damages glow/detail, and purple lamps need palette correction. Do not mount until a clean alpha/mask pass is approved. |
-| 5 | `visuals/generated/hub_marks/rainline_commons_hub_mark_4k_alpha*.png` | Yes, constrained | Medium | Registry says approved/parked. Use for menu/Atlas/zone identity or Steam support, not diegetic signage inside the world. Needs alpha cleanup/downscale before runtime. |
+| 5 | `visuals/generated/hub_marks/rainline_commons_hub_mark_4k_alpha*.png` | Shipped V23 | Medium | Runtime derivative `visuals/generated/runtime/rainline_commons_hub_mark_512.webp` now mounts in `src/ui/AtlasPanel.tsx` as a small non-diegetic Atlas identity stamp. Existing text label/fallback remains. Do not reuse as diegetic signage inside the world. |
 | 6 | `visuals/generated/portraits/portrait_player.jpg` | Yes, optional | Medium-low | Approved and visually coherent. Use only where a faceless/player-projection identity helps. Do not over-canonize the player. |
 | 7 | `visuals/generated/runtime/village_hero_v2_runtime.jpg` and `hub_backdrop_v2_fallback_runtime.jpg` | Usable fallback | Low | Runtime-sized and valid, but the hub-redo direction supersedes this whole-village backdrop grammar. Keep for fallback, marketing comparison, or regression reference. |
 
@@ -70,6 +69,7 @@ Do not count these as unused just because the masters are not imported directly.
 | Building base sprites | `visuals/generated/buildings/sprites/*.png` are loaded by `src/village/VillageScene.ts`. |
 | `project_board_t3_switchyard_active.png` | Downscaled to `visuals/generated/runtime/project_board_switchyard_active_512.webp` and mounted in `src/ui/ProjectBoardPanel.tsx` for the mapped Switchyard board state. |
 | `glowhouse_t3_skylights.png` | Downscaled/alpha-recovered to `visuals/generated/runtime/glowhouse_skylights_512.webp` and mounted in `src/App.tsx` for the completed Glowhouse skylights panel state. |
+| `hub_mark_rainline_commons` | Cropped/downscaled from `rainline_commons_hub_mark_4k_alpha2.png` to `visuals/generated/runtime/rainline_commons_hub_mark_512.webp` and mounted in `src/ui/AtlasPanel.tsx` as the Atlas map's Rainline Commons identity stamp. |
 | Miri portrait master | Runtime derivative `visuals/generated/runtime/portrait_miri_256.png` is imported by `src/App.tsx`. |
 | `vid_gate_dispatch.webm` | Runtime referenced by `src/App.tsx`. |
 | Steam canonical capsule family | Store/upload assets, not general in-game idle art. Title currently uses `cap_header.png` and `cap_logo.png`. |
@@ -128,5 +128,5 @@ Claude/GPT outputs should be treated as inputs, not authority. Before asking for
 
 The practical next design slice is now one of:
 
-- evaluate and, if worthwhile, create runtime-safe derivatives for `visuals/generated/hub_marks/rainline_commons_hub_mark_4k_alpha*.png` on an existing non-diegetic identity surface;
+- evaluate `visuals/generated/portraits/portrait_player.jpg` only if a faceless player identity surface actually benefits the game;
 - produce and land the Commons Plaza raster planes, then playtest before continuing hub-zone production.

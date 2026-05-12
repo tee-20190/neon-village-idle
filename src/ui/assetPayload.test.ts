@@ -36,6 +36,14 @@ describe("optimized UI asset payload", () => {
     expect(read(path).subarray(0, 4).toString("ascii")).toBe("RIFF");
     expect(read(path).subarray(8, 12).toString("ascii")).toBe("WEBP");
   });
+
+  it("keeps the Rainline Commons hub mark on its V23 runtime derivative", () => {
+    const path = "visuals/generated/runtime/rainline_commons_hub_mark_512.webp";
+
+    expect(stat(path).size).toBeLessThanOrEqual(60 * 1024);
+    expect(read(path).subarray(0, 4).toString("ascii")).toBe("RIFF");
+    expect(read(path).subarray(8, 12).toString("ascii")).toBe("WEBP");
+  });
 });
 
 function stat(path: string) {

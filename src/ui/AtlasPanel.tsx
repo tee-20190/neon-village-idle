@@ -35,6 +35,15 @@ export { ATLAS_VISUAL_ASSET_MANIFEST } from "../village/visualAssetManifest";
 export const MIRI_ATLAS_GREENLINE_TEASER =
   "Beyond the rainline, the rain stops.";
 
+const RAINLINE_COMMONS_HUB_MARK_URL = new URL(
+  "../../visuals/generated/runtime/rainline_commons_hub_mark_512.webp",
+  import.meta.url
+).href;
+
+export const ATLAS_PANEL_ASSET_URLS = {
+  rainlineCommonsHubMark: RAINLINE_COMMONS_HUB_MARK_URL
+} as const;
+
 interface TooltipState {
   readonly title: string;
   readonly status: string;
@@ -64,6 +73,7 @@ export function AtlasPanel({
   resolveAssetUrl?: (entry: AtlasVisualAssetManifestEntry) => string;
 }) {
   const [greenlinePostcardFailed, setGreenlinePostcardFailed] = useState(false);
+  const [hubMarkFailed, setHubMarkFailed] = useState(false);
   const [tooltip, setTooltip] = useState<TooltipState | null>(null);
   const rootRef = useRef<HTMLElement | null>(null);
   const firstRoute = game.world.firstRouteId
@@ -197,6 +207,17 @@ export function AtlasPanel({
           )}
         </div>
       </section>
+      {!hubMarkFailed && (
+        <img
+          className="rainline-commons-hub-mark"
+          data-region="rainline-commons-hub-mark"
+          data-asset-id="hub_mark_rainline_commons"
+          src={ATLAS_PANEL_ASSET_URLS.rainlineCommonsHubMark}
+          alt=""
+          aria-hidden="true"
+          onError={() => setHubMarkFailed(true)}
+        />
+      )}
       <section data-region="tier-1">
         <div className="postcard">
           <span className="postcard-pin tl" />

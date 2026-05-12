@@ -65,7 +65,7 @@ Status legend:
 | `cap_library_capsule` | Steam library tile (user's library) | 600×900 PNG | crop from vertical master | **done** |
 | `cap_vertical` | Steam vertical capsule (some featured slots) | 374×448 PNG | crop from vertical master | **done** |
 | `cap_logo` | Steam library logo (transparent PNG, overlays library hero) — wordmark "NEON VILLAGE" stacked, hand-painted slab-serif amber on transparent BG, mint lantern sub-mark | 1280×720 transparent PNG (5504×3072 4K master kept) | NB2 Pro (Google AI Studio) + alpha-mask post-process | **done** |
-| `hub_mark_rainline_commons` | Hub-specific wordmark for Rainline Commons (first hub of Neon Village) — for in-game use, not Steam | 5504×3072 4K master, alpha-recovered | NB2 Pro | **approved (parked for in-game use)** |
+| `hub_mark_rainline_commons` | Hub-specific wordmark for Rainline Commons (first hub of Neon Village); source master preserved, runtime derivative mounted by V23 in the Atlas map at `visuals/generated/runtime/rainline_commons_hub_mark_512.webp` | 5504×3072 4K master -> cropped 512×252 WebP runtime | NB2 Pro + crop/downscale | **approved; mounted V23** |
 | **UI illustrations** ||||||
 | `ui_no_expedition` | illustration | Empty Lantern Gate state for status dock | 1024×512 PNG (master, downscale at runtime) | GPT Image 2 (thinking) | **approved** |
 | `ui_route_lock_seal` | illustration | Padlock over route — soft amber wax-seal style | 64×64 SVG | hand-built | **approved** |

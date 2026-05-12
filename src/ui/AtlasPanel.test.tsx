@@ -5,6 +5,7 @@ import { ROUTES } from "../content/expeditionRoutes";
 import { createInitialGameState } from "../sim/state";
 import type { GameState } from "../sim/types";
 import {
+  ATLAS_PANEL_ASSET_URLS,
   ATLAS_VISUAL_ASSET_MANIFEST,
   AtlasPanel
 } from "./AtlasPanel";
@@ -33,6 +34,19 @@ describe("AtlasPanel", () => {
     expect(screen.getAllByText("The Greenline").length).toBeGreaterThan(0);
     expect(screen.getByText(ROUTES.market_alley_ruins.name)).toBeTruthy();
     expect(screen.getByText(ROUTES.market_alley_ruins.glyph)).toBeTruthy();
+    const hubMark = document.querySelector<HTMLImageElement>(
+      '[data-region="rainline-commons-hub-mark"]'
+    );
+    expect(hubMark).toBeTruthy();
+    expect(hubMark?.getAttribute("data-asset-id")).toBe(
+      "hub_mark_rainline_commons"
+    );
+    expect(hubMark?.getAttribute("src")).toBe(
+      ATLAS_PANEL_ASSET_URLS.rainlineCommonsHubMark
+    );
+    expect(hubMark?.getAttribute("src")).toContain(
+      "rainline_commons_hub_mark_512.webp"
+    );
     expect(document.querySelector('[data-region="tier-3"]')).toBeTruthy();
     expect(document.querySelector(".hotspot-tier-3")).toBeNull();
   });
@@ -250,6 +264,28 @@ describe("AtlasPanel", () => {
     expect(document.querySelector(".postcard-fallback")).toBeTruthy();
     expect(screen.getByLabelText("Tier 1 - The Greenline postcard fallback"))
       .toBeTruthy();
+  });
+
+  it("keeps the Atlas map intact when the Rainline hub mark fails", () => {
+    render(
+      <AtlasPanel
+        game={withFirstRoute(createInitialGameState(0))}
+        onPickFirstRoute={vi.fn()}
+      />
+    );
+
+    const hubMark = document.querySelector<HTMLImageElement>(
+      '[data-region="rainline-commons-hub-mark"]'
+    );
+    expect(hubMark).toBeTruthy();
+
+    fireEvent.error(hubMark!);
+
+    expect(
+      document.querySelector('[data-region="rainline-commons-hub-mark"]')
+    ).toBeNull();
+    expect(screen.getByText("Rainline Commons")).toBeTruthy();
+    expect(screen.getByLabelText("World atlas of Neon Village")).toBeTruthy();
   });
 
   it("shows and hides the tooltip for keyboard focus", () => {

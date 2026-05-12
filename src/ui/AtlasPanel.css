@@ -215,6 +215,21 @@
       pointer-events: none;
     }
 
+    .rainline-commons-hub-mark {
+      position: absolute;
+      z-index: 48;
+      top: 10px;
+      left: clamp(142px, 15%, 190px);
+      width: clamp(120px, 13%, 170px);
+      height: auto;
+      pointer-events: none;
+      opacity: 0.86;
+      filter:
+        drop-shadow(0 2px 2px rgba(8, 10, 18, 0.18))
+        drop-shadow(0 0 8px rgba(255, 202, 122, 0.1));
+      transform: rotate(-1.2deg);
+    }
+
     
     .pin-pulse {
       animation: pinPulse 4s ease-in-out infinite;
@@ -538,6 +553,12 @@
       .atlas-map {
         aspect-ratio: 9 / 16;
         max-height: 100vh;
+      }
+      .rainline-commons-hub-mark {
+        top: 54px;
+        left: 38px;
+        width: min(42%, 190px);
+        opacity: 0.78;
       }
       .place-label { font-size: 14px; }
       .compass { width: 70px; }
