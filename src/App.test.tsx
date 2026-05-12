@@ -232,7 +232,8 @@ describe("App atlas wiring", () => {
     render(<App />);
 
     await continueVillage();
-    fireEvent.click(screen.getByRole("button", { name: /Grow/ }));
+    const quickbar = screen.getByRole("navigation", { name: "Quick access" });
+    fireEvent.click(within(quickbar).getByRole("button", { name: "Grow" }));
 
     const stack = await screen.findByLabelText("Reveal cards");
     expect(within(stack).getByText("Rowan Sprout")).toBeTruthy();

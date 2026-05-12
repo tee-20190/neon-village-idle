@@ -16,8 +16,10 @@ import {
 } from "../sim/core";
 import type { GameState } from "../sim/types";
 import {
+  CoreLoopRail,
   ExpeditionPanel,
   GreenhousePanel,
+  getCoreLoopActions,
   ResourceStrip,
   WorkshopPanel
 } from "../App";
@@ -268,6 +270,84 @@ describe("objective target routing", () => {
     expect(result.current.activePanel).toBe("greenhouse");
     expect(result.current.game.resources).toEqual(beforeResources);
     expect(result.current.runObjective.id).toBe("grow_biomass");
+  });
+
+  it("lets the first-screen Grow rail action start the loop without opening a panel", () => {
+    vi.useFakeTimers();
+    saveGameToLocalStorage(createInitialGameState());
+
+    const { result } = renderHook(() => useGameController());
+
+    act(() => {
+      result.current.pressCoreGrow();
+    });
+
+    expect(result.current.activePanel).toBeNull();
+    expect(result.current.game.buildings.greenhouse.visited).toBe(true);
+    expect(result.current.game.onboarding.firstActionAt.greenhouse).not.toBeNull();
+    expect(result.current.game.resources.biomass).toBeGreaterThan(0);
+  });
+
+  it("renders the core idle loop as Grow, Convert, Pack, Dispatch on first load", () => {
+    const state = createInitialGameState();
+    const objective = getRunObjective(state);
+    const onAction = vi.fn();
+
+    const { container } = render(
+      React.createElement(CoreLoopRail, {
+        game: state,
+        objective,
+        selectedRoute: "market_alley_ruins",
+        onAction
+      })
+    );
+
+    const steps = Array.from(container.querySelectorAll(".core-loop-step"));
+    expect(steps.map((step) => step.querySelector("strong")?.textContent)).toEqual([
+      "Grow",
+      "Convert",
+      "Pack",
+      "Dispatch"
+    ]);
+    expect(steps[0].getAttribute("aria-current")).toBe("step");
+    expect(steps[0].hasAttribute("disabled")).toBe(false);
+    expect(steps.slice(1).every((step) => step.hasAttribute("disabled"))).toBe(true);
+
+    fireEvent.click(steps[0]);
+    expect(onAction).toHaveBeenCalledWith("grow");
+  });
+
+  it("activates the visible loop step from getRunObjective instead of a parallel quest", () => {
+    const partsState = makeMarketPartsReady();
+    const partsObjective = getRunObjective(partsState);
+    const partActions = getCoreLoopActions(
+      partsState,
+      partsObjective,
+      "market_alley_ruins"
+    );
+    const convert = partActions.find((action) => action.id === "convert");
+
+    expect(partsObjective.id).toBe("craft_parts");
+    expect(convert).toMatchObject({
+      active: true,
+      enabled: true,
+      label: "Convert"
+    });
+
+    const supplyState = makeMarketSuppliesReady();
+    const supplyActions = getCoreLoopActions(
+      supplyState,
+      getRunObjective(supplyState),
+      "market_alley_ruins"
+    );
+    const pack = supplyActions.find((action) => action.id === "pack");
+
+    expect(getRunObjective(supplyState).id).toBe("craft_supplies");
+    expect(pack).toMatchObject({
+      active: true,
+      enabled: true,
+      label: "Pack"
+    });
   });
 
   it("marks the current objective project on the Project Board", () => {

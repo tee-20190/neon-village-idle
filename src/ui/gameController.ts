@@ -252,6 +252,48 @@ export function useGameController(callbacks: GameControllerCallbacks = {}) {
     recordPlaytestPanelOpen(BUILDINGS[buildingId].panelId, "visit_building", game);
   }, [game]);
 
+  const pressCoreGrow = useCallback(() => {
+    mutate((state) =>
+      pressGlowhouseBiomass(
+        markBuildingVisitedWithQuickAccess(state, "greenhouse")
+      )
+    );
+  }, [mutate]);
+
+  const pressCoreConvertParts = useCallback(() => {
+    mutate(
+      (state) =>
+        convertBiomassToParts(
+          markBuildingVisitedWithQuickAccess(state, "workshop"),
+          1
+        ),
+      (previous, next) =>
+        recordPlaytestManualConversion(previous, next, "biomass_to_parts", 1)
+    );
+  }, [mutate]);
+
+  const pressCorePackSupplies = useCallback(() => {
+    mutate(
+      (state) =>
+        convertPartsToSupplies(
+          markBuildingVisitedWithQuickAccess(state, "workshop"),
+          1
+        ),
+      (previous, next) =>
+        recordPlaytestManualConversion(previous, next, "parts_to_supplies", 1)
+    );
+  }, [mutate]);
+
+  const startCoreDispatch = useCallback((routeId: RouteId) => {
+    setSelectedRoute(routeId);
+    mutate((state) =>
+      startExpedition(
+        markBuildingVisitedWithQuickAccess(state, "expedition_gate"),
+        routeId
+      )
+    );
+  }, [mutate]);
+
   const enterHubZone = useCallback((zoneId: HubZoneId) => {
     recordPlaytestZoneEntered(game.currentZoneId, zoneId, game);
     setGame((current) =>
@@ -341,6 +383,10 @@ export function useGameController(callbacks: GameControllerCallbacks = {}) {
     activateObjective,
     selectRoute: setSelectedRoute,
     visitBuilding,
+    pressCoreGrow,
+    pressCoreConvertParts,
+    pressCorePackSupplies,
+    startCoreDispatch,
     buyUpgrade: (upgradeId: UpgradeId) =>
       mutate((state) => buyUpgrade(state, upgradeId)),
     pressGlowhouseBiomass: () => mutate(pressGlowhouseBiomass),
@@ -486,6 +532,22 @@ function withVisitNotificationIfNeeded(
     notifications: [
       getQuickAccessUnlockNotification(objective.targetBuildingId),
       ...state.notifications
+    ].slice(0, 8)
+  };
+}
+
+function markBuildingVisitedWithQuickAccess(
+  state: GameState,
+  buildingId: BuildingId
+): GameState {
+  const next = markBuildingVisited(state, buildingId);
+  if (next === state || state.buildings[buildingId]?.visited) return next;
+
+  return {
+    ...next,
+    notifications: [
+      getQuickAccessUnlockNotification(buildingId),
+      ...next.notifications
     ].slice(0, 8)
   };
 }

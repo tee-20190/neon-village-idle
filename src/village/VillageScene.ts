@@ -1418,11 +1418,12 @@ export class VillageScene extends Phaser.Scene {
     const bodyColor = anchor.npcId === "sister" ? 0x84f7d5 : 0xffca7a;
     const haloColor = anchor.npcId === "sister" ? 0xffca7a : 0x9aa2ff;
     const npc = this.trackZoneObject(this.add.graphics().setDepth(5));
-    npc.fillStyle(haloColor, 0.22).fillCircle(x, y - 4, 18);
-    npc.fillStyle(bodyColor, 1).fillRect(x - 8, y - 12, 16, 22);
-    npc.fillStyle(0x10131f, 1).fillRect(x - 4, y - 6, 4, 4);
-    npc.fillRect(x + 4, y - 6, 4, 4);
-    npc.fillStyle(0x84f7d5, 0.8).fillRect(x - 8, y - 16, 18, 4);
+    npc.fillStyle(haloColor, 0.18).fillCircle(x, y - 4, 22);
+    npc.lineStyle(2, haloColor, 0.58).strokeCircle(x, y - 4, 14);
+    npc.fillStyle(0x07111e, 0.92).fillCircle(x, y - 4, 11);
+    npc.fillStyle(bodyColor, 0.96).fillCircle(x, y - 4, 5);
+    npc.lineStyle(1, bodyColor, 0.72).strokeCircle(x, y - 4, 7);
+    npc.lineStyle(1, 0x84f7d5, 0.44).lineBetween(x - 16, y + 16, x + 16, y + 16);
     this.trackZoneObject(this.add
       .zone(x, y, 64, 72)
       .setDepth(8)
@@ -1527,35 +1528,42 @@ export class VillageScene extends Phaser.Scene {
     const ctx = texture!.getContext();
 
     ctx.shadowColor = "#84f7d5";
-    ctx.shadowBlur = 20;
-    ctx.fillStyle = "rgba(132, 247, 213, 0.28)";
-    ctx.fillRect(8, 10, 48, 76);
+    ctx.shadowBlur = 22;
+    ctx.fillStyle = "rgba(132, 247, 213, 0.26)";
+    ctx.beginPath();
+    ctx.arc(32, 45, 24, 0, Math.PI * 2);
+    ctx.fill();
     ctx.shadowBlur = 0;
 
-    ctx.strokeStyle = "#ffca7a";
+    ctx.strokeStyle = "rgba(132, 247, 213, 0.78)";
     ctx.lineWidth = 4;
-    ctx.strokeRect(6, 8, 52, 80);
-    ctx.fillStyle = "#07111e";
-    ctx.fillRect(18, 8, 28, 24);
-    ctx.fillRect(14, 34, 36, 50);
-    ctx.fillStyle = "#84f7d5";
-    ctx.fillRect(22, 12, 20, 16);
-    ctx.fillStyle = "#20263a";
-    ctx.fillRect(18, 34, 28, 44);
-    ctx.fillStyle = "#ffca7a";
-    ctx.fillRect(24, 46, 6, 10);
-    ctx.fillRect(36, 46, 6, 10);
-    ctx.fillStyle = "#ecfff8";
-    ctx.fillRect(26, 16, 4, 4);
-    ctx.fillRect(36, 16, 4, 4);
-    ctx.strokeStyle = "#84f7d5";
-    ctx.lineWidth = 4;
-    ctx.strokeRect(16, 32, 32, 48);
-    ctx.fillStyle = "#ffca7a";
     ctx.beginPath();
-    ctx.moveTo(32, 94);
-    ctx.lineTo(20, 82);
-    ctx.lineTo(44, 82);
+    ctx.arc(32, 45, 19, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.fillStyle = "#07111e";
+    ctx.beginPath();
+    ctx.moveTo(32, 16);
+    ctx.lineTo(52, 45);
+    ctx.lineTo(32, 74);
+    ctx.lineTo(12, 45);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = "#ffca7a";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    ctx.fillStyle = "#84f7d5";
+    ctx.beginPath();
+    ctx.arc(32, 45, 8, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "rgba(255, 202, 122, 0.92)";
+    ctx.beginPath();
+    ctx.moveTo(32, 88);
+    ctx.lineTo(24, 70);
+    ctx.lineTo(40, 70);
     ctx.closePath();
     ctx.fill();
     texture!.refresh();

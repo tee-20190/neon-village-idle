@@ -1,6 +1,6 @@
 import "./App.css";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
-import type { ChangeEvent, JSX, RefObject } from "react";
+import type { ChangeEvent, JSX, PointerEvent, RefObject } from "react";
 import {
   BUILDING_ORDER,
   BUILDINGS,
@@ -68,6 +68,7 @@ import {
   formatCostList,
   formatCostObject,
   formatExpeditionProgress,
+  formatMissingCosts,
   formatNumber as format,
   formatRate,
   formatResourceAmount,
@@ -281,10 +282,6 @@ const UI_ART_URLS = {
     "../visuals/generated/runtime/ui_no_expedition_512.jpg",
     import.meta.url
   ).href,
-  miriPortrait: new URL(
-    "../visuals/generated/runtime/portrait_miri_256.png",
-    import.meta.url
-  ).href,
   rainlineMap: new URL(
     "../visuals/generated/runtime/rainline_map_960.jpg",
     import.meta.url
@@ -334,6 +331,22 @@ const CEREMONY_VIDEO_URLS = {
 type MajorExpeditionCeremonyState = {
   readonly kind: "first-launch" | "return";
   readonly routeMemoryReward: number;
+};
+
+export type CoreLoopActionId = "grow" | "convert" | "pack" | "dispatch";
+
+export type CoreLoopActionDescriptor = {
+  readonly id: CoreLoopActionId;
+  readonly label: string;
+  readonly helper: string;
+  readonly enabled: boolean;
+  readonly active: boolean;
+  readonly requirement?: string;
+};
+
+type CoreActionFeedbackState = {
+  readonly id: number;
+  readonly action: CoreLoopActionId;
 };
 
 const PANEL_LABELS: Record<
@@ -419,6 +432,97 @@ function getTopBarResources(game: GameState): TopBarResource[] {
   }));
 }
 
+export function getCoreLoopActions(
+  game: GameState,
+  objective: RunObjective,
+  selectedRoute: RouteId
+): CoreLoopActionDescriptor[] {
+  const rates = getRates(game);
+  const biomassToPartsBatches = getMaxBiomassToPartsBatches(game);
+  const partsToSuppliesBatches = getMaxPartsToSuppliesBatches(game);
+  const routeId = objective.targetRouteId ?? selectedRoute;
+  const routeCost = getRouteCost(game, routeId);
+  const routeCostList = Object.entries(routeCost).map(([resource, amount]) => ({
+    resource: resource as ResourceId,
+    amount: amount ?? 0
+  }));
+  const missingRouteCosts = getMissingCosts(game.resources, routeCostList);
+  const canDispatch =
+    !game.expedition.active && canStartExpedition(game, routeId);
+  const growIsActive =
+    objective.id === "visit_greenhouse" || objective.id === "grow_biomass";
+  const convertIsActive =
+    objective.id === "visit_workshop" || objective.id === "craft_parts";
+  const packIsActive = objective.id === "craft_supplies";
+  const dispatchIsActive =
+    objective.id === "visit_expedition_gate" ||
+    objective.id === "first_market_run" ||
+    objective.id === "dispatch_route" ||
+    objective.id === "active_expedition";
+  const firstGrowAvailable = game.onboarding.firstActionAt.greenhouse === null;
+  const biomassMissing = Math.max(0, rates.biomassPerPart - game.resources.biomass);
+  const partsMissing = Math.max(0, rates.partsPerSupply - game.resources.parts);
+
+  return [
+    {
+      id: "grow",
+      label: "Grow",
+      helper: firstGrowAvailable
+        ? "Start the Glowhouse"
+        : growIsActive
+          ? "Biomass is filling"
+          : "Glowhouse running",
+      enabled: firstGrowAvailable || objective.id === "visit_greenhouse",
+      active: growIsActive,
+      requirement:
+        !firstGrowAvailable && growIsActive && objective.missingRequirement
+          ? `Need ${objective.missingRequirement}`
+          : undefined
+    },
+    {
+      id: "convert",
+      label: "Convert",
+      helper: biomassToPartsBatches > 0
+        ? "Biomass -> parts"
+        : "Needs biomass",
+      enabled: biomassToPartsBatches > 0,
+      active: convertIsActive,
+      requirement:
+        biomassToPartsBatches > 0
+          ? undefined
+          : `Need ${formatResourceAmount("biomass", biomassMissing)} biomass`
+    },
+    {
+      id: "pack",
+      label: "Pack",
+      helper: partsToSuppliesBatches > 0
+        ? "Parts -> supplies"
+        : "Needs parts",
+      enabled: partsToSuppliesBatches > 0,
+      active: packIsActive,
+      requirement:
+        partsToSuppliesBatches > 0
+          ? undefined
+          : `Need ${formatResourceAmount("parts", partsMissing)} parts`
+    },
+    {
+      id: "dispatch",
+      label: "Dispatch",
+      helper: game.expedition.active
+        ? "Route in progress"
+        : canDispatch
+          ? ROUTES[routeId].name
+          : "Needs supplies",
+      enabled: canDispatch,
+      active: dispatchIsActive,
+      requirement:
+        game.expedition.active || missingRouteCosts.length === 0
+          ? undefined
+          : `Need ${formatMissingCosts(missingRouteCosts)}`
+    }
+  ];
+}
+
 function isLegacyHubFallbackEnabled(): boolean {
   if (!import.meta.env.DEV) return false;
   const params = new URLSearchParams(window.location.search);
@@ -485,9 +589,12 @@ function App() {
   const [sisterScenelets, setSisterScenelets] = useState<SisterSceneletMount[]>(
     []
   );
+  const [coreFeedback, setCoreFeedback] =
+    useState<CoreActionFeedbackState | null>(null);
   const importSaveInputRef = useRef<HTMLInputElement>(null);
   const audioVisualStateRef = useRef<VillageVisualState | null>(null);
   const activeSisterSceneletIdsRef = useRef<Set<SisterSceneId>>(new Set());
+  const coreFeedbackIdRef = useRef(0);
   const {
     game,
     activePanel,
@@ -638,6 +745,18 @@ function App() {
     }
   }, [ambientCuesSuppressed, game, userSettings.reducedMotion, villageVisualState]);
 
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      if (!settingsOpen && !activePanel) return;
+      event.preventDefault();
+      closeChromeOverlays();
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [activePanel, settingsOpen]);
+
   const updateUserSettings = (patch: Partial<UserSettings>) => {
     setUserSettings((current) => {
       const next = normalizeUserSettings({ ...current, ...patch });
@@ -669,6 +788,59 @@ function App() {
     if (runObjective.id === "choose_first_route") {
       setFirstRoutePickerOpen(true);
     }
+  };
+  const triggerCoreFeedback = (action: CoreLoopActionId) => {
+    if (displayedReducedMotion) return;
+    coreFeedbackIdRef.current += 1;
+    setCoreFeedback({ id: coreFeedbackIdRef.current, action });
+  };
+  const handleCoreLoopAction = (action: CoreLoopActionId) => {
+    closeChromeOverlays();
+    triggerCoreFeedback(action);
+    switch (action) {
+      case "grow":
+        controller.pressCoreGrow();
+        return;
+      case "convert":
+        controller.pressCoreConvertParts();
+        return;
+      case "pack":
+        controller.pressCorePackSupplies();
+        return;
+      case "dispatch":
+        controller.startCoreDispatch(runObjective.targetRouteId ?? selectedRoute);
+        return;
+    }
+  };
+  const closeChromeOverlays = () => {
+    if (settingsOpen) {
+      setSettingsOpen(false);
+      return;
+    }
+    if (activePanel) {
+      controller.openPanel(null);
+    }
+  };
+  const handleFramePointerDown = (event: PointerEvent<HTMLElement>) => {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    if (
+      target.closest(
+        [
+          ".panel",
+          ".settings-menu",
+          ".quickbar",
+          ".objective-strip",
+          ".modal-scrim",
+          ".chrome-toast-stack",
+          ".reveal-card-stack",
+          ".sister-scenelet-stack"
+        ].join(",")
+      )
+    ) {
+      return;
+    }
+    closeChromeOverlays();
   };
   const dismissChromeToast = (id: string) => {
     setChromeToasts((current) => current.filter((toast) => toast.id !== id));
@@ -816,6 +988,11 @@ function App() {
     return () => timers.forEach((timer) => window.clearTimeout(timer));
   }, [sisterScenelets, userSettings.reducedMotion]);
   useEffect(() => {
+    if (!coreFeedback) return;
+    const timer = window.setTimeout(() => setCoreFeedback(null), 900);
+    return () => window.clearTimeout(timer);
+  }, [coreFeedback]);
+  useEffect(() => {
     if (
       import.meta.env.MODE === "test" ||
       !FEATURE_FLAGS.enableAudioEngine ||
@@ -884,6 +1061,7 @@ function App() {
           .filter(Boolean)
           .join(" ")}
         aria-label="Neon village"
+        onPointerDown={handleFramePointerDown}
       >
         <Suspense
           fallback={
@@ -923,26 +1101,23 @@ function App() {
             companionPlaceholders={companionPlaceholders}
             reducedMotion={displayedReducedMotion}
             ambientCuesSuppressed={ambientCuesSuppressed}
-            worldPromptsSuppressed={Boolean(activePanel)}
+            worldPromptsSuppressed
             legacyHub={legacyHubEnabled}
             hubZonePlateStateOverride={hubZonePlateStateOverride}
           />
         </Suspense>
+
+        <CoreActionHotspot objective={runObjective} />
+        <CoreActionFeedback feedback={coreFeedback} />
 
         <TopBar
           className="top-bar"
           eyebrow="Rainline Watershed"
           title="Rainline Commons"
           brandLogoUrl={BRAND_ART_URLS.neonVillageLogo}
-          resources={[]}
+          resources={getTopBarResources(game)}
           actions={
             <div className="save-cluster">
-              <ChromeButton variant="secondary" onClick={controller.save}>
-                Save
-              </ChromeButton>
-              <ChromeButton variant="secondary" onClick={controller.load}>
-                Load
-              </ChromeButton>
               <div className="settings-menu">
                 <ChromeButton
                   variant="tertiary"
@@ -1036,11 +1211,18 @@ function App() {
           </div>
         )}
 
-        <ResourceStrip game={game} rates={rates} />
-
         <ObjectiveStrip
           objective={runObjective}
           onActivate={activateRunObjective}
+        />
+
+        <MiriChip objective={runObjective} onTalk={controller.talkToMiri} />
+
+        <CoreLoopRail
+          game={game}
+          objective={runObjective}
+          selectedRoute={selectedRoute}
+          onAction={handleCoreLoopAction}
         />
 
         <Quickbar
@@ -1761,6 +1943,7 @@ function ObjectiveStrip({
   objective: RunObjective;
   onActivate: () => void;
 }) {
+  const showObjectiveButton = !isCoreLoopObjective(objective);
   const progressPercent = objective.progress
     ? Math.min(
         100,
@@ -1776,9 +1959,9 @@ function ObjectiveStrip({
   return (
     <aside className="objective-strip" aria-label="Next commons step">
       <div>
-        <div className="eyebrow">Next Commons Step</div>
+        <div className="eyebrow">Run Objective</div>
         <strong>{objective.title}</strong>
-        <span>{objective.description}</span>
+        <span>Next: {getObjectiveStripNextLabel(objective)}</span>
         {objective.missingRequirement && (
           <small className="objective-missing">
             Needs {objective.missingRequirement}
@@ -1798,11 +1981,203 @@ function ObjectiveStrip({
           </div>
         )}
       </div>
-      <button disabled={!objective.targetPanel} onClick={onActivate}>
-        {getObjectiveActionLabel(objective)}
-      </button>
+      {showObjectiveButton && (
+        <button disabled={!objective.targetPanel} onClick={onActivate}>
+          {getObjectiveActionLabel(objective)}
+        </button>
+      )}
     </aside>
   );
+}
+
+function isCoreLoopObjective(objective: RunObjective): boolean {
+  return (
+    objective.id === "visit_greenhouse" ||
+    objective.id === "grow_biomass" ||
+    objective.id === "visit_workshop" ||
+    objective.id === "craft_parts" ||
+    objective.id === "craft_supplies" ||
+    objective.id === "visit_expedition_gate" ||
+    objective.id === "first_market_run" ||
+    objective.id === "dispatch_route" ||
+    objective.id === "active_expedition"
+  );
+}
+
+function getObjectiveStripNextLabel(objective: RunObjective): string {
+  if (objective.id === "visit_greenhouse" || objective.id === "grow_biomass") {
+    return "Grow";
+  }
+  if (objective.id === "visit_workshop" || objective.id === "craft_parts") {
+    return "Convert";
+  }
+  if (objective.id === "craft_supplies") return "Pack";
+  if (
+    objective.id === "visit_expedition_gate" ||
+    objective.id === "first_market_run" ||
+    objective.id === "dispatch_route" ||
+    objective.id === "active_expedition"
+  ) {
+    return "Dispatch";
+  }
+  return getObjectiveActionLabel(objective);
+}
+
+function getActiveCoreLoopActionId(objective: RunObjective): CoreLoopActionId | null {
+  if (objective.id === "visit_greenhouse" || objective.id === "grow_biomass") {
+    return "grow";
+  }
+  if (objective.id === "visit_workshop" || objective.id === "craft_parts") {
+    return "convert";
+  }
+  if (objective.id === "craft_supplies") return "pack";
+  if (
+    objective.id === "visit_expedition_gate" ||
+    objective.id === "first_market_run" ||
+    objective.id === "dispatch_route" ||
+    objective.id === "active_expedition"
+  ) {
+    return "dispatch";
+  }
+  return null;
+}
+
+function CoreActionHotspot({ objective }: { objective: RunObjective }) {
+  const action = getActiveCoreLoopActionId(objective);
+  if (!action) return null;
+
+  return (
+    <div className="core-action-hotspot" data-action={action} aria-hidden="true">
+      <i />
+      <span>{getCoreLoopHotspotLabel(action)}</span>
+    </div>
+  );
+}
+
+function getCoreLoopHotspotLabel(action: CoreLoopActionId): string {
+  switch (action) {
+    case "grow":
+      return "Grow";
+    case "convert":
+      return "Convert";
+    case "pack":
+      return "Pack";
+    case "dispatch":
+      return "Dispatch";
+  }
+}
+
+export function CoreLoopRail({
+  game,
+  objective,
+  selectedRoute,
+  onAction
+}: {
+  game: GameState;
+  objective: RunObjective;
+  selectedRoute: RouteId;
+  onAction: (action: CoreLoopActionId) => void;
+}) {
+  const actions = getCoreLoopActions(game, objective, selectedRoute);
+
+  return (
+    <nav className="core-loop-rail" aria-label="First idle loop">
+      {actions.map((action, index) => (
+        <button
+          key={action.id}
+          type="button"
+          className={[
+            "core-loop-step",
+            action.active ? "active" : "",
+            action.enabled ? "enabled" : "locked"
+          ]
+            .filter(Boolean)
+            .join(" ")}
+          data-action={action.id}
+          disabled={!action.enabled}
+          aria-current={action.active ? "step" : undefined}
+          title={action.requirement ?? action.helper}
+          onClick={() => onAction(action.id)}
+        >
+          <span className="core-loop-index">{index + 1}</span>
+          <strong>{action.label}</strong>
+          <small>{action.requirement ?? action.helper}</small>
+        </button>
+      ))}
+    </nav>
+  );
+}
+
+function MiriChip({
+  objective,
+  onTalk
+}: {
+  objective: RunObjective;
+  onTalk: () => void;
+}) {
+  return (
+    <button className="miri-chip" type="button" onClick={onTalk}>
+      <span className="miri-chip-avatar" aria-hidden="true">M</span>
+      <span>
+        <strong>Miri</strong>
+        <small>{getMiriChipLine(objective)}</small>
+      </span>
+    </button>
+  );
+}
+
+function getMiriChipLine(objective: RunObjective): string {
+  switch (objective.id) {
+    case "visit_greenhouse":
+    case "grow_biomass":
+      return "Start with the grow bed.";
+    case "visit_workshop":
+    case "craft_parts":
+      return "Turn biomass into parts.";
+    case "craft_supplies":
+      return "Pack parts for the gate.";
+    case "visit_expedition_gate":
+    case "first_market_run":
+    case "dispatch_route":
+      return "Supplies are ready to send.";
+    case "active_expedition":
+      return "Crew is out past the lamps.";
+    default:
+      return objective.title;
+  }
+}
+
+function CoreActionFeedback({
+  feedback
+}: {
+  feedback: CoreActionFeedbackState | null;
+}) {
+  if (!feedback) return null;
+
+  return (
+    <div
+      key={feedback.id}
+      className="core-action-feedback"
+      data-action={feedback.action}
+      aria-hidden="true"
+    >
+      <i />
+      <span>{getCoreFeedbackLabel(feedback.action)}</span>
+    </div>
+  );
+}
+
+function getCoreFeedbackLabel(action: CoreLoopActionId): string {
+  switch (action) {
+    case "grow":
+      return "+ biomass";
+    case "convert":
+      return "parts lit";
+    case "pack":
+      return "crate packed";
+    case "dispatch":
+      return "crew out";
+  }
 }
 
 interface RouteReturnSummary {
@@ -2172,6 +2547,10 @@ function StatusDock({
   const dockArtUrl = expeditionRoute
     ? ROUTE_ART_URLS[expeditionRoute.id]
     : UI_ART_URLS.noExpedition;
+  const hasVisibleReaction = hasVillageReactionBadges(visualState);
+  const hasFeed = notifications.some(isHighSignalDockNotification);
+  if (!expeditionRoute && !hasVisibleReaction && !hasFeed) return null;
+
   const ambientCueClassNames = visualState.ambience.activeCueKeys.map(
     (cueKey) => `ambient-cue-${cueKey}`
   );
@@ -2187,32 +2566,27 @@ function StatusDock({
         .filter(Boolean)
         .join(" ")}
     >
-      <div
-        className={[
-          "dock-card",
-          "expedition-dock-card",
-          expeditionRoute ? "active" : "idle",
-          visualState.ambience.cues.crewAlmostHome.active
-            ? "cue-crew-almost-home"
-            : "",
-          visualState.ambience.cues.gateRouteReady.active
-            ? "cue-gate-route-ready"
-            : ""
-        ]
-          .filter(Boolean)
-          .join(" ")}
-      >
+      {expeditionRoute && (
         <div
           className={[
-            "dock-route-art",
-            expeditionRoute ? "has-video" : ""
+            "dock-card",
+            "expedition-dock-card",
+            "active",
+            visualState.ambience.cues.crewAlmostHome.active
+              ? "cue-crew-almost-home"
+              : "",
+            visualState.ambience.cues.gateRouteReady.active
+              ? "cue-gate-route-ready"
+              : ""
           ]
             .filter(Boolean)
             .join(" ")}
-          style={{ backgroundImage: `url(${dockArtUrl})` }}
-          aria-hidden="true"
         >
-          {expeditionRoute && (
+          <div
+            className="dock-route-art has-video"
+            style={{ backgroundImage: `url(${dockArtUrl})` }}
+            aria-hidden="true"
+          >
             <video
               className="dock-route-video"
               autoPlay
@@ -2226,33 +2600,35 @@ function StatusDock({
                 type="video/webm"
               />
             </video>
-          )}
-        </div>
-        <div className="dock-route-copy">
-          <div className="eyebrow">
-            {expeditionRoute ? "Active expedition" : "Expedition"}
           </div>
-          {expeditionRoute ? (
-            <>
-              <strong>{expeditionRoute.name}</strong>
-              <span>{expeditionProgress.remainingLabel}</span>
-            </>
-          ) : (
-            <>
-              <strong>Gate idle</strong>
-              <span>Pick a route at the Lantern Gate when supplies are ready.</span>
-            </>
-          )}
+          <div className="dock-route-copy">
+            <div className="eyebrow">Active expedition</div>
+            <strong>{expeditionRoute.name}</strong>
+            <span>{expeditionProgress.remainingLabel}</span>
+          </div>
         </div>
-      </div>
+      )}
       <VillageReactionBadges visualState={visualState} />
-      <div className="dock-card feed" aria-live="polite">
-        <div className="eyebrow">Village Feed</div>
-        {notifications.slice(0, 4).map((note, index) => (
-          <p key={`${note}-${index}`}>{note}</p>
-        ))}
-      </div>
+      {hasFeed && (
+        <div className="dock-card feed" aria-live="polite">
+          <div className="eyebrow">Village Feed</div>
+          {notifications.slice(0, 4).map((note, index) => (
+            <p key={`${note}-${index}`}>{note}</p>
+          ))}
+        </div>
+      )}
     </aside>
+  );
+}
+
+function isHighSignalDockNotification(notification: string): boolean {
+  return (
+    notification.startsWith("Crew returned from ") ||
+    notification.startsWith("Route find:") ||
+    notification.startsWith("Recovered intel:") ||
+    notification.startsWith("Achievement unlocked:") ||
+    notification.includes(" upgraded to level ") ||
+    notification.includes(" can now build")
   );
 }
 
@@ -2263,16 +2639,8 @@ export interface VillageReactionBadgesProps {
 export function VillageReactionBadges({
   visualState
 }: VillageReactionBadgesProps): JSX.Element | null {
-  const prestigeActive =
-    visualState.prestige.majorExpeditionCompleteThisWatershed ||
-    visualState.prestige.firstWatershedComplete;
-  const hasVisibleReaction =
-    visualState.ambience.activeCueKeys.length > 0 ||
-    visualState.completedProjectCount > 0 ||
-    visualState.unlockedRouteCount > 1 ||
-    visualState.purchasedSealCount > 0 ||
-    visualState.purchasedPrimerCount > 0 ||
-    prestigeActive;
+  const prestigeActive = hasPrestigeReaction(visualState);
+  const hasVisibleReaction = hasVillageReactionBadges(visualState);
   if (!hasVisibleReaction) return null;
 
   const badges = [
@@ -2303,6 +2671,23 @@ export function VillageReactionBadges({
         ))}
       </div>
     </div>
+  );
+}
+
+function hasVillageReactionBadges(visualState: VillageVisualState): boolean {
+  return (
+    visualState.completedProjectCount > 0 ||
+    visualState.unlockedRouteCount > 1 ||
+    visualState.purchasedSealCount > 0 ||
+    visualState.purchasedPrimerCount > 0 ||
+    hasPrestigeReaction(visualState)
+  );
+}
+
+function hasPrestigeReaction(visualState: VillageVisualState): boolean {
+  return (
+    visualState.prestige.majorExpeditionCompleteThisWatershed ||
+    visualState.prestige.firstWatershedComplete
   );
 }
 
@@ -2365,25 +2750,6 @@ export function GreenhousePanel({
   return (
     <div className="panel-grid">
       {isObjectiveTarget && growOnceButton}
-      <BuildingShowcase
-        className={[
-          "building-showcase-greenhouse",
-          skylightsPatched ? "building-showcase-greenhouse-skylights" : ""
-        ]
-          .filter(Boolean)
-          .join(" ")}
-        imageUrl={
-          skylightsPatched
-            ? BUILDING_ART_URLS.greenhouseSkylights
-            : BUILDING_ART_URLS.greenhouse
-        }
-        state={skylightsPatched ? "skylights-patched" : "baseline"}
-      />
-      <p className="panel-copy">
-        Rainwater runs across repaired glass, warm racks, and gutter trays here.
-        The Glowhouse grows biomass for the Solder Nook, where it becomes the
-        parts and packed supplies that let crews cross the Lantern Gate.
-      </p>
       <div className="panel-stats">
         <Metric
           label="Biomass"
@@ -2406,6 +2772,24 @@ export function GreenhousePanel({
         game={game}
         onClick={() => onBuy("better_grow_lights")}
       />
+      <BuildingShowcase
+        className={[
+          "building-showcase-greenhouse",
+          skylightsPatched ? "building-showcase-greenhouse-skylights" : ""
+        ]
+          .filter(Boolean)
+          .join(" ")}
+        imageUrl={
+          skylightsPatched
+            ? BUILDING_ART_URLS.greenhouseSkylights
+            : BUILDING_ART_URLS.greenhouse
+        }
+        state={skylightsPatched ? "skylights-patched" : "baseline"}
+      />
+      <p className="panel-copy">
+        Biomass becomes parts at the Solder Nook, then supplies for the Lantern
+        Gate.
+      </p>
       <CompanionHabitatPanel
         game={game}
         onSelectCompanion={onSelectCompanion}
@@ -3117,11 +3501,7 @@ function MiriDialogPanel({ game }: { game: GameState }) {
   return (
     <div className="panel-grid">
       <div className="dialog-card miri-dialog-card">
-        <img
-          className="dialog-portrait"
-          src={UI_ART_URLS.miriPortrait}
-          alt="Miri"
-        />
+        <div className="dialog-holo-avatar" aria-hidden="true">M</div>
         <div className="dialog-lines">
           {getMiriPanelLines(game).map((line, index) => (
             <p key={`${line}-${index}`}>{line}</p>

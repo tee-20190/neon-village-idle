@@ -92,6 +92,9 @@ const VISUAL_CSS_FILES = [
 
 const TRANSFORM_KEYFRAME_COVERAGE = new Set([
   "src/App.css::panel-enter",
+  "src/App.css::core-loop-scan",
+  "src/App.css::core-feedback-rise",
+  "src/App.css::core-hotspot-pulse",
   "src/App.css::portrait-drift",
   "src/App.css::signal-sweep",
   "src/ui/TitleScreen.css::rain-fall",
