@@ -27,7 +27,7 @@ describe("drop modifier multi-set cap", () => {
           id: "lantern_watch",
           name: "Lantern Watch",
           pieceDefIds: ["drop.silt_glass", "drop.pebble_knot"],
-          bonusChannel: "major_expedition_prep",
+          bonusChannel: "condition_tolerance",
           bonusValuePerPiece: 10,
           flavor: "test"
         },

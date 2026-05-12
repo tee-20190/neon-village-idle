@@ -8,6 +8,11 @@ import {
   getProjectAdjustedRouteRewardAmount,
   isVillageProjectCompleted
 } from "./projects";
+import {
+  applyConditionToleranceToPenaltyMultiplier,
+  getEffectiveProgressionModifiers,
+  rollSupplyRefundAmount
+} from "./progressionModifiers";
 import { generateDropOnRouteReturn } from "./drops";
 import { getDropPresentationCopy } from "./dropPresentation";
 import { applyCompanionRouteReturn } from "./companions";
@@ -55,19 +60,28 @@ export function getRouteCost(
   const baseCost = ROUTES[routeId].cost;
   const supplyCost = baseCost.supplies ?? 0;
   if (supplyCost <= 0) return { ...baseCost };
+  const progressionModifiers = getEffectiveProgressionModifiers(state);
+  const conditionSupplyMultiplier = applyConditionToleranceToPenaltyMultiplier(
+    getRainlineConditionSupplyCostMultiplier(state),
+    progressionModifiers.conditionPenaltyReliefPercent
+  );
 
   return {
     ...baseCost,
-    supplies: Math.ceil(
-      supplyCost * getRainlineConditionSupplyCostMultiplier(state)
-    )
+    supplies: Math.ceil(supplyCost * conditionSupplyMultiplier)
   };
 }
 
 export function getRouteDurationMs(state: GameState, routeId: RouteId): number {
+  const progressionModifiers = getEffectiveProgressionModifiers(state);
+  const conditionDurationMultiplier = applyConditionToleranceToPenaltyMultiplier(
+    getRainlineConditionRouteDurationMultiplier(state),
+    progressionModifiers.conditionPenaltyReliefPercent
+  );
   return Math.ceil(
     (ROUTES[routeId].durationMs *
-      getRainlineConditionRouteDurationMultiplier(state)) /
+      conditionDurationMultiplier *
+      progressionModifiers.routeDurationMultiplier) /
       getRates(state).expeditionSpeedMultiplier
   );
 }
@@ -76,7 +90,8 @@ export function getRouteGuaranteedRewardPreview(
   state: GameState,
   routeId: RouteId
 ): Partial<Record<ResourceId, number>> {
-  const multiplier = getRates(state).expeditionMultiplier;
+  const baseMultiplier = getRates(state).expeditionMultiplier;
+  const progressionModifiers = getEffectiveProgressionModifiers(state);
   return Object.fromEntries(
     Object.entries(ROUTES[routeId].guaranteedRewards).map(
       ([resource, amount]) => [
@@ -84,7 +99,12 @@ export function getRouteGuaranteedRewardPreview(
         getAdjustedRouteRewardAmount(
           state,
           resource as ResourceId,
-          (amount ?? 0) * multiplier
+          (amount ?? 0) *
+            baseMultiplier *
+            getCollectionYieldMultiplierForResource(
+              progressionModifiers.routeYieldMultiplier,
+              resource as ResourceId
+            )
         )
       ]
     )
@@ -95,15 +115,30 @@ export function getRouteChanceRewardPreview(
   state: GameState,
   routeId: RouteId
 ) {
-  const multiplier = getRates(state).expeditionMultiplier;
+  const baseMultiplier = getRates(state).expeditionMultiplier;
+  const progressionModifiers = getEffectiveProgressionModifiers(state);
   return ROUTES[routeId].chanceRewards.map((reward) => ({
     ...reward,
     amount: getAdjustedRouteRewardAmount(
       state,
       reward.resource,
-      reward.amount * multiplier
+      reward.amount *
+        baseMultiplier *
+        getCollectionYieldMultiplierForResource(
+          progressionModifiers.routeYieldMultiplier,
+          reward.resource
+        )
     )
   }));
+}
+
+function getCollectionYieldMultiplierForResource(
+  routeYieldMultiplier: number,
+  resource: ResourceId
+): number {
+  return resource === "routeData" || resource === "routeMemory"
+    ? 1
+    : routeYieldMultiplier;
 }
 
 export function getRouteIntelStatus(
@@ -203,7 +238,8 @@ export function finishExpedition(
   expeditionSeed: number
 ): GameState {
   const route = ROUTES[routeId];
-  const multiplier = getRates(state).expeditionMultiplier;
+  const baseMultiplier = getRates(state).expeditionMultiplier;
+  const progressionModifiers = getEffectiveProgressionModifiers(state);
 
   let next = cloneState(state);
   const routeNotes: string[] = [];
@@ -228,7 +264,12 @@ export function finishExpedition(
       getAdjustedRouteRewardAmount(
         state,
         resourceId,
-        (amount ?? 0) * multiplier
+        (amount ?? 0) *
+          baseMultiplier *
+          getCollectionYieldMultiplierForResource(
+            progressionModifiers.routeYieldMultiplier,
+            resourceId
+          )
       )
     );
   }
@@ -242,13 +283,28 @@ export function finishExpedition(
         getAdjustedRouteRewardAmount(
           state,
           reward.resource,
-          reward.amount * multiplier
+          reward.amount *
+            baseMultiplier *
+            getCollectionYieldMultiplierForResource(
+              progressionModifiers.routeYieldMultiplier,
+              reward.resource
+            )
         )
       );
       if (reward.notification) {
         routeNotes.push(reward.notification);
       }
     }
+  }
+
+  const supplyRefundAmount = rollSupplyRefundAmount(
+    progressionModifiers,
+    state.expedition.cost.supplies ?? 0,
+    expeditionSeed,
+    routeId
+  );
+  if (supplyRefundAmount > 0) {
+    addReward("supplies", supplyRefundAmount);
   }
 
   const normalRewardSummary = summarizeResourceGains(

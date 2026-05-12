@@ -137,8 +137,8 @@ describe("drop generation engine", () => {
         route_duration: 0,
         condition_tolerance: 7,
         rare_evidence_chance: 0,
-        major_expedition_prep: 6,
-        supply_refund_chance: 0
+        major_expedition_prep: 0,
+        supply_refund_chance: 6
       },
       setBonusByChannel: {
         route_yield: 4.5,

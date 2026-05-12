@@ -65,7 +65,7 @@ describe("Reveal cards", () => {
     ).toBeTruthy();
     expect(screen.getByText("Canal Spool")).toBeTruthy();
     expect(screen.getByText("Kit")).toBeTruthy();
-    expect(screen.getByText("+4 departure prep")).toBeTruthy();
+    expect(screen.getByText("+4 supply return")).toBeTruthy();
     expect(screen.getByText("from: market alley ruins")).toBeTruthy();
     expect(screen.getByText("Minted copper wire keeps one more bridge note dry."))
       .toBeTruthy();

@@ -39,6 +39,11 @@ const HABITAT_LABELS = {
   plaza: "Commons Plaza habitat"
 } as const satisfies Record<CompanionDefinition["habitat"], string>;
 
+const RESERVED_CHANNEL_LABELS: Partial<Record<ModifierChannel, string>> = {
+  rare_evidence_chance: "reserved evidence note",
+  major_expedition_prep: "reserved departure note"
+};
+
 export function getCompanionPresentationCopy(
   instance: CompanionInstance,
   displayedSlotIndex: number | null
@@ -106,6 +111,11 @@ function getOriginName(instance: CompanionInstance): string {
 }
 
 function formatModifierLabel(channel: ModifierChannel, value: number): string {
+  const reservedLabel = RESERVED_CHANNEL_LABELS[channel];
+  if (reservedLabel) {
+    return `${reservedLabel} (reserved, no active effect)`;
+  }
+
   return `+${formatModifier(value)} ${channel.replaceAll("_", " ")}`;
 }
 

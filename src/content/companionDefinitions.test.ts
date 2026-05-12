@@ -67,8 +67,6 @@ describe("companion definitions", () => {
         "route_yield",
         "route_duration",
         "condition_tolerance",
-        "rare_evidence_chance",
-        "major_expedition_prep",
         "supply_refund_chance"
       ])
     );

@@ -13,10 +13,15 @@ const CHANNEL_LABELS: Record<ModifierChannel, string> = {
   route_yield: "route yield",
   route_duration: "route time",
   condition_tolerance: "condition tolerance",
-  rare_evidence_chance: "rare evidence",
-  major_expedition_prep: "departure prep",
+  rare_evidence_chance: "reserved evidence note",
+  major_expedition_prep: "reserved departure note",
   supply_refund_chance: "supply return"
 };
+
+const RESERVED_CHANNELS = new Set<ModifierChannel>([
+  "rare_evidence_chance",
+  "major_expedition_prep"
+]);
 
 export const DROP_SLOT_LABELS: Record<DropSlot, string> = {
   lens: "Lens",
@@ -50,7 +55,10 @@ export function getDropPresentationCopy(
   const route = instance.acquiredRoute ? ROUTES[instance.acquiredRoute] : null;
   const originName = route?.name ?? "Unknown route";
   const setName = set?.name ?? "Unsorted";
-  const modifierLabel = `+${formatPercent(instance.rolledModifierValue)} ${CHANNEL_LABELS[definition.modifierChannel]}`;
+  const modifierLabel = formatDropModifierLabel(
+    definition.modifierChannel,
+    instance.rolledModifierValue
+  );
 
   return {
     title: definition.name,
@@ -63,6 +71,17 @@ export function getDropPresentationCopy(
     detailLine: `${setName} set / ${modifierLabel}`,
     returnNote: `Route find: ${definition.name} - ${rarityLabel} ${slotLabel}, ${modifierLabel}, ${setName}.`
   };
+}
+
+export function formatDropModifierLabel(
+  channel: ModifierChannel,
+  value: number
+): string {
+  if (RESERVED_CHANNELS.has(channel)) {
+    return `${CHANNEL_LABELS[channel]} (reserved, no active effect)`;
+  }
+
+  return `+${formatPercent(value)} ${CHANNEL_LABELS[channel]}`;
 }
 
 function titleCase(value: string): string {

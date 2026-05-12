@@ -34,7 +34,7 @@ describe("drop presentation copy", () => {
           title: "Canal Spool",
           rarityLabel: "Uncommon",
           slotLabel: "Kit",
-          modifierLabel: "+4 departure prep"
+          modifierLabel: "+4 supply return"
         }),
         expect.objectContaining({
           title: "Pebble Knot",
