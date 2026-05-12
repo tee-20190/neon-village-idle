@@ -136,6 +136,7 @@ export function useGameController(callbacks: GameControllerCallbacks = {}) {
     const timer = window.setInterval(() => {
       setGame((current) => {
         const next = syncAchievements(advanceGame(current, 1000));
+        recordPlaytestStateTransition(current, next);
         notifyExpeditionLifecycle(current, next);
         return next;
       });

@@ -179,12 +179,31 @@ Ranked shipping blockers:
 
 Resolved top blocker: every current Signal Archive record and Rainline Condition now has a derived visual key, fallback asset, hash input, transition family, active asset, and HUD reaction count. Archive pins appear from filed records; active Rainline Conditions use temporary lighting; mastered conditions leave gate carvings. Tests prove all 8 archive records and 4 conditions map from authoritative sim state without save-only visual fields.
 
+## Iteration 19: Playtest Route-Finish Telemetry
+
+Ranked shipping blockers:
+1. Route starts were recorded through player actions, but normal timer-driven route completions were not passed through the playtest telemetry transition recorder.
+2. The first-session packet depends on route finish timestamps to judge second-route-clear comprehension and idle-out timing.
+3. Without a controller-level regression, the export could claim route-finish support while real dev sessions missed the event.
+
+Resolved top blocker: the one-second controller game loop now records state transitions after each authoritative `advanceGame` tick, so timer-driven route completions flow through the same local telemetry export as action-driven starts. A controller regression proves a running Market Alley route emits an active-to-inactive transition when the timer completes.
+
+## Iteration 20: Panel Safe-Zone Visual QA
+
+Ranked shipping blockers:
+1. `npm.cmd run visual:qa` found active panels extending into the fixed bottom HUD safe zone across panel/modal/reduced-motion captures.
+2. Desktop panels were sized to the bottom shell band instead of the higher quickbar/resource safe zone.
+3. Tablet/mobile quickbar hiding lost to later chrome quickbar CSS, so the hidden responsive quickbar rule did not actually apply.
+
+Resolved top blocker: active panels now leave explicit bottom clearance above the fixed HUD on desktop and shorter desktop viewports, tablet/mobile panel heights are tightened, and the responsive hide rule targets the chrome quickbar with enough specificity. The whole-app visual QA harness now passes 30 captures with zero errors, warnings, console errors, or page errors.
+
 ## Verification
 
 Passed:
-- `npm.cmd test` - 37 files, 286 tests.
+- `npm.cmd test` - 90 files, 598 tests.
 - `npm.cmd run build` - TypeScript and Vite production build.
 - `npm.cmd run balance:sim` - Steam-relevant progression, finite-cap, prestige, and visible-reaction metrics pass.
+- `npm.cmd run visual:qa` - 30 captures, 0 errors, 0 warnings, 0 console errors, 0 page errors.
 - `npm.cmd test` in `/desktop` - Steam App ID resolver and Forge resource tests pass.
 - `npm.cmd test` in `/desktop` - Desktop save backup creation, corrupt-primary recovery, and backup-preservation tests pass.
 - `npm.cmd test` in `/desktop` - Missing Steam achievement IDs fail closed before Steam initialization; explicit achievement IDs unlock through the provided key.
@@ -197,6 +216,7 @@ Passed:
 - `npm.cmd test -- src\App.test.tsx src\village\VillageScene.test.ts` - App shell and Phaser scene wiring pass, including ambient cue modal suppression.
 - `npm.cmd test -- src\village\visualState.test.ts src\phaser\village\VillageVisualReactionController.test.ts src\App.test.tsx` - Archive/condition visual derivation, manifest coverage, transition keys, and HUD count wiring pass.
 - `npm.cmd run balance:sim` - Visual state now reports `archives=8`, `completedConditions=4`, `unique=327`, `maxAssets=40`, and visible reaction density remains `target>=8 PASS`.
+- `npm.cmd test -- src/ui/playtestTelemetry.test.ts src/ui/gameController.test.ts src/ui/gameController.playtestTelemetry.test.ts` - Playtest telemetry export helpers, controller behavior, and timer-driven route-finish telemetry pass.
 - `npm.cmd test -- src/ui/PrestigePanel.test.ts` - Watershed ceremony uses in-app confirmation and avoids native confirm.
 - `npm.cmd run typecheck` in `/desktop` - Electron bridge, window-mode, and main-process types pass.
 - `npm.cmd run build` in `/desktop` - Forge packaged `win32 x64`; packaged resources included `dist` and did not include `steam_appid.txt` by default.

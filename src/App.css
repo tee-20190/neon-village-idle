@@ -1238,7 +1238,7 @@ button:not(:disabled):focus-visible {
   top: 96px;
   left: 12px;
   width: min(430px, calc(100% - 24px));
-  max-height: calc(100% - var(--bottom-ui-height) - 112px);
+  max-height: calc(100% - var(--bottom-ui-height) - 170px);
   overflow: auto;
   padding: 0;
   border-radius: 8px;
@@ -3537,7 +3537,7 @@ button:not(:disabled):focus-visible {
   .panel {
     top: 96px;
     right: 12px;
-    bottom: calc(var(--bottom-ui-height) + 12px);
+    bottom: calc(var(--bottom-ui-height) + 88px);
     left: auto;
     width: min(500px, 40vw);
     max-height: none;
@@ -3695,12 +3695,12 @@ button:not(:disabled):focus-visible {
     width: auto;
     max-width: none;
     top: auto;
-    bottom: var(--bottom-ui-height);
+    bottom: calc(var(--bottom-ui-height) + 24px);
     max-height: 48vh;
   }
 
   .game-frame.panel-open .panel {
-    max-height: calc(100vh - var(--bottom-ui-height) - 132px);
+    max-height: calc(100vh - var(--bottom-ui-height) - 172px);
   }
 
   .game-frame.panel-open .objective-strip {
@@ -3876,7 +3876,8 @@ button:not(:disabled):focus-visible {
     display: none;
   }
 
-  .quickbar {
+  .quickbar,
+  .quickbar.chrome-quickbar {
     display: none;
   }
 
