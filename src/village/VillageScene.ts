@@ -146,6 +146,34 @@ export interface VillageSceneDiagnostics {
   readonly mountedZoneRefs: readonly string[];
 }
 
+interface VisualQaWorldTextSurface {
+  readonly id: string;
+  readonly kind: "interaction-prompt" | "npc-bubble";
+  readonly text: string;
+  readonly visible: boolean;
+  readonly worldRect: {
+    readonly left: number;
+    readonly top: number;
+    readonly right: number;
+    readonly bottom: number;
+    readonly width: number;
+    readonly height: number;
+  };
+}
+
+interface VisualQaWorldSnapshot {
+  readonly sceneWidth: number;
+  readonly sceneHeight: number;
+  readonly worldPromptsSuppressed: boolean;
+  readonly textSurfaces: readonly VisualQaWorldTextSurface[];
+}
+
+declare global {
+  interface Window {
+    __NEON_VISUAL_QA_WORLD__?: VisualQaWorldSnapshot;
+  }
+}
+
 interface VillageSceneOptions {
   readonly mode?: VillageSceneMode;
   readonly onOpenAtlas?: () => void;
@@ -155,6 +183,7 @@ interface VillageSceneOptions {
   readonly ambientCuesSuppressed?: boolean;
   readonly domBackdropActive?: boolean;
   readonly legacyHub?: boolean;
+  readonly worldPromptsSuppressed?: boolean;
 }
 
 const BUILDING_ORDER = [
@@ -227,6 +256,7 @@ export class VillageScene extends Phaser.Scene {
   private dockPostcardRack?: Phaser.GameObjects.Container;
   private dockPostcardRackText?: Phaser.GameObjects.Text;
   private ambientCuesSuppressed = false;
+  private worldPromptsSuppressed = false;
   private domBackdropActive = false;
   private backdropImage?: Phaser.GameObjects.Image;
   private walkTarget: WalkTarget | null = null;
@@ -250,6 +280,7 @@ export class VillageScene extends Phaser.Scene {
     this.legacyHub = options.legacyHub ?? false;
     this.reducedMotion = options.reducedMotion ?? false;
     this.ambientCuesSuppressed = options.ambientCuesSuppressed ?? false;
+    this.worldPromptsSuppressed = options.worldPromptsSuppressed ?? false;
     this.domBackdropActive = options.domBackdropActive ?? false;
   }
 
@@ -316,7 +347,9 @@ export class VillageScene extends Phaser.Scene {
         .setDepth(20);
       this.registerGroundClickHandler();
       this.showZoneArrivalLabel();
+      this.updateWorldPromptVisibility();
     }
+    this.publishVisualQaWorldMetadata();
   }
 
   update(time: number, delta: number) {
@@ -393,6 +426,11 @@ export class VillageScene extends Phaser.Scene {
   setAmbientCuesSuppressed(suppressed: boolean) {
     this.ambientCuesSuppressed = suppressed;
     this.reactionController?.setAmbientCuesSuppressed(suppressed);
+  }
+
+  setWorldPromptsSuppressed(suppressed: boolean) {
+    this.worldPromptsSuppressed = suppressed;
+    this.updateWorldPromptVisibility();
   }
 
   setDomBackdropActive(active: boolean) {
@@ -1126,6 +1164,17 @@ export class VillageScene extends Phaser.Scene {
       .setDepth(7)
       .setAlpha(this.isWalkableMode() ? 0.88 : 0));
     this.npcInteractionAnchor = { x, y, label, npcId: anchor.npcId };
+    this.updateWorldPromptVisibility();
+  }
+
+  private updateWorldPromptVisibility() {
+    const visible =
+      this.isWalkableMode() &&
+      !this.worldPromptsSuppressed &&
+      !this.prefersTapPrompts();
+    this.prompt?.setVisible(visible);
+    this.npcBubble?.setVisible(visible);
+    this.publishVisualQaWorldMetadata();
   }
 
   private getActiveNpcAnchor():
@@ -1506,6 +1555,7 @@ export class VillageScene extends Phaser.Scene {
     } else {
       this.prompt.setText(this.getIdlePromptText());
     }
+    this.publishVisualQaWorldMetadata();
   }
 
   private getActionPromptText(rawAction: string): string {
@@ -1657,6 +1707,48 @@ export class VillageScene extends Phaser.Scene {
     this.npcBubble?.setText(
       getNpcAmbientLine(npcId, this.visualState, this.currentZoneId)
     );
+    this.publishVisualQaWorldMetadata();
+  }
+
+  private publishVisualQaWorldMetadata() {
+    if (!import.meta.env.DEV || typeof window === "undefined") return;
+    window.__NEON_VISUAL_QA_WORLD__ = {
+      sceneWidth: VILLAGE_SCENE_WIDTH,
+      sceneHeight: VILLAGE_SCENE_HEIGHT,
+      worldPromptsSuppressed: this.worldPromptsSuppressed,
+      textSurfaces: [
+        this.getVisualQaTextSurface(
+          "interaction-prompt",
+          "interaction-prompt",
+          this.prompt
+        ),
+        this.getVisualQaTextSurface("npc-bubble", "npc-bubble", this.npcBubble)
+      ].filter((surface): surface is VisualQaWorldTextSurface => Boolean(surface))
+    };
+  }
+
+  private getVisualQaTextSurface(
+    id: string,
+    kind: VisualQaWorldTextSurface["kind"],
+    textObject?: Phaser.GameObjects.Text
+  ): VisualQaWorldTextSurface | null {
+    if (!textObject) return null;
+    if (typeof textObject.getBounds !== "function") return null;
+    const bounds = textObject.getBounds();
+    return {
+      id,
+      kind,
+      text: textObject.text,
+      visible: textObject.visible && textObject.alpha > 0.01,
+      worldRect: {
+        left: bounds.left,
+        top: bounds.top,
+        right: bounds.right,
+        bottom: bounds.bottom,
+        width: bounds.width,
+        height: bounds.height
+      }
+    };
   }
 
   private isTransitionUnlockedForVisualState(

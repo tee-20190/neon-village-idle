@@ -69,10 +69,13 @@ export function TopBar({
   readonly actions?: ReactNode;
   readonly className?: string;
 }) {
+  const hasResources = resources.length > 0;
+
   return (
     <header
       className={["chrome-top-bar", className].filter(Boolean).join(" ")}
       data-region="top-bar"
+      data-has-resources={hasResources ? "true" : "false"}
     >
       <div className="chrome-top-bar-zone" data-region="top-bar-zone-label">
         {brandLogoUrl && <img src={brandLogoUrl} alt="" aria-hidden="true" />}
@@ -81,21 +84,23 @@ export function TopBar({
           <strong>{title}</strong>
         </div>
       </div>
-      <div className="chrome-top-bar-resources" data-region="top-bar-resources">
-        {resources.map((resource) => (
-          <div
-            key={resource.id}
-            data-region="top-bar-resource"
-            data-state={resource.state ?? "rest"}
-            title={`${resource.label}: ${resource.value}`}
-          >
-            {resource.iconUrl && <img src={resource.iconUrl} alt="" aria-hidden="true" />}
-            <strong>{resource.value}</strong>
-            <span>{resource.shortLabel ?? resource.label}</span>
-            <i aria-hidden="true" />
-          </div>
-        ))}
-      </div>
+      {hasResources && (
+        <div className="chrome-top-bar-resources" data-region="top-bar-resources">
+          {resources.map((resource) => (
+            <div
+              key={resource.id}
+              data-region="top-bar-resource"
+              data-state={resource.state ?? "rest"}
+              title={`${resource.label}: ${resource.value}`}
+            >
+              {resource.iconUrl && <img src={resource.iconUrl} alt="" aria-hidden="true" />}
+              <strong>{resource.value}</strong>
+              <span>{resource.shortLabel ?? resource.label}</span>
+              <i aria-hidden="true" />
+            </div>
+          ))}
+        </div>
+      )}
       <div className="chrome-top-bar-right">
         {miriLine && (
           <div data-region="top-bar-miri-slot">

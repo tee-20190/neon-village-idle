@@ -110,6 +110,11 @@
   display: block;
 }
 
+.commons-plaza-v2-overlay [data-region="puddles"],
+.commons-plaza-v2-overlay [data-region="project-board"] text {
+  display: none;
+}
+
 .hub-zone-plate-shell[data-state="active"] .hub-zone-plate-svg-state {
   opacity: 0.18;
 }

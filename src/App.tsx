@@ -508,8 +508,6 @@ function App() {
     () => getCompanionVillagePlaceholders(game),
     [game]
   );
-  const topBarResources = useMemo(() => getTopBarResources(game), [game]);
-  const topBarMiriLine = getMiriPanelLines(game)[0];
   const legacyHubEnabled = isLegacyHubFallbackEnabled();
   const hubScreenshotParams = useMemo(
     () => getDevHubScreenshotParamsFromLocation(),
@@ -890,6 +888,7 @@ function App() {
             companionPlaceholders={companionPlaceholders}
             reducedMotion={displayedReducedMotion}
             ambientCuesSuppressed={ambientCuesSuppressed}
+            worldPromptsSuppressed={Boolean(activePanel)}
             legacyHub={legacyHubEnabled}
             hubZonePlateStateOverride={hubZonePlateStateOverride}
           />
@@ -900,8 +899,7 @@ function App() {
           eyebrow="Rainline Watershed"
           title="Rainline Commons"
           brandLogoUrl={BRAND_ART_URLS.neonVillageLogo}
-          resources={topBarResources}
-          miriLine={topBarMiriLine}
+          resources={[]}
           actions={
             <div className="save-cluster">
               <ChromeButton variant="secondary" onClick={controller.save}>

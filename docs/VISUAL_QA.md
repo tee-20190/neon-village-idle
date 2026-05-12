@@ -20,6 +20,9 @@ The May 11 screenshot review exposed recurring classes of visual failure:
 - Placeholder/debug labels or geometry visible in production-like views.
 - Interactive prompts hidden behind panels.
 - Duplicate always-visible UI surfaces.
+- Duplicate resource surfaces competing between top HUD and bottom strip.
+- Canvas/world text covered by HUD, panels, dialogs, or resource bars.
+- World-layer micro labels or ring geometry that reads like debug art.
 - Missing responsive breakpoints.
 - Excessive z-index stacking.
 - More or fewer than one `#root`.
@@ -77,8 +80,11 @@ The harness checks:
 - title logo/menu/footer do not collide;
 - resource strip and quickbar labels are not obviously clipped;
 - duplicate top bars, quickbars, resource strips, objective strips, active panels, or dialogs are reported;
+- duplicate top-HUD resources plus bottom resource strip are reported;
 - visible suspicious tokens such as `debug`, `hitbox`, `wireframe`, `placeholder`, `todo`, and raw underscore IDs are reported;
 - unusually high z-index layers are reported.
+- dev-only Phaser metadata for interaction prompts and NPC bubbles is mapped back into viewport space and checked against fixed HUD/panel safe zones;
+- known Commons Plaza world-overlay watchlist items that read as debug geometry or micro debug text are reported if visible.
 
 Image heuristics intentionally stay conservative:
 

@@ -26,6 +26,10 @@
   pointer-events: auto;
 }
 
+.chrome-top-bar[data-has-resources="false"] {
+  grid-template-columns: minmax(260px, 1fr) auto;
+}
+
 .chrome-top-bar-zone {
   display: flex;
   align-items: center;

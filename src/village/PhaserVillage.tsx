@@ -28,6 +28,7 @@ export default function PhaserVillage({
   mode = "full",
   reducedMotion = false,
   ambientCuesSuppressed = false,
+  worldPromptsSuppressed = false,
   legacyHub = false,
   hubZonePlateStateOverride = null
 }: {
@@ -41,6 +42,7 @@ export default function PhaserVillage({
   mode?: VillageSceneMode;
   reducedMotion?: boolean;
   ambientCuesSuppressed?: boolean;
+  worldPromptsSuppressed?: boolean;
   legacyHub?: boolean;
   hubZonePlateStateOverride?: HubZonePlateState | null;
 }) {
@@ -77,6 +79,7 @@ export default function PhaserVillage({
         currentZoneId,
         reducedMotion,
         ambientCuesSuppressed,
+        worldPromptsSuppressed,
         domBackdropActive,
         legacyHub
       }
@@ -141,6 +144,10 @@ export default function PhaserVillage({
   useEffect(() => {
     sceneRef.current?.setAmbientCuesSuppressed(ambientCuesSuppressed);
   }, [ambientCuesSuppressed]);
+
+  useEffect(() => {
+    sceneRef.current?.setWorldPromptsSuppressed?.(worldPromptsSuppressed);
+  }, [worldPromptsSuppressed]);
 
   return (
     <div

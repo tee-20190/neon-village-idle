@@ -67,7 +67,23 @@ interface LayoutReport {
   };
   readonly maxZIndex: number;
   readonly visibleRegionCounts: Record<string, number>;
+  readonly world: WorldVisualQaReport | null;
   readonly failures: Failure[];
+}
+
+interface WorldTextSurfaceReport {
+  readonly id: string;
+  readonly kind: "interaction-prompt" | "npc-bubble";
+  readonly text: string;
+  readonly visible: boolean;
+  readonly worldRect: RectSnapshot;
+}
+
+interface WorldVisualQaReport {
+  readonly sceneWidth: number;
+  readonly sceneHeight: number;
+  readonly worldPromptsSuppressed: boolean;
+  readonly textSurfaces: readonly WorldTextSurfaceReport[];
 }
 
 interface ImageReport {
@@ -345,7 +361,7 @@ function runLayoutChecks(): LayoutReport {
   const roundForBrowser = (value: number): number => Math.round(value * 100) / 100;
   const clampForBrowser = (value: number, min: number, max: number): number =>
     Math.max(min, Math.min(max, value));
-  const isVisibleElement = (element: HTMLElement): boolean => {
+  const isVisibleElement = (element: Element): boolean => {
     const style = window.getComputedStyle(element);
     if (
       style.display === "none" ||
@@ -408,7 +424,7 @@ function runLayoutChecks(): LayoutReport {
   const getTextSnippet = (element: HTMLElement): string =>
     element.innerText.trim().replace(/\s+/g, " ").slice(0, 80);
   const visibleCount = (selector: string): number =>
-    Array.from(document.querySelectorAll<HTMLElement>(selector)).filter(
+    Array.from(document.querySelectorAll(selector)).filter(
       isVisibleElement
     ).length;
   const countVisibleRegions = (): Record<string, number> => ({
@@ -538,6 +554,7 @@ function runLayoutChecks(): LayoutReport {
       '[data-region="quickbar-tile"] span:last-of-type',
       ".chrome-top-bar-resources strong",
       ".chrome-top-bar-zone strong",
+      '[data-region="top-bar-miri-slot"] p',
       ".objective-strip strong",
       ".objective-strip span",
       ".panel-header h2",
@@ -675,6 +692,153 @@ function runLayoutChecks(): LayoutReport {
       }
     }
   };
+  const checkDuplicateResourceSurfaces = () => {
+    const topResources = document.querySelector('[data-region="top-bar-resources"]');
+    const bottomResources = document.querySelector(".resource-strip");
+    if (
+      topResources &&
+      bottomResources &&
+      isVisibleElement(topResources) &&
+      isVisibleElement(bottomResources)
+    ) {
+      failures.push({
+        id: "duplicate-resource-surfaces",
+        severity: "error",
+        selector: '[data-region="top-bar-resources"] + .resource-strip',
+        message:
+          "Resources are visible in both the top HUD and bottom resource strip."
+      });
+    }
+  };
+  const getWorldQaReport = (): WorldVisualQaReport | null => {
+    const raw = (
+      window as typeof window & {
+        __NEON_VISUAL_QA_WORLD__?: WorldVisualQaReport;
+      }
+    ).__NEON_VISUAL_QA_WORLD__;
+    if (!raw || !Number.isFinite(raw.sceneWidth) || !Number.isFinite(raw.sceneHeight)) {
+      return null;
+    }
+
+    return {
+      sceneWidth: raw.sceneWidth,
+      sceneHeight: raw.sceneHeight,
+      worldPromptsSuppressed: Boolean(raw.worldPromptsSuppressed),
+      textSurfaces: Array.isArray(raw.textSurfaces)
+        ? raw.textSurfaces.map((surface) => ({
+            id: String(surface.id),
+            kind: surface.kind,
+            text: String(surface.text ?? ""),
+            visible: Boolean(surface.visible),
+            worldRect: {
+              left: roundForBrowser(surface.worldRect.left),
+              top: roundForBrowser(surface.worldRect.top),
+              right: roundForBrowser(surface.worldRect.right),
+              bottom: roundForBrowser(surface.worldRect.bottom),
+              width: roundForBrowser(surface.worldRect.width),
+              height: roundForBrowser(surface.worldRect.height)
+            }
+          }))
+        : []
+    };
+  };
+  const mapWorldRectToScreen = (
+    worldRect: RectSnapshot,
+    world: WorldVisualQaReport,
+    canvasRect: RectSnapshot
+  ): RectSnapshot => {
+    const scaleX = canvasRect.width / world.sceneWidth;
+    const scaleY = canvasRect.height / world.sceneHeight;
+    const left = canvasRect.left + worldRect.left * scaleX;
+    const top = canvasRect.top + worldRect.top * scaleY;
+    const width = worldRect.width * scaleX;
+    const height = worldRect.height * scaleY;
+    return {
+      left: roundForBrowser(left),
+      top: roundForBrowser(top),
+      right: roundForBrowser(left + width),
+      bottom: roundForBrowser(top + height),
+      width: roundForBrowser(width),
+      height: roundForBrowser(height)
+    };
+  };
+  const checkWorldTextSafeZones = (world: WorldVisualQaReport | null) => {
+    if (!world) return;
+    const canvas = document.querySelector(".village-phaser-mount canvas");
+    if (!canvas || !isVisibleElement(canvas)) return;
+    const canvasRect = getRect(canvas);
+    const obscuringSurfaces = [
+      ...Array.from(document.querySelectorAll('[data-region="top-bar"]')),
+      ...Array.from(document.querySelectorAll(".objective-strip")),
+      ...Array.from(document.querySelectorAll('[data-region="panel-frame"]')),
+      ...Array.from(document.querySelectorAll('[role="dialog"]')),
+      ...Array.from(document.querySelectorAll(".resource-strip")),
+      ...Array.from(document.querySelectorAll('[data-region="quickbar"]'))
+    ]
+      .filter(isVisibleElement)
+      .map((element) => ({
+        selector: makeSelector(element),
+        rect: getRect(element)
+      }));
+
+    for (const surface of world.textSurfaces) {
+      if (!surface.visible) continue;
+      const screenRect = mapWorldRectToScreen(surface.worldRect, world, canvasRect);
+      if (!fitsViewport(screenRect, viewport, 1)) {
+        failures.push({
+          id: "world-text-out-of-viewport",
+          severity: "error",
+          selector: surface.id,
+          rect: screenRect,
+          message: `World text surface "${surface.text}" is cut off by the viewport.`
+        });
+      }
+
+      for (const overlay of obscuringSurfaces) {
+        const area = intersectionArea(screenRect, overlay.rect);
+        if (area <= Math.min(180, screenRect.width * screenRect.height * 0.08)) {
+          continue;
+        }
+        failures.push({
+          id: "world-text-covered-by-ui",
+          severity: "error",
+          selector: `${surface.id} + ${overlay.selector}`,
+          rect: screenRect,
+          message: `World text surface "${surface.text}" overlaps fixed UI ${overlay.selector}.`
+        });
+      }
+    }
+  };
+  const checkWorldOverlayWatchlist = () => {
+    const watchlist = [
+      {
+        id: "debug-like-puddle-rings-visible",
+        selector: '.commons-plaza-v2-overlay [data-region="puddles"] .puddle-ring',
+        message:
+          "Commons Plaza puddle rings are visible; these read as debug hit circles in gameplay screenshots."
+      },
+      {
+        id: "world-micro-labels-visible",
+        selector: '.commons-plaza-v2-overlay [data-region="project-board"] text',
+        message:
+          "Commons Plaza project-board micro labels are visible; they read as production debug text."
+      }
+    ];
+
+    for (const entry of watchlist) {
+      const visible = Array.from(document.querySelectorAll(entry.selector)).filter(
+        isVisibleElement
+      );
+      if (visible.length === 0) continue;
+      failures.push({
+        id: entry.id,
+        severity: "error",
+        selector: entry.selector,
+        rect: getRect(visible[0]!),
+        message: `${entry.message} Found ${visible.length} visible matching element(s).`
+      });
+    }
+  };
   const getMaxZIndex = (): number => {
     let max = 0;
     for (const element of document.querySelectorAll<HTMLElement>("body *")) {
@@ -713,6 +877,7 @@ function runLayoutChecks(): LayoutReport {
       Math.max(document.body.scrollHeight, document.documentElement.scrollHeight) >
       window.innerHeight + 2
   };
+  const world = getWorldQaReport();
 
   if (rootCount !== 1) {
     failures.push({
@@ -767,6 +932,9 @@ function runLayoutChecks(): LayoutReport {
   checkPanelBottomSafety();
   checkModalStacking();
   checkPlaceholderTokens();
+  checkDuplicateResourceSurfaces();
+  checkWorldTextSafeZones(world);
+  checkWorldOverlayWatchlist();
 
   return {
     viewport,
@@ -774,6 +942,7 @@ function runLayoutChecks(): LayoutReport {
     scroll,
     maxZIndex: getMaxZIndex(),
     visibleRegionCounts: regionCounts,
+    world,
     failures
   };
 }
