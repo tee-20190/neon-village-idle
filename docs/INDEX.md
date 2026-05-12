@@ -2,7 +2,7 @@
 
 **Single entry point for the Neon Village docs tree.** Read this first; every other doc is reachable from here.
 
-Last updated: 2026-05-12 (Visual QA harness added; V24 player portrait evaluation parked; unused-asset audit reconciled).
+Last updated: 2026-05-12 (AI team operating model added; Visual QA harness added; V24 player portrait evaluation parked; unused-asset audit reconciled).
 
 ---
 
@@ -24,6 +24,7 @@ docs/
 ├── STEAM_VISION.md                         ← HUB: strategy
 ├── PHASE_1_PLAN.md                         ← HUB: slice sequencer
 ├── WORLD_ASCENSION_SPINE.md                ← HUB: lore + save schema
+├── AI_TEAM_OPERATING_MODEL.md              ← LIVE: Codex-led external AI collaboration model
 ├── VISUAL_QA.md                            ← LIVE: screenshot/layout harness
 ├── STEAM_EA_READINESS_SELF_EVALUATION.md   ← LIVE: Codex EA-blocker iteration log
 │
@@ -45,6 +46,7 @@ docs/
 | [`STEAM_VISION.md`](STEAM_VISION.md) | Hub — strategy, lane lock, pitch, fork resolutions, realistic timeline. |
 | [`PHASE_1_PLAN.md`](PHASE_1_PLAN.md) | Hub — Phase 1 slice sequencing (0.7 → 0.13). Banner at top notes what's shipped. |
 | [`WORLD_ASCENSION_SPINE.md`](WORLD_ASCENSION_SPINE.md) | Hub — long-arc fiction, 3-tier roadmap, save schema v18. |
+| [`AI_TEAM_OPERATING_MODEL.md`](AI_TEAM_OPERATING_MODEL.md) | Live operating model for Codex-led coordination across GPT 5.5 Pro Extended, Claude Opus 4.7 / Claude Code, Claude.ai Design, and Gemini / Google AI Studio. |
 | [`VISUAL_QA.md`](VISUAL_QA.md) | Live visual QA harness runbook, failure taxonomy, canonical screenshots/report contract, and limits. |
 | [`HYBRID_ROADMAP_2026_05_07.md`](HYBRID_ROADMAP_2026_05_07.md) | **LOCKED 2026-05-07** — Drops + Companions hybrid roadmap (slices 0.14–0.23). Triggered revisions to the three hub docs above + `workstreams/FINITE_CAP_CEILING_0.9.md`. |
 | [`HUB_VISUAL_DESIGN_DIRECTION.md`](HUB_VISUAL_DESIGN_DIRECTION.md) | **LOCKED 2026-05-09** — Hub backdrop re-spec produced from 3-turn GPT 5.5 Pro Extended collab. Side-on parallax outdoors + 3/4 cutaway diorama interiors. Supersedes Rainline Plate v1's "skyline/capsule backdrop" approach for the live walkable hub. Opens a new V16+ slice lane. |

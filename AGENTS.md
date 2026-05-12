@@ -18,6 +18,10 @@ The UI panels are for optimization and power-user control.
 
 Work directly on `main`. No feature branches, no `codex/*` branches. Commit to `main` and push. The solo dev + GPT review loop reads from `main`; side branches hide work.
 
+## AI team operating model
+
+For cross-model work, read `docs/AI_TEAM_OPERATING_MODEL.md`. Codex is the team lead, repo-truth gate, task dispatcher, implementation owner, and final verifier. The user manually bridges external systems when Codex asks. GPT 5.5 Pro Extended, Claude Opus 4.7 / Claude Code, Claude.ai Design, and Gemini / Google AI Studio are specialized collaborators whose outputs are inputs, not authority.
+
 ## Architecture rules
 
 Keep these layers separate:
