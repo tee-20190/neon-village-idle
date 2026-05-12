@@ -1,228 +1,177 @@
-# Commons Plaza v2 — Gemini Raster Brief (5 painted parallax planes)
+# Commons Plaza v2 - NB2 Raster Generation Package
 
-**Status:** Authored 2026-05-09 from `docs/HUB_VISUAL_DESIGN_DIRECTION.md`. First raster brief in the new hub direction. Pairs with `COMMONS_PLAZA_V2_CLAUDE_AI_SVG_BRIEF.md` (state-reactive overlay layer).
+Legacy filename retained for stable references. This is the current source of truth for producing the five external Commons Plaza raster planes.
 
-**Read first:** `docs/HUB_VISUAL_DESIGN_DIRECTION.md` for the architectural lock, plus `reference_style_lock` palette in `src/index.css` and `visuals/STYLE_GUIDE.md`.
+Status: refreshed after the 2026-05-12 UTC `npm.cmd run visual:qa` pass. The QA run produced 30 captures with 0 errors, 0 warnings, 0 console errors, and 0 page errors. The generated contact sheet at `test-results/visual-qa/latest/screenshot-grid.png` confirms the current live Commons surface is layout-safe but still uses the old Rainline Plate v1 skyline fallback until these five raster planes exist.
 
-**Tool:** Gemini Nano Banana Pro (NB2 Pro) primary. Nano Banana acceptable only for plane 1 (sky/fog) and plane 2 (distant silhouettes) where painterly subtlety dominates over precision.
+Do not generate images in Codex. The user runs these prompts manually. Codex only consumes the approved files after they are saved at the exact paths below.
 
-**Output:** five separate painted PNG layers, one per parallax plane. Each at **1920×1080** (16:9, matches the live `viewBox="0 0 960 540"` plate scale at 2× runtime resolution).
+## Runtime Contract
 
-**Save outputs to:**
+Tool: Nano Banana 2 / Gemini 3.1 Flash Image first. Use Nano Banana Pro only if NB2 misses Plane 3 building identity or Plane 5 alpha/occlusion after one serious attempt.
+
+Output resolution: 1920x1080 PNG, 16:9.
+
+Save paths:
+
 - `visuals/generated/hub/commons_plaza/plane1_sky_fog.png`
 - `visuals/generated/hub/commons_plaza/plane2_far_silhouettes.png`
 - `visuals/generated/hub/commons_plaza/plane3_mid_buildings.png`
 - `visuals/generated/hub/commons_plaza/plane4_walk_plane.png`
 - `visuals/generated/hub/commons_plaza/plane5_foreground_occluders.png`
 
-Codex composites these in a future V16 slice as positioned `<img>` layers below the SVG overlay layer.
+Live stack in `src/village/CommonsPlazaV2Stack.tsx`:
 
----
+- Plane 1 at z-index 0.
+- Plane 2 at z-index 1.
+- Plane 3 at z-index 2.
+- Plane 4 at z-index 3.
+- Phaser avatar/click layer sits above Plane 4.
+- `CommonsPlazaV2Overlay` sits at z-index 5.
+- Plane 5 sits at z-index 6.
 
-## §0 — TL;DR for the operator
+Alpha contract:
 
-You are painting five **separate parallax plane layers** for the Commons Plaza outdoor backdrop in Neon Village (cozy expedition-idle game shipping to Steam Early Access mid-2027). The five layers will composite together at runtime to produce a side-on parallax stage — Spiritfarer ship deck × Hollow Knight Dirtmouth × HK City of Tears, NOT Octopath HD-2D diorama, NOT Cyberpunk 2077, NOT pixel-art.
+- Plane 1 is fully opaque.
+- Plane 2 has transparent sky above the roofline.
+- Plane 3 has transparent regions above and around named buildings.
+- Plane 4 has transparent upper half; only ground/walk lane imagery in the lower half.
+- Plane 5 is mostly transparent with discrete foreground prop islands.
 
-**Critical separation:** these five planes are NOT a single painting cut into bands. Each is a standalone painted layer with explicit alpha cutouts so it can move independently in parallax. Painted-paint quality on each plane individually; composition coherence is delivered by the per-plane composition spec in §5, NOT by treating them as one canvas.
+Raster paints only the static world. Do not paint avatar, Miri, drones, route pins, falling rain streaks, puddle ripple rings, Project Board micro labels, dispatch crate, beacon halos, or English labels. Those belong to SVG/React overlays and are currently QA-watchlisted if they read as debug geometry/text.
 
-**Where state-reactive elements live:** lantern bulbs, route pins, dispatch crate, beacon halos, Miri, drones, puddle ripples, drop reveals — those ship in the SVG overlay layer (separate brief, separate tool). DO NOT paint those into the raster planes. Paint the *world*; the state goes on top.
+## Shared Side-On Hub Preamble
 
----
+Paste this exact preamble at the top of each plane prompt below. This replaces the older 3/4 isometric `imagen.md` preamble for hub raster planes.
 
-## §1 — Project context
-
-Neon Village is a cozy expedition-idle game. Player avatar walks across Commons Plaza in side-on parallax view. The plaza is the village's **arrival square** — Lantern Gate is on the right (departure direction); Solder Nook is on the left (workshop); Glowhouse is far-right rear sliver (greenhouse-that-survived-something); Project Board is demoted to a covered civic doorway in this zone. Beyond the rainline lies a damaged world the village ventures into. Always raining. Always lantern-lit. Always cozy, never grim.
-
-**Reference adjacencies:** Stardew Valley × Citizen Sleeper × Disco Elysium painterly damp × HK City of Tears + Dirtmouth atmosphere × Spiritfarer ship deck horizontal traversal × Eastward wet-street clutter.
-
-**NOT:** Cyberpunk 2077, Stray, Blade Runner, anime backgrounds, pixel-art idle games, Octopath HD-2D dioramas, Kentucky Route Zero theatrical-flat, top-down map view.
-
----
-
-## §2 — Locked palette (paste verbatim into every prompt)
-
-```
---ink            #080a12   deep background, sky, deep shadow
---ink-soft       #10131f   mid-shadow, interior atmosphere, dark masses
---mint           #84f7d5   PRIMARY ACCENT — lanterns, plant glow, lantern-cable bloom, route memory, mint moss, runoff
---sky            #79d9ff   COOL NEON — water reflections, beacon trim, wet-asphalt cool tint, distant fog at horizon
---coral          #ff8c8c   FORBIDDEN on these planes (reserved for active expedition state in SVG overlay)
---amber          #ffca7a   warm windows, lanterns, attention badges — THE ONE WARMTH against a cool field
---violet         #9aa2ff   distant signal pylons, far-ridgeline rim, deep cool secondary
---text           #ecfff8   N/A on these planes (no text)
+```text
+Painterly hand-illustrated game backdrop for Rainline Commons, a cozy cyberpunk infrastructure village in steady rain. Side-on parallax stage, not isometric, not top-down, not a map, not a diorama viewed from above. Locked palette only: deep background #080a12, ink-soft shadows #10131f, mint #84f7d5, sky-blue #79d9ff, amber #ffca7a, violet #9aa2ff, body-text pale mint #ecfff8 only if text is explicitly allowed. Warm amber comes from windows and lantern glass, mint comes from lantern lines and moss seams, cool sky-blue comes from rain-wet surfaces, violet comes only from distant relay pylons. Patched glass, sealed seams, tape, zip ties, blue tarp repairs, steam from grates, drips, water pooling, vines on repurposed structure, glowing moss in cracks, improvised antennas, soft amber windows. Cozy damp infrastructure, lived-in and repaired, never clean corporate tech.
 ```
 
-**No hue outside this table is admissible.** No cyan-greens, no hot pinks, no true reds, no chrome polish, no white surfaces. Tone with opacity, never with new hues. If a generation introduces an unlisted hue, reject and regenerate.
+## Plane 1 Prompt - Sky / Fog / Pylons
 
-**Light recipe (apply across all 5 planes, weighted):**
-- **Key:** warm amber from windows + warm amber bloom on lantern bulbs (mostly Plane 3, some Plane 4-5)
-- **Fill:** cool sky-blue from rain-wet surfaces (mostly Plane 4, some Plane 5)
-- **Rim:** violet from distant signal pylons (Plane 1 only)
-- **Bounce:** mint shimmer on wet asphalt foreground (Plane 4 puddles + Plane 5 foreground wet props)
-- **No coral. No white. No red. No magenta.**
+```text
+Painterly hand-illustrated game backdrop for Rainline Commons, a cozy cyberpunk infrastructure village in steady rain. Side-on parallax stage, not isometric, not top-down, not a map, not a diorama viewed from above. Locked palette only: deep background #080a12, ink-soft shadows #10131f, mint #84f7d5, sky-blue #79d9ff, amber #ffca7a, violet #9aa2ff, body-text pale mint #ecfff8 only if text is explicitly allowed. Warm amber comes from windows and lantern glass, mint comes from lantern lines and moss seams, cool sky-blue comes from rain-wet surfaces, violet comes only from distant relay pylons. Patched glass, sealed seams, tape, zip ties, blue tarp repairs, steam from grates, drips, water pooling, vines on repurposed structure, glowing moss in cracks, improvised antennas, soft amber windows. Cozy damp infrastructure, lived-in and repaired, never clean corporate tech.
 
----
+SUBJECT:
+Paint the deepest background layer for Commons Plaza: evening rain sky, rainline fog, and distant relay pylons. The top 60% is a deep #080a12 to #10131f rain sky with subtle painterly vertical texture, no stars, no moon, no hard cloud shapes. The lower 40% is a soft sky-blue fog band where the rainline crosses the horizon, slightly curved and low contrast. Three to five broken violet relay pylon silhouettes stand far back in the haze; they are incomplete ironwork shapes, not full modern towers, with at most one tiny violet blink point each. The layer should feel like distant weather and infrastructure breathing behind the village, not a city skyline.
 
-## §3 — Tone anchors
+COMPOSITION AND FORMAT:
+Output one 1920x1080 PNG. This plane is fully opaque and fills the full frame. Keep detail low and atmospheric so Planes 2-5 can read in front of it. No building foreground, no walk lane, no props, no lantern strings crossing the frame. Make the lower fog band readable behind transparent gaps in later planes.
 
-**YES:** patched glass · sealed seams · tape · zip ties · blue-tarp repairs · steam from grates · drips · pooling water · vines climbing repurposed signage · glowing moss in cracks · lanterns on cable · improvised antennas · soft amber windows · scratched brass · waxed cord · canvas straps · oxidized copper · mint moss in seams · violet patina on old metal · wet stone · wet asphalt · gutter runoff · puddle reflections · awning drips · rain barrel · cable spool · cracked paint on wood · mismatched shingle patches · hand-tooled iron railings · waterproof tarp coverings · damp-warmth-against-cold-rain · architectural occlusion of rain (rain stops where roofs are, not as a uniform overlay).
+INHERITANCE / PRESERVE:
+No source image required. Preserve the side-on hub direction from `docs/HUB_VISUAL_DESIGN_DIRECTION.md`: this is not Rainline Plate v1, not the old skyline/capsule backdrop, and not a top-down map.
 
-**NO:** chrome · mirror polish · aggressive holograms · clean corporate tech · cyberpunk red-magenta-only palette · visible weapons · blood · body horror · crowds · NPCs · faces · anime characters · real-language text on background signage · screen-glow halos · particle bursts · loot-shower aesthetic · "MAGIC" sparkles · floor light strips · LED panels · neon sign letterforms · daytime · sunlight · clear sky · rainbow chrome · uniform rain particles falling identically across the whole frame · distant skyline as a single homogenous rectangle band (the v1 failure mode).
+NEGATIVES:
+No pure white. No chrome. No hot pink. No saturated red. No saturated yellow. No coral. No readable text. No people. No faces. No falling rain streak overlay. No continuous city rectangle band. No cyberpunk 2077 red-magenta palette.
 
-**Adjacency reference:** Stardew Valley × Citizen Sleeper × Disco Elysium painterly damp × Norco machinery still working × Hollow Knight City of Tears + Dirtmouth × Spiritfarer ship deck.
-
----
-
-## §4 — Per-plane technical contract
-
-| Property | Spec |
-|---|---|
-| Generation resolution | **1920×1080** (16:9). If NB2 Pro insists on 1:1, generate 1920×1920 with the composition occupying the upper or middle 16:9 band, then `scripts/process-hub-planes.py` crops. |
-| Final runtime resolution | 1920×1080 (kept full-res for 4K-class displays; codex composites and lets the layer scale via CSS) |
-| Background contract per plane | See §5 — each plane has explicit alpha rules: plane 1 opaque; planes 2-5 have specific transparent regions |
-| Style | Painterly damp, visible brush texture acceptable, NOT photoreal, NOT clean digital, NOT pixel-art |
-| Lighting | Per-plane recipe in §5; key/fill/rim/bounce hierarchy from §2 |
-| Material vocabulary | Granular at the level of §5 descriptors. NEVER summary words ("buildings", "rain", "city") — always materials ("patched corrugated tin", "amber glass behind condensation", "rain-darkened wood plank") |
-| No text | No English letterforms anywhere. No street signs, no shop names, no number plates, no graffiti. Diegetic English ships in the SVG overlay (route pins, board cards) — NOT in raster |
-| No NPCs | No people, no faces, no characters, no Miri, no avatar. Raster paints the world; characters mount in SVG overlay |
-| Rain treatment | Rain in raster planes is **environmental rain weight** only — wet surfaces, runoff, puddles, mist sheets, lantern halos baked into surfaces. Falling-streak rain itself ships in SVG overlay as a separate animated layer (so codex can occlude rain by architecture per the design direction's rain rule) |
-
----
-
-## §5 — Per-plane composition spec
-
-### Plane 1 — Sky / fog / pylons (BACK)
-
-**Alpha:** Fully opaque PNG. Background fill is the sky composition itself. This plane is the deepest layer and shows through every gap above the horizon.
-
-**Composition:** Deep evening sky. Top 60% of frame is `--ink` to `--ink-soft` gradient with cool atmospheric haze. Lower 40% is a faint fog band where the rainline arc cuts the horizon. Three to five distant violet signal pylons stand vertically against the haze — broken silhouettes, NOT full towers — with one or two showing a single tiny `--violet` blink point at low alpha (0.30). Rainline arc itself is a soft horizontal band of `--sky` at 0.20 opacity, slightly curved, suggesting an immense distant weather front.
-
-**Materials:** atmospheric depth-fade haze, distant violet pylon ironwork barely visible through fog, sky as a velvety dark cool field with subtle vertical brush texture (not noise).
-
-**Light:** Rim only — violet at the far ridgeline, sky-blue at the haze band. No warm light on this plane.
-
-**Anti-pattern for this plane:** stars, moon, clouds with edges, painted-circle light sources, skyscrapers, geometry that reads as a city.
-
-### Plane 2 — Distant roofline silhouettes (FAR-MID)
-
-**Alpha:** PNG with **transparent top half** above the silhouette tops. Bottom half is the silhouette mass; top half lets Plane 1 sky show through.
-
-**Composition:** Broken roofline of the village's outer ring. **DO NOT paint a continuous rectangle band** — that's the v1 failure mode. Instead: clusters of 3-5 stacked tenement silhouettes, then gaps where fog dissolves the architecture, then another cluster. Each cluster has internal rooflines (peaked, slanted, tarped) suggesting different buildings within. Sparse warm-amber pinpricks of windows at low alpha (0.40-0.55) — far enough back to read as distance, not the foreground architecture.
-
-**Materials:** Cluster-silhouettes painted in `--ink-soft` with edge softening from atmospheric haze, hint of `--sky` cool tint where surfaces face the viewer, broken antenna profiles + occasional vine-shape against sky.
-
-**Light:** Fill cool sky-blue at low alpha; sparse amber window pinpricks at 0.40-0.55 opacity.
-
-**Anti-pattern for this plane:** continuous rectangle skyline, modern skyscraper geometry, identifiable building names from THIS plane (named buildings live in Plane 3).
-
-### Plane 3 — Mid-ground buildings (THE LEGIBILITY LAYER)
-
-**Alpha:** PNG with **transparent regions above and around the buildings**. The named buildings are isolated against transparency so Plane 1-2 show through.
-
-**This is the plane where Solder Nook, Lantern Gate, and Glowhouse become individually nameable.** The whole "in the world" feel depends on this plane reading correctly.
-
-**Composition:**
-- **Left third — Solder Nook.** Low, squat, blue-tarp-roofed silhouette. Single amber slit window at upper third. Wood-and-tin patched walls. Workshop chimney with a faint mint-tinged smoke wisp. ~30% of frame width, ~40% of frame height. Door is on the right side facing the central walk pocket; door frame is wooden with a small overhang.
-- **Right-center — Lantern Gate.** Tallest silhouette in the entire scene. Tall amber stone arch with an open portal showing the path beyond. Hanging lantern cluster strung across the inside of the arch, each lantern an `--amber` warm bulb. Wet stone base with `--mint` moss in cracks. ~25% of frame width, ~70% of frame height. The arch's amber pool is the strongest warm hit on the plane.
-- **Far-right rear sliver — Glowhouse.** Patched glass roof segment partially visible behind/above Lantern Gate's right side. Green-gold grow-light glow from inside. Condensation on visible panes. NOT a full building — just a patched-glass roof section + warm-green interior bleed showing it exists. ~15% of frame width, ~30% of frame height.
-- **Center — Project Board.** Demoted in this zone. Renders as a covered civic doorway under a sagging tin awning with a pinned waterproof board mounted to a wall pillar. Smaller than the three named buildings, lit by a single small `--amber` lantern hung beneath the awning. ~12% of frame width, ~25% of frame height. Position: center, slightly behind the walk plane, between Solder Nook and Lantern Gate.
-
-**Materials per building:**
-- Solder Nook: weathered wood planks, blue-tarp roof tied with frayed waxed cord, one amber slit window, scattered patched-tin patches, copper-tape sealing seams, faint mint-moss line at the foundation, exterior bench with a grease-rag draped over it
-- Lantern Gate: warm-toned cut-stone arch (NOT chrome or polished), iron lantern chain, multiple amber bulbs each in a small hand-blown glass cage, mint moss in stone cracks, wet stone darker at the base, faint violet rim at the top of the arch from distant pylon light
-- Glowhouse: patched glass with mismatched panes, copper-tape framing, taped cracks visible, vines pressing against inside of glass, green-gold grow-light bleed
-- Project Board: wood pillar, sagging tin awning, waterproof board with hand-pinned cards (cards themselves stay textureless in raster — diegetic content ships in SVG overlay), single small amber lantern under the awning
-
-**Light:** Key warm amber on Lantern Gate + window pinpricks, fill cool blue on wet exterior surfaces, bounce mint on wet stone moss + lantern cable mint-bloom undercoat.
-
-**Anti-pattern for this plane:** all four buildings rendered at equal weight (Lantern Gate must dominate), Solder Nook reading as a "shop", Glowhouse rendered as a full standalone building (it's a sliver), Project Board competing with the three named buildings (must be smaller).
-
-### Plane 4 — Walk plane (THE EMBODIMENT LAYER)
-
-**Alpha:** PNG with **transparent top region** — only the lower 50% of the frame contains imagery (the ground + immediate walk-lane prop suggestions); top 50% is transparent so Planes 1-3 show through.
-
-**Composition:** Wet pavement / cobblestone arrival lane running horizontally across the lower 50% of frame. Warm-amber lantern-string reflection visible in the wet surface. Discrete puddles in the lower-third (NOT a uniform mirror band). Drain grate slightly right of center with a faint mint-tinted steam wisp rising. Foundation lines of buildings visible at ground level — Solder Nook's threshold, Lantern Gate's wet stone base. Minor environmental detail: a few cracked paving stones, rainwater channels along edges, a low curb between walk-lane and building foundations.
-
-**Materials:** dark-warm wet asphalt or cobblestone, amber + mint reflections in surface wetness, drain grate iron with mint-moss in slats, steam from grate at low opacity, scattered fallen leaves (sparse, not decorative-scatter), foundation stones of mid-buildings, threshold tiles at door openings.
-
-**Light:** Bounce mint shimmer on wet asphalt at low opacity, amber pool reflections directly under Lantern Gate, sky-blue cool reflection in deeper puddles.
-
-**Anti-pattern for this plane:** characters, avatar, Miri, drone markers, route pins, dispatch crate (all of those ship in SVG overlay), uniform parallel rain streaks on the wet ground (rain hitting puddle ripples ships in SVG overlay).
-
-### Plane 5 — Foreground occluders (THE "IN-WORLD" LAYER)
-
-**Alpha:** PNG mostly transparent with **specific opaque prop islands** distributed across the bottom and edges of the frame. Each prop must be a fully painted opaque island with crisp alpha edges so the avatar (mounted at runtime in front of Planes 1-4 but BEHIND this Plane 5) can pass behind props for partial occlusion.
-
-**Composition (this is the plane that delivers "in the world, not behind a screen" — non-negotiable):**
-- **Lantern post foreground-left:** tall iron lantern post about 80% of frame height, crossing into frame from bottom-left, with an amber lantern bulb at its top and waxed cord wrapping the base. Avatar can pass behind the post.
-- **Half-height rain barrel center-left:** weathered wooden rain barrel about 35% of frame height, positioned in the lower-third near the center-left walk lane. Wet wood, copper hoop bands, water level visible just below the rim with a single drip running down the outside. Avatar can pass behind the barrel.
-- **Crate stack lower-right:** stack of 2-3 wooden expedition crates about 30% of frame height, with a damp canvas tarp draped over the top one and a faint mint-tinted moss line at the bottom. Avatar can pass behind the stack.
-- **Cable spool lower-center-right:** large cable spool laid on its side about 25% of frame height, partially submerged in a puddle, with copper-mint cable trailing off-frame.
-- **Hanging lantern string across upper-third:** thin iron cable strung across the top of the frame, bowing slightly under weight, with 4-6 amber lantern bulbs hanging at irregular intervals. Each bulb is small (~5% of frame width). The string itself is a foreground occluder — the avatar in mid-ground walks under it.
-- **Awning edge upper-right:** corner of a sagging tin awning extending from the right edge into the upper-right quadrant, with rainwater dripping from the lowest point. The awning visibly *blocks rain* in the area beneath it (the SVG overlay's rain particles will respect this occluder).
-- **Dangling cable wisps:** 1-2 thin trailing wires from the awning edge or off-frame, with single mint-mossed water droplets clinging.
-
-**Materials:** wet weathered wood, oxidized copper hoops, frayed waxed cord, damp canvas tarp, painted but flaking iron, amber glass bulbs (lit, but at static painted glow — animation ships in SVG overlay), tin awning edge with patina, mint moss seams.
-
-**Light:** Bounce mint on wet edges, amber bulb glow as a static painted highlight on each lantern (small radius, NOT a full halo — the halo bloom ships in SVG overlay), cool sky-blue on rain-darkened tarp surfaces.
-
-**Anti-pattern for this plane:** props rendered without alpha cutouts (avatar can't pass behind them), props painted as part of a continuous foreground band (must be discrete islands), props that fully block the central walk lane (avatar must have a clear path through the center), oversized props that dominate the composition (each prop is a foreground accent, not a hero subject).
-
----
-
-## §6 — Sequencing recommendation
-
-Generate in this order so each plane informs the next:
-1. **Plane 1** (sky/fog) — establishes atmospheric base. Generate first.
-2. **Plane 3** (mid-buildings) — the legibility test. If Solder Nook / Lantern Gate / Glowhouse aren't individually nameable from this plane alone at 50% screen width, regenerate before moving on.
-3. **Plane 2** (far silhouettes) — composes between Plane 1 and Plane 3. Reference both when prompting.
-4. **Plane 4** (walk plane) — informs foreground prop placement.
-5. **Plane 5** (foreground occluders) — last, since it must avoid colliding with where the named buildings sit on Plane 3.
-
-**Composite test after Plane 5:** layer all 5 planes in PhotoShop / GIMP / Figma at 1920×1080 and verify (a) no plane fights another plane visually, (b) Lantern Gate is the strongest amber hit in the whole composite, (c) Solder Nook + Lantern Gate + Glowhouse are individually nameable, (d) Project Board does NOT compete with the three named buildings, (e) at least one foreground prop crosses the center walk lane area (avatar will pass behind it). Reject and iterate if any test fails.
-
----
-
-## §7 — Self-evaluation rubric (apply before declaring each plane shipped)
-
-Score each plane 0/1 per criterion. Reject and regenerate if any plane scores below 11/14.
-
-| # | Criterion |
-|---|---|
-| 1 | Plane stays within locked palette — no unlisted hues |
-| 2 | No coral, no white, no red, no magenta, no chrome anywhere |
-| 3 | No real-language text, no NPCs, no faces, no avatar |
-| 4 | Painterly damp brush feel — NOT clean digital, NOT photoreal, NOT pixel-art |
-| 5 | Alpha contract honored per §5 (transparent regions correct for the plane's role) |
-| 6 | Material vocabulary matches §5 descriptors — patched/sealed/wet/moss/etc. visible |
-| 7 | Light recipe respected — key/fill/rim/bounce hierarchy correct for this plane |
-| 8 | No skyline-as-rectangle-band (Plane 2 specifically) |
-| 9 | All four named buildings nameable from Plane 3 alone (Plane 3 specifically) |
-| 10 | Lantern Gate is the strongest amber hit on Plane 3 (Plane 3 specifically) |
-| 11 | Foreground occluders are discrete prop islands with crisp alpha edges (Plane 5 specifically) |
-| 12 | At least one foreground prop crosses the center walk lane area (Plane 5 specifically) |
-| 13 | No falling-streak rain anywhere (rain is environmental wetness, runoff, mist only — falling-streak rain ships in SVG overlay) |
-| 14 | Composite test passes when all 5 planes are layered together (no plane fights another) |
-
-Criteria 9-12 only apply to the specific named planes. For other planes, those rows are N/A — score the plane out of 10 instead of 14, with the same ≥80% pass bar.
-
----
-
-## §8 — Drop-in target (for codex slice authoring later)
-
-Codex will compose these 5 PNGs in a future V16 hub-backdrop-redo slice. The composition layer-stack:
-
-```
-<HubZonePlate zoneId="commons-plaza">
-  ├─ <img plane1_sky_fog.png>             (z-index 0, parallax slowest)
-  ├─ <img plane2_far_silhouettes.png>     (z-index 1, parallax slow)
-  ├─ <img plane3_mid_buildings.png>       (z-index 2, parallax base)
-  ├─ <img plane4_walk_plane.png>          (z-index 3, parallax = avatar speed)
-  ├─ Phaser canvas (avatar + Miri + click hitboxes)  (z-index 4)
-  ├─ <SVG overlay state-reactive layer>   (z-index 5, see Claude.ai brief)
-  └─ <img plane5_foreground_occluders.png> (z-index 6, parallax fastest)
+TOOL: NB2 / Gemini 3.1 Flash Image
+SELF-GRADE: 14/15 predicted
+PREDICTED FAILURE MODE: The model may add a moon, stars, or a generic city skyline.
+NEGATIVE INSURANCE: "No stars, no moon, no modern skyscraper geometry, no continuous city rectangle band."
 ```
 
-Avatar walks BETWEEN Plane 4 and Plane 5. Plane 5's prop alpha cutouts deliver partial avatar occlusion. SVG overlay carries lantern halos, rain animation, route pins, dispatch crate, drone markers, puddle ripples, and all 5 reactive states.
+## Plane 2 Prompt - Far Roofline Silhouettes
 
-Don't worry about the parallax math — codex authors that. Your job is to ship 5 PNGs that cleanly composite to the layer stack above.
+```text
+Painterly hand-illustrated game backdrop for Rainline Commons, a cozy cyberpunk infrastructure village in steady rain. Side-on parallax stage, not isometric, not top-down, not a map, not a diorama viewed from above. Locked palette only: deep background #080a12, ink-soft shadows #10131f, mint #84f7d5, sky-blue #79d9ff, amber #ffca7a, violet #9aa2ff, body-text pale mint #ecfff8 only if text is explicitly allowed. Warm amber comes from windows and lantern glass, mint comes from lantern lines and moss seams, cool sky-blue comes from rain-wet surfaces, violet comes only from distant relay pylons. Patched glass, sealed seams, tape, zip ties, blue tarp repairs, steam from grates, drips, water pooling, vines on repurposed structure, glowing moss in cracks, improvised antennas, soft amber windows. Cozy damp infrastructure, lived-in and repaired, never clean corporate tech.
+
+SUBJECT:
+Paint the far-mid village roofline silhouettes that sit in front of Plane 1. This layer is a broken sequence of outer-ring tenement clusters, not a single skyline wall. Each cluster contains 3-5 stacked damp buildings with uneven rooflines, tarped roof patches, small antennas, occasional vine shapes, and a few amber window pinpricks softened by fog. Leave visible gaps between clusters so the Plane 1 sky and rainline fog show through. The silhouette mass uses #10131f with sky-blue wet edge fill, and the window pinpricks are sparse amber at low intensity.
+
+COMPOSITION AND FORMAT:
+Output one 1920x1080 PNG with alpha. The top half above the silhouette tops must be transparent alpha=0. The bottom half contains only the broken far roofline mass, feathered by fog near its top edge. Do not paint any named Commons buildings here; Solder Nook, Lantern Gate, Glowhouse, and Project Board belong to Plane 3. Keep this layer lower contrast than Plane 3.
+
+INHERITANCE / PRESERVE:
+No source image required. Preserve the side-on parallax role: this is a depth layer behind the legibility buildings, not the hero village itself.
+
+NEGATIVES:
+No pure white. No chrome. No text. No people. No faces. No full modern skyscrapers. No continuous rectangle skyline. No old Rainline Plate v1 computer-screen backdrop. No falling rain streaks. No route pins, labels, drones, or board cards.
+
+TOOL: NB2 / Gemini 3.1 Flash Image
+SELF-GRADE: 13/15 predicted
+PREDICTED FAILURE MODE: The model may collapse the silhouettes into a rectangular skyline band.
+NEGATIVE INSURANCE: "Broken clusters with visible fog gaps; never a continuous rectangle skyline."
+```
+
+## Plane 3 Prompt - Mid Buildings / Legibility Layer
+
+```text
+Painterly hand-illustrated game backdrop for Rainline Commons, a cozy cyberpunk infrastructure village in steady rain. Side-on parallax stage, not isometric, not top-down, not a map, not a diorama viewed from above. Locked palette only: deep background #080a12, ink-soft shadows #10131f, mint #84f7d5, sky-blue #79d9ff, amber #ffca7a, violet #9aa2ff, body-text pale mint #ecfff8 only if text is explicitly allowed. Warm amber comes from windows and lantern glass, mint comes from lantern lines and moss seams, cool sky-blue comes from rain-wet surfaces, violet comes only from distant relay pylons. Patched glass, sealed seams, tape, zip ties, blue tarp repairs, steam from grates, drips, water pooling, vines on repurposed structure, glowing moss in cracks, improvised antennas, soft amber windows. Cozy damp infrastructure, lived-in and repaired, never clean corporate tech.
+
+SUBJECT:
+Paint the named Commons buildings as the legibility layer. Left third: Solder Nook is a low, squat wet workshop with a blue-tarp roof tied down by frayed waxed cord, weathered wood planks, patched tin, a right-facing door, one amber slit window, copper-tape seams, a grease rag on a small exterior bench, and a faint mint-tinged smoke wisp from a small chimney. Right-center: Lantern Gate is the tallest silhouette in the whole scene, a warm wet stone arch with an open portal, clustered amber hand-blown lanterns on iron chain inside the arch, mint moss in stone cracks, darker wet base stones, and a faint violet rim on the upper edge. Far-right rear: Glowhouse is only a partial patched-glass roof sliver behind Lantern Gate, with mismatched panes, copper tape, taped cracks, condensation, vines pressing against glass, and a green-gold grow-light bleed. Center: Project Board is demoted to a covered civic doorway under a sagging tin awning, with a waterproof board shape and textureless pinned cards under one small amber lantern; it must not compete with the other buildings.
+
+COMPOSITION AND FORMAT:
+Output one 1920x1080 PNG with alpha. Transparent regions above and around the buildings must reveal Planes 1-2. Lantern Gate occupies roughly the right-center 25% of frame width and about 70% frame height; it is the strongest amber hit. Solder Nook occupies roughly the left third and about 40% frame height. Glowhouse is a far-right rear sliver, roughly 15% frame width and 30% frame height, not a full standalone building. Project Board is center and smaller, roughly 12% frame width and 25% frame height. Keep the lower building foundations aligned with the future walk lane on Plane 4.
+
+INHERITANCE / PRESERVE:
+No source image required. Preserve the current hub canon: Commons is a side-on arrival street; Project Board's full identity lives in `project-board-archive`; Lantern Gate dominates this zone.
+
+NEGATIVES:
+No pure white. No chrome. No hot pink. No saturated red. No coral warning bounce. No readable text or symbols on the board cards. No people. No faces. No avatar. No drones. No route pins. No falling rain streaks. No four equal-weight buildings. No full Glowhouse building. No shopfront reading for Solder Nook.
+
+TOOL: NB2 / Gemini 3.1 Flash Image; escalate to Nano Banana Pro only if NB2 cannot keep all four building roles distinct
+SELF-GRADE: 12/15 predicted
+PREDICTED FAILURE MODE: The model may make all buildings equal weight or render Glowhouse as a full building.
+NEGATIVE INSURANCE: "Lantern Gate tallest and strongest amber; Glowhouse is only a far-right rear glass-roof sliver; Project Board is small."
+```
+
+## Plane 4 Prompt - Walk Plane / Ground
+
+```text
+Painterly hand-illustrated game backdrop for Rainline Commons, a cozy cyberpunk infrastructure village in steady rain. Side-on parallax stage, not isometric, not top-down, not a map, not a diorama viewed from above. Locked palette only: deep background #080a12, ink-soft shadows #10131f, mint #84f7d5, sky-blue #79d9ff, amber #ffca7a, violet #9aa2ff, body-text pale mint #ecfff8 only if text is explicitly allowed. Warm amber comes from windows and lantern glass, mint comes from lantern lines and moss seams, cool sky-blue comes from rain-wet surfaces, violet comes only from distant relay pylons. Patched glass, sealed seams, tape, zip ties, blue tarp repairs, steam from grates, drips, water pooling, vines on repurposed structure, glowing moss in cracks, improvised antennas, soft amber windows. Cozy damp infrastructure, lived-in and repaired, never clean corporate tech.
+
+SUBJECT:
+Paint the wet horizontal walk plane where the avatar will move. The lower half of the frame is rain-dark pavement and cobblestone arrival lane with discrete puddles, amber reflections from Lantern Gate, mint reflections from moss and lantern cable glow, and cool sky-blue reflection in deeper water. Add a drain grate slightly right of center with a low mint-tinted steam wisp, cracked paving stones, rainwater channels along edges, a low curb, and foundation threshold suggestions for Solder Nook and Lantern Gate. The ground should make the player feel physically in the village, not looking at a flat UI backdrop.
+
+COMPOSITION AND FORMAT:
+Output one 1920x1080 PNG with alpha. The upper 50% of the frame must be transparent alpha=0. Imagery exists only in the lower 50%, with the clearest horizontal walking lane through the middle-lower band. Puddles must be irregular and material, not UI rings. Keep the central lane open for avatar traversal.
+
+INHERITANCE / PRESERVE:
+No source image required. Preserve room for Plane 5 occluders and for the Phaser avatar between Plane 4 and Plane 5. This layer should visually connect to the building foundations in Plane 3.
+
+NEGATIVES:
+No pure white. No chrome. No people. No avatar. No Miri. No drones. No route pins. No dispatch crate. No puddle ripple rings. No falling rain streak overlay. No uniform mirror band. No grid, debug circles, labels, or text.
+
+TOOL: NB2 / Gemini 3.1 Flash Image
+SELF-GRADE: 14/15 predicted
+PREDICTED FAILURE MODE: The model may paint a full opaque street scene that blocks deeper layers.
+NEGATIVE INSURANCE: "Upper 50% transparent alpha=0; lower half only ground and immediate walk-lane materials."
+```
+
+## Plane 5 Prompt - Foreground Occluders
+
+```text
+Painterly hand-illustrated game backdrop for Rainline Commons, a cozy cyberpunk infrastructure village in steady rain. Side-on parallax stage, not isometric, not top-down, not a map, not a diorama viewed from above. Locked palette only: deep background #080a12, ink-soft shadows #10131f, mint #84f7d5, sky-blue #79d9ff, amber #ffca7a, violet #9aa2ff, body-text pale mint #ecfff8 only if text is explicitly allowed. Warm amber comes from windows and lantern glass, mint comes from lantern lines and moss seams, cool sky-blue comes from rain-wet surfaces, violet comes only from distant relay pylons. Patched glass, sealed seams, tape, zip ties, blue tarp repairs, steam from grates, drips, water pooling, vines on repurposed structure, glowing moss in cracks, improvised antennas, soft amber windows. Cozy damp infrastructure, lived-in and repaired, never clean corporate tech.
+
+SUBJECT:
+Paint the foreground prop islands that make the avatar pass behind the world. Foreground-left: a tall wet iron lantern post enters from the bottom-left, about 80% frame height, with a small amber glass lantern at the top and waxed cord around the base. Center-left lower third: a half-height wooden rain barrel about 35% frame height, wet staves, oxidized copper hoop bands, water just below the rim, and one drip down the outside. Lower-right: a stack of 2-3 wooden expedition crates about 30% frame height with a damp canvas tarp over the top and mint moss along the bottom edge. Lower-center-right: a cable spool on its side, about 25% frame height, partly in a puddle, with copper-mint cable trailing off-frame. Upper third: a thin iron lantern cable bows across the frame with 4-6 small amber bulbs at irregular intervals. Upper-right: a sagging tin awning edge extends in from the right with visible drip points and dangling cable wisps.
+
+COMPOSITION AND FORMAT:
+Output one 1920x1080 PNG with alpha. The frame is mostly transparent alpha=0 except for discrete opaque prop islands. Props must have crisp alpha edges so the avatar can pass behind them. At least one prop must cross the central walk-lane area without blocking the lane completely. Avoid any continuous foreground band; the player needs transparent gaps between prop islands.
+
+INHERITANCE / PRESERVE:
+No source image required. Preserve the Plane 5 role from `src/village/CommonsPlazaV2Stack.tsx`: it sits above the Phaser avatar layer at z-index 6 and creates partial avatar occlusion.
+
+NEGATIVES:
+No pure white. No chrome. No text. No people. No faces. No avatar. No drones. No route pins. No dispatch crate. No full opaque background. No continuous foreground wall. No oversized prop that blocks the whole lane. No falling rain streaks; only static wetness and small drip points.
+
+TOOL: NB2 / Gemini 3.1 Flash Image; escalate to Nano Banana Pro only if alpha edges or prop separation fail
+SELF-GRADE: 12/15 predicted
+PREDICTED FAILURE MODE: The model may render a single opaque foreground strip instead of transparent prop islands.
+NEGATIVE INSURANCE: "Mostly transparent alpha=0, discrete prop islands, transparent gaps, no continuous foreground band."
+```
+
+## Acceptance Check Before Landing
+
+Reject and reroll or edit before saving into the repo if any of these fail:
+
+- Plane paths and filenames match the runtime contract exactly.
+- Plane 1 is opaque; Planes 2-5 have the required transparent regions.
+- All five files are 1920x1080 PNGs.
+- Plane 3 makes Solder Nook, Lantern Gate, Glowhouse sliver, and Project Board doorway individually nameable.
+- Lantern Gate is the strongest amber hit.
+- Plane 5 has at least one center-lane occluder and remains mostly transparent.
+- No raster plane contains avatar, Miri, drones, route pins, falling rain streaks, puddle rings, debug circles, Project Board micro labels, or readable text.
+- Composite all five planes over the current app before declaring the set done, then run `npm.cmd run visual:qa`.

@@ -1,5 +1,7 @@
 # Visual Design Prompt Brief — New Session Seed
 
+> **Superseded for new work.** Use `visuals/CODEX_PROMPT_AUTHOR_BRIEF.md` plus the live asset-specific package. For Commons Plaza, use `docs/design/COMMONS_PLAZA_V2_GEMINI_RASTER_BRIEF.md`. This file is retained for historical prompt-shape context and still contains older NB2 Pro/Imagen/Sora/Whisk assumptions.
+
 This document seeds a fresh chat session whose only job is to write production-ready prompts for visual and audio assets in the Neon Village project. Hand it to that chat alongside any specific request ("write the NB2 Pro prompt for `hub_zone_commons_plaza_backdrop`") and the chat produces a paste-ready prompt for the named tool.
 
 ## 0. How this session operates

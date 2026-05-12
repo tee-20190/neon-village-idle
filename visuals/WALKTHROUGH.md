@@ -1,5 +1,7 @@
 # Beginner Walkthrough — Generate Your First Visuals
 
+> **Legacy beginner guide.** Use `visuals/README.md` and `visuals/CODEX_PROMPT_AUTHOR_BRIEF.md` for current tool choice. This walkthrough predates the NB2/GPT-Image-2/Veo 3.1 split and is retained only as a gentle first-time operator guide, not as the source of truth for new asset work.
+
 This is a step-by-step guide for someone who has never generated AI art and has never visually designed anything. Follow it in order. Each session has a time estimate and a clear "you're done when…" checkpoint. After each session, save your work — you can stop anytime and come back later.
 
 **Tools we'll use** (consolidated from 5 to 2):

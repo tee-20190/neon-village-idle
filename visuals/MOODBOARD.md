@@ -73,7 +73,7 @@ If sourcing visual references manually (not generation), these search phrases tu
 - "Citizen Sleeper hub art Erlin's Eye"
 - "Disco Elysium rain street painting"
 
-Save anything strong into a separate `references/` subfolder (gitignored). Do **not** train Whisk on copyrighted reference images — only use them for human eyes during prompt-writing.
+Save anything strong into a separate `references/` subfolder (gitignored). Do **not** train or style-transfer copyrighted reference images — only use them for human eyes during prompt-writing.
 
 ## Final calibration question
 

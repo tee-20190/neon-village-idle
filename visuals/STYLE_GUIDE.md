@@ -36,7 +36,8 @@ Avoid pure white. Avoid saturated red, saturated yellow, or hot pink. Avoid blac
 ## Typography
 
 - UI font: Inter (already in CSS). Generated assets should not embed type unless they're specifically labeled signage.
-- In-world type that DOES appear in art (signage, drone tape flags, switchyard placards): hand-lettered, slightly smudged, mixed-case, English with one or two unfamiliar glyphs (suggestive, not legible). No specific real-world languages. No corporate fonts.
+- Background signage, drone tape flags, distant billboards, exterior labels, sticky notes in dioramas, and switchyard placards: squiggle-only marks. No readable English.
+- Diegetic information surfaces whose job is to communicate, such as maps, route lists, posted schedules, and the Project Board chalk surface: English is allowed, but it must read hand-drawn or chalk-rendered. Never use clean Helvetica-style UI text inside generated art.
 - Numerals on art assets: avoid. Numbers belong in UI overlays.
 
 ## Composition Rules
@@ -48,7 +49,8 @@ Avoid pure white. Avoid saturated red, saturated yellow, or hot pink. Avoid blac
   - Project state icons: 128×128 PNG, transparent, single object on neutral mint glow.
   - Resource icons: 64×64 SVG (preferred) or PNG, monochrome+single accent, transparent.
   - Portraits: 256×384 PNG, transparent, ¾ pose.
-  - Video loops: 1024×640, 4-6s, seamlessly looping.
+  - Hub raster planes: 1920×1080 PNG, 16:9, side-on parallax. Plane 1 can be opaque; foreground/mid planes must honor their alpha contract.
+  - Video loops: 1280×720 source by default, 6-10s, seamlessly looping where used as ambience.
 - **Negative space**: leave ~15% breathing room around the subject. UI overlays sit on top.
 - **Detail density**: enough texture to feel hand-crafted, not so busy that thumbnails turn into mush. Test by squinting at 50% scale.
 
@@ -78,17 +80,18 @@ Once a hero asset is approved (the **first** Glowhouse tier-1 image, typically),
 3. Line weight / paint density.
 4. Material vocabulary (the same kind of pipe, the same kind of rust, the same kind of moss).
 
-Use Whisk style-transfer (Google AI Ultra) to enforce this — see `prompts/whisk.md`.
+For tier variants or edits, use source-image-aware editing and explicit preserve clauses. Whisk is deprecated for new work.
 
 ## Generation Strategy by Tool
 
 | Tool | Strength | Use for |
 |------|----------|---------|
-| Imagen 4 | Painterly, atmospheric, strong on environment | Routes, buildings, projects, moodboard |
-| GPT Image 2 | Clean shapes, precise sprite-sheet output, decent typography | Resource icons, sprite tiles, signage, UI illustrations |
-| Whisk | Image-to-image style transfer | Locking the family look once a hero is approved |
-| Veo 3 | High-fidelity short clips, good with camera moves | Lantern Gate dispatch/return ceremony |
-| Sora 2 | Strong on physics + ambient motion | Rain ambience, water reflections, drone hover loops |
+| GPT-Image-2 | Precise composition, transparent backgrounds, clean silhouettes | Buildings, project icons, signage, UI illustrations, specific portraits |
+| Nano Banana 2 / Gemini 3.1 Flash Image | Atmospheric water/fog, painterly depth, source-aware edits | Routes, hub raster planes, maps, boards, tier variants |
+| Nano Banana Pro | Higher-cost hero stills | Steam capsule and marquee hero shots only, or a failed high-stakes raster-plane pass |
+| Veo 3.1 | Short video loops with native audio | Rain ambience, gate dispatch/return ceremony loops |
+
+Deprecated for new work: Imagen, Whisk, and Sora. Historical prompt files may still mention them for provenance.
 
 ## What Belongs in Final Implementation
 

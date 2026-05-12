@@ -133,6 +133,8 @@ Every prompt has these five sections in this order. Don't paraphrase, don't comp
 
 For atmospheric/painterly subjects (buildings, routes, ceremonies, portraits), use the locked preamble in `visuals/prompts/imagen.md`. *Don't be fooled by the filename* — the preamble itself is tool-agnostic and works in NB2 and GPT-Image-2 alike.
 
+**Exception — hub-zone raster planes:** `docs/HUB_VISUAL_DESIGN_DIRECTION.md` locks outdoor hub zones to side-on parallax. Do not paste the old 3/4 isometric preamble into Commons Plaza or later hub-plane prompts; use the side-on hub preamble inside the zone raster package and keep the locked palette/light/tone clauses intact.
+
 For icons/sprites/signage, use the preamble in `visuals/prompts/gpt-image.md`.
 
 The preamble is what enforces palette + light recipe + tone + negative defaults across every generation. **Sparse preamble = sparse output.** The 14/14 approval rate on Sessions 1–3 came from this exact precision.
@@ -167,6 +169,7 @@ For info-surface subjects (maps, boards), don't fight English text — see Text 
 |---|---|---|---|
 | Isometric building portraits (transparent BG) | **GPT-Image-2 (thinking heavy)** | 4/4 | Precise composition, clean transparent BGs, consistent isometric angle. Class-locked. |
 | Building tier upgrades | **NB2 source-image-aware edit** OR GPT-Image-2 (thinking) with t1 attached as ref | High | NB2 edit if you want max identity preservation; GPT-2 if you also want compositional cleanup. |
+| Hub raster planes (side-on parallax) | **NB2 / Gemini** | High | Strongest fit for wet atmosphere, fog, depth separation, and source-aware plane iteration. Use Nano Banana Pro only after an NB2 miss on a high-stakes plane. |
 | Atmospheric route scenes (full-bleed diorama) | **NB2 / Gemini** | 4/5 | Stronger water reflections, atmospheric depth, ambient detail, hits identity items reliably. |
 | Project state icons (128×128 transparent) | **GPT-Image-2 (thinking)** | 3/4 | Honors prompt-specific critical detail call-outs more literally; better silhouette readability at icon scale. Class-locked. |
 | Resource icons (≤64×64 mono+accent) | **Hand-built SVG** | n/a | Faster, smaller, recolorable via CSS variables. Don't use AI-gen for these. |
@@ -199,6 +202,14 @@ For info-surface subjects (maps, boards), don't fight English text — see Text 
 - **Composition language:** *"painterly atmospheric diorama"* — without this, Gemini drifts to a cluttered mid-distance shot. Specify FG/MG/BG depth explicitly.
 - **Identity-first:** if a route is named "Canal Relay Rooftops," the image must show all three — canal, relays, rooftops. Tool that hits the route's literal name wins.
 - **Existing templates:** `visuals/prompts/imagen.md` § Routes has prompts for the five established routes. New routes for Phase 1 expedition variants: copy structure, swap subject.
+
+### Hub raster planes (1920×1080, side-on parallax)
+
+- **Tool:** NB2 / Gemini 3.1 Flash Image. Escalate only the difficult legibility/foreground planes to Nano Banana Pro after NB2 fails.
+- **Preamble:** use the side-on hub preamble in the zone's raster package. Do not use the 3/4 isometric `imagen.md` preamble for hub planes.
+- **Composition:** keep planes separated by alpha contract. Plane 1 may be opaque; planes 2-5 must leave transparent regions where deeper layers show through.
+- **State discipline:** raster paints the world only. State-reactive bulbs, route pins, board cards, rain streaks, puddle rings, drones, Miri, avatar, and labels belong in SVG/React overlays.
+- **Current Commons package:** `docs/design/COMMONS_PLAZA_V2_GEMINI_RASTER_BRIEF.md` (legacy filename, current NB2 package).
 
 ### Project icons (1024×1024 transparent, downsize to 128×128 in-engine)
 

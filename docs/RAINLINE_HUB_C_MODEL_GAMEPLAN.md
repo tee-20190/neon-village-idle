@@ -1,4 +1,7 @@
 # Rainline Hub C-Model Gameplan
+
+> **Implementation/gameplay plan, not current asset-generation source.** Tool references in this older plan can predate the NB2/GPT-Image-2/Veo 3.1 cleanup. For new visual prompts, use `visuals/CODEX_PROMPT_AUTHOR_BRIEF.md`, `docs/HUB_VISUAL_DESIGN_DIRECTION.md`, and the live asset-specific package.
+
 ## 0. Decision lock
 Rainline Commons should ship as **Model C: avatar walk + multiple connected sub-zones** from day one of the hub pivot. This is not a pivot into a Stardew-scale life sim. It is a presentation/navigation pivot for the existing cozy expedition-idle: the sim remains authoritative, the economy and prestige systems remain unchanged, and the core hook remains "the village visibly remembers progress."
 

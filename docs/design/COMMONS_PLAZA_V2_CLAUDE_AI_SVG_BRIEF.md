@@ -10,7 +10,9 @@
 
 **Save Claude.ai's HTML output to:** `visuals/generated/claude-ai/commons_plaza_v2_overlay_raw.html`
 
-**Drop-in target:** codex composites this overlay layer at z-index 5 in the Commons Plaza plate stack (above the Phaser canvas, below Plane 5 foreground occluders). The SVG overlay does NOT paint sky / buildings / ground / static props — those ship as raster planes from Gemini Pro. This overlay carries **state-reactive props + animated elements + diegetic English labels + rain mask** ONLY.
+**Closure note 2026-05-12:** the lifted live overlay intentionally suppresses puddle ripple rings and Project Board micro-label text in CSS because the whole-app `visual:qa` watchlist classifies them as debug-like geometry/text when visible. Treat any older clause below asking for those elements as superseded unless they are redesigned into non-debug art and revalidated.
+
+**Drop-in target:** codex composites this overlay layer at z-index 5 in the Commons Plaza plate stack (above the Phaser canvas, below Plane 5 foreground occluders). The SVG overlay does NOT paint sky / buildings / ground / static props — those ship as raster planes from the current NB2/Gemini package. This overlay carries **state-reactive props + animated elements + diegetic English labels + rain mask** ONLY.
 
 ---
 
@@ -30,7 +32,7 @@ You are designing the **state-reactive overlay layer** for the Commons Plaza out
 
 ## §1 — What this overlay is (one paragraph)
 
-A 16:9 systemic SVG layer that sits at z-index 5 in the Commons Plaza plate stack. It paints the **state-reactive elements** — lantern bulb halos at Lantern Gate, the lantern-string bulbs hanging in the foreground, the rain mask + falling rain (occluded by Plane 5 awnings + Plane 3 architecture), pinned cards on the Project Board doorway, route-pin markers in the walk plane, beacon bloom at the gate, puddle ripple rings, drone-marker positions on the Solder Nook bench, and the dispatch crate placeholder near the center walk pocket. Each element exposes named anchor regions (`data-region`, `data-state`, `data-overlay-id`) so codex can introspect and toggle per state. The overlay does NOT paint sky, distant silhouettes, mid-ground buildings, walk plane, or foreground occluders — those are raster planes painted by Gemini Pro. Your job is the *living layer* on top.
+A 16:9 systemic SVG layer that sits at z-index 5 in the Commons Plaza plate stack. It paints the **state-reactive elements** — lantern bulb halos at Lantern Gate, the lantern-string bulbs hanging in the foreground, the rain mask + falling rain (occluded by Plane 5 awnings + Plane 3 architecture), pinned cards on the Project Board doorway, route-pin markers in the walk plane, beacon bloom at the gate, drone-marker positions on the Solder Nook bench, and the dispatch crate placeholder near the center walk pocket. Each element exposes named anchor regions (`data-region`, `data-state`, `data-overlay-id`) so codex can introspect and toggle per state. The overlay does NOT paint sky, distant silhouettes, mid-ground buildings, walk plane, or foreground occluders — those are raster planes painted by the current NB2/Gemini package. Your job is the *living layer* on top.
 
 ---
 
@@ -64,7 +66,7 @@ A 16:9 systemic SVG layer that sits at z-index 5 in the Commons Plaza plate stac
 
 ## §3 — Tone anchors
 
-**YES (this overlay produces):** amber lantern bulbs as glass-trapped warmth (NOT halos that radiate magic-aura outward — halos are reflected light, not emanated power), sparse painterly rain streaks aligned with depth planes, drip-droplets clinging to the underside of the awning edge, pinned hand-stamped waterproof cards on the project board, route pin markers with mint stringlines connecting to a crate, gentle amber pulse on a beacon when something is mid-flight, gentle coral pennant raising when a return event fires (then settling), puddle ripple rings expanding from a drop-point (stop after 1.6s), drone-marker silhouettes at low alpha indicating who's home vs out.
+**YES (this overlay produces):** amber lantern bulbs as glass-trapped warmth (NOT halos that radiate magic-aura outward — halos are reflected light, not emanated power), sparse painterly rain streaks aligned with depth planes, drip-droplets clinging to the underside of the awning edge, pinned hand-stamped waterproof cards on the project board, route pin markers with mint stringlines connecting to a crate, gentle amber pulse on a beacon when something is mid-flight, gentle coral pennant raising when a return event fires (then settling), and drone-marker silhouettes at low alpha indicating who's home vs out. Puddle rings and micro-label text are currently suppressed in live CSS and require redesign before re-enabling.
 
 **NO:** floating UI elements (no health bars, no XP, no pop-ups, no game-state badges), particle bursts, sparkle clouds, "MAGIC" glows, holographic billboards, screen-glow halos that span the whole frame, lens flares, falling rain rendered as full-frame uniform diagonal strokes, halos that radiate outward as fictional power rather than reflected glass-trapped light, glow filters / bloom filters / blur filters applied globally, daytime rain (it's perpetually evening), text in Helvetica or any clean sans-serif (the "AI-generated UI mockup" tell), color tints applied across the entire SVG to express state.
 
@@ -318,5 +320,5 @@ Score each row 0/1. Reject and regenerate if total < 14/16.
 2. Wait for Claude.ai to produce the HTML artifact.
 3. Save the artifact to `visuals/generated/claude-ai/commons_plaza_v2_overlay_raw.html`.
 4. Apply the §10 rubric. If <14/16, redo.
-5. After raster planes from Gemini Pro also land at `visuals/generated/hub/commons_plaza/plane{1-5}_*.png`, codex authors a future V16 slice spec at `docs/slices/SLICE_V16_COMMONS_PLAZA_BACKDROP_REDO.md` to compose the 5 raster planes + this SVG overlay, replacing the current `<HubZonePlate>` commons branch.
+5. After raster planes from the NB2/Gemini package land at `visuals/generated/hub/commons_plaza/plane{1-5}_*.png`, codex composes the 5 raster planes + this SVG overlay in the existing `CommonsPlazaV2Stack`.
 6. Verify in playtest. If side-on parallax + raster + SVG-overlay does NOT solve the in-world problem, revise the design direction at `docs/HUB_VISUAL_DESIGN_DIRECTION.md` BEFORE authoring the briefs for the remaining 5 zones.

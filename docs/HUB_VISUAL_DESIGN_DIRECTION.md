@@ -97,7 +97,7 @@ Each zone has a hero comp reference, dominant elements, foreground prop anchors,
 
 | Layer kind | Tool | Where it shines |
 |---|---|---|
-| Sky / fog / distant silhouettes / wet ground / water / glass / wood / organic plant mass / atmospheric room lighting | **Gemini Pro raster (PNG)** | brush feel, weather, wetness, organic irregularity |
+| Sky / fog / distant silhouettes / wet ground / water / glass / wood / organic plant mass / atmospheric room lighting | **Nano Banana 2 / Gemini 3.1 Flash Image raster (PNG)** | brush feel, weather, wetness, organic irregularity |
 | Lantern bulbs + halos / rain masks / route pins / board cards / diegetic English labels / seal carvings / state-reactive props / interactable glows / window highlights / puddle rings / reduced-motion static replacements | **Claude.ai HTML/SVG** | precision, labels, animation, masks, state toggles |
 
 **Decision rule:** if it needs brush, weather, fog, wetness, or organic irregularity → raster. If it needs precision, labels, animation, masks, or state toggles → SVG.
@@ -183,8 +183,8 @@ Each plate ships 5 cumulative-escalation states (current contract from V2 spec, 
 ## Briefing pipeline
 
 Per zone:
-1. **Gemini Pro raster brief** at `docs/design/{ZONE}_GEMINI_RASTER_BRIEF.md` — produces 4-5 painted PNG plane layers
+1. **NB2 raster package** at `docs/design/{ZONE}_GEMINI_RASTER_BRIEF.md` — produces 4-5 painted PNG plane layers. Filename may stay legacy for stable references; the live brief must name the current tool.
 2. **Claude.ai SVG overlay brief** at `docs/design/{ZONE}_CLAUDE_AI_SVG_BRIEF.md` — produces single self-contained HTML artifact carrying state-reactive overlay layer
 3. **Codex /goal slice** to lift both into the existing `<HubZonePlate zoneId>` component, replacing the current commons-plaza branch (`HubZonePlate.tsx:61-90`) and the V2 SVG artifact entry for the zone
 
-Commons briefs ship in this commit alongside this spec.
+Commons now has the current external generation package at `docs/design/COMMONS_PLAZA_V2_GEMINI_RASTER_BRIEF.md`; do not continue from older screenshot pain or the deprecated isometric prompt family.

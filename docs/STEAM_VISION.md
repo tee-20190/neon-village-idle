@@ -115,7 +115,7 @@ Capacitor wrap if walking layer was kept light. Phaser on mobile is workable. Mo
 User has Claude Max + GPT Pro + Google AI Ultra. Output ceiling is closer to a small studio than traditional solo. The plan should assume parallel work streams across:
 
 - **Code:** Codex for slice implementation, Claude Code for review/audit, multiple parallel sessions
-- **Visual assets:** GPT Image 2 / Imagen 4 for sprites, cards, capsule art, screenshots — plus Claude/GPT for prompt direction
+- **Visual assets:** GPT-Image-2 for transparent sprites/icons and precise stills; Nano Banana 2 / Gemini 3.1 Flash Image for atmospheric routes, hub planes, maps, and source-aware edits; Nano Banana Pro reserved for Steam capsule or marquee hero failures; Claude/GPT for prompt direction
 - **Video/ambient:** Veo 3 for looping ambience (already shipping rain loop), route departure animations, ceremony loops
 - **Audio:** AI generation (Lyria / MusicFX / Suno-class tools) for ambient beds and SFX. Mastering pass via existing tools.
 - **Copy:** Claude/GPT for Miri dialogue scaling, route intel, project descriptions, tutorial flow, Steam store copy, press kit

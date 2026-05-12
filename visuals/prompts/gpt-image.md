@@ -1,14 +1,14 @@
 # GPT Image 2 Prompt Library
 
-For GPT Pro → image generation. GPT Image 2 is stronger than Imagen at:
+For GPT Pro → image generation. GPT Image 2 is stronger than atmospheric generators at:
 - Sprite-sheet output (asks honor "transparent background" reliably)
 - Typography that should appear in art (signage, labels)
 - Iterating on a fixed compositional grid
 - Resource icons and HUD illustrations
 
-Use Imagen for environments and atmosphere; use GPT Image for **icons, signage, and any asset where shape clarity matters more than painterly mood**.
+Use NB2/Gemini for environments and atmosphere; use GPT Image for **icons, signage, and any asset where shape clarity matters more than painterly mood**.
 
-**Style preamble** — same family as Imagen but tightened for the icon/sprite use case:
+**Style preamble** — same family as the locked painterly palette but tightened for the icon/sprite use case:
 
 ```
 Cozy cyberpunk infrastructure illustration, hand-painted game asset style. Palette: deep ink (#080a12), mint #84f7d5, sky blue #79d9ff, amber #ffca7a, violet #9aa2ff, coral #ff8c8c, off-white text #ecfff8. Painterly textures, soft neon glow, wet rainy materials, repaired-and-taped vibe. Strict negatives: pure white, chrome, clinical LED, photoreal human faces, real legible language text. Output transparent background unless otherwise specified.
@@ -153,4 +153,4 @@ This prevents Imagen/GPT from inserting invented English brand names that break 
 GPT Image's known weaknesses:
 - It fights the negative palette occasionally — re-prompting with the palette named in hex twice usually fixes it.
 - It will produce illegible text by default, which is what we want here. Lean in.
-- It struggles with painterly atmospheric environments — fall back to Imagen for those.
+- It struggles with painterly atmospheric environments — use NB2/Gemini for those.

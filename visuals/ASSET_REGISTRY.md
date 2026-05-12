@@ -94,7 +94,7 @@ Status legend:
 Recommended order to maximize style coherence:
 
 1. **`glowhouse_t1`** — first hero asset. Iterate until approved. This locks the entire visual family.
-2. Run Whisk style-transfer using `glowhouse_t1` as the reference for every subsequent building tier and the 5 route cards.
+2. For variants, use source-image-aware editing with explicit preserve clauses. Whisk is deprecated for new work.
 3. **Routes** (5) — Market Alley first since it's the first-run route.
 4. **Remaining buildings** (3 buildings × 3 tiers).
 5. **Projects** (4 detail icons).
@@ -109,6 +109,6 @@ A generation is rejected if any of:
 - Pure white surfaces appear (palette violation).
 - A wholly new hue family appears (cyan-green, hot pink, true red).
 - Type appears that's a real language word (signs should be suggestive, not legible).
-- Composition is centered camera-on (must be 3/4 isometric for buildings/routes).
+- Composition is centered camera-on (buildings/routes use 3/4 isometric or diorama framing; hub raster planes use the side-on parallax contract in their live package).
 - Subject < 40% of frame (subject must dominate).
 - Style-family drift (compare side-by-side with current approved hero).

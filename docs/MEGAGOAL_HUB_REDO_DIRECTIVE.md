@@ -1,5 +1,7 @@
 # Megagoal — Hub Backdrop Redo + Asset Payload + Housekeeping
 
+> **Historical directive. Do not run now.** V16-V18 have shipped. Its references to Gemini Pro and missing Commons raster-plane handling are superseded by `docs/design/COMMONS_PLAZA_V2_GEMINI_RASTER_BRIEF.md`, `docs/INDEX.md`, and the current `visual:qa` harness.
+
 **Authored:** 2026-05-09 by Claude after a 3-turn GPT 5.5 Pro Extended design collab + Commons Plaza v2 overlay shipped from Claude.ai.
 
 **Purpose:** This is the paste-ready `/goal` directive for Codex. The dev is going out for a few hours and wants codex to ship a multi-slice megagoal autonomously. Slice queue is V16–V18. All design work is locked; codex implements against existing specs.
