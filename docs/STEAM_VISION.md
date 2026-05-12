@@ -41,11 +41,11 @@ This is the resolution to Fork 3 below. Walking the character is flavor. Village
 | Dimension | % | Top fact |
 |---|---|---|
 | Mechanics | ~70% | Core loop + 2 prestige layers + automation + signal archive + conditions all implemented and tested |
-| Content | ~35% | 4 buildings, 6 routes, 5 projects, 3 primers, 3 seals, 8 archive records, 4 conditions |
-| Polish | ~55% | Settings, reduced motion, save export/import, local achievements, offline catch-up reports, error recovery, and in-game reset confirmations exist; audio, full tutorial, and final asset pass remain |
+| Content | ~65% | Lower-bound EA counts are now present in source: 4 buildings, 16 routes, 15 projects, 11 primers, 9 seals, 24 archive records, 12 conditions, 24 drops / 6 sets, and 12 companions; content approval and human validation remain open |
+| Polish | ~60% | Settings, reduced motion, save export/import, local achievements, offline catch-up reports, error recovery, in-game reset confirmations, visual QA, and several flagship visual lifts exist; audio reveal cues, Commons rasters, playtest proof, and final asset approval remain |
 | Steam plumbing | ~40% | Electron shell exists, now defaults to a normal Steam game window, with desktop saves, App ID config, achievement IPC, achievement manifest export, rich presence IPC, packaging, and navigation guards; Steam Cloud, depot setup, real app registration, and store assets remain external |
 
-Architectural strengths: sim authoritative, balance simulator, save migration ladder v1→v16, walking layer audited and called honestly, 17 test files. **The foundation does not need rewrites.** Don't let yourself rebuild it.
+Architectural strengths: sim authoritative, balance simulator, save migration ladder v1→v22, walking layer audited and called honestly, and 88 source test files. **The foundation does not need rewrites.** Don't let yourself rebuild it.
 
 Architectural risk: plain JS numbers. No BigNumber. Late-game cannot scale exponentially. This is one of the forks below.
 
@@ -69,33 +69,29 @@ These four decisions cascaded into everything else. All resolved before Phase 1 
 
 ## The path
 
-**Phase 0 — Foundation finish (now → ~July 2026)**
-Hold the line on NEXT_PLAN. Finish 0.3A → 0.5. After 0.5 lands, hold the forks meeting. Don't open Phase 1 until forks are resolved.
+**Current EA gate (refreshed 2026-05-12)**
+The repo has moved past the original foundation plan and the first content-density targets. The next gate is not another broad system or art wave; it is product proof:
 
-**Phase 1 — Content density (3-6 months, ~Aug 2026 → Jan 2027)**
-Multiply existing systems. **Add zero new systems** unless a fork demands it.
+1. Reconcile stale docs against current `main`.
+2. Build a 15/60/120-minute first-session playtest packet with telemetry.
+3. Prove Commons Plaza v2 and the walkable hub improve player understanding and desire to continue.
+4. Run Steamworks/store/desktop packaging work against real platform inputs.
+5. Use playtest findings to decide whether `production.ts`, hub-zone mechanics, audio reveal cues, or Commons rasters are the next bottleneck.
 
-| System | Now | EA target |
-|---|---|---|
-| Routes | 5 | 12-15 (branching unlocks) |
-| Buildings | 4 | 6-8 |
-| Projects | 4 | 12-15 (civic chains, M6) |
-| Memory Primers | 3 | 8-10 |
-| Watershed seals | 3 | 6-8 |
-| Signal Archive | 4 | 15-20 |
-| Rainline Conditions | 1 | 6-8 |
-| Miri dialogue | ~45 | 200+ |
+| System | Current source count | EA target status |
+|---|---:|---|
+| Routes | 16 | Lower-bound target met |
+| Buildings | 4 | Still compact by design |
+| Projects | 15 | Lower-bound target met |
+| Memory Primers | 11 | Lower-bound target met |
+| Watershed seals | 9 | Lower-bound target met |
+| Signal Archive records | 24 | Lower-bound target met |
+| Rainline Conditions | 12 | Lower-bound target met |
+| Drops / sets | 24 / 6 | Hybrid roster present; tuning needs playtest proof |
+| Companions | 12 | Hybrid roster present; visual identity still placeholder-light |
 
-NEXT_PLAN explicitly defers content scaling. At some point you flip from "stabilize" to "scale." That moment is after 0.5 and the forks meeting.
-
-**Phase 2 — BigNumber + rebalance (~Feb 2027, 1-2 months)**
-Only if Fork 1 = yes. Add `break_eternity.js`. Suffix system (`formatShort` → K/M/B/T/Qa/Qi/Sx/Sp/Oc/No/Dc and beyond). Retune Phase 1 content for exponential scaling. Save migration v17.
-
-**Phase 3 — Hygiene (~Mar-May 2027, 2-3 months)**
-Settings menu, audio (ambient bed + SFX), tutorial overlay, save export/import (string + file), 50-100 achievements wired to Steam later, notifications polish, accessibility pass.
-
-**Phase 4 - Steam plumbing (~Apr-May 2027, overlaps Phase 3)**
-**Electron** for distribution (Tauri rejected 2026-05-05 - transparent macOS windows require `macOSPrivateApi` which blocks Mac App Store; see `docs/research/DESKTOP_HITTEST_RESEARCH_2026_05.md`). Steamworks SDK, Cloud saves, achievement sync, depots, release branch, production App ID, press kit packaging, and demo build (~2 hours). **Windows-first EA.** Store-page readiness now starts in P0, not Phase 4; see `docs/STEAM_PAGE_READINESS_P0.md`.
+**Post-EA / conditional work**
+BigNumber remains rejected for EA. Production Steamworks setup, depot/release branch work, Steam Cloud decisions, store assets, and hardware/package QA remain platform/manual work. Additional world zones, new systems, mobile, and companion dock stay post-EA unless player evidence reopens them.
 
 **Demoted to post-EA (2026-05-06 hybrid pivot):** native node addon for per-region click-through (slice 0.12) and the companion-dock shell. These were locked as EA-critical under the 2026-05-05 companion-lane decision; the hybrid pivot reclassifies them as the post-EA path that lights up companion mode as a secondary feature. Electron itself stays in scope for full-screen Windows distribution. macOS still deferred to post-EA bridge for the same reasons (no doc-proven public-API equivalent to Win32 region shaping). Roughly 2.0–3.5 weeks reclaimed from the EA critical path; see `docs/PHASE_1_PLAN.md` for slice-level reallocation.
 
@@ -127,29 +123,26 @@ User has Claude Max + GPT Pro + Google AI Ultra. Output ceiling is closer to a s
 
 ## Realistic timeline (with AI tooling held to discipline)
 
-- Foundation finish: **mid-2026**
-- Phase 1 done: **late 2026**
-- Phase 2 + 3 (BigNumber + hygiene): **Q1 2027**
-- Phase P0 page readiness and marketing start: **May 2026**
-- Quiet wishlist seeding: **October 2026**
-- Demo rehearsal / beta: **February 2027**
-- Phase 4 Steam plumbing: **Q2 2027**
-- Primary Next Fest: **June 2027**
-- EA launch: **4-8 weeks after June 2027 Next Fest if gates clear**
-- 1.0: **mid 2028**
-- Mobile: **late 2028**
+As of 2026-05-12, the code-side foundation and first content-density targets are ahead of the original dated phase plan. The schedule is now evidence-gated rather than calendar-gated:
+
+- First-session playtest packet plus telemetry: **next Codex slice**
+- Commons raster plane intake and human art verdict: **after generated planes exist**
+- Steam page, capsule, and screenshot packet: **after Commons/playtest gate**
+- Desktop packaging and Steamworks real-App-ID smoke: **when Steamworks account/depot inputs exist**
+- EA launch: **only after playtest, store, packaging, content approval, and platform gates clear**
+- 1.0 and mobile: **post-EA**
 
 If coherence discipline slips (AI-generated assets without curation, dialogue lines that don't match Miri's voice, audio that doesn't fit the rainline aesthetic) the timeline doesn't actually move — Steam reviewers see slop and reviews tank. The eval framework is what keeps the compressed timeline real.
 
 ## Top risks
 
-1. **Content scarcity at EA.** Steam reviewers demolish thin idle games. Phase 1 must land at the targets above.
-2. **Scope creep on systems.** NEXT_PLAN guards against this; keep guarding.
-3. **No wishlist runway.** Start marketing earlier than feels comfortable. Month 6, not month 12.
-4. **Walking-layer ambivalence.** If unresolved, you'll over-invest or under-invest. Resolve at forks meeting.
-5. **BigNumber procrastination.** Each month delayed is more save-migration pain.
-6. **Identity drift.** Cozy idle is narrow but real. Don't accidentally NGU-clone.
-7. **Solo burnout.** Real risk on 18-month timelines. Build in plateaus.
+1. **Unvalidated first-session loop.** Green tests and balance sims do not prove that players understand route returns, collection equips, village change, or why they should come back.
+2. **Walking hub as decoration.** Each zone needs a resource-decision answer before more zone art is commissioned.
+3. **Commons not storeproof yet.** The flagship Commons raster planes still need intake, QA, and human screenshot verdict.
+4. **Audio/reveal mismatch.** Reveal cues should wait until the thing they celebrate has a proved mechanical or emotional role.
+5. **Platform/store work outside code.** Steamworks setup, depot/release branch work, store assets, package QA, and content approval remain manual gates.
+6. **Identity drift.** Cozy idle is narrow but real. Do not turn playtest feedback into broad new systems before fixing the proven bottleneck.
+7. **Solo burnout.** Real risk on long timelines. Use gates to kill fake work early.
 
 ## Pricing logic
 
@@ -163,15 +156,13 @@ Cozy idle market punishes overpricing. Comp range:
 
 For a cozy idle with strong art direction and ~10-15 hours of EA content: **$7.99 EA**, **$9.99-12.99 1.0**, paid expansion DLCs at $4.99-7.99 if the long arc holds.
 
-## First concrete move (2026-05-06)
+## First concrete move (2026-05-12)
 
-Forks are locked. Slices 0.3A → 0.6.x are landed. Painted-hub-pivot work is on `main`. The current concrete move is **Slice 0.13 — Ascension Spine** (see `docs/slices/SLICE_0_13_ASCENSION_SPINE.md`), executed via Codex `/goal` as a bundled implementation run. This slice covers save schema v17→v18, PhaserVillage full-screen mode flip, diegetic atlas object, atlas panel UI, and player-pick first-route carryover.
-
-Sibling deliverables track in parallel: the Greenline postcard illustration runs through the Imagen / GPT 5.5 Pro Extended visual pipeline; Miri's atlas-reveal dialogue runs through a Claude prompt. Neither blocks the Codex slice — the atlas panel ships with a fallback rectangle for the illustration and a neutral one-liner for Miri. When sibling deliverables drop, they replace the fallback at known asset paths; the panel renders correctly in either state.
+Ship the EA playtest-gate packet before commissioning more hub-zone art. The packet should add dev-only telemetry export, effective-percent collection UI honesty, a 15/60/120-minute first-session test script, and a hub-zone mechanical-answer audit. Commons raster generation may continue externally from the locked brief, but further zone art waits for the Commons/playtest verdict.
 
 ## Open follow-ups (lower priority)
 
-- Composer/SFX brief — when audio enters Phase 3
-- Steam capsule final asset acceptance - after P0 capsule directions are tested
-- Press kit template — after the P0 page packet and first capsule/capture tests stabilize
-- Mobile technical prototype — when EA is ~3 months out
+- Reveal-cue SFX brief after collection/reveal surfaces pass playtest.
+- Steam capsule final asset acceptance after Commons/storeproof screenshots pass.
+- Press kit template after the store packet and first capsule/capture tests stabilize.
+- Mobile technical prototype after EA stabilizes.
