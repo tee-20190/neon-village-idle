@@ -38,7 +38,7 @@ Status legend:
 | `proj_archive_terminal` | project | Archive terminal detail | 128×128 PNG | GPT Image 2 (thinking) | **approved** |
 | **Portraits** ||||||
 | `portrait_miri` | portrait | Miri ¾ pose. Practical, dry. Layered raincoat, tool belt | 256×384 PNG | GPT Image 2 (thinking) | **approved** |
-| `portrait_player` | portrait | Player avatar (player has no canon look — generic crew, hooded raincoat) | 256×384 PNG | Gemini Nano Banana | **approved** |
+| `portrait_player` | portrait | Player avatar/crew-operator reference; evaluated by V24 and parked because no current surface benefits enough to canonize the player portrait | 1696×2528 JPG master | Gemini Nano Banana | **approved; parked V24** |
 | **Resources** (HUD icons) ||||||
 | `icon_biomass` | icon | Glowing leaf cluster | 64×64 SVG | hand-built | **approved** |
 | `icon_parts` | icon | Pressed metal sheet with rivets | 64×64 SVG | hand-built | **approved** |
