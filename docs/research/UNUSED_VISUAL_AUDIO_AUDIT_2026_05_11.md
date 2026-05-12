@@ -12,13 +12,11 @@ The project is not out of art.
 
 Most large "unused" files are source masters, rejected variants, screenshot evidence, or originals whose optimized derivatives are already wired. The actually actionable unused bucket is smaller and should be handled deliberately.
 
-Highest-leverage existing assets still worth using after V21:
+Highest-leverage existing assets still worth using after V22:
 
-1. Remaining state-specific building alternate:
-   - `visuals/generated/buildings/lantern_gate_t3_beacon_lit.png`
-2. `visuals/generated/hub_marks/rainline_commons_hub_mark_4k_alpha*.png`
-3. `visuals/generated/portraits/portrait_player.jpg`
-4. Old whole-village runtime backdrops as fallback/reference only:
+1. `visuals/generated/hub_marks/rainline_commons_hub_mark_4k_alpha*.png`
+2. `visuals/generated/portraits/portrait_player.jpg`
+3. Old whole-village runtime backdrops as fallback/reference only:
    - `visuals/generated/runtime/village_hero_v2_runtime.jpg`
    - `visuals/generated/runtime/hub_backdrop_v2_fallback_runtime.jpg`
 
@@ -39,7 +37,7 @@ Audio is different: the production audio set is largely wired. The remaining hig
 | 1 | `visuals/generated/video/vid_rain_ambience.webm` | Shipped V19 | High | Mounted on the title screen by `src/ui/TitleScreen.tsx` as a muted ambience layer. Reduced Motion omits the video element and keeps the existing static/SVG title fallback. Verified 2026-05-11 with targeted tests, full suite, build, and browser smoke. |
 | 2 | `visuals/generated/buildings/project_board_t3_switchyard_active.png` | Shipped V20 | High | Runtime derivative `visuals/generated/runtime/project_board_switchyard_active_512.webp` now mounts in `src/ui/ProjectBoardPanel.tsx` only after `map-the-switchyard` is completed. Source master remains preserved. |
 | 3 | `visuals/generated/buildings/glowhouse_t3_skylights.png` | Shipped V21 | Medium-high | Runtime derivative `visuals/generated/runtime/glowhouse_skylights_512.webp` now mounts in `src/App.tsx` inside `GreenhousePanel` only after `patch-glowhouse-skylights` is completed. Source master remains preserved. |
-| 4 | `visuals/generated/buildings/lantern_gate_t3_beacon_lit.png` | Yes, with caution | Medium-high | Strong dispatch/gate state art. Purple beacon lights are slightly off the locked palette, so use after a small review/crop/downscale pass, not blindly as a flagship. |
+| 4 | `visuals/generated/buildings/lantern_gate_t3_beacon_lit.png` | Parked V22 | Medium if repaired | Source is visually strong but not runtime-ready: opaque baked checkerboard persists through enclosed arch/cable regions, aggressive alpha cleanup damages glow/detail, and purple lamps need palette correction. Do not mount until a clean alpha/mask pass is approved. |
 | 5 | `visuals/generated/hub_marks/rainline_commons_hub_mark_4k_alpha*.png` | Yes, constrained | Medium | Registry says approved/parked. Use for menu/Atlas/zone identity or Steam support, not diegetic signage inside the world. Needs alpha cleanup/downscale before runtime. |
 | 6 | `visuals/generated/portraits/portrait_player.jpg` | Yes, optional | Medium-low | Approved and visually coherent. Use only where a faceless/player-projection identity helps. Do not over-canonize the player. |
 | 7 | `visuals/generated/runtime/village_hero_v2_runtime.jpg` and `hub_backdrop_v2_fallback_runtime.jpg` | Usable fallback | Low | Runtime-sized and valid, but the hub-redo direction supersedes this whole-village backdrop grammar. Keep for fallback, marketing comparison, or regression reference. |
@@ -130,5 +128,5 @@ Claude/GPT outputs should be treated as inputs, not authority. Before asking for
 
 The practical next design slice is now one of:
 
-- evaluate and, if worthwhile, mount `lantern_gate_t3_beacon_lit.png` after runtime-safe derivative generation and palette/crop review;
+- evaluate and, if worthwhile, create runtime-safe derivatives for `visuals/generated/hub_marks/rainline_commons_hub_mark_4k_alpha*.png` on an existing non-diegetic identity surface;
 - produce and land the Commons Plaza raster planes, then playtest before continuing hub-zone production.

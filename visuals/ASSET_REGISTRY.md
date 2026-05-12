@@ -21,6 +21,7 @@ Status legend:
 | `lantern_gate_t1` | building | Lantern Gate base — strung lanterns, dispatch arch | 512×512 PNG | GPT Image 2 (thinking) | **approved** |
 | `lantern_gate_t2` | building | Lantern Gate + beacon project | 512×512 PNG | GPT Image 2 (thinking) | **approved** |
 | `lantern_gate_t3` | building | Lantern Gate fully developed (drone pad, signal pylons) | 512×512 PNG | GPT Image 2 (thinking) | **approved** |
+| `lantern_gate_t3_beacon_lit` | building alternate | Lantern Gate beacon-lit source; evaluated by V22 and parked because baked checkerboard/alpha recovery plus purple lamps are not runtime-safe enough for mounting | 1254x1254 PNG master | GPT Image 2 (thinking) | **parked V22; do not mount until clean alpha/palette pass** |
 | `project_board_t1` | building | Project Board base — rainproof corkboard, pinned notes | 512×512 PNG | GPT Image 2 (thinking) | **approved** |
 | `project_board_t2` | building | Project Board + switchyard map pinned | 512×512 PNG | GPT Image 2 (thinking) | **approved** |
 | `project_board_t3` | building | Project Board + archive terminal + index card binder | 512×512 PNG | GPT Image 2 (thinking) | **approved** |
