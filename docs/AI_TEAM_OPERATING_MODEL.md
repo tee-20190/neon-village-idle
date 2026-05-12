@@ -6,7 +6,7 @@ This project uses Codex as the team lead and repo-truth gate for Neon Village Id
 
 - **User**: project owner, final taste/business decision-maker, and manual bridge between external systems.
 - **Codex**: team lead, task dispatcher, local implementation agent, source-of-truth verifier, and final integration gate.
-- **GPT 5.5 Pro Extended / ChatGPT web**: senior product and game-design strategist for idle-loop critique, roadmap/gameplan review, deep research, and ranked next-slice thinking.
+- **GPT 5.5 Pro Extended / ChatGPT web**: senior product and game-design strategist for idle-loop critique, roadmap/gameplan review, deep research, and ranked next-slice thinking. It has read-only access to the project's main GitHub repo when the project connector is available.
 - **Claude Opus 4.7 / Claude Code**: skeptical reviewer for specs, patches, stale assumptions, architecture risk, and whether work actually improves idle-game satisfaction.
 - **Claude.ai Design**: visual-art-direction reviewer for generated assets, screenshots, styleboards, prompts, and identity-drift checks.
 - **Gemini / Google AI Studio**: production surface for image, video, and audio generation experiments such as Nano Banana, Veo, and Lyria-style workflows.
@@ -16,6 +16,8 @@ This project uses Codex as the team lead and repo-truth gate for Neon Village Id
 Codex decides when outside help is useful, writes the prompt or review brief, and tells the user exactly what to paste, attach, download, screenshot, or bring back.
 
 External model output is input, not authority. Codex verifies claims against the current repo before implementing, accepting, documenting, or shipping anything.
+
+GPT's GitHub access is read-only and points at main. It may not include unpushed local changes, generated local artifacts, working-tree dirt, local screenshots, or current runtime behavior unless the user or Codex provides them explicitly.
 
 The user may manually bridge all external systems. Codex should ask for that bridge whenever it materially improves the decision or production quality.
 

@@ -2,7 +2,7 @@
 
 **Single entry point for the Neon Village docs tree.** Read this first; every other doc is reachable from here.
 
-Last updated: 2026-05-12 (AI team operating model added; Visual QA harness added; V24 player portrait evaluation parked; unused-asset audit reconciled).
+Last updated: 2026-05-12 (AI team operating model added and GPT repo-access clarified; Visual QA harness added; V24 player portrait evaluation parked; unused-asset audit reconciled).
 
 ---
 
