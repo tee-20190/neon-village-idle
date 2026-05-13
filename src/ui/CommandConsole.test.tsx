@@ -54,7 +54,7 @@ describe("CommandConsole", () => {
     expect(screen.getByLabelText("Routes").textContent).toContain("Timer");
     expect(screen.getByLabelText("Routes").textContent).toContain("Reward");
     expect(screen.getByLabelText("Known routes").textContent).toContain("Short repeat");
-    expect(screen.getByLabelText("Known routes").textContent).toContain("Steady salvage");
+    expect(screen.getByLabelText("Known routes").textContent).toContain("Bigger haul");
     expect(screen.getByLabelText("Known routes").textContent).toContain("Richer, longer");
 
     const projects = screen.getByLabelText("Project Board");

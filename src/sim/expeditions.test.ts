@@ -107,8 +107,9 @@ describe("expedition completion contracts", () => {
     );
     const returned = advanceGame(running, running.expedition.durationMs);
 
-    expect(returned.resources.scrap).toBeGreaterThanOrEqual(27);
+    expect(returned.resources.scrap).toBeGreaterThanOrEqual(37);
     expect(returned.resources.parts).toBe(1);
+    expect(returned.resources.routeData).toBe(1);
     expect(getRouteLockReason(returned, "flooded_server_farm")).toBeNull();
     expect(getAvailableVillageProjectIds(returned)).toContain(
       "patch-glowhouse-skylights"

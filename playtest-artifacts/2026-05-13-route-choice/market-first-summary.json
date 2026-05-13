@@ -8,8 +8,8 @@
     "return": "C:\\Users\\15516\\Desktop\\neon-village-idle\\playtest-artifacts\\2026-05-13-route-choice\\market-first-return.png",
     "reselectedReady": null
   },
-  "routeChoiceText": "ROUTES\nMarket Alley Ruins\nCOST\n1 supplies\nTIMER\n1:00\nREWARD\n8 scrap\nCHANCE\n5% 4 scrap\n\nFirst clear: 20 scrap, 1 route data\n\nDispatch Market Alley Ruins\nR01\nMarket Alley Ruins\nShort repeat\nR1B\nRooftop Scrapline\nSteady salvage\nR02\nFlooded Server Farm\nAfter starter return",
-  "readyRouteText": "ROUTES\nMarket Alley Ruins\nCOST\n1 supplies\nTIMER\n1:00\nREWARD\n8 scrap\nCHANCE\n5% 4 scrap\n\nFirst clear: 20 scrap, 1 route data\n\nDispatch Market Alley Ruins\nR01\nMarket Alley Ruins\nShort repeat\nR1B\nRooftop Scrapline\nSteady salvage\nR02\nFlooded Server Farm\nAfter starter return",
+  "routeChoiceText": "ROUTES\nMarket Alley Ruins\nCOST\n1 supplies\nTIMER\n1:00\nREWARD\n8 scrap\nCHANCE\n5% 4 scrap\n\nFirst clear: 20 scrap, 1 route data\n\nDispatch Market Alley Ruins\nR01\nMarket Alley Ruins\nShort repeat\nR1B\nRooftop Scrapline\nBigger haul\nR02\nFlooded Server Farm\nAfter starter return",
+  "readyRouteText": "ROUTES\nMarket Alley Ruins\nCOST\n1 supplies\nTIMER\n1:00\nREWARD\n8 scrap\nCHANCE\n5% 4 scrap\n\nFirst clear: 20 scrap, 1 route data\n\nDispatch Market Alley Ruins\nR01\nMarket Alley Ruins\nShort repeat\nR1B\nRooftop Scrapline\nBigger haul\nR02\nFlooded Server Farm\nAfter starter return",
   "selectionRevertedBeforeDispatch": false,
   "reselectedRouteText": null,
   "returnText": "LATEST RETURN\nMarket Alley Ruins: +8 scrap. Miri stamps the map before anyone can call it luck.\nNEXT PAYOFF\nPress parts for Skylights\nRoute link: Market Alley Ruins points to Flooded Server Farm for Skylights.",

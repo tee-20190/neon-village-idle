@@ -18,7 +18,7 @@ const allRuns = [
   },
   {
     label: "rooftop-first",
-    routeButton: "R1B Rooftop Scrapline Steady salvage",
+    routeButton: "R1B Rooftop Scrapline Bigger haul",
     routeName: "Rooftop Scrapline",
     convertClicks: 6,
     packClicks: 2
@@ -209,3 +209,4 @@ try {
 await saveText("route-choice-playtest-summary.json", JSON.stringify(summaries, null, 2));
 out("all runs complete");
 console.log(JSON.stringify(summaries, null, 2));
+process.exit(0);

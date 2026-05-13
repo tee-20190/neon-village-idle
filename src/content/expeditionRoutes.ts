@@ -74,7 +74,7 @@ export const ROUTES: Record<RouteId, RouteDefinition> = {
     name: "Rooftop Scrapline",
     glyph: "R1B",
     description:
-      "A medium starter route across awnings, antenna braces, and dry-ish scrap baskets.",
+      "A slower starter route across awnings, antenna braces, and fuller dry-ish scrap baskets.",
     returnFlavor:
       "A rooftop runner drops in with tied scrap bundles and one smugly dry parts pouch.",
     firstClearIntel:
@@ -87,8 +87,9 @@ export const ROUTES: Record<RouteId, RouteDefinition> = {
       scrap: 13
     },
     firstClearRewards: [
-      { resource: "scrap", amount: 14 },
-      { resource: "parts", amount: 1 }
+      { resource: "scrap", amount: 24 },
+      { resource: "parts", amount: 1 },
+      { resource: "routeData", amount: 1 }
     ],
     chanceRewards: [
       {

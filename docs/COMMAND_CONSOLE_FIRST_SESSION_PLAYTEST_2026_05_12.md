@@ -128,4 +128,5 @@ Source: two-run Playwright harness at `playtest-artifacts/2026-05-13-route-choic
 - Rooftop started at 2:25 and returned at 3:55.
 - Both runs exported telemetry with no console or page errors.
 - Return-strip causality is now visible for both starter routes: Market and Rooftop each point the next payoff toward Flooded Server Farm for Skylights.
-- Route choice is technically working, but agency is still not strong enough: Rooftop costs more, takes longer, and still needs a clearer first-choice payoff before this is a public live-link slice.
+- Rooftop now reads as the slower bigger-haul starter route: 2 supplies, 1:30, +13 repeat scrap, and a first-clear bundle of +24 scrap, +1 parts, +1 route data.
+- Route choice is locally functional and less arbitrary than the first pass. The remaining proof is human comprehension: do testers recognize Market as the fast repeat and Rooftop as the slower bigger opener without coaching?

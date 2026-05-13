@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "sessionId": "playtest-mp4dgmyr-fskl8p",
-  "exportedAtMs": 1778695776958,
+  "sessionId": "playtest-mp4dypbj-a7y9n6",
+  "exportedAtMs": 1778696619810,
   "eventCount": 8,
   "context": {
     "totalElapsedMs": 133000,
@@ -96,8 +96,8 @@
         "parts": 1,
         "supplies": 0
       },
-      "id": "playtest-mp4dgmyr-fskl8p-1",
-      "timestampMs": 1778695667768
+      "id": "playtest-mp4dypbj-a7y9n6-1",
+      "timestampMs": 1778696510714
     },
     {
       "type": "manual_conversion",
@@ -115,8 +115,8 @@
         "parts": 2,
         "supplies": 0
       },
-      "id": "playtest-mp4dgmyr-fskl8p-2",
-      "timestampMs": 1778695691900
+      "id": "playtest-mp4dypbj-a7y9n6-2",
+      "timestampMs": 1778696534919
     },
     {
       "type": "manual_conversion",
@@ -134,8 +134,8 @@
         "parts": 3,
         "supplies": 0
       },
-      "id": "playtest-mp4dgmyr-fskl8p-3",
-      "timestampMs": 1778695715934
+      "id": "playtest-mp4dypbj-a7y9n6-3",
+      "timestampMs": 1778696558759
     },
     {
       "type": "manual_conversion",
@@ -153,8 +153,8 @@
         "parts": 0,
         "supplies": 1
       },
-      "id": "playtest-mp4dgmyr-fskl8p-4",
-      "timestampMs": 1778695716176
+      "id": "playtest-mp4dypbj-a7y9n6-4",
+      "timestampMs": 1778696559030
     },
     {
       "type": "route_started",
@@ -163,8 +163,8 @@
       "previewDurationMs": 60000,
       "actualDurationMs": 60000,
       "suppliesSpent": 1,
-      "id": "playtest-mp4dgmyr-fskl8p-5",
-      "timestampMs": 1778695716684
+      "id": "playtest-mp4dypbj-a7y9n6-5",
+      "timestampMs": 1778696559541
     },
     {
       "type": "route_finished",
@@ -175,23 +175,23 @@
       "actualDurationMs": 60000,
       "suppliesSpent": 1,
       "suppliesRefunded": 0,
-      "id": "playtest-mp4dgmyr-fskl8p-6",
-      "timestampMs": 1778695776416
+      "id": "playtest-mp4dypbj-a7y9n6-6",
+      "timestampMs": 1778696619273
     },
     {
       "type": "idle_out",
-      "startedAtMs": 1778695716682,
-      "endedAtMs": 1778695776953,
-      "durationMs": 60271,
+      "startedAtMs": 1778696559540,
+      "endedAtMs": 1778696619805,
+      "durationMs": 60265,
       "reason": "activity",
-      "id": "playtest-mp4dgmyr-fskl8p-7",
-      "timestampMs": 1778695776953
+      "id": "playtest-mp4dypbj-a7y9n6-7",
+      "timestampMs": 1778696619805
     },
     {
       "type": "telemetry_exported",
       "eventCount": 7,
-      "id": "playtest-mp4dgmyr-fskl8p-8",
-      "timestampMs": 1778695776955
+      "id": "playtest-mp4dypbj-a7y9n6-8",
+      "timestampMs": 1778696619808
     }
   ]
 }

@@ -9,12 +9,12 @@ REWARD
 CHANCE
 5% 6 scrap
 
-First clear: 14 scrap, 1 parts
+First clear: 24 scrap, 1 parts, 1 route data
 
 Dispatch Rooftop Scrapline
 R1B
 Rooftop Scrapline
-Steady salvage
+Bigger haul
 R01
 Market Alley Ruins
 Short repeat

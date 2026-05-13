@@ -624,7 +624,7 @@ function getRouteDecisionLabel(game: GameState, routeId: RouteId): string {
     case "market_alley_ruins":
       return "Short repeat";
     case "rooftop_scrapline":
-      return "Steady salvage";
+      return "Bigger haul";
     case "flooded_server_farm":
       return getRouteLockReason(game, routeId)
         ? "After starter return"

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "sessionId": "playtest-mp4dji6r-dc5fbc",
-  "exportedAtMs": 1778696012857,
+  "sessionId": "playtest-mp4e1k28-sm0zls",
+  "exportedAtMs": 1778696854907,
   "eventCount": 12,
   "context": {
     "totalElapsedMs": 235000,
@@ -96,8 +96,8 @@
         "parts": 1,
         "supplies": 0
       },
-      "id": "playtest-mp4dji6r-dc5fbc-1",
-      "timestampMs": 1778695801771
+      "id": "playtest-mp4e1k28-sm0zls-1",
+      "timestampMs": 1778696643790
     },
     {
       "type": "manual_conversion",
@@ -115,8 +115,8 @@
         "parts": 2,
         "supplies": 0
       },
-      "id": "playtest-mp4dji6r-dc5fbc-2",
-      "timestampMs": 1778695825726
+      "id": "playtest-mp4e1k28-sm0zls-2",
+      "timestampMs": 1778696667820
     },
     {
       "type": "manual_conversion",
@@ -134,8 +134,8 @@
         "parts": 3,
         "supplies": 0
       },
-      "id": "playtest-mp4dji6r-dc5fbc-3",
-      "timestampMs": 1778695849834
+      "id": "playtest-mp4e1k28-sm0zls-3",
+      "timestampMs": 1778696691821
     },
     {
       "type": "manual_conversion",
@@ -153,8 +153,8 @@
         "parts": 4,
         "supplies": 0
       },
-      "id": "playtest-mp4dji6r-dc5fbc-4",
-      "timestampMs": 1778695873353
+      "id": "playtest-mp4e1k28-sm0zls-4",
+      "timestampMs": 1778696715907
     },
     {
       "type": "manual_conversion",
@@ -172,8 +172,8 @@
         "parts": 5,
         "supplies": 0
       },
-      "id": "playtest-mp4dji6r-dc5fbc-5",
-      "timestampMs": 1778695897409
+      "id": "playtest-mp4e1k28-sm0zls-5",
+      "timestampMs": 1778696739885
     },
     {
       "type": "manual_conversion",
@@ -191,8 +191,8 @@
         "parts": 6,
         "supplies": 0
       },
-      "id": "playtest-mp4dji6r-dc5fbc-6",
-      "timestampMs": 1778695921458
+      "id": "playtest-mp4e1k28-sm0zls-6",
+      "timestampMs": 1778696763923
     },
     {
       "type": "manual_conversion",
@@ -210,8 +210,8 @@
         "parts": 3,
         "supplies": 1
       },
-      "id": "playtest-mp4dji6r-dc5fbc-7",
-      "timestampMs": 1778695921724
+      "id": "playtest-mp4e1k28-sm0zls-7",
+      "timestampMs": 1778696764128
     },
     {
       "type": "manual_conversion",
@@ -229,8 +229,8 @@
         "parts": 0,
         "supplies": 2
       },
-      "id": "playtest-mp4dji6r-dc5fbc-8",
-      "timestampMs": 1778695922001
+      "id": "playtest-mp4e1k28-sm0zls-8",
+      "timestampMs": 1778696764336
     },
     {
       "type": "route_started",
@@ -239,8 +239,8 @@
       "previewDurationMs": 90000,
       "actualDurationMs": 90000,
       "suppliesSpent": 2,
-      "id": "playtest-mp4dji6r-dc5fbc-9",
-      "timestampMs": 1778695922421
+      "id": "playtest-mp4e1k28-sm0zls-9",
+      "timestampMs": 1778696764667
     },
     {
       "type": "route_finished",
@@ -251,23 +251,23 @@
       "actualDurationMs": 90000,
       "suppliesSpent": 2,
       "suppliesRefunded": 0,
-      "id": "playtest-mp4dji6r-dc5fbc-10",
-      "timestampMs": 1778696012245
+      "id": "playtest-mp4e1k28-sm0zls-10",
+      "timestampMs": 1778696854475
     },
     {
       "type": "idle_out",
-      "startedAtMs": 1778695922420,
-      "endedAtMs": 1778696012854,
-      "durationMs": 90434,
+      "startedAtMs": 1778696764666,
+      "endedAtMs": 1778696854904,
+      "durationMs": 90238,
       "reason": "activity",
-      "id": "playtest-mp4dji6r-dc5fbc-11",
-      "timestampMs": 1778696012854
+      "id": "playtest-mp4e1k28-sm0zls-11",
+      "timestampMs": 1778696854904
     },
     {
       "type": "telemetry_exported",
       "eventCount": 11,
-      "id": "playtest-mp4dji6r-dc5fbc-12",
-      "timestampMs": 1778696012856
+      "id": "playtest-mp4e1k28-sm0zls-12",
+      "timestampMs": 1778696854906
     }
   ]
 }
