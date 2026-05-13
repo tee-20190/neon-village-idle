@@ -1,4 +1,4 @@
-import { ROUTE_ORDER, ROUTES } from "./balance";
+import { ALL_ROUTE_IDS, ROUTES } from "./balance";
 import { getRates } from "./production";
 import {
   getMudprintSortingRitualRouteDataMultiplier,
@@ -157,11 +157,11 @@ export function getRouteIntelStatus(
 }
 
 export function getRouteIntelStatuses(state: GameState): RouteIntelStatus[] {
-  return ROUTE_ORDER.map((routeId) => getRouteIntelStatus(state, routeId));
+  return ALL_ROUTE_IDS.map((routeId) => getRouteIntelStatus(state, routeId));
 }
 
 export function getAvailableRoutes(state: GameState): RouteId[] {
-  return ROUTE_ORDER.filter((routeId) => isRouteUnlocked(state, routeId));
+  return ALL_ROUTE_IDS.filter((routeId) => isRouteUnlocked(state, routeId));
 }
 
 export function isRouteUnlocked(state: GameState, routeId: RouteId): boolean {

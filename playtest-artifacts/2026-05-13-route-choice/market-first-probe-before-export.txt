@@ -1,0 +1,17 @@
+10M COUNTDOWN
+7:47
+CONVERT
+3 / 1.4/min
+ROUTES
+1/1
+WAITING
+Unmarked
+FLOODED
+Unmarked
+Wait
+Reward
+Wall
+Export
+Copy
+Show JSON
+Reset run

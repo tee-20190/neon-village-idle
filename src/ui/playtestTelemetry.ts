@@ -1,4 +1,5 @@
 import { getDropDefinition } from "../content/dropDefinitions";
+import { STARTER_ROUTE_IDS } from "../content/expeditionRoutes";
 import {
   getRouteDurationMs,
   getWatershedStatus
@@ -126,6 +127,7 @@ export type PlaytestTelemetryEvent =
       readonly timestampMs: number;
       readonly type: "manual_conversion";
       readonly conversion: "biomass_to_parts" | "parts_to_supplies" | "smart_parts_plan";
+      readonly gameElapsedMs: number;
       readonly requestedBatches: number;
       readonly deliveredUnits: number;
       readonly beforeResources: {
@@ -173,6 +175,17 @@ export type PlaytestTelemetryEvent =
   | {
       readonly id: string;
       readonly timestampMs: number;
+      readonly type: "owner_playtest_marker";
+      readonly marker:
+        | "waiting_feeling"
+        | "flooded_reward"
+        | "flooded_punishment";
+      readonly gameElapsedMs: number;
+      readonly activeRouteId: RouteId | null;
+    }
+  | {
+      readonly id: string;
+      readonly timestampMs: number;
       readonly type: "telemetry_exported";
       readonly eventCount: number;
     };
@@ -194,6 +207,28 @@ export interface PlaytestTelemetryExport {
   readonly filename: string;
   readonly payload: string;
   readonly mimeType: "application/json";
+}
+
+export interface FirstTenPlaytestSummary {
+  readonly eventCount: number;
+  readonly elapsedMs: number;
+  readonly elapsedLabel: string;
+  readonly remainingMs: number;
+  readonly remainingLabel: string;
+  readonly biomassToPartsClicks: number;
+  readonly biomassToPartsClicksPerMinute: number;
+  readonly partsToSuppliesClicks: number;
+  readonly routeStarts: number;
+  readonly routeFinishes: number;
+  readonly firstStarterRouteId: RouteId | null;
+  readonly firstStarterRouteStartedAt: number | null;
+  readonly firstStarterRouteFinishedAt: number | null;
+  readonly starterRoutesStarted: number;
+  readonly starterRoutesFinished: number;
+  readonly firstWaitingAtMs: number | null;
+  readonly firstWaitingAtLabel: string | null;
+  readonly floodedAffect: "reward" | "punishment" | null;
+  readonly floodedAffectLabel: string | null;
 }
 
 interface TelemetryStorage {
@@ -249,6 +284,10 @@ export class PlaytestTelemetryRecorder {
     return this.events.length;
   }
 
+  getEvents(): PlaytestTelemetryEvent[] {
+    return [...this.events];
+  }
+
   clear(): void {
     this.events = [];
     this.storage?.removeItem(TELEMETRY_STORAGE_KEY);
@@ -264,6 +303,10 @@ export class PlaytestTelemetryRecorder {
         exportedAtMs: this.now(),
         eventCount: this.events.length,
         context: summarizeTelemetryContext(context),
+        firstTenSummary: summarizeFirstTenPlaytest(
+          context.game,
+          this.events
+        ),
         events: this.events
       },
       null,
@@ -288,6 +331,15 @@ export function isRuntimePlaytestTelemetryEnabled(): boolean {
 
 export function getRuntimePlaytestTelemetryEventCount(): number {
   return getRuntimeRecorder()?.getEventCount() ?? 0;
+}
+
+export function getRuntimeFirstTenPlaytestSummary(
+  game: GameState
+): FirstTenPlaytestSummary {
+  return summarizeFirstTenPlaytest(
+    game,
+    getRuntimeRecorder()?.getEvents() ?? []
+  );
 }
 
 export function clearRuntimePlaytestTelemetry(): void {
@@ -470,10 +522,24 @@ export function recordPlaytestManualConversion(
   recorder.record({
     type: "manual_conversion",
     conversion,
+    gameElapsedMs: previous.totalElapsedMs,
     requestedBatches,
     deliveredUnits,
     beforeResources: pickWorkshopResources(previous),
     afterResources: pickWorkshopResources(next)
+  });
+}
+
+export function recordPlaytestOwnerMarker(
+  marker: "waiting_feeling" | "flooded_reward" | "flooded_punishment",
+  game: GameState,
+  recorder = getRuntimeRecorder()
+): void {
+  recorder?.record({
+    type: "owner_playtest_marker",
+    marker,
+    gameElapsedMs: game.totalElapsedMs,
+    activeRouteId: game.expedition.routeId
   });
 }
 
@@ -639,6 +705,132 @@ function summarizeTelemetryContext({
       companions: game.companions.inventory.length
     }
   };
+}
+
+function summarizeFirstTenPlaytest(
+  game: GameState,
+  events: readonly PlaytestTelemetryEvent[]
+): FirstTenPlaytestSummary {
+  const firstTenDurationMs = 10 * 60_000;
+  const elapsedMs = Math.min(Math.max(0, game.totalElapsedMs), firstTenDurationMs);
+  const remainingMs = Math.max(0, firstTenDurationMs - elapsedMs);
+  const firstTenEvents = events.filter((event) => {
+    const gameElapsedMs = getTelemetryGameElapsedMs(event);
+    return gameElapsedMs === null || gameElapsedMs <= 10 * 60_000;
+  });
+  const biomassToPartsClicks = firstTenEvents.filter(
+    (event) =>
+      event.type === "manual_conversion" &&
+      event.conversion === "biomass_to_parts"
+  ).length;
+  const partsToSuppliesClicks = firstTenEvents.filter(
+    (event) =>
+      event.type === "manual_conversion" &&
+      event.conversion === "parts_to_supplies"
+  ).length;
+  const routeStarts = firstTenEvents.filter(
+    (event) => event.type === "route_started"
+  ).length;
+  const routeFinishes = firstTenEvents.filter(
+    (event) => event.type === "route_finished"
+  ).length;
+  const starterRouteIdSet = new Set<RouteId>(STARTER_ROUTE_IDS);
+  const starterRouteStarts = firstTenEvents.flatMap((event) =>
+    event.type === "route_started" && starterRouteIdSet.has(event.routeId)
+      ? [event]
+      : []
+  );
+  const starterRouteFinishes = firstTenEvents.flatMap((event) =>
+    event.type === "route_finished" && starterRouteIdSet.has(event.routeId)
+      ? [event]
+      : []
+  );
+  const firstStarterRouteStart = starterRouteStarts[0] ?? null;
+  const firstStarterRouteFinish =
+    firstStarterRouteStart === null
+      ? null
+      : starterRouteFinishes.find(
+          (event) => event.routeId === firstStarterRouteStart.routeId
+        ) ?? null;
+  const firstWaitingMarker = firstTenEvents.find(
+    (event) =>
+      event.type === "owner_playtest_marker" &&
+      event.marker === "waiting_feeling"
+  );
+  const firstWaitingAtMs =
+    firstWaitingMarker?.type === "owner_playtest_marker"
+      ? firstWaitingMarker.gameElapsedMs
+      : null;
+  const floodedMarker = [...firstTenEvents]
+    .reverse()
+    .find(
+      (event) =>
+        event.type === "owner_playtest_marker" &&
+        (event.marker === "flooded_reward" ||
+          event.marker === "flooded_punishment")
+    );
+  const floodedAffect =
+    floodedMarker?.type === "owner_playtest_marker"
+      ? floodedMarker.marker === "flooded_reward"
+        ? "reward"
+        : "punishment"
+      : null;
+
+  return {
+    eventCount: events.length,
+    elapsedMs,
+    elapsedLabel: formatTelemetryDuration(elapsedMs),
+    remainingMs,
+    remainingLabel: formatTelemetryDuration(remainingMs),
+    biomassToPartsClicks,
+    biomassToPartsClicksPerMinute:
+      elapsedMs > 0 ? biomassToPartsClicks / (elapsedMs / 60_000) : 0,
+    partsToSuppliesClicks,
+    routeStarts,
+    routeFinishes,
+    firstStarterRouteId: firstStarterRouteStart?.routeId ?? null,
+    firstStarterRouteStartedAt:
+      firstStarterRouteStart?.gameStartedAtMs ?? null,
+    firstStarterRouteFinishedAt:
+      firstStarterRouteFinish?.gameFinishedAtMs ?? null,
+    starterRoutesStarted: starterRouteStarts.length,
+    starterRoutesFinished: starterRouteFinishes.length,
+    firstWaitingAtMs,
+    firstWaitingAtLabel:
+      firstWaitingAtMs === null ? null : formatTelemetryDuration(firstWaitingAtMs),
+    floodedAffect,
+    floodedAffectLabel:
+      floodedMarker?.type === "owner_playtest_marker"
+        ? `${floodedAffect === "reward" ? "Reward" : "Wall"} at ${formatTelemetryDuration(
+            floodedMarker.gameElapsedMs
+          )}`
+        : null
+  };
+}
+
+function getTelemetryGameElapsedMs(
+  event: PlaytestTelemetryEvent
+): number | null {
+  switch (event.type) {
+    case "panel_open":
+    case "zone_entered":
+    case "manual_conversion":
+    case "owner_playtest_marker":
+      return event.gameElapsedMs;
+    case "route_started":
+      return event.gameStartedAtMs;
+    case "route_finished":
+      return event.gameFinishedAtMs;
+    default:
+      return null;
+  }
+}
+
+function formatTelemetryDuration(ms: number): string {
+  const seconds = Math.max(0, Math.round(ms / 1000));
+  const minutes = Math.floor(seconds / 60);
+  const remainder = seconds % 60;
+  return `${minutes}:${remainder.toString().padStart(2, "0")}`;
 }
 
 function getEffectiveTelemetry(state: GameState): EffectiveModifierTelemetry {

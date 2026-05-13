@@ -6,11 +6,13 @@ import {
   createEmptyRouteCompletions,
   createInitialGameState,
   getAvailableRoutes,
+  getAvailableVillageProjectIds,
   getRouteIntelStatus,
+  getRouteLockReason,
   startExpedition
 } from "./core";
 import { finishExpedition } from "./expeditions";
-import { PROJECTS } from "./balance";
+import { PROJECTS, ROUTES, STARTER_ROUTE_IDS } from "./balance";
 import type { GameState, ResourceId } from "./types";
 
 describe("expedition completion contracts", () => {
@@ -35,7 +37,7 @@ describe("expedition completion contracts", () => {
     expect(getRouteIntelStatus(start, "market_alley_ruins")).toMatchObject({
       unlocked: false,
       intel:
-        "Stall-sign service arrows prove Flooded Server Farm has a dry approach; next, run it for scrap and Board-ready route data."
+        "Stall-sign service arrows prove Flooded Server Farm has a dry approach; next, chase Skylights while Flooded Server Farm offers richer salvage."
     });
 
     const firstRun = startExpedition(
@@ -51,12 +53,13 @@ describe("expedition completion contracts", () => {
       true
     );
     expect(afterFirstClear.resources.routeData).toBe(1);
+    expect(afterFirstClear.resources.scrap).toBeGreaterThanOrEqual(28);
     expect(afterRepeat.resources.routeData).toBe(afterFirstClear.resources.routeData);
     expect(afterFirstClear.notifications).toContain(
-      "First clear of Market Alley Ruins: +1 route data."
+      "First clear of Market Alley Ruins: +20 scrap, +1 route data."
     );
     expect(afterFirstClear.notifications).toContain(
-      "Recovered intel: Stall-sign service arrows prove Flooded Server Farm has a dry approach; next, run it for scrap and Board-ready route data."
+      "Recovered intel: Stall-sign service arrows prove Flooded Server Farm has a dry approach; next, chase Skylights while Flooded Server Farm offers richer salvage."
     );
     expect(
       afterFirstClear.notifications.some((note) =>
@@ -81,6 +84,51 @@ describe("expedition completion contracts", () => {
         note.startsWith("A damp courier drone skids")
       )
     ).toHaveLength(1);
+  });
+
+  it("offers starter route choice without letting Flooded become the first wait wall", () => {
+    const fresh = createInitialGameState();
+
+    expect(STARTER_ROUTE_IDS).toEqual([
+      "market_alley_ruins",
+      "rooftop_scrapline",
+      "flooded_server_farm"
+    ]);
+    expect(getAvailableRoutes(fresh)).toContain("market_alley_ruins");
+    expect(getAvailableRoutes(fresh)).toContain("rooftop_scrapline");
+    expect(getAvailableRoutes(fresh)).not.toContain("flooded_server_farm");
+    expect(getRouteLockReason(fresh, "flooded_server_farm")).toBe(
+      "Available after a starter route brings back scrap."
+    );
+
+    const running = startExpedition(
+      withResources(fresh, { supplies: 2 }),
+      "rooftop_scrapline"
+    );
+    const returned = advanceGame(running, running.expedition.durationMs);
+
+    expect(returned.resources.scrap).toBeGreaterThanOrEqual(27);
+    expect(returned.resources.parts).toBe(1);
+    expect(getRouteLockReason(returned, "flooded_server_farm")).toBeNull();
+    expect(getAvailableVillageProjectIds(returned)).toContain(
+      "patch-glowhouse-skylights"
+    );
+  });
+
+  it("makes first Canal Relay a stronger post-Flooded choice without making repeat Canal the scrap farm", () => {
+    const flooded = ROUTES.flooded_server_farm;
+    const canal = ROUTES.canal_relay_rooftops;
+
+    expect(canal.unlock).toMatchObject({ discovery: "flooded_server_farm" });
+    expect(canal.cost.supplies).toBe(flooded.cost.supplies);
+    expect(totalRouteReward("canal_relay_rooftops", "scrap")).toBeGreaterThan(
+      flooded.guaranteedRewards.scrap ?? 0
+    );
+    expect(totalRouteReward("canal_relay_rooftops", "routeData")).toBeGreaterThan(
+      flooded.guaranteedRewards.routeData ?? 0
+    );
+    expect(totalRouteReward("canal_relay_rooftops", "blueprints")).toBe(1);
+    expect(scrapPerSecond(canal)).toBeLessThan(scrapPerSecond(flooded));
   });
 
   it("Neon Drain Switchyard is locked before Map the Switchyard", () => {
@@ -197,6 +245,23 @@ function makePatchGlowhouseReady(): GameState {
       }
     }
   };
+}
+
+function totalRouteReward(
+  routeId: keyof typeof ROUTES,
+  resource: ResourceId
+): number {
+  const route = ROUTES[routeId];
+  return (
+    (route.guaranteedRewards[resource] ?? 0) +
+    (route.firstClearRewards ?? [])
+      .filter((reward) => reward.resource === resource)
+      .reduce((sum, reward) => sum + reward.amount, 0)
+  );
+}
+
+function scrapPerSecond(route: (typeof ROUTES)[keyof typeof ROUTES]): number {
+  return (route.guaranteedRewards.scrap ?? 0) / (route.durationMs / 1000);
 }
 
 function withProjectCost(

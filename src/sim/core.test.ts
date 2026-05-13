@@ -135,7 +135,9 @@ describe("simulation core", () => {
   it("keeps first-clear route intel concrete and prefix-free", () => {
     const expectedIntel: Record<RouteId, string> = {
       market_alley_ruins:
-        "Stall-sign service arrows prove Flooded Server Farm has a dry approach; next, run it for scrap and Board-ready route data.",
+        "Stall-sign service arrows prove Flooded Server Farm has a dry approach; next, chase Skylights while Flooded Server Farm offers richer salvage.",
+      rooftop_scrapline:
+        "Scrapline awning marks prove the Commons has more than one safe first route; next, spend the salvage toward Skylights.",
       flooded_server_farm:
         "Server tank labels connect the farm to Canal Relay Rooftops; next, use that rooftop route to trace the switchyard grid.",
       canal_relay_rooftops:
@@ -485,9 +487,9 @@ describe("simulation core", () => {
     };
     expect(getRunObjective(marketReady)).toMatchObject({
       id: "first_market_run",
-      title: "Send a crew to Market Alley",
+      title: "Choose a starter dispatch",
       description:
-        "Dispatch the first crew. Market Alley returns the scrap/data that starts the Project Board loop.",
+        "Pick a starter route. Fast, steady, and richer routes trade time, supplies, and payoff without dead-ending Skylights.",
       actionLabel: "Dispatch crew",
       targetPanel: "expedition_gate",
       availableNow: true,
@@ -755,7 +757,7 @@ describe("simulation core", () => {
       },
       {
         id: "first_market_run",
-        title: "Send a crew to Market Alley",
+        title: "Choose a starter dispatch",
         targetPanel: "expedition_gate",
         targetRouteId: "market_alley_ruins",
         targetProjectId: null
@@ -1215,8 +1217,11 @@ describe("simulation core", () => {
       chanceRun.expedition.durationMs
     );
 
-    expect(chanceCompleted.resources.scrap).toBe(12);
+    expect(chanceCompleted.resources.scrap).toBe(32);
     expect(chanceCompleted.notifications[0]).toContain("+12 scrap");
+    expect(chanceCompleted.notifications).toContain(
+      "First clear of Market Alley Ruins: +20 scrap, +1 route data."
+    );
     expect(chanceCompleted.notifications).toContain(
       "Market Alley side cache: a vending alcove coughs up usable scrap."
     );
@@ -1228,7 +1233,10 @@ describe("simulation core", () => {
       resources: { ...createInitialGameState().resources, supplies: 1 }
     };
 
-    expect(getAvailableRoutes(start)).toEqual(["market_alley_ruins"]);
+    expect(getAvailableRoutes(start)).toEqual([
+      "market_alley_ruins",
+      "rooftop_scrapline"
+    ]);
     expect(startExpedition(start, "flooded_server_farm")).toBe(start);
     expect(startExpedition(start, "old_arcology_door")).toBe(start);
 
@@ -1367,7 +1375,7 @@ describe("simulation core", () => {
     const start = createInitialGameState();
     expect(getAvailableVillageProjectIds(start)).toEqual([]);
     expect(getVillageProjectLockReason(start, "patch-glowhouse-skylights")).toBe(
-      "Clear Market Alley Ruins once."
+      "Clear any starter route once."
     );
 
     const patchReady = {
@@ -1680,8 +1688,8 @@ describe("simulation core", () => {
     expect(activeRouteNotifications).toEqual(offlineRouteNotifications);
     expect(offlineRouteNotifications).toEqual([
       "Crew returned from Market Alley Ruins: +8 scrap. Miri stamps the map before anyone can call it luck.",
-      "First clear of Market Alley Ruins: +1 route data.",
-      "Recovered intel: Stall-sign service arrows prove Flooded Server Farm has a dry approach; next, run it for scrap and Board-ready route data."
+      "First clear of Market Alley Ruins: +20 scrap, +1 route data.",
+      "Recovered intel: Stall-sign service arrows prove Flooded Server Farm has a dry approach; next, chase Skylights while Flooded Server Farm offers richer salvage."
     ]);
     expect(offlineCompleted.notifications[0]).toContain("While you were away");
   });

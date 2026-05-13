@@ -106,6 +106,16 @@ describe("VillageScene layout contract", () => {
     expect(setVisible).toHaveBeenNthCalledWith(2, true);
   });
 
+  it("does not update Phaser rain before the rain group exists", () => {
+    const scene = new VillageScene(vi.fn(), vi.fn(), {
+      domBackdropActive: true
+    });
+
+    expect(() =>
+      (scene as unknown as { updateRain: (delta: number) => void }).updateRain(16)
+    ).not.toThrow();
+  });
+
   it("keeps Phaser fallback paint behind the DOM hub plate while the DOM backdrop is active", () => {
     const source = readFileSync(
       resolve(process.cwd(), "src/village/VillageScene.ts"),

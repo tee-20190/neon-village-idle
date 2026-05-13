@@ -4,6 +4,7 @@ import {
   convertBiomassToParts,
   createEmptyRouteCompletions,
   getRates,
+  getAvailableVillageProjectIds,
   markBuildingVisited,
   pressGlowhouseBiomass,
   startExpedition
@@ -183,6 +184,26 @@ describe("run objective selector", () => {
       targetPanel: "atlas",
       targetRouteId: "market_alley_ruins"
     });
+  });
+
+  it("moves past the first dispatch objective after any starter route returns", () => {
+    const prepared = withOnboardingActions(
+      {
+        ...createInitialGameState(),
+        resources: {
+          ...createInitialGameState().resources,
+          supplies: 2
+        }
+      },
+      ["greenhouse", "workshop", "expedition_gate"]
+    );
+    const running = startExpedition(prepared, "rooftop_scrapline");
+    const returned = advanceGame(running, running.expedition.durationMs);
+
+    expect(getRunObjective(returned).id).not.toBe("first_market_run");
+    expect(getAvailableVillageProjectIds(returned)).toContain(
+      "patch-glowhouse-skylights"
+    );
   });
 });
 

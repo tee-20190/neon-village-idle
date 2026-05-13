@@ -5,8 +5,10 @@ import {
   BUILDING_ORDER,
   BUILDINGS,
   PROJECT_ORDER,
+  PROJECTS,
   ROUTE_ORDER,
   ROUTES,
+  STARTER_ROUTE_IDS,
   UPGRADE_DEFS
 } from "./sim/balance";
 import {
@@ -121,11 +123,18 @@ import {
 import {
   clearRuntimePlaytestTelemetry,
   createRuntimePlaytestTelemetryExport,
+  getRuntimeFirstTenPlaytestSummary,
   getRuntimePlaytestTelemetryEventCount,
   installPlaytestIdleOutTracking,
-  isRuntimePlaytestTelemetryEnabled
+  isRuntimePlaytestTelemetryEnabled,
+  recordPlaytestOwnerMarker
 } from "./ui/playtestTelemetry";
 import { DispatchLockerPanel } from "./ui/DispatchLockerPanel";
+import {
+  CommandConsole,
+  type CommandConsolePlaytestProbe,
+  isCommandConsoleEnabled
+} from "./ui/CommandConsole";
 import { CompanionHabitatPanel } from "./ui/CompanionHabitatPanel";
 import { ProjectBoardPanel } from "./ui/ProjectBoardPanel";
 import {
@@ -213,6 +222,10 @@ const RESOURCE_ICON_URLS = {
 const ROUTE_ART_URLS = {
   market_alley_ruins: new URL(
     "../visuals/generated/runtime/route_market_alley_ruins_720.jpg",
+    import.meta.url
+  ).href,
+  rooftop_scrapline: new URL(
+    "../visuals/generated/runtime/route_canal_relay_rooftops_720.jpg",
     import.meta.url
   ).href,
   flooded_server_farm: new URL(
@@ -440,7 +453,13 @@ export function getCoreLoopActions(
   const rates = getRates(game);
   const biomassToPartsBatches = getMaxBiomassToPartsBatches(game);
   const partsToSuppliesBatches = getMaxPartsToSuppliesBatches(game);
-  const routeId = objective.targetRouteId ?? selectedRoute;
+  const routeId = shouldUseSelectedStarterRoute(
+    game,
+    selectedRoute,
+    objective.targetRouteId
+  )
+    ? selectedRoute
+    : objective.targetRouteId ?? selectedRoute;
   const routeCost = getRouteCost(game, routeId);
   const routeCostList = Object.entries(routeCost).map(([resource, amount]) => ({
     resource: resource as ResourceId,
@@ -523,6 +542,22 @@ export function getCoreLoopActions(
   ];
 }
 
+const STARTER_ROUTE_SET = new Set<RouteId>(STARTER_ROUTE_IDS);
+
+function shouldUseSelectedStarterRoute(
+  game: GameState,
+  selectedRoute: RouteId,
+  objectiveRouteId: RouteId | undefined
+): boolean {
+  if (!objectiveRouteId) return false;
+  if (selectedRoute === objectiveRouteId) return false;
+  if (!STARTER_ROUTE_SET.has(selectedRoute)) return false;
+  if (!STARTER_ROUTE_SET.has(objectiveRouteId)) return false;
+  return STARTER_ROUTE_IDS.every(
+    (routeId) => (game.prestige.currentRunRouteCompletions[routeId] ?? 0) <= 0
+  );
+}
+
 function isLegacyHubFallbackEnabled(): boolean {
   if (!import.meta.env.DEV) return false;
   const params = new URLSearchParams(window.location.search);
@@ -535,6 +570,11 @@ function isLegacyHubFallbackEnabled(): boolean {
 function isDevFirstRoutePickerOpen(): boolean {
   if (!import.meta.env.DEV) return false;
   return new URLSearchParams(window.location.search).get("qaModal") === "first-route-picker";
+}
+
+function isCommandConsolePlaytestProbeEnabled(): boolean {
+  if (!import.meta.env.DEV) return false;
+  return new URLSearchParams(window.location.search).get("playtestProbe") === "1";
 }
 
 function getRouteArtStyle(routeId: RouteId) {
@@ -560,12 +600,15 @@ function downloadTextFile(
 }
 
 function App() {
+  const commandConsoleEnabled = isCommandConsoleEnabled();
   const controller = useGameController({
     onExpeditionStarted: () => playAudioSting("sfx_expedition_depart"),
     onExpeditionCompleted: () => playAudioSting("sfx_expedition_return")
   });
   const [titleScreenVisible, setTitleScreenVisible] = useState<boolean>(
-    FEATURE_FLAGS.enableTitleScreen && !controller.isDevQaState
+    FEATURE_FLAGS.enableTitleScreen &&
+      !controller.isDevQaState &&
+      !commandConsoleEnabled
   );
   const [newGameConfirmOpen, setNewGameConfirmOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -591,6 +634,10 @@ function App() {
   );
   const [coreFeedback, setCoreFeedback] =
     useState<CoreActionFeedbackState | null>(null);
+  const [playtestProbeVersion, setPlaytestProbeVersion] = useState(0);
+  const [playtestTelemetryDump, setPlaytestTelemetryDump] = useState<string | null>(
+    null
+  );
   const importSaveInputRef = useRef<HTMLInputElement>(null);
   const audioVisualStateRef = useRef<VillageVisualState | null>(null);
   const activeSisterSceneletIdsRef = useRef<Set<SisterSceneId>>(new Set());
@@ -612,7 +659,8 @@ function App() {
   ).length;
   const latestRouteReturnSummary = getLatestRouteReturnSummary(
     game.notifications,
-    runObjective
+    runObjective,
+    selectedRoute
   );
   const visibleRouteReturnSummary =
     latestRouteReturnSummary?.key === dismissedRouteReturnKey
@@ -671,10 +719,39 @@ function App() {
       telemetryExport.mimeType
     );
     setSaveTransferMessage("Playtest telemetry exported.");
+    setPlaytestProbeVersion((version) => version + 1);
+  };
+  const copyPlaytestTelemetryToClipboard = async () => {
+    const telemetryExport = createRuntimePlaytestTelemetryExport({
+      game,
+      activePanel,
+      selectedRoute,
+      reducedMotion: userSettings.reducedMotion
+    });
+    try {
+      await navigator.clipboard.writeText(telemetryExport.payload);
+      setSaveTransferMessage("Playtest telemetry copied.");
+    } catch {
+      setSaveTransferMessage("Playtest telemetry copy failed.");
+    }
+    setPlaytestProbeVersion((version) => version + 1);
+  };
+  const showPlaytestTelemetryDump = () => {
+    const telemetryExport = createRuntimePlaytestTelemetryExport({
+      game,
+      activePanel,
+      selectedRoute,
+      reducedMotion: userSettings.reducedMotion
+    });
+    setPlaytestTelemetryDump(telemetryExport.payload);
+    setSaveTransferMessage("Playtest telemetry shown.");
+    setPlaytestProbeVersion((version) => version + 1);
   };
   const clearPlaytestTelemetryFile = () => {
     clearRuntimePlaytestTelemetry();
+    setPlaytestTelemetryDump(null);
     setSaveTransferMessage("Playtest telemetry cleared.");
+    setPlaytestProbeVersion((version) => version + 1);
   };
   const importSaveFile = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.currentTarget.files?.[0];
@@ -768,9 +845,50 @@ function App() {
     ? {
         eventCount: getRuntimePlaytestTelemetryEventCount(),
         onExportTelemetry: exportPlaytestTelemetryFile,
+        onCopyTelemetry: copyPlaytestTelemetryToClipboard,
+        onShowTelemetry: showPlaytestTelemetryDump,
         onClearTelemetry: clearPlaytestTelemetryFile
       }
     : null;
+  const commandConsolePlaytestProbe = useMemo<CommandConsolePlaytestProbe | null>(
+    () =>
+      commandConsoleEnabled &&
+      isCommandConsolePlaytestProbeEnabled() &&
+      isRuntimePlaytestTelemetryEnabled()
+        ? {
+            summary: getRuntimeFirstTenPlaytestSummary(game),
+            onMarkWaiting: () => {
+              recordPlaytestOwnerMarker("waiting_feeling", game);
+              setPlaytestProbeVersion((version) => version + 1);
+            },
+            onMarkFloodedReward: () => {
+              recordPlaytestOwnerMarker("flooded_reward", game);
+              setPlaytestProbeVersion((version) => version + 1);
+            },
+            onMarkFloodedPunishment: () => {
+              recordPlaytestOwnerMarker("flooded_punishment", game);
+              setPlaytestProbeVersion((version) => version + 1);
+            },
+            onExportTelemetry: exportPlaytestTelemetryFile,
+            onCopyTelemetry: copyPlaytestTelemetryToClipboard,
+            onShowTelemetry: showPlaytestTelemetryDump,
+            telemetryDump: playtestTelemetryDump,
+            onResetRun: () => {
+              clearRuntimePlaytestTelemetry();
+              setPlaytestTelemetryDump(null);
+              controller.newGame();
+              setDismissedRouteReturnKey(null);
+              setNewGameConfirmOpen(false);
+              setSettingsOpen(false);
+              setCreditsOpen(false);
+              setFirstRoutePickerOpen(false);
+              setSaveTransferMessage("Playtest run reset.");
+              setPlaytestProbeVersion((version) => version + 1);
+            }
+          }
+        : null,
+    [commandConsoleEnabled, controller, game, playtestProbeVersion, playtestTelemetryDump]
+  );
   const dismissTitleWithNewVillage = () => {
     controller.newGame();
     setSettingsOpen(false);
@@ -808,7 +926,7 @@ function App() {
         controller.pressCorePackSupplies();
         return;
       case "dispatch":
-        controller.startCoreDispatch(runObjective.targetRouteId ?? selectedRoute);
+        controller.startCoreDispatch(selectedRoute);
         return;
     }
   };
@@ -1046,6 +1164,58 @@ function App() {
           />
         )}
       </>
+    );
+  }
+
+  if (commandConsoleEnabled) {
+    return (
+      <main className="shell">
+        <CommandConsole
+          game={game}
+          objective={runObjective}
+          activePanel={activePanel}
+          selectedRoute={selectedRoute}
+          availableRoutes={availableRoutes}
+          routeReturnSummary={visibleRouteReturnSummary}
+          playtestProbe={commandConsolePlaytestProbe}
+          onOpenPanel={controller.openPanel}
+          onCoreAction={(action) => handleCoreLoopAction(action)}
+          onActivateObjective={activateRunObjective}
+          onSelectRoute={controller.selectRoute}
+          onStartRoute={() => controller.startCoreDispatch(selectedRoute)}
+          onBuyUpgrade={controller.buyUpgrade}
+          onCompleteProject={controller.completeProject}
+          onSelectDrop={controller.selectDropInstance}
+          onEquipDrop={controller.equipDropInstance}
+          onAcknowledgeDropReveal={controller.acknowledgeDropReveal}
+          onAcknowledgeAllDropReveals={controller.acknowledgeAllDropReveals}
+          village={
+            <Suspense
+              fallback={
+                <div className="command-console-village-loading">
+                  <LoadingTransition reducedMotion={displayedReducedMotion} />
+                </div>
+              }
+            >
+              <PhaserVillage
+                visualState={villageVisualState}
+                onVisitBuilding={controller.visitBuilding}
+                onTalkToNpc={controller.talkToMiri}
+                onOpenAtlas={() => controller.openPanel("atlas")}
+                onEnterZone={controller.enterHubZone}
+                currentZoneId={displayedHubZoneId}
+                companionPlaceholders={companionPlaceholders}
+                reducedMotion={displayedReducedMotion}
+                ambientCuesSuppressed={ambientCuesSuppressed}
+                worldPromptsSuppressed
+                legacyHub={legacyHubEnabled}
+                hubZonePlateStateOverride={hubZonePlateStateOverride}
+              />
+            </Suspense>
+          }
+        />
+        <V15PerfProbe />
+      </main>
     );
   }
 
@@ -1418,6 +1588,8 @@ function App() {
 type PlaytestTelemetryMenuControls = {
   readonly eventCount: number;
   readonly onExportTelemetry: () => void;
+  readonly onCopyTelemetry: () => void;
+  readonly onShowTelemetry: () => void;
   readonly onClearTelemetry: () => void;
 };
 
@@ -1495,6 +1667,22 @@ function SettingsPopover({
             <span className="menu-detail">
               Local dev log, {playtestTelemetry.eventCount} events
             </span>
+          </button>
+          <button
+            className="settings-utility-action"
+            role="menuitem"
+            onClick={playtestTelemetry.onCopyTelemetry}
+          >
+            <span className="menu-label">Copy Playtest JSON</span>
+            <span className="menu-detail">Clipboard fallback for local dev log</span>
+          </button>
+          <button
+            className="settings-utility-action"
+            role="menuitem"
+            onClick={playtestTelemetry.onShowTelemetry}
+          >
+            <span className="menu-label">Show Playtest JSON</span>
+            <span className="menu-detail">Visible fallback for local dev log</span>
           </button>
           <button
             className="settings-utility-action"
@@ -2286,7 +2474,8 @@ function RouteReturnSummaryCard({
 
 export function getLatestRouteReturnSummary(
   notifications: string[],
-  objective: RunObjective
+  objective: RunObjective,
+  selectedRoute?: RouteId
 ): RouteReturnSummary | null {
   const returnIndex = notifications.findIndex((notification) =>
     notification.startsWith("Crew returned from ")
@@ -2297,10 +2486,19 @@ export function getLatestRouteReturnSummary(
   const routeMatch = /^Crew returned from ([^:]+):\s*(.+)$/.exec(returnLine);
   const routeName = routeMatch?.[1] ?? "route";
   const rewardLine = routeMatch?.[2] ?? returnLine;
-  const notes = notifications
+  const baseNotes = notifications
     .slice(returnIndex + 1)
     .filter(isRouteReturnSummaryNote)
     .slice(0, 4);
+  const routeCausalityNote = getRouteCausalityNote(
+    routeName,
+    objective,
+    selectedRoute
+  );
+  const notes =
+    routeCausalityNote && !baseNotes.includes(routeCausalityNote)
+      ? [routeCausalityNote, ...baseNotes.slice(0, 3)]
+      : baseNotes;
 
   return {
     key: [returnLine, ...notes].join("|"),
@@ -2317,6 +2515,22 @@ export function getLatestRouteReturnSummary(
     nextTitle: objective.title,
     nextPanel: objective.targetPanel
   };
+}
+
+function getRouteCausalityNote(
+  returnRouteName: string,
+  objective: RunObjective,
+  selectedRoute?: RouteId
+): string | null {
+  const targetRouteId = objective.targetRouteId ?? selectedRoute;
+  if (!targetRouteId || !objective.targetProjectId) return null;
+
+  const route = ROUTES[targetRouteId];
+  const project = PROJECTS[objective.targetProjectId];
+  if (route.name === returnRouteName) {
+    return `Route link: ${route.name} feeds ${project.shortName}.`;
+  }
+  return `Route link: ${returnRouteName} points to ${route.name} for ${project.shortName}.`;
 }
 
 function isRouteReturnSummaryNote(notification: string): boolean {
@@ -3353,9 +3567,14 @@ function getExpeditionRouteOrder(
   const pinned = Array.from(
     new Set([objectiveRouteId, selectedRoute].filter(Boolean) as RouteId[])
   );
+  const starterRouteIds = new Set<RouteId>(STARTER_ROUTE_IDS);
   return [
     ...pinned,
-    ...ROUTE_ORDER.filter((routeId) => !pinned.includes(routeId))
+    ...STARTER_ROUTE_IDS.filter((routeId) => !pinned.includes(routeId)),
+    ...ROUTE_ORDER.filter(
+      (routeId) =>
+        !pinned.includes(routeId) && !starterRouteIds.has(routeId)
+    )
   ];
 }
 

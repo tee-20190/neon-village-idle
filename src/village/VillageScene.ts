@@ -258,7 +258,7 @@ export class VillageScene extends Phaser.Scene {
   private prompt?: Phaser.GameObjects.Text;
   private npcBubble?: Phaser.GameObjects.Text;
   private npcLabel?: Phaser.GameObjects.Text;
-  private rain!: Phaser.GameObjects.Group;
+  private rain?: Phaser.GameObjects.Group;
   private reactiveVisuals!: Phaser.GameObjects.Graphics;
   private reactionController: VillageVisualReactionController | null = null;
   private blockers!: Phaser.Physics.Arcade.StaticGroup;
@@ -1906,6 +1906,7 @@ export class VillageScene extends Phaser.Scene {
 
   private updateRain(delta: number) {
     if (this.reducedMotion) return;
+    if (!this.rain) return;
 
     const distance = delta * 0.5;
     this.rain.children.each((child) => {

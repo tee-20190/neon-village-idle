@@ -16,6 +16,12 @@ export const SLICE_0_11C_ROUTE_IDS = [
   "north_pump_causeway"
 ] as const satisfies readonly RouteId[];
 
+export const STARTER_ROUTE_IDS = [
+  "market_alley_ruins",
+  "rooftop_scrapline",
+  "flooded_server_farm"
+] as const satisfies readonly RouteId[];
+
 export const ROUTE_ORDER: RouteId[] = [
   "market_alley_ruins",
   "flooded_server_farm",
@@ -27,6 +33,11 @@ export const ROUTE_ORDER: RouteId[] = [
   ...SLICE_0_11C_ROUTE_IDS
 ];
 
+export const ALL_ROUTE_IDS = [
+  ...ROUTE_ORDER,
+  "rooftop_scrapline"
+] as const satisfies readonly RouteId[];
+
 export const ROUTES: Record<RouteId, RouteDefinition> = {
   market_alley_ruins: {
     id: "market_alley_ruins",
@@ -36,15 +47,18 @@ export const ROUTES: Record<RouteId, RouteDefinition> = {
     returnFlavor:
       "A damp courier drone skids under the awning, tape flags fluttering from its side panels.",
     firstClearIntel:
-      "Stall-sign service arrows prove Flooded Server Farm has a dry approach; next, run it for scrap and Board-ready route data.",
-    durationMs: 110_000,
+      "Stall-sign service arrows prove Flooded Server Farm has a dry approach; next, chase Skylights while Flooded Server Farm offers richer salvage.",
+    durationMs: 60_000,
     cost: {
       supplies: 1
     },
     guaranteedRewards: {
       scrap: 8
     },
-    firstClearRewards: [{ resource: "routeData", amount: 1 }],
+    firstClearRewards: [
+      { resource: "scrap", amount: 20 },
+      { resource: "routeData", amount: 1 }
+    ],
     chanceRewards: [
       {
         resource: "scrap",
@@ -52,6 +66,37 @@ export const ROUTES: Record<RouteId, RouteDefinition> = {
         chance: 0.05,
         notification:
           "Market Alley side cache: a vending alcove coughs up usable scrap."
+      }
+    ]
+  },
+  rooftop_scrapline: {
+    id: "rooftop_scrapline",
+    name: "Rooftop Scrapline",
+    glyph: "R1B",
+    description:
+      "A medium starter route across awnings, antenna braces, and dry-ish scrap baskets.",
+    returnFlavor:
+      "A rooftop runner drops in with tied scrap bundles and one smugly dry parts pouch.",
+    firstClearIntel:
+      "Scrapline awning marks prove the Commons has more than one safe first route; next, spend the salvage toward Skylights.",
+    durationMs: 90_000,
+    cost: {
+      supplies: 2
+    },
+    guaranteedRewards: {
+      scrap: 13
+    },
+    firstClearRewards: [
+      { resource: "scrap", amount: 14 },
+      { resource: "parts", amount: 1 }
+    ],
+    chanceRewards: [
+      {
+        resource: "scrap",
+        amount: 6,
+        chance: 0.05,
+        notification:
+          "Rooftop Scrapline side cache: an awning basket still has usable brackets."
       }
     ]
   },
@@ -68,7 +113,7 @@ export const ROUTES: Record<RouteId, RouteDefinition> = {
     unlock: {
       resource: "scrap",
       amount: 1,
-      description: "Needs scrap from a first Market Alley return."
+      description: "Available after a starter route brings back scrap."
     },
     cost: {
       supplies: 3
@@ -108,13 +153,17 @@ export const ROUTES: Record<RouteId, RouteDefinition> = {
       description: "Discover Flooded Server Farm."
     },
     cost: {
-      supplies: 5
+      supplies: 3
     },
     guaranteedRewards: {
       scrap: 36,
       routeData: 2
     },
-    firstClearRewards: [{ resource: "routeData", amount: 3 }],
+    firstClearRewards: [
+      { resource: "scrap", amount: 25 },
+      { resource: "routeData", amount: 3 },
+      { resource: "blueprints", amount: 1 }
+    ],
     chanceRewards: [
       {
         resource: "scrap",

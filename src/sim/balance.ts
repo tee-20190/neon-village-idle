@@ -9,10 +9,12 @@ export {
   SLICE_0_11C_COMPANION_DISCOVERY_WEIGHTS
 } from "../content/companionDiscoveryWeights";
 export {
+  ALL_ROUTE_IDS,
   ROUTE_ORDER,
   ROUTES,
   SLICE_0_11A_ROUTE_IDS,
-  SLICE_0_11C_ROUTE_IDS
+  SLICE_0_11C_ROUTE_IDS,
+  STARTER_ROUTE_IDS
 } from "../content/expeditionRoutes";
 export {
   MIRI_PANEL_DIALOGUE,

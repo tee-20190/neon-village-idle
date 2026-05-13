@@ -9,6 +9,7 @@ import {
 import type {
   GameState,
   ResourceId,
+  RouteId,
   VillageProjectId,
   VillageProjectState
 } from "./types";
@@ -33,11 +34,22 @@ export function isVillageProjectUnlocked(
   const hasProject =
     unlock.project && isVillageProjectCompleted(state, unlock.project);
   const hasRouteCompletions =
-    unlock.routeId &&
-    (state.prestige.currentRunRouteCompletions[unlock.routeId] ?? 0) >=
-      (unlock.routeCompletions ?? 1);
+    getUnlockRouteIds(unlock).some(
+      (routeId) =>
+        (state.prestige.currentRunRouteCompletions[routeId] ?? 0) >=
+        (unlock.routeCompletions ?? 1)
+    );
 
   return Boolean(hasProject || hasRouteCompletions);
+}
+
+function getUnlockRouteIds(
+  unlock: NonNullable<(typeof PROJECTS)[VillageProjectId]["unlock"]>
+): RouteId[] {
+  return [
+    ...(unlock.routeIds ?? []),
+    ...(unlock.routeId ? [unlock.routeId] : [])
+  ].filter((routeId, index, routeIds) => routeIds.indexOf(routeId) === index);
 }
 
 export function getVillageProjectLockReason(

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { BUILDINGS, ROUTES } from "../sim/balance";
+import { BUILDINGS, ROUTES, STARTER_ROUTE_IDS } from "../sim/balance";
 import {
   advanceGame,
   applyRunObjectiveAction,
@@ -115,6 +115,10 @@ export function useGameController(callbacks: GameControllerCallbacks = {}) {
   );
   const [selectedRoute, setSelectedRoute] =
     useState<RouteId>(devQaState?.selectedRoute ?? "market_alley_ruins");
+  const hasStarterRouteCompletion = useMemo(
+    () => hasAnyStarterRouteCompletion(game),
+    [game.prestige.currentRunRouteCompletions]
+  );
 
   const notifyExpeditionLifecycle = useCallback(
     (previous: GameState, next: GameState) => {
@@ -197,7 +201,15 @@ export function useGameController(callbacks: GameControllerCallbacks = {}) {
 
   const activateObjective = useCallback((objective: RunObjective) => {
     if (objective.targetRouteId) {
-      setSelectedRoute(objective.targetRouteId);
+      setSelectedRoute((current) =>
+        shouldKeepManualStarterRouteSelection(
+          hasStarterRouteCompletion,
+          current,
+          objective.targetRouteId!
+        )
+          ? current
+          : objective.targetRouteId!
+      );
     }
     setActivePanel(objective.targetPanel ?? null);
     recordPlaytestPanelOpen(
@@ -234,7 +246,7 @@ export function useGameController(callbacks: GameControllerCallbacks = {}) {
       });
       return withVisitNotificationIfNeeded(current, next, objective);
     });
-  }, [game, mutate]);
+  }, [game, hasStarterRouteCompletion, mutate]);
 
   const visitBuilding = useCallback((buildingId: BuildingId) => {
     setGame((current) => {
@@ -354,15 +366,20 @@ export function useGameController(callbacks: GameControllerCallbacks = {}) {
   const availableRoutes = useMemo(() => getAvailableRoutes(game), [game]);
   const villageVisualState = useMemo(() => getVillageVisualState(game), [game]);
   const runObjective = useMemo(() => getRunObjective(game), [game]);
-
   useEffect(() => {
     if (!runObjective.targetRouteId) return;
     setSelectedRoute((current) =>
-      current === runObjective.targetRouteId
+      current === runObjective.targetRouteId ||
+      shouldKeepManualStarterRouteSelection(
+        hasStarterRouteCompletion,
+        current,
+        runObjective.targetRouteId!
+      )
         ? current
         : runObjective.targetRouteId!
     );
   }, [
+    hasStarterRouteCompletion,
     runObjective.id,
     runObjective.targetProjectId,
     runObjective.targetRouteId
@@ -511,6 +528,26 @@ export function useGameController(callbacks: GameControllerCallbacks = {}) {
     load,
     newGame
   };
+}
+
+const STARTER_ROUTE_SET = new Set<RouteId>(STARTER_ROUTE_IDS);
+
+function shouldKeepManualStarterRouteSelection(
+  hasStarterRouteCompletion: boolean,
+  currentRouteId: RouteId,
+  targetRouteId: RouteId
+): boolean {
+  if (hasStarterRouteCompletion) return false;
+  if (currentRouteId === targetRouteId) return false;
+  if (!STARTER_ROUTE_SET.has(currentRouteId)) return false;
+  if (!STARTER_ROUTE_SET.has(targetRouteId)) return false;
+  return true;
+}
+
+function hasAnyStarterRouteCompletion(state: GameState): boolean {
+  return STARTER_ROUTE_IDS.some(
+    (routeId) => (state.prestige.currentRunRouteCompletions[routeId] ?? 0) > 0
+  );
 }
 
 function withVisitNotificationIfNeeded(

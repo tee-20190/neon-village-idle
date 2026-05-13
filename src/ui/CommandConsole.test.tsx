@@ -1,0 +1,464 @@
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { CommandConsole } from "./CommandConsole";
+import { getRunObjective } from "../sim/core";
+import {
+  createEmptyRouteCompletions,
+  createInitialGameState
+} from "../sim/state";
+import type { DropInstance, GameState } from "../sim/types";
+
+describe("CommandConsole", () => {
+  it("keeps route, project, locker, and return handoff visible together", () => {
+    const game = makeFirstOptimizationState();
+    const objective = getRunObjective(game);
+
+    render(
+      <CommandConsole
+        game={game}
+        objective={objective}
+        activePanel="project_board"
+        selectedRoute="flooded_server_farm"
+        availableRoutes={["market_alley_ruins", "flooded_server_farm"]}
+        routeReturnSummary={{
+          key: "market-return",
+          routeName: "Market Alley Ruins",
+          rewardLine: "+8 scrap",
+          notes: [
+            "First clear of Market Alley Ruins: +20 scrap, +1 route data.",
+            "Recovered intel: first Board-ready route data."
+          ],
+          firstClear: true,
+          nextActionLabel: "Build project",
+          nextTitle: "Build Patch Glowhouse Skylights",
+          nextPanel: "project_board"
+        }}
+        village={<div>Mock village payoff</div>}
+        onOpenPanel={vi.fn()}
+        onCoreAction={vi.fn()}
+        onActivateObjective={vi.fn()}
+        onSelectRoute={vi.fn()}
+        onStartRoute={vi.fn()}
+        onBuyUpgrade={vi.fn()}
+        onCompleteProject={vi.fn()}
+        onSelectDrop={vi.fn()}
+        onEquipDrop={vi.fn()}
+        onAcknowledgeDropReveal={vi.fn()}
+        onAcknowledgeAllDropReveals={vi.fn()}
+      />
+    );
+
+    expect(screen.getByLabelText("Command console prototype")).toBeTruthy();
+    expect(screen.getByLabelText("Routes").textContent).toContain("Flooded Server Farm");
+    expect(screen.getByLabelText("Routes").textContent).toContain("Cost");
+    expect(screen.getByLabelText("Routes").textContent).toContain("Timer");
+    expect(screen.getByLabelText("Routes").textContent).toContain("Reward");
+    expect(screen.getByLabelText("Known routes").textContent).toContain("Short repeat");
+    expect(screen.getByLabelText("Known routes").textContent).toContain("Steady salvage");
+    expect(screen.getByLabelText("Known routes").textContent).toContain("Richer, longer");
+
+    const projects = screen.getByLabelText("Project Board");
+    expect(projects.textContent).toContain("Patch Glowhouse Skylights");
+    expect(projects.textContent).toContain("Cost");
+    expect(projects.textContent).toContain("Effect");
+    expect(projects.textContent).toContain("Biomass production is 10% higher.");
+
+    const locker = screen.getByLabelText("Dispatch Locker");
+    expect(locker.textContent).toContain("Lantern Bead");
+    expect(locker.textContent).toContain("No route time item equipped");
+    expect(locker.textContent).toContain("Equip shortens route timers.");
+    expect(within(locker).getByRole("button", { name: "Equip Charm" })).toBeTruthy();
+
+    const returnStrip = screen.getByLabelText("Latest return and next target");
+    expect(returnStrip.textContent).toContain("Market Alley Ruins");
+    expect(returnStrip.textContent).toContain("Build Patch Glowhouse Skylights");
+    const payoff = screen.getByLabelText("Commons consequence");
+    expect(payoff.textContent).toContain("Commons changed");
+    expect(payoff.textContent).toContain("Next visible payoff");
+    expect(payoff.textContent).toContain("Why this matters");
+    expect(payoff.textContent).toContain("Lantern Bead can change the next run");
+    expect(screen.getByText("Mock village payoff")).toBeTruthy();
+  });
+
+  it("explains the first project payoff without making the village a control surface", () => {
+    const game = makeFirstOptimizationState({ includeDrop: false });
+    const objective = getRunObjective(game);
+
+    render(
+      <CommandConsole
+        game={game}
+        objective={objective}
+        activePanel="project_board"
+        selectedRoute="flooded_server_farm"
+        availableRoutes={["market_alley_ruins", "flooded_server_farm"]}
+        routeReturnSummary={{
+          key: "market-return",
+          routeName: "Market Alley Ruins",
+          rewardLine: "+8 scrap",
+          notes: [
+            "First clear of Market Alley Ruins: +20 scrap, +1 route data.",
+            "Recovered intel: first Board-ready route data."
+          ],
+          firstClear: true,
+          nextActionLabel: "Build project",
+          nextTitle: "Build Patch Glowhouse Skylights",
+          nextPanel: "project_board"
+        }}
+        village={<div>Mock village payoff</div>}
+        onOpenPanel={vi.fn()}
+        onCoreAction={vi.fn()}
+        onActivateObjective={vi.fn()}
+        onSelectRoute={vi.fn()}
+        onStartRoute={vi.fn()}
+        onBuyUpgrade={vi.fn()}
+        onCompleteProject={vi.fn()}
+        onSelectDrop={vi.fn()}
+        onEquipDrop={vi.fn()}
+        onAcknowledgeDropReveal={vi.fn()}
+        onAcknowledgeAllDropReveals={vi.fn()}
+      />
+    );
+
+    const payoff = screen.getByLabelText("Commons consequence");
+    expect(payoff.textContent).toContain("Commons work ready");
+    expect(payoff.textContent).toContain("Skylights can visibly change the Commons");
+    expect(payoff.textContent).toContain("Market Alley Ruins first clear added +20 scrap, +1 route data.");
+    expect(payoff.textContent).toContain("Glowhouse gutters are still dark");
+    expect(payoff.textContent).toContain("Biomass production is 10% higher.");
+    expect(screen.getByRole("button", { name: "Build project" })).toBeTruthy();
+  });
+
+  it("shows equipped route-find consequence after the first equip", () => {
+    const game = makeFirstOptimizationState({ equippedDrop: true });
+    const objective = getRunObjective(game);
+
+    render(
+      <CommandConsole
+        game={game}
+        objective={objective}
+        activePanel="expedition_gate"
+        selectedRoute="flooded_server_farm"
+        availableRoutes={["market_alley_ruins", "flooded_server_farm"]}
+        routeReturnSummary={null}
+        village={<div>Mock village payoff</div>}
+        onOpenPanel={vi.fn()}
+        onCoreAction={vi.fn()}
+        onActivateObjective={vi.fn()}
+        onSelectRoute={vi.fn()}
+        onStartRoute={vi.fn()}
+        onBuyUpgrade={vi.fn()}
+        onCompleteProject={vi.fn()}
+        onSelectDrop={vi.fn()}
+        onEquipDrop={vi.fn()}
+        onAcknowledgeDropReveal={vi.fn()}
+        onAcknowledgeAllDropReveals={vi.fn()}
+      />
+    );
+
+    const payoff = screen.getByLabelText("Commons consequence");
+    expect(payoff.textContent).toContain("Crew kit changed");
+    expect(payoff.textContent).toContain("Lantern Bead equipped");
+    expect(payoff.textContent).toContain("route time");
+    expect(screen.getByRole("button", { name: "Equipped" })).toBeTruthy();
+  });
+
+  it("exposes the Glowhouse upgrade from the Grow module", () => {
+    const game = makeFirstOptimizationState();
+    const objective = getRunObjective(game);
+    const onBuyUpgrade = vi.fn();
+
+    render(
+      <CommandConsole
+        game={game}
+        objective={objective}
+        activePanel="greenhouse"
+        selectedRoute="market_alley_ruins"
+        availableRoutes={["market_alley_ruins", "flooded_server_farm"]}
+        routeReturnSummary={null}
+        village={<div>Mock village payoff</div>}
+        onOpenPanel={vi.fn()}
+        onCoreAction={vi.fn()}
+        onActivateObjective={vi.fn()}
+        onSelectRoute={vi.fn()}
+        onStartRoute={vi.fn()}
+        onBuyUpgrade={onBuyUpgrade}
+        onCompleteProject={vi.fn()}
+        onSelectDrop={vi.fn()}
+        onEquipDrop={vi.fn()}
+        onAcknowledgeDropReveal={vi.fn()}
+        onAcknowledgeAllDropReveals={vi.fn()}
+      />
+    );
+
+    const upgrade = screen.getByLabelText("Glowhouse upgrade");
+    expect(upgrade.textContent).toContain("Warmer Grow Lights");
+    expect(upgrade.textContent).toContain("Cost");
+    fireEvent.click(screen.getByRole("button", { name: "Upgrade lights" }));
+    expect(onBuyUpgrade).toHaveBeenCalledWith("better_grow_lights");
+  });
+
+  it("keeps starter route objective copy aligned with manual route choice", () => {
+    const game = makeStarterRoutePrepState();
+    const objective = getRunObjective(game);
+
+    render(
+      <CommandConsole
+        game={game}
+        objective={objective}
+        activePanel="workshop"
+        selectedRoute="rooftop_scrapline"
+        availableRoutes={["market_alley_ruins", "rooftop_scrapline"]}
+        routeReturnSummary={null}
+        village={<div>Mock village payoff</div>}
+        onOpenPanel={vi.fn()}
+        onCoreAction={vi.fn()}
+        onActivateObjective={vi.fn()}
+        onSelectRoute={vi.fn()}
+        onStartRoute={vi.fn()}
+        onBuyUpgrade={vi.fn()}
+        onCompleteProject={vi.fn()}
+        onSelectDrop={vi.fn()}
+        onEquipDrop={vi.fn()}
+        onAcknowledgeDropReveal={vi.fn()}
+        onAcknowledgeAllDropReveals={vi.fn()}
+      />
+    );
+
+    expect(screen.getByLabelText("Routes").textContent).toContain(
+      "Rooftop Scrapline"
+    );
+    expect(screen.getByLabelText("Current objective").textContent).toContain(
+      "Pack supplies for Rooftop Scrapline"
+    );
+    expect(screen.getByLabelText("Current objective").textContent).not.toContain(
+      "Market Alley"
+    );
+    expect(screen.getByLabelText("Commons consequence").textContent).toContain(
+      "Pack supplies for Rooftop Scrapline"
+    );
+  });
+
+  it("explains why the recommended route feeds the current project", () => {
+    const game = makeRouteProjectCausalityState();
+    const objective = getRunObjective(game);
+
+    expect(objective).toMatchObject({
+      id: "craft_parts",
+      targetRouteId: "flooded_server_farm",
+      targetProjectId: "patch-glowhouse-skylights"
+    });
+
+    render(
+      <CommandConsole
+        game={game}
+        objective={objective}
+        activePanel="expedition_gate"
+        selectedRoute="flooded_server_farm"
+        availableRoutes={[
+          "market_alley_ruins",
+          "rooftop_scrapline",
+          "flooded_server_farm"
+        ]}
+        routeReturnSummary={null}
+        village={<div>Mock village payoff</div>}
+        onOpenPanel={vi.fn()}
+        onCoreAction={vi.fn()}
+        onActivateObjective={vi.fn()}
+        onSelectRoute={vi.fn()}
+        onStartRoute={vi.fn()}
+        onBuyUpgrade={vi.fn()}
+        onCompleteProject={vi.fn()}
+        onSelectDrop={vi.fn()}
+        onEquipDrop={vi.fn()}
+        onAcknowledgeDropReveal={vi.fn()}
+        onAcknowledgeAllDropReveals={vi.fn()}
+      />
+    );
+
+    const routes = screen.getByLabelText("Routes");
+    expect(routes.textContent).toContain("Why run this:");
+    expect(routes.textContent).toContain("Flooded Server Farm feeds Skylights");
+    expect(routes.textContent).toContain("Biomass production is 10% higher.");
+  });
+
+  it("shows the dev playtest probe when explicitly provided", () => {
+    const game = makeFirstOptimizationState();
+    const objective = getRunObjective(game);
+    const onMarkWaiting = vi.fn();
+    const onExportTelemetry = vi.fn();
+
+    render(
+      <CommandConsole
+        game={game}
+        objective={objective}
+        activePanel="expedition_gate"
+        selectedRoute="market_alley_ruins"
+        availableRoutes={["market_alley_ruins", "flooded_server_farm"]}
+        routeReturnSummary={null}
+        playtestProbe={{
+          summary: {
+            eventCount: 4,
+            elapsedMs: 180_000,
+            elapsedLabel: "3:00",
+            remainingMs: 420_000,
+            remainingLabel: "7:00",
+            biomassToPartsClicks: 7,
+            biomassToPartsClicksPerMinute: 2.3,
+            partsToSuppliesClicks: 2,
+            routeStarts: 1,
+            routeFinishes: 0,
+            firstStarterRouteId: "market_alley_ruins",
+            firstStarterRouteStartedAt: 120_000,
+            firstStarterRouteFinishedAt: null,
+            starterRoutesStarted: 1,
+            starterRoutesFinished: 0,
+            firstWaitingAtMs: null,
+            firstWaitingAtLabel: null,
+            floodedAffect: null,
+            floodedAffectLabel: null
+          },
+          onMarkWaiting,
+          onMarkFloodedReward: vi.fn(),
+          onMarkFloodedPunishment: vi.fn(),
+          onExportTelemetry,
+          onResetRun: vi.fn()
+        }}
+        village={<div>Mock village payoff</div>}
+        onOpenPanel={vi.fn()}
+        onCoreAction={vi.fn()}
+        onActivateObjective={vi.fn()}
+        onSelectRoute={vi.fn()}
+        onStartRoute={vi.fn()}
+        onBuyUpgrade={vi.fn()}
+        onCompleteProject={vi.fn()}
+        onSelectDrop={vi.fn()}
+        onEquipDrop={vi.fn()}
+        onAcknowledgeDropReveal={vi.fn()}
+        onAcknowledgeAllDropReveals={vi.fn()}
+      />
+    );
+
+    const probe = screen.getByLabelText("First ten playtest probe");
+    expect(probe.textContent).toContain("7 / 2.3/min");
+    fireEvent.click(screen.getByRole("button", { name: "Wait" }));
+    expect(probe.textContent).toContain("7:00");
+    fireEvent.click(screen.getByRole("button", { name: "Export" }));
+    expect(onMarkWaiting).toHaveBeenCalledTimes(1);
+    expect(onExportTelemetry).toHaveBeenCalledTimes(1);
+  });
+});
+
+function makeFirstOptimizationState({
+  includeDrop = true,
+  equippedDrop = false
+}: {
+  includeDrop?: boolean;
+  equippedDrop?: boolean;
+} = {}): GameState {
+  const base = createInitialGameState(0);
+  const drop: DropInstance = {
+    instanceId: 1,
+    defId: "drop.lantern_bead",
+    rolledRarity: "legendary",
+    rolledModifierValue: 8,
+    refinementLevel: 0,
+    acquiredAt: base.totalElapsedMs,
+    acquiredRoute: "market_alley_ruins"
+  };
+
+  const state: GameState = {
+    ...base,
+    resources: {
+      ...base.resources,
+      biomass: 700,
+      parts: 12,
+      scrap: 58,
+      routeData: 3
+    },
+    discoveries: ["market_alley_ruins", "flooded_server_farm"],
+    prestige: {
+      ...base.prestige,
+      currentRunRouteCompletions: {
+        ...createEmptyRouteCompletions(),
+        market_alley_ruins: 1
+      },
+      lifetimeRouteCompletions: {
+        ...createEmptyRouteCompletions(),
+        market_alley_ruins: 1
+      }
+    },
+    drops: {
+      ...base.drops,
+      unlocked: includeDrop,
+      inventory: includeDrop ? [drop] : [],
+      equipped: {
+        ...base.drops.equipped,
+        charm: includeDrop && equippedDrop ? drop.instanceId : null
+      },
+      discoveredDefs: includeDrop ? [drop.defId] : [],
+      nextInstanceId: includeDrop ? 2 : 1,
+      locker: {
+        ...base.drops.locker,
+        selectedInstanceId: includeDrop ? drop.instanceId : null,
+        acknowledgedInstanceIds: equippedDrop ? [drop.instanceId] : []
+      }
+    }
+  };
+
+  return state;
+}
+
+function makeStarterRoutePrepState(): GameState {
+  const base = createInitialGameState(0);
+  return {
+    ...base,
+    resources: {
+      ...base.resources,
+      parts: 6
+    },
+    onboarding: {
+      ...base.onboarding,
+      firstActionAt: {
+        ...base.onboarding.firstActionAt,
+        greenhouse: 0,
+        workshop: 0
+      }
+    }
+  };
+}
+
+function makeRouteProjectCausalityState(): GameState {
+  const base = createInitialGameState(0);
+  return {
+    ...base,
+    resources: {
+      ...base.resources,
+      biomass: 600,
+      parts: 0,
+      supplies: 0,
+      scrap: 28,
+      routeData: 1
+    },
+    discoveries: ["market_alley_ruins", "flooded_server_farm"],
+    onboarding: {
+      ...base.onboarding,
+      firstActionAt: {
+        greenhouse: 0,
+        workshop: 0,
+        expedition_gate: 0,
+        project_board: 0
+      }
+    },
+    prestige: {
+      ...base.prestige,
+      currentRunRouteCompletions: {
+        ...createEmptyRouteCompletions(),
+        market_alley_ruins: 1
+      },
+      lifetimeRouteCompletions: {
+        ...createEmptyRouteCompletions(),
+        market_alley_ruins: 1
+      }
+    }
+  };
+}

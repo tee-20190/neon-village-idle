@@ -40,8 +40,13 @@ export const PROJECTS: Record<VillageProjectId, ProjectDefinition> = {
       "Glowhouse skylights patched: warmer panes are throwing dry amber light across the growing rows.",
     unlock: {
       routeId: "market_alley_ruins",
+      routeIds: [
+        "market_alley_ruins",
+        "rooftop_scrapline",
+        "flooded_server_farm"
+      ],
       routeCompletions: 1,
-      description: "Clear Market Alley Ruins once."
+      description: "Clear any starter route once."
     },
     cost: [
       { resource: "scrap", amount: 50 },

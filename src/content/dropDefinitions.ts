@@ -1,4 +1,4 @@
-import { ROUTE_ORDER } from "./expeditionRoutes";
+import { ALL_ROUTE_IDS } from "./expeditionRoutes";
 import type {
   DropDefId,
   DropRarity,
@@ -454,6 +454,7 @@ const BASE_SET_WEIGHTS: Record<CanonicalSetId, number> = {
 
 const ROUTE_DROP_PROFILES: Record<RouteId, DropTableProfile> = {
   market_alley_ruins: routeProfile(0.15, "canal_silt", "lantern_watch"),
+  rooftop_scrapline: routeProfile(0.15, "lantern_watch", "canal_silt"),
   flooded_server_farm: routeProfile(0.16, "canal_silt", "hatch_dust"),
   canal_relay_rooftops: routeProfile(0.16, "beacon_relay", "canal_silt"),
   neon_drain_switchyard: routeProfile(0.17, "switchyard_hand", "canal_silt"),
@@ -473,7 +474,7 @@ const ROUTE_DROP_PROFILES: Record<RouteId, DropTableProfile> = {
 
 /** Full 0.15 drop tables with route-specific set weighting. */
 export const DROP_TABLES: ReadonlyMap<RouteId, DropTable> = new Map(
-  ROUTE_ORDER.map((routeId) => {
+  ALL_ROUTE_IDS.map((routeId) => {
     const profile = ROUTE_DROP_PROFILES[routeId];
     return [
       routeId,

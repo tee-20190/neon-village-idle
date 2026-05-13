@@ -170,6 +170,43 @@ describe("objective target routing", () => {
     expect(result.current.game.expedition.routeId).toBe("flooded_server_farm");
   });
 
+  it("keeps a manually selected starter route while preparing supplies", () => {
+    vi.useFakeTimers();
+    saveGameToLocalStorage(makeMarketPartsReady());
+
+    const { result } = renderHook(() => useGameController());
+
+    expect(result.current.runObjective).toMatchObject({
+      id: "craft_parts",
+      targetRouteId: "market_alley_ruins"
+    });
+
+    act(() => {
+      result.current.selectRoute("rooftop_scrapline");
+    });
+    expect(result.current.selectedRoute).toBe("rooftop_scrapline");
+
+    act(() => {
+      result.current.convertBiomassToParts(6);
+    });
+    expect(result.current.runObjective).toMatchObject({
+      id: "craft_supplies",
+      targetRouteId: "market_alley_ruins"
+    });
+    expect(result.current.selectedRoute).toBe("rooftop_scrapline");
+
+    act(() => {
+      result.current.convertPartsToSupplies(2);
+    });
+    expect(result.current.selectedRoute).toBe("rooftop_scrapline");
+
+    act(() => {
+      result.current.startSelectedExpedition();
+    });
+    expect(result.current.game.expedition.active).toBe(true);
+    expect(result.current.game.expedition.routeId).toBe("rooftop_scrapline");
+  });
+
   it("fires expedition lifecycle callbacks for departure and completion", () => {
     vi.useFakeTimers();
     const onExpeditionStarted = vi.fn();
@@ -347,6 +384,27 @@ describe("objective target routing", () => {
       active: true,
       enabled: true,
       label: "Pack"
+    });
+  });
+
+  it("uses the manually selected starter route for dispatch readiness", () => {
+    const state = {
+      ...makeMarketSuppliesReady(),
+      resources: {
+        ...makeMarketSuppliesReady().resources,
+        supplies: 1
+      }
+    };
+    const dispatch = getCoreLoopActions(
+      state,
+      getRunObjective(state),
+      "rooftop_scrapline"
+    ).find((action) => action.id === "dispatch");
+
+    expect(dispatch).toMatchObject({
+      enabled: false,
+      helper: "Needs supplies",
+      requirement: "Need 1 more supplies"
     });
   });
 

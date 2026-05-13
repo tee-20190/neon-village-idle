@@ -1,0 +1,924 @@
+.command-console {
+  --console-line: rgba(132, 247, 213, 0.28);
+  --console-line-strong: rgba(132, 247, 213, 0.48);
+  --console-panel: rgba(7, 11, 18, 0.9);
+  --console-panel-soft: rgba(13, 24, 36, 0.9);
+  --console-text: #ecfff8;
+  --console-muted: rgba(236, 255, 248, 0.68);
+  --console-mint: #84f7d5;
+  --console-amber: #ffca7a;
+
+  position: relative;
+  display: grid;
+  grid-template:
+    "top top top" 94px
+    "left main village" minmax(0, 1fr) /
+    96px minmax(0, 1fr) clamp(250px, 18vw, 330px);
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  gap: 10px;
+  padding: 10px;
+  color: var(--console-text);
+  background:
+    linear-gradient(90deg, rgba(132, 247, 213, 0.06), transparent 28%, rgba(255, 202, 122, 0.05)),
+    #070b12;
+  box-sizing: border-box;
+}
+
+.command-console button {
+  min-width: 0;
+  border: 1px solid var(--console-line);
+  border-radius: 4px;
+  background: rgba(13, 24, 36, 0.84);
+  color: var(--console-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.command-console button:disabled {
+  cursor: not-allowed;
+  opacity: 0.48;
+}
+
+.command-top-rail,
+.command-left-rail,
+.command-console-main,
+.command-console-village,
+.command-card,
+.command-return-strip {
+  border: 1px solid var(--console-line);
+  background: var(--console-panel);
+  box-shadow: inset 0 1px 0 rgba(236, 255, 248, 0.06);
+}
+
+.command-top-rail {
+  grid-area: top;
+  display: grid;
+  grid-template-columns: 166px minmax(340px, 1fr) minmax(300px, 0.9fr) minmax(250px, 0.68fr);
+  align-items: stretch;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px;
+  border-radius: 5px;
+  box-sizing: border-box;
+}
+
+.command-brand,
+.command-objective,
+.command-route-timer,
+.command-resource-chip {
+  display: grid;
+  align-content: center;
+  min-width: 0;
+  padding: 7px 9px;
+  border: 1px solid rgba(236, 255, 248, 0.08);
+  border-radius: 4px;
+  background: rgba(236, 255, 248, 0.035);
+}
+
+.command-brand span,
+.command-objective span,
+.command-route-timer span,
+.command-card-header span,
+.command-return-strip span,
+.command-resource-chip b,
+.command-locker-compare span,
+.command-project-row span {
+  color: var(--console-mint);
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.command-brand strong,
+.command-objective strong,
+.command-route-timer strong,
+.command-card-header strong,
+.command-return-strip strong,
+.command-locker-compare strong,
+.command-project-row strong {
+  overflow: hidden;
+  color: var(--console-text);
+  font-size: 15px;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.command-objective small,
+.command-route-timer small,
+.command-return-strip small,
+.command-project-row small {
+  overflow: hidden;
+  color: var(--console-muted);
+  font-size: 11px;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.command-top-rail .command-brand strong,
+.command-top-rail .command-objective strong,
+.command-top-rail .command-route-timer strong {
+  font-size: 14px;
+}
+
+.command-top-rail .command-objective small,
+.command-top-rail .command-route-timer small {
+  display: -webkit-box;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.command-resources {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 5px;
+  min-width: 0;
+}
+
+.command-resource-chip {
+  gap: 3px;
+  padding: 6px;
+  color: var(--console-text);
+  font-size: 14px;
+}
+
+.command-left-rail {
+  grid-area: left;
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-height: 0;
+  padding: 8px;
+  border-radius: 5px;
+}
+
+.command-left-rail button {
+  display: grid;
+  gap: 5px;
+  justify-items: center;
+  min-height: 62px;
+  padding: 7px 4px;
+}
+
+.command-left-rail button.active {
+  border-color: var(--console-amber);
+  background: rgba(255, 202, 122, 0.12);
+}
+
+.command-left-rail span {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  border: 1px solid rgba(255, 202, 122, 0.35);
+  border-radius: 50%;
+  color: var(--console-amber);
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.command-left-rail strong {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 10px;
+  line-height: 1.05;
+  text-align: center;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.command-console-main {
+  grid-area: main;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) 82px;
+  gap: 10px;
+  min-width: 0;
+  min-height: 0;
+  padding: 10px;
+  border-radius: 5px;
+  box-sizing: border-box;
+}
+
+.command-console-surface {
+  display: grid;
+  grid-template-columns: minmax(150px, 0.58fr) minmax(220px, 0.95fr) minmax(260px, 1.24fr) minmax(180px, 0.72fr);
+  gap: 8px;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.command-card {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  align-content: start;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  padding: 10px;
+  border-radius: 5px;
+  box-sizing: border-box;
+}
+
+.command-card-header {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  margin-bottom: 8px;
+}
+
+.command-core-card {
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+}
+
+.command-core-grid {
+  display: grid;
+  grid-template-rows: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.command-core-grid button {
+  display: grid;
+  gap: 3px;
+  align-content: center;
+  min-height: 0;
+  padding: 9px;
+  text-align: left;
+}
+
+.command-core-card.has-grow-upgrade .command-core-grid {
+  gap: 5px;
+}
+
+.command-core-card.has-grow-upgrade .command-core-grid button {
+  padding: 6px 8px;
+}
+
+.command-core-grid button.active,
+.command-route-tabs button.active,
+.command-reveal-list button.active {
+  border-color: var(--console-amber);
+  background: rgba(255, 202, 122, 0.12);
+}
+
+.command-core-grid strong {
+  font-size: 14px;
+}
+
+.command-core-grid small {
+  overflow: hidden;
+  color: var(--console-muted);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.command-grow-upgrade {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  margin-top: 8px;
+  padding: 8px;
+  border: 1px solid rgba(132, 247, 213, 0.22);
+  border-radius: 4px;
+  background:
+    linear-gradient(135deg, rgba(132, 247, 213, 0.08), transparent 64%),
+    rgba(236, 255, 248, 0.035);
+}
+
+.command-core-card.has-grow-upgrade .command-grow-upgrade {
+  padding: 7px;
+}
+
+.command-grow-upgrade div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.command-grow-upgrade span {
+  color: var(--console-mint);
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.command-grow-upgrade strong {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 1.1;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.command-grow-upgrade p {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  color: var(--console-muted);
+  font-size: 10px;
+  line-height: 1.25;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.command-grow-upgrade button {
+  min-height: 28px;
+  margin-top: 2px;
+  padding: 4px 6px;
+  border-color: rgba(255, 202, 122, 0.42);
+  font-size: 11px;
+  font-weight: 900;
+}
+
+.command-primary-button {
+  min-height: 34px;
+  margin-top: 8px;
+  border-color: rgba(255, 202, 122, 0.48);
+  background: rgba(255, 202, 122, 0.16);
+  color: var(--console-text);
+  font-weight: 900;
+}
+
+.command-fact-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  min-height: 0;
+  margin: 0;
+}
+
+.command-fact-grid div {
+  min-width: 0;
+  padding: 7px;
+  border: 1px solid rgba(236, 255, 248, 0.08);
+  border-radius: 4px;
+  background: rgba(236, 255, 248, 0.035);
+}
+
+.command-fact-grid dt {
+  color: var(--console-mint);
+  font-size: 10px;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.command-fact-grid dd {
+  overflow: hidden;
+  margin: 3px 0 0;
+  font-size: 12px;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.command-first-clear,
+.command-route-causality,
+.command-impact-copy,
+.command-empty-copy {
+  margin: 8px 0 0;
+  color: var(--console-muted);
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+.command-route-causality {
+  padding: 7px;
+  border: 1px solid rgba(76, 245, 202, 0.18);
+  border-radius: 4px;
+  background: rgba(76, 245, 202, 0.06);
+}
+
+.command-route-causality b {
+  color: var(--console-mint);
+}
+
+.command-route-tabs {
+  display: grid;
+  gap: 5px;
+  min-height: 0;
+  margin-top: 8px;
+}
+
+.command-route-tabs button {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+  min-height: 36px;
+  padding: 5px 7px;
+  text-align: left;
+}
+
+.command-route-tabs strong {
+  display: grid;
+  min-width: 0;
+  height: 22px;
+  place-items: center;
+  border-right: 1px solid rgba(132, 247, 213, 0.18);
+  color: var(--console-text);
+  font-size: 11px;
+}
+
+.command-route-tabs span {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.command-route-tabs b,
+.command-route-tabs small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.command-route-tabs b {
+  font-size: 11px;
+}
+
+.command-route-tabs small {
+  color: var(--console-muted);
+  font-size: 9px;
+  font-weight: 800;
+}
+
+.command-project-list {
+  display: grid;
+  gap: 7px;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.command-project-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 5px 8px;
+  align-content: start;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid rgba(236, 255, 248, 0.08);
+  border-radius: 4px;
+  background: rgba(236, 255, 248, 0.035);
+}
+
+.command-project-row.objective,
+.command-project-row.ready {
+  border-color: rgba(255, 202, 122, 0.38);
+}
+
+.command-project-row > div,
+.command-project-row p,
+.command-project-row small {
+  grid-column: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+.command-project-row > div {
+  display: grid;
+  gap: 2px;
+}
+
+.command-project-row p {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--console-muted);
+  font-size: 11px;
+  line-height: 1.25;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.command-project-row strong {
+  display: -webkit-box;
+  overflow: hidden;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.command-project-row p b {
+  color: var(--console-text);
+}
+
+.command-project-row button {
+  grid-row: 1 / span 3;
+  grid-column: 2;
+  align-self: center;
+  min-width: 70px;
+  min-height: 34px;
+  padding: 4px 6px;
+  overflow: hidden;
+  font-size: 10px;
+  font-weight: 900;
+  text-overflow: ellipsis;
+}
+
+.command-locker-card {
+  grid-template-rows: auto auto auto auto minmax(0, 1fr);
+}
+
+.command-locker-compare {
+  display: grid;
+  gap: 7px;
+}
+
+.command-locker-compare div {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid rgba(236, 255, 248, 0.08);
+  border-radius: 4px;
+  background: rgba(236, 255, 248, 0.035);
+}
+
+.command-locker-compare strong {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 13px;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.command-locker-actions,
+.command-reveal-list {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.command-reveal-list {
+  grid-template-columns: minmax(0, 1fr);
+  align-self: end;
+}
+
+.command-reveal-list button,
+.command-locker-actions button {
+  min-height: 30px;
+  padding: 5px 7px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.command-return-strip {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 0.7fr);
+  gap: 10px;
+  min-height: 0;
+  padding: 8px;
+  border-radius: 5px;
+  box-sizing: border-box;
+}
+
+.command-return-strip div {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  padding: 7px 9px;
+  border: 1px solid rgba(236, 255, 248, 0.08);
+  border-radius: 4px;
+  background: rgba(236, 255, 248, 0.035);
+}
+
+.command-console-village {
+  grid-area: village;
+  position: relative;
+  display: grid;
+  grid-template-rows: auto auto auto minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 5px;
+}
+
+.command-console-village.has-playtest-probe {
+  grid-template-rows: auto auto auto auto minmax(0, 1fr);
+}
+
+.command-console-village-header {
+  z-index: 2;
+  display: grid;
+  gap: 3px;
+  padding: 10px;
+  border-bottom: 1px solid var(--console-line);
+  background: var(--console-panel-soft);
+}
+
+.command-console-village-header span {
+  color: var(--console-mint);
+  font-size: 10px;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.command-console-village-header strong {
+  color: var(--console-text);
+  font-size: 13px;
+}
+
+.command-payoff-card {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  padding: 10px;
+  border-bottom: 1px solid var(--console-line);
+  background:
+    linear-gradient(135deg, rgba(132, 247, 213, 0.08), transparent 56%),
+    rgba(236, 255, 248, 0.025);
+}
+
+.command-console-village.has-playtest-probe .command-payoff-card {
+  gap: 5px;
+  padding: 8px;
+}
+
+.command-console-village[data-payoff-kind="project-ready"] .command-payoff-card,
+.command-console-village[data-payoff-kind="project-built"] .command-payoff-card {
+  background:
+    linear-gradient(135deg, rgba(255, 202, 122, 0.12), transparent 56%),
+    rgba(236, 255, 248, 0.025);
+}
+
+.command-console-village[data-payoff-kind="locker-ready"] .command-payoff-card,
+.command-console-village[data-payoff-kind="locker-equipped"] .command-payoff-card {
+  background:
+    linear-gradient(135deg, rgba(154, 162, 255, 0.12), transparent 56%),
+    rgba(236, 255, 248, 0.025);
+}
+
+.command-payoff-card > span {
+  color: var(--console-amber);
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.command-payoff-card > strong {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 1.15;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.command-payoff-card p {
+  display: -webkit-box;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--console-muted);
+  font-size: 12px;
+  line-height: 1.3;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.command-console-village.has-playtest-probe .command-payoff-card p {
+  -webkit-line-clamp: 1;
+}
+
+.command-payoff-card dl {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  margin: 0;
+}
+
+.command-console-village.has-playtest-probe .command-payoff-card dl {
+  gap: 4px;
+}
+
+.command-payoff-card dl div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding: 6px 7px;
+  border: 1px solid rgba(236, 255, 248, 0.08);
+  border-radius: 4px;
+  background: rgba(7, 11, 18, 0.42);
+}
+
+.command-console-village.has-playtest-probe .command-payoff-card dl div {
+  padding: 5px 6px;
+}
+
+.command-payoff-card dt {
+  color: var(--console-mint);
+  font-size: 9px;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.command-payoff-card dd {
+  display: -webkit-box;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--console-text);
+  font-size: 11px;
+  line-height: 1.24;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.command-console-village.has-playtest-probe .command-payoff-card dd {
+  -webkit-line-clamp: 1;
+}
+
+.command-village-status {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) repeat(3, minmax(0, 0.85fr));
+  gap: 5px;
+  padding: 6px;
+  border-bottom: 1px solid var(--console-line);
+  background: rgba(7, 11, 18, 0.58);
+}
+
+.command-village-status span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding: 4px;
+  border: 1px solid rgba(236, 255, 248, 0.07);
+  border-radius: 4px;
+  background: rgba(236, 255, 248, 0.03);
+  font-size: 10px;
+  line-height: 1.1;
+  text-align: center;
+}
+
+.command-village-status b {
+  overflow: hidden;
+  color: var(--console-mint);
+  font-size: 8px;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.command-village-viewport {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.command-console .village-canvas {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.command-console .village-stage {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  aspect-ratio: auto;
+}
+
+.command-console-village-loading {
+  display: grid;
+  min-height: 0;
+  place-items: center;
+  background: rgba(13, 24, 36, 0.88);
+}
+
+.command-playtest-probe {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  padding: 7px;
+  border-bottom: 1px solid var(--console-line);
+  background:
+    linear-gradient(135deg, rgba(255, 202, 122, 0.1), transparent 62%),
+    rgba(7, 11, 18, 0.74);
+}
+
+.command-playtest-probe-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.command-playtest-probe-header span,
+.command-playtest-probe dt {
+  color: var(--console-amber);
+  font-size: 9px;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.command-playtest-probe-header strong {
+  font-size: 13px;
+}
+
+.command-playtest-probe dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0;
+}
+
+.command-playtest-probe dl div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding: 4px 5px;
+  border: 1px solid rgba(236, 255, 248, 0.08);
+  border-radius: 4px;
+  background: rgba(236, 255, 248, 0.035);
+}
+
+.command-playtest-probe dd {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--console-text);
+  font-size: 10px;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.command-playtest-probe[data-convert-status="fail"] dl div:first-child {
+  border-color: rgba(255, 112, 112, 0.62);
+}
+
+.command-playtest-probe[data-convert-status="watch"] dl div:first-child {
+  border-color: rgba(255, 202, 122, 0.62);
+}
+
+.command-playtest-probe-actions {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.command-playtest-probe-actions button {
+  min-height: 26px;
+  padding: 3px 2px;
+  overflow: hidden;
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.command-playtest-json-dump {
+  max-height: 96px;
+  overflow: auto;
+  padding: 5px;
+  border: 1px solid rgba(132, 247, 213, 0.18);
+  border-radius: 4px;
+  background: rgba(7, 11, 18, 0.86);
+}
+
+.command-playtest-json-dump pre {
+  margin: 0;
+  color: var(--console-muted);
+  font-size: 9px;
+  line-height: 1.2;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 1180px) {
+  .command-console {
+    grid-template:
+      "top top top" 94px
+      "left main village" minmax(0, 1fr) /
+      86px minmax(0, 1fr) 230px;
+  }
+
+  .command-top-rail {
+    grid-template-columns: 140px minmax(270px, 1fr) minmax(220px, 0.8fr) minmax(190px, 0.58fr);
+  }
+
+  .command-console-surface {
+    grid-template-columns: minmax(140px, 0.58fr) minmax(200px, 0.95fr) minmax(230px, 1.2fr) minmax(160px, 0.7fr);
+  }
+}

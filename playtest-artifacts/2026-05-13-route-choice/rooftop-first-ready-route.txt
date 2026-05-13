@@ -1,0 +1,23 @@
+ROUTES
+Rooftop Scrapline
+COST
+2 supplies
+TIMER
+1:30
+REWARD
+13 scrap
+CHANCE
+5% 6 scrap
+
+First clear: 14 scrap, 1 parts
+
+Dispatch Rooftop Scrapline
+R1B
+Rooftop Scrapline
+Steady salvage
+R01
+Market Alley Ruins
+Short repeat
+R02
+Flooded Server Farm
+After starter return

@@ -106,6 +106,7 @@ export type AchievementId =
 
 export type RouteId =
   | "market_alley_ruins"
+  | "rooftop_scrapline"
   | "flooded_server_farm"
   | "canal_relay_rooftops"
   | "neon_drain_switchyard"
@@ -623,6 +624,7 @@ export interface ProjectDefinition {
   unlock?: {
     project?: VillageProjectId;
     routeId?: RouteId;
+    routeIds?: RouteId[];
     routeCompletions?: number;
     description: string;
   };

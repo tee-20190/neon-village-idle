@@ -4,6 +4,7 @@ import {
   PRESTIGE_REQUIREMENTS,
   PROJECT_ORDER,
   PROJECTS,
+  STARTER_ROUTE_IDS,
   ROUTES,
   WATERSHED_COPY,
   WATERSHED_UPGRADES
@@ -129,6 +130,7 @@ const OBJECTIVE_ROUTE_PRIORITY: RouteId[] = [
   "neon_drain_switchyard",
   "canal_relay_rooftops",
   "flooded_server_farm",
+  "rooftop_scrapline",
   "market_alley_ruins"
 ];
 
@@ -137,6 +139,7 @@ const RESOURCE_ROUTE_PRIORITY: Partial<Record<ResourceId, RouteId[]>> = {
     "neon_drain_switchyard",
     "flooded_server_farm",
     "canal_relay_rooftops",
+    "rooftop_scrapline",
     "market_alley_ruins",
     "old_arcology_door"
   ],
@@ -224,14 +227,14 @@ const OBJECTIVE_RULES: ObjectiveRule[] = [
     id: "first_market_run",
     priority: 87,
     predicate: (state) =>
-      state.prestige.currentRunRouteCompletions.market_alley_ruins <= 0,
+      getStarterRouteCompletionCount(state) <= 0,
     build: (state) =>
       getRouteRunObjective(
         state,
         "market_alley_ruins",
         87,
-        "Send a crew to Market Alley",
-        "Dispatch the first crew. Market Alley returns the scrap/data that starts the Project Board loop."
+        "Choose a starter dispatch",
+        "Pick a starter route. Fast, steady, and richer routes trade time, supplies, and payoff without dead-ending Skylights."
       )
   },
   {
@@ -320,6 +323,14 @@ function hasCompletedWatershed(state: GameState): boolean {
   return (
     state.prestige.watershed.generation > 0 ||
     state.prestige.watershed.lifetimeMarks > 0
+  );
+}
+
+function getStarterRouteCompletionCount(state: GameState): number {
+  return STARTER_ROUTE_IDS.reduce(
+    (total, routeId) =>
+      total + (state.prestige.currentRunRouteCompletions[routeId] ?? 0),
+    0
   );
 }
 

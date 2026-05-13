@@ -168,7 +168,7 @@ function makeFirstRouteReturnState(): GameState {
       biomass: 700,
       parts: 12,
       supplies: 0,
-      scrap: 58,
+      scrap: 28,
       routeData: 1
     }),
     discoveries: ["market_alley_ruins"],
@@ -182,9 +182,9 @@ function makeFirstRouteReturnState(): GameState {
       })
     },
     notifications: [
-      "Crew returned from Market Alley Ruins: +8 scrap, +1 route data. Miri stamps the map before anyone can call it luck.",
-      "First clear of Market Alley Ruins: +1 route data.",
-      "Recovered intel: Stall-sign service arrows prove Flooded Server Farm has a dry approach; next, run it for scrap and Board-ready route data."
+      "Crew returned from Market Alley Ruins: +8 scrap. Miri stamps the map before anyone can call it luck.",
+      "First clear of Market Alley Ruins: +20 scrap, +1 route data.",
+      "Recovered intel: Stall-sign service arrows prove Flooded Server Farm has a dry approach; next, chase Skylights while Flooded Server Farm offers richer salvage."
     ]
   };
 }

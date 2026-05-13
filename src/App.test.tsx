@@ -603,6 +603,55 @@ describe("route return summary parsing", () => {
     ]);
   });
 
+  it("adds route-project causality when the next objective targets a route for a project", () => {
+    const summary = getLatestRouteReturnSummary(
+      [
+        "Crew returned from Market Alley Ruins: +28 scrap, +1 route data.",
+        "First clear of Market Alley Ruins: +20 scrap, +1 route data.",
+        "Recovered intel: Dry stair marks point toward Flooded Server Farm."
+      ],
+      {
+        ...nextObjective,
+        id: "craft_parts",
+        title: "Press parts for Skylights",
+        actionLabel: "Press parts",
+        targetPanel: "workshop",
+        targetRouteId: "flooded_server_farm",
+        targetProjectId: "patch-glowhouse-skylights"
+      }
+    );
+
+    expect(summary?.notes[0]).toBe(
+      "Route link: Market Alley Ruins points to Flooded Server Farm for Skylights."
+    );
+    expect(summary?.key).toContain(
+      "Route link: Market Alley Ruins points to Flooded Server Farm for Skylights."
+    );
+  });
+
+  it("uses the selected route for route-project causality during command-console handoff renders", () => {
+    const summary = getLatestRouteReturnSummary(
+      [
+        "Crew returned from Market Alley Ruins: +28 scrap, +1 route data.",
+        "First clear of Market Alley Ruins: +20 scrap, +1 route data."
+      ],
+      {
+        ...nextObjective,
+        id: "craft_parts",
+        title: "Press parts for Skylights",
+        actionLabel: "Press parts",
+        targetPanel: "workshop",
+        targetRouteId: undefined,
+        targetProjectId: "patch-glowhouse-skylights"
+      },
+      "flooded_server_farm"
+    );
+
+    expect(summary?.notes[0]).toBe(
+      "Route link: Market Alley Ruins points to Flooded Server Farm for Skylights."
+    );
+  });
+
   it("keeps departure notifications out of return summaries", () => {
     const summary = getLatestRouteReturnSummary(
       [

@@ -20,6 +20,7 @@ import {
   recordPlaytestDropEquip,
   recordPlaytestMajorExpeditionAttempt,
   recordPlaytestManualConversion,
+  recordPlaytestOwnerMarker,
   recordPlaytestPanelOpen,
   recordPlaytestStateTransition,
   recordPlaytestWatershedAttempt,
@@ -74,17 +75,17 @@ describe("playtest telemetry", () => {
     expect(exported.events[0]).toMatchObject({
       type: "route_started",
       routeId: "market_alley_ruins",
-      previewDurationMs: 110_000,
-      actualDurationMs: 110_000,
+      previewDurationMs: 60_000,
+      actualDurationMs: 60_000,
       suppliesSpent: 1
     });
     expect(exported.events[1]).toMatchObject({
       type: "route_finished",
       routeId: "market_alley_ruins",
       gameStartedAtMs: 0,
-      gameFinishedAtMs: 110_000,
-      previewDurationMs: 110_000,
-      actualDurationMs: 110_000,
+      gameFinishedAtMs: 60_000,
+      previewDurationMs: 60_000,
+      actualDurationMs: 60_000,
       suppliesSpent: 1
     });
     const finishEvent = exported.events[1];
@@ -92,6 +93,13 @@ describe("playtest telemetry", () => {
     if (finishEvent.type === "route_finished") {
       expect(finishEvent.suppliesRefunded).toBeGreaterThanOrEqual(0);
     }
+    expect(exported.firstTenSummary).toMatchObject({
+      firstStarterRouteId: "market_alley_ruins",
+      firstStarterRouteStartedAt: 0,
+      firstStarterRouteFinishedAt: 60_000,
+      starterRoutesStarted: 1,
+      starterRoutesFinished: 1
+    });
   });
 
   it("records drop and companion equip replacements with before/after effective power", () => {
@@ -244,12 +252,62 @@ describe("playtest telemetry", () => {
 
     expect(exportEvents(recorder, after).events[0]).toMatchObject({
       type: "manual_conversion",
+      gameElapsedMs: before.totalElapsedMs,
       requestedBatches: 3,
       deliveredUnits: after.resources.parts - before.resources.parts
     });
     expect(exportEvents(recorder, after).events[0]).not.toHaveProperty(
       "actualBatches"
     );
+  });
+
+  it("summarizes the first ten minute Convert and affect probe", () => {
+    const recorder = new PlaytestTelemetryRecorder({
+      sessionId: "first-ten-session",
+      now: () => 7500
+    });
+    const before = withResources(createInitialGameState(120_000), {
+      biomass: 300
+    });
+    const afterFirst = convertBiomassToParts(before, 1);
+    const afterSecond = convertBiomassToParts(afterFirst, 1);
+    const flooded = {
+      ...afterSecond,
+      totalElapsedMs: 420_000,
+      expedition: {
+        ...afterSecond.expedition,
+        active: true,
+        routeId: "flooded_server_farm" as const
+      }
+    };
+
+    recordPlaytestManualConversion(
+      before,
+      afterFirst,
+      "biomass_to_parts",
+      1,
+      recorder
+    );
+    recordPlaytestManualConversion(
+      afterFirst,
+      afterSecond,
+      "biomass_to_parts",
+      1,
+      recorder
+    );
+    recordPlaytestOwnerMarker("waiting_feeling", flooded, recorder);
+    recordPlaytestOwnerMarker("flooded_punishment", flooded, recorder);
+
+    const exported = exportEvents(recorder, flooded);
+
+    expect(exported.firstTenSummary).toMatchObject({
+      biomassToPartsClicks: 2,
+      elapsedLabel: "7:00",
+      remainingLabel: "3:00",
+      firstWaitingAtLabel: "7:00",
+      floodedAffect: "punishment",
+      floodedAffectLabel: "Wall at 7:00"
+    });
   });
 
   it("records companion clears as unequip events", () => {
@@ -372,6 +430,7 @@ function exportEvents(
   readonly sessionId: string;
   readonly eventCount: number;
   readonly context: Record<string, unknown>;
+  readonly firstTenSummary: Record<string, unknown>;
   readonly events: PlaytestTelemetryEvent[];
 } {
   return JSON.parse(
@@ -386,6 +445,7 @@ function exportEvents(
     readonly sessionId: string;
     readonly eventCount: number;
     readonly context: Record<string, unknown>;
+    readonly firstTenSummary: Record<string, unknown>;
     readonly events: PlaytestTelemetryEvent[];
   };
 }

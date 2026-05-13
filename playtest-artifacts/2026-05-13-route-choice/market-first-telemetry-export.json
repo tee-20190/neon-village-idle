@@ -1,0 +1,197 @@
+{
+  "schemaVersion": 1,
+  "sessionId": "playtest-mp4dgmyr-fskl8p",
+  "exportedAtMs": 1778695776958,
+  "eventCount": 8,
+  "context": {
+    "totalElapsedMs": 133000,
+    "currentZoneId": "commons-plaza",
+    "activePanel": null,
+    "selectedRoute": "flooded_server_farm",
+    "reducedMotion": false,
+    "routeCompletionsThisRun": {
+      "market_alley_ruins": 1,
+      "flooded_server_farm": 0,
+      "canal_relay_rooftops": 0,
+      "neon_drain_switchyard": 0,
+      "old_arcology_door": 0,
+      "signal_lantern_causeway": 0,
+      "mirror_lane_underpass": 0,
+      "stormglass_transit_yard": 0,
+      "aqueduct_signal_spine": 0,
+      "blackout_market_roofs": 0,
+      "civic_pumpworks_gallery": 0,
+      "sump_orchard_walkway": 0,
+      "kettle_bridge_service": 0,
+      "lamplit_ticket_hall": 0,
+      "dripline_observatory_steps": 0,
+      "north_pump_causeway": 0,
+      "rooftop_scrapline": 0
+    },
+    "lifetimeRouteCompletions": {
+      "market_alley_ruins": 1,
+      "flooded_server_farm": 0,
+      "canal_relay_rooftops": 0,
+      "neon_drain_switchyard": 0,
+      "old_arcology_door": 0,
+      "signal_lantern_causeway": 0,
+      "mirror_lane_underpass": 0,
+      "stormglass_transit_yard": 0,
+      "aqueduct_signal_spine": 0,
+      "blackout_market_roofs": 0,
+      "civic_pumpworks_gallery": 0,
+      "sump_orchard_walkway": 0,
+      "kettle_bridge_service": 0,
+      "lamplit_ticket_hall": 0,
+      "dripline_observatory_steps": 0,
+      "north_pump_causeway": 0,
+      "rooftop_scrapline": 0
+    },
+    "majorExpeditionRuns": 0,
+    "watershed": {
+      "generation": 0,
+      "majorExpeditionsThisGeneration": 0,
+      "lifetimeMarks": 0
+    },
+    "inventoryCounts": {
+      "drops": 0,
+      "companions": 0
+    }
+  },
+  "firstTenSummary": {
+    "eventCount": 8,
+    "elapsedMs": 133000,
+    "elapsedLabel": "2:13",
+    "remainingMs": 467000,
+    "remainingLabel": "7:47",
+    "biomassToPartsClicks": 3,
+    "biomassToPartsClicksPerMinute": 1.3533834586466165,
+    "partsToSuppliesClicks": 1,
+    "routeStarts": 1,
+    "routeFinishes": 1,
+    "firstStarterRouteId": "market_alley_ruins",
+    "firstStarterRouteStartedAt": 73000,
+    "firstStarterRouteFinishedAt": 133000,
+    "starterRoutesStarted": 1,
+    "starterRoutesFinished": 1,
+    "firstWaitingAtMs": null,
+    "firstWaitingAtLabel": null,
+    "floodedAffect": null,
+    "floodedAffectLabel": null
+  },
+  "events": [
+    {
+      "type": "manual_conversion",
+      "conversion": "biomass_to_parts",
+      "gameElapsedMs": 24000,
+      "requestedBatches": 1,
+      "deliveredUnits": 1,
+      "beforeResources": {
+        "biomass": 120,
+        "parts": 0,
+        "supplies": 0
+      },
+      "afterResources": {
+        "biomass": 0,
+        "parts": 1,
+        "supplies": 0
+      },
+      "id": "playtest-mp4dgmyr-fskl8p-1",
+      "timestampMs": 1778695667768
+    },
+    {
+      "type": "manual_conversion",
+      "conversion": "biomass_to_parts",
+      "gameElapsedMs": 48000,
+      "requestedBatches": 1,
+      "deliveredUnits": 1,
+      "beforeResources": {
+        "biomass": 120,
+        "parts": 1,
+        "supplies": 0
+      },
+      "afterResources": {
+        "biomass": 0,
+        "parts": 2,
+        "supplies": 0
+      },
+      "id": "playtest-mp4dgmyr-fskl8p-2",
+      "timestampMs": 1778695691900
+    },
+    {
+      "type": "manual_conversion",
+      "conversion": "biomass_to_parts",
+      "gameElapsedMs": 72000,
+      "requestedBatches": 1,
+      "deliveredUnits": 1,
+      "beforeResources": {
+        "biomass": 120,
+        "parts": 2,
+        "supplies": 0
+      },
+      "afterResources": {
+        "biomass": 0,
+        "parts": 3,
+        "supplies": 0
+      },
+      "id": "playtest-mp4dgmyr-fskl8p-3",
+      "timestampMs": 1778695715934
+    },
+    {
+      "type": "manual_conversion",
+      "conversion": "parts_to_supplies",
+      "gameElapsedMs": 72000,
+      "requestedBatches": 1,
+      "deliveredUnits": 1,
+      "beforeResources": {
+        "biomass": 0,
+        "parts": 3,
+        "supplies": 0
+      },
+      "afterResources": {
+        "biomass": 0,
+        "parts": 0,
+        "supplies": 1
+      },
+      "id": "playtest-mp4dgmyr-fskl8p-4",
+      "timestampMs": 1778695716176
+    },
+    {
+      "type": "route_started",
+      "routeId": "market_alley_ruins",
+      "gameStartedAtMs": 73000,
+      "previewDurationMs": 60000,
+      "actualDurationMs": 60000,
+      "suppliesSpent": 1,
+      "id": "playtest-mp4dgmyr-fskl8p-5",
+      "timestampMs": 1778695716684
+    },
+    {
+      "type": "route_finished",
+      "routeId": "market_alley_ruins",
+      "gameStartedAtMs": 73000,
+      "gameFinishedAtMs": 133000,
+      "previewDurationMs": 60000,
+      "actualDurationMs": 60000,
+      "suppliesSpent": 1,
+      "suppliesRefunded": 0,
+      "id": "playtest-mp4dgmyr-fskl8p-6",
+      "timestampMs": 1778695776416
+    },
+    {
+      "type": "idle_out",
+      "startedAtMs": 1778695716682,
+      "endedAtMs": 1778695776953,
+      "durationMs": 60271,
+      "reason": "activity",
+      "id": "playtest-mp4dgmyr-fskl8p-7",
+      "timestampMs": 1778695776953
+    },
+    {
+      "type": "telemetry_exported",
+      "eventCount": 7,
+      "id": "playtest-mp4dgmyr-fskl8p-8",
+      "timestampMs": 1778695776955
+    }
+  ]
+}

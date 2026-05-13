@@ -2,7 +2,7 @@
 
 **Single entry point for the Neon Village docs tree.** Read this first; every other doc is reachable from here.
 
-Last updated: 2026-05-12 (AI team operating model added and GPT repo-access clarified; Visual QA harness added; V24 player portrait evaluation parked; unused-asset audit reconciled).
+Last updated: 2026-05-13 (command-console peer strategy packet added; peer AI operating model added; agent workflow research updated; GPT repo-access clarified; Visual QA harness added; V24 player portrait evaluation parked; unused-asset audit reconciled; NGU menu UI research added; command-console first-session playtest gate added; live-link playtest gate locked).
 
 ---
 
@@ -24,7 +24,7 @@ docs/
 ├── STEAM_VISION.md                         ← HUB: strategy
 ├── PHASE_1_PLAN.md                         ← HUB: slice sequencer
 ├── WORLD_ASCENSION_SPINE.md                ← HUB: lore + save schema
-├── AI_TEAM_OPERATING_MODEL.md              ← LIVE: Codex-led external AI collaboration model
+├── AI_TEAM_OPERATING_MODEL.md              ← LIVE: peer AI collaboration model
 ├── VISUAL_QA.md                            ← LIVE: screenshot/layout harness
 ├── STEAM_EA_READINESS_SELF_EVALUATION.md   ← LIVE: Codex EA-blocker iteration log
 │
@@ -46,9 +46,11 @@ docs/
 | [`STEAM_VISION.md`](STEAM_VISION.md) | Hub — strategy, lane lock, pitch, fork resolutions, realistic timeline. |
 | [`PHASE_1_PLAN.md`](PHASE_1_PLAN.md) | Hub — Phase 1 slice sequencing (0.7 → 0.13). Banner at top notes what's shipped. |
 | [`WORLD_ASCENSION_SPINE.md`](WORLD_ASCENSION_SPINE.md) | Hub — long-arc fiction, 3-tier roadmap, save schema v18. |
-| [`AI_TEAM_OPERATING_MODEL.md`](AI_TEAM_OPERATING_MODEL.md) | Live operating model for Codex-led coordination across GPT 5.5 Pro Extended, Claude Opus 4.7 / Claude Code, Claude.ai Design, and Gemini / Google AI Studio. |
+| [`AI_TEAM_OPERATING_MODEL.md`](AI_TEAM_OPERATING_MODEL.md) | Live peer operating model across Codex, GPT 5.5 Pro Extended, Claude Opus 4.7 / Claude Code, Claude.ai Design, and Gemini / Google AI Studio. |
 | [`VISUAL_QA.md`](VISUAL_QA.md) | Live visual QA harness runbook, failure taxonomy, canonical screenshots/report contract, and limits. |
+| [`LIVE_LINK_PLAYTEST_GATE.md`](LIVE_LINK_PLAYTEST_GATE.md) | **LOCKED** - first external validation milestone. Defines when a public browser link is safe for Feedback Friday-style testing and when the project is still too early. |
 | [`EA_FIRST_SESSION_PLAYTEST_PACKET_2026_05_12.md`](EA_FIRST_SESSION_PLAYTEST_PACKET_2026_05_12.md) | **LIVE 2026-05-12** - first-session 15/60/120 minute playtest packet, telemetry export instructions, and pass/fail gates before more hub-zone art. |
+| [`COMMAND_CONSOLE_FIRST_SESSION_PLAYTEST_2026_05_12.md`](COMMAND_CONSOLE_FIRST_SESSION_PLAYTEST_2026_05_12.md) | **LIVE 2026-05-12** - three-session manual gate for `?commandConsole=1` before promoting the candidate shell or running the broader 15/60/120 packet. |
 | [`HYBRID_ROADMAP_2026_05_07.md`](HYBRID_ROADMAP_2026_05_07.md) | **LOCKED 2026-05-07** — Drops + Companions hybrid roadmap (slices 0.14–0.23). Triggered revisions to the three hub docs above + `workstreams/FINITE_CAP_CEILING_0.9.md`. |
 | [`HUB_VISUAL_DESIGN_DIRECTION.md`](HUB_VISUAL_DESIGN_DIRECTION.md) | **LOCKED 2026-05-09** — Hub backdrop re-spec produced from 3-turn GPT 5.5 Pro Extended collab. Side-on parallax outdoors + 3/4 cutaway diorama interiors. Supersedes Rainline Plate v1's "skyline/capsule backdrop" approach for the live walkable hub. Opens a new V16+ slice lane. |
 | [`STEAM_EA_READINESS_SELF_EVALUATION.md`](STEAM_EA_READINESS_SELF_EVALUATION.md) | Live append-only log of Codex EA-blocker iterations. Latest verdict at bottom. |
@@ -141,6 +143,9 @@ Read on demand; never act on alone. Each represents a decision moment whose outc
 | [`research/ASSET_PAYLOAD_AUDIT_2026_05_11.md`](research/ASSET_PAYLOAD_AUDIT_2026_05_11.md) | 2026-05-11 | V17 asset payload audit. Records generated raster inventory, originals-preserved paths, WebP derivative sizes, and the about 81.66 MiB target runtime reduction. |
 | [`research/UNUSED_VISUAL_AUDIO_AUDIT_2026_05_11.md`](research/UNUSED_VISUAL_AUDIO_AUDIT_2026_05_11.md) | 2026-05-11 | Lead-designer handoff audit. Ranks usable idle visuals/audio, marks rejected/mismatched assets, separates masters from runtime candidates, and names the next visual/audio production gates. |
 | [`research/HUB_ZONE_MECHANICAL_ANSWER_AUDIT_2026_05_12.md`](research/HUB_ZONE_MECHANICAL_ANSWER_AUDIT_2026_05_12.md) | 2026-05-12 | Hub-zone mechanical-answer audit that blocks unsupported art before playtest evidence. |
+| [`research/NGU_MENU_UI_RESEARCH_2026_05_12.md`](research/NGU_MENU_UI_RESEARCH_2026_05_12.md) | 2026-05-12 | NGU-style menu-screen research. Recommends a fixed command-console prototype before adding more content to scrollable core panels. |
+| [`research/AGENT_WORKFLOW_RESEARCH_2026_05_13.md`](research/AGENT_WORKFLOW_RESEARCH_2026_05_13.md) | 2026-05-13 | Codex, Claude, and GPT skill/capability audit. Recommends peer evidence workflows for command-console progression, efficiency, and success. |
+| [`research/COMMAND_CONSOLE_PEER_STRATEGY_PACKET_2026_05_13.md`](research/COMMAND_CONSOLE_PEER_STRATEGY_PACKET_2026_05_13.md) | 2026-05-13 | Shared evidence packet and paste prompts for GPT/Claude peer review of the next command-console agency slice. |
 
 ---
 
@@ -159,7 +164,7 @@ Read only for "why did we change direction?" archaeology. Do not act on. Each fi
 
 ## Current critical path (2026-05-12)
 
-**NON-VISUAL CODEX TRACK COMPLETE THROUGH 0.23. VISUAL CODEX TRACK COMPLETE THROUGH V24. VISUAL QA HARNESS LIVE.** Drops, Companions, Atlas Evidence/Postcards, Sister Recognition, flagship visual replacements, chrome, reduced-motion coverage, reactivity fan-out, final cohabitation/perf proof, the Commons Plaza v2 backdrop scaffold, V17 runtime asset optimization, V18 screenshot/reviewability housekeeping, V19 title rain ambience, V20 Project Board switchyard art, V21 Glowhouse skylights art, V22 Lantern Gate beacon art evaluation, V23 Rainline hub mark Atlas mount, V24 player portrait evaluation, and the whole-app `npm.cmd run visual:qa` screenshot/report harness are complete. Remaining EA work: audio masters / 0.8b hybrid earcons, Commons raster plane generation from the current NB2 package, Commons human playtest, Steamworks setup, store assets, desktop packaging, content approval, and only surface-specific future asset utilization.
+**NON-VISUAL CODEX TRACK COMPLETE THROUGH 0.23. VISUAL CODEX TRACK COMPLETE THROUGH V24. VISUAL QA HARNESS LIVE. LIVE-LINK PLAYTEST GATE LOCKED AS THE FIRST EXTERNAL VALIDATION MILESTONE.** Drops, Companions, Atlas Evidence/Postcards, Sister Recognition, flagship visual replacements, chrome, reduced-motion coverage, reactivity fan-out, final cohabitation/perf proof, the Commons Plaza v2 backdrop scaffold, V17 runtime asset optimization, V18 screenshot/reviewability housekeeping, V19 title rain ambience, V20 Project Board switchyard art, V21 Glowhouse skylights art, V22 Lantern Gate beacon art evaluation, V23 Rainline hub mark Atlas mount, V24 player portrait evaluation, and the whole-app `npm.cmd run visual:qa` screenshot/report harness are complete. Remaining EA work: finish the first-session vertical slice until `LIVE_LINK_PLAYTEST_GATE.md` is green, audio masters / 0.8b hybrid earcons, Commons raster plane generation from the current NB2 package, Commons human playtest, Steamworks setup, store assets, desktop packaging, content approval, and only surface-specific future asset utilization.
 
 | # | Item | Status |
 |---|---|---|
@@ -196,7 +201,7 @@ Read only for "why did we change direction?" archaeology. Do not act on. Each fi
 | 31 | Slice V23 - Rainline Hub Mark Atlas Mount | SHIPPED 2026-05-12 - cropped/downscaled `rainline_commons_hub_mark_4k_alpha2.png` from 14.2 MB to a 48 KB 512 WebP derivative, mounted it as a non-diegetic Atlas map identity stamp, retained text/failure fallback, and verified targeted/full/build/browser proof. See [`slices/SLICE_V23_RAINLINE_HUB_MARK_ATLAS_MOUNT.md`](slices/SLICE_V23_RAINLINE_HUB_MARK_ATLAS_MOUNT.md). |
 | 32 | Slice V24 - Player Portrait Evaluation | PARKED 2026-05-12 - evaluated `portrait_player.jpg`; no mount because Settings/Credits/title/avatar surfaces do not currently need a player identity portrait and mounting it would over-canonize the player. See [`slices/SLICE_V24_PLAYER_PORTRAIT_EVALUATION.md`](slices/SLICE_V24_PLAYER_PORTRAIT_EVALUATION.md). |
 
-**Manual/external blockers** (not Codex-doable without new inputs): audio masters / 0.8b hybrid earcons, Commons raster plane generation, Commons human playtest verdict, Steamworks setup, store assets, desktop packaging, and content approval. See last section of [`STEAM_EA_READINESS_SELF_EVALUATION.md`](STEAM_EA_READINESS_SELF_EVALUATION.md).
+**Manual/external blockers** (not Codex-doable without new inputs): deployed public live link for Feedback Friday-style testing, command-console first-session playtest verdict, audio masters / 0.8b hybrid earcons, Commons raster plane generation, Commons human playtest verdict, Steamworks setup, store assets, desktop packaging, and content approval. See [`LIVE_LINK_PLAYTEST_GATE.md`](LIVE_LINK_PLAYTEST_GATE.md) and the last section of [`STEAM_EA_READINESS_SELF_EVALUATION.md`](STEAM_EA_READINESS_SELF_EVALUATION.md).
 
 ---
 

@@ -1388,6 +1388,7 @@ function normalizeExpedition(
 function normalizeRouteId(routeId: string | null | undefined): RouteId | null {
   switch (routeId) {
     case "market_alley_ruins":
+    case "rooftop_scrapline":
     case "flooded_server_farm":
     case "canal_relay_rooftops":
     case "neon_drain_switchyard":

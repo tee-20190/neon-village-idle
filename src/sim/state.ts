@@ -1,5 +1,6 @@
 import {
   ACHIEVEMENT_ORDER,
+  ALL_ROUTE_IDS,
   BUILDING_ORDER,
   BUILDINGS,
   INITIAL_NOTIFICATIONS,
@@ -265,7 +266,7 @@ export function createInitialSignalArchiveState(): SignalArchiveState {
 }
 
 export function createEmptyRouteCompletions(): RouteCompletionState {
-  return Object.fromEntries(ROUTE_ORDER.map((routeId) => [routeId, 0])) as
+  return Object.fromEntries(ALL_ROUTE_IDS.map((routeId) => [routeId, 0])) as
     RouteCompletionState;
 }
 
@@ -587,7 +588,7 @@ export function cloneRouteCompletions(
 ): RouteCompletionState {
   const empty = createEmptyRouteCompletions();
   return Object.fromEntries(
-    ROUTE_ORDER.map((routeId) => [
+    ALL_ROUTE_IDS.map((routeId) => [
       routeId,
       completions[routeId] ?? empty[routeId]
     ])

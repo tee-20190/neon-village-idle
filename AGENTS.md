@@ -16,11 +16,13 @@ The UI panels are for optimization and power-user control.
 
 ## Branching
 
-Work directly on `main`. No feature branches, no `codex/*` branches. Commit to `main` and push. The solo dev + GPT review loop reads from `main`; side branches hide work.
+Default to `main` for ordinary Codex implementation and for GPT 5.5 Pro Extended review loops, because GPT's repo connector reads `main`.
+
+Short-lived branches or PRs are allowed when they materially improve review, isolation, or tooling: for example Claude Code `/ultrareview`, PR-based review, risky multi-file experiments, or work that should not hit `main` until verified. Keep those branches narrow, merge back to `main` quickly, and make sure any GPT-facing prompt either waits until `main` is updated or explicitly includes the branch diff/context.
 
 ## AI team operating model
 
-For cross-model work, read `docs/AI_TEAM_OPERATING_MODEL.md`. Codex is the team lead, repo-truth gate, task dispatcher, implementation owner, and final verifier. The user manually bridges external systems when Codex asks. GPT 5.5 Pro Extended, Claude Opus 4.7 / Claude Code, Claude.ai Design, and Gemini / Google AI Studio are specialized collaborators whose outputs are inputs, not authority.
+For cross-model work, read `docs/AI_TEAM_OPERATING_MODEL.md`. Codex, GPT 5.5 Pro Extended, Claude Opus 4.7 / Claude Code, Claude.ai Design, and Gemini / Google AI Studio start as peer collaborators. No model wins by role. Claims win by evidence freshness, repo visibility, reproducibility, tests, browser proof, and alignment with the active playtest gate. Codex usually performs local edits and verification because it has the current filesystem, shell, test, build, and browser access, not because its judgment is inherently higher authority. The user manually bridges external systems when useful.
 
 ## Architecture rules
 
