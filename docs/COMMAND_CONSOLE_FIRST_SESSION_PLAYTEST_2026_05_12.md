@@ -102,7 +102,7 @@ Source: owner self-play of `?commandConsole=1`; useful as design evidence but no
 - Market Alley Ruins is now a true opening shakedown route: 60 seconds instead of 110 seconds.
 - Market Alley repeat reward stays at +8 scrap, but first clear now adds +20 scrap and +1 route data.
 - Skylights cost stays intact so the first return creates project pressure instead of instantly finishing the project.
-- The command console now labels the first two route choices as short repeat versus richer, longer route.
+- The command console now labels the first two route choices as short repeat versus bigger-haul route.
 - Convert math was intentionally left unchanged; reassess Convert spam after this shorter timer and stronger first-clear payoff are playtested.
 
 ## 10-Minute Instrumented Self-Play - 2026-05-12

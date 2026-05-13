@@ -50,6 +50,19 @@ Aim current product development at this first-session vertical slice:
 6. Unlock or preview the next route or system.
 7. Clear "now you are idling/progressing" state.
 
+## Current Local Evidence - 2026-05-13
+
+The local command-console candidate at `http://127.0.0.1:5173/?commandConsole=1&playtestProbe=1` now has a tracked two-run proof packet at `playtest-artifacts/2026-05-13-route-choice`.
+
+- Market-first path: route selection persisted, dispatch returned at 2:13, telemetry exported, and the return strip points to Flooded Server Farm for Skylights.
+- Rooftop-first path: route selection persisted, dispatch returned at 3:55, telemetry exported, and the return strip points to Flooded Server Farm for Skylights.
+- The opening choice is now explicit: Market is the fast short repeat; Rooftop is the slower bigger-haul starter route.
+- Focused command-console, route, objective, controller, and telemetry tests pass; `npm.cmd run build`, `npm.cmd run balance:sim`, `npm.cmd run visual:qa`, and `git diff --check` passed during the local proof loop.
+
+Known non-green suite status: `npm.cmd test -- src/sim/balanceSimulation.test.ts src/sim/projectExpansion0_11_2.test.ts src/sim/routeExpansion0_11_1.test.ts` still fails five long-window assertions. The failures are finite-cap assertions in the long balance window plus the Memory Primer recovery threshold, not the posted first 5-10 minute command-console path. Do not claim a whole-suite green build until those are fixed or intentionally rebaselined.
+
+Remaining blockers before Feedback Friday: a deployed public no-login link, a clean fresh-profile deployed-link smoke, and the three short human command-console sessions in `docs/COMMAND_CONSOLE_FIRST_SESSION_PLAYTEST_2026_05_12.md`.
+
 ## Posting Rule
 
 When this gate is green, use Feedback Friday first. Do not make a top-level `r/incremental_games` post for this version.
