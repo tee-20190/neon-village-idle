@@ -39,17 +39,23 @@ export const COMMONS_PLAZA_V2_RASTER_PLANES = [
   }
 ] as const;
 
+// The external raster plane set has not landed yet; keep the v1 fallback active
+// without making production browsers request known-missing PNGs.
+export const COMMONS_PLAZA_V2_RASTER_PLANES_AVAILABLE = false;
+
 type CommonsPlazaPlaneId = (typeof COMMONS_PLAZA_V2_RASTER_PLANES)[number]["id"];
 type PlaneLoadState = Record<CommonsPlazaPlaneId, boolean>;
 
 export interface CommonsPlazaV2StackProps {
   readonly state: HubZonePlateState;
   readonly reducedMotion: boolean;
+  readonly rasterPlanesAvailable?: boolean;
 }
 
 export function CommonsPlazaV2Stack({
   state,
-  reducedMotion
+  reducedMotion,
+  rasterPlanesAvailable = COMMONS_PLAZA_V2_RASTER_PLANES_AVAILABLE
 }: CommonsPlazaV2StackProps) {
   const [loadedPlanes, setLoadedPlanes] = useState<PlaneLoadState>(() =>
     Object.fromEntries(
@@ -57,8 +63,10 @@ export function CommonsPlazaV2Stack({
     ) as PlaneLoadState
   );
   const hasMissingRasterPlanes = useMemo(
-    () => COMMONS_PLAZA_V2_RASTER_PLANES.some((plane) => !loadedPlanes[plane.id]),
-    [loadedPlanes]
+    () =>
+      !rasterPlanesAvailable ||
+      COMMONS_PLAZA_V2_RASTER_PLANES.some((plane) => !loadedPlanes[plane.id]),
+    [loadedPlanes, rasterPlanesAvailable]
   );
 
   const setPlaneLoaded = (planeId: CommonsPlazaPlaneId, loaded: boolean) => {
@@ -89,13 +97,15 @@ export function CommonsPlazaV2Stack({
           data-plane-loaded={loadedPlanes[plane.id] ? "true" : "false"}
           style={{ zIndex: plane.zIndex } as CSSProperties}
         >
-          <img
-            src={plane.src}
-            alt=""
-            draggable={false}
-            onLoad={() => setPlaneLoaded(plane.id, true)}
-            onError={() => setPlaneLoaded(plane.id, false)}
-          />
+          {rasterPlanesAvailable && (
+            <img
+              src={plane.src}
+              alt=""
+              draggable={false}
+              onLoad={() => setPlaneLoaded(plane.id, true)}
+              onError={() => setPlaneLoaded(plane.id, false)}
+            />
+          )}
           <div
             className="commons-plaza-v2-plane-placeholder"
             data-region="raster-plane-placeholder"

@@ -44,13 +44,18 @@ describe("CommonsPlazaV2Stack", () => {
     expect(fallback?.getAttribute("data-fallback-source")).toBe(
       "rainline-plate-v1"
     );
+    expect(container.querySelectorAll("img")).toHaveLength(0);
     expect(overlay?.style.zIndex).toBe("5");
     expect(overlay?.getAttribute("data-state")).toBe("idle");
   });
 
   it("keeps the Rainline Plate fallback visible until every raster plane loads", () => {
     const { container } = render(
-      <CommonsPlazaV2Stack state="active" reducedMotion={false} />
+      <CommonsPlazaV2Stack
+        state="active"
+        reducedMotion={false}
+        rasterPlanesAvailable
+      />
     );
     const stack = container.querySelector<HTMLElement>(
       '[data-region="commons-plaza-v2-stack"]'
