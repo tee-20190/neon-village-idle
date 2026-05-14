@@ -39,3 +39,5 @@ playtest-artifacts/2026-05-13-route-choice/rooftop-first-reselected-ready.png
 
 # Raw audio source files staged before encoding (kept locally for re-roll, not shipped)
 audio-staging/
+
+.vercel
