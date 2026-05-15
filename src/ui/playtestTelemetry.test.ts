@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   advanceGame,
   completeWatershed,
@@ -75,17 +75,17 @@ describe("playtest telemetry", () => {
     expect(exported.events[0]).toMatchObject({
       type: "route_started",
       routeId: "market_alley_ruins",
-      previewDurationMs: 60_000,
-      actualDurationMs: 60_000,
+      previewDurationMs: 15_000,
+      actualDurationMs: 15_000,
       suppliesSpent: 1
     });
     expect(exported.events[1]).toMatchObject({
       type: "route_finished",
       routeId: "market_alley_ruins",
       gameStartedAtMs: 0,
-      gameFinishedAtMs: 60_000,
-      previewDurationMs: 60_000,
-      actualDurationMs: 60_000,
+      gameFinishedAtMs: 15_000,
+      previewDurationMs: 15_000,
+      actualDurationMs: 15_000,
       suppliesSpent: 1
     });
     const finishEvent = exported.events[1];
@@ -96,7 +96,7 @@ describe("playtest telemetry", () => {
     expect(exported.firstTenSummary).toMatchObject({
       firstStarterRouteId: "market_alley_ruins",
       firstStarterRouteStartedAt: 0,
-      firstStarterRouteFinishedAt: 60_000,
+      firstStarterRouteFinishedAt: 15_000,
       starterRoutesStarted: 1,
       starterRoutesFinished: 1
     });
@@ -234,6 +234,57 @@ describe("playtest telemetry", () => {
     ]);
   });
 
+  it("caps local telemetry and reports dropped events in exports", () => {
+    const recorder = new PlaytestTelemetryRecorder({
+      sessionId: "capped-session",
+      now: () => 6500
+    });
+    const game = createInitialGameState(0);
+
+    for (let index = 0; index < 2_005; index += 1) {
+      recordPlaytestPanelOpen("workshop", "stress", game, recorder);
+    }
+
+    const exported = exportEvents(recorder, game);
+
+    expect(exported.eventCount).toBe(2_000);
+    expect(exported.__telemetryDropped).toBe(true);
+    expect(exported.telemetryDroppedEventCount).toBe(5);
+    expect(exported.events[0]).toMatchObject({
+      id: "capped-session-6",
+      type: "panel_open"
+    });
+  });
+
+  it("warns instead of interrupting play when local persistence fails", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const storage = {
+      getItem: () => null,
+      setItem: () => {
+        throw new Error("quota");
+      },
+      removeItem: () => {}
+    };
+    const recorder = new PlaytestTelemetryRecorder({
+      sessionId: "quota-session",
+      storage,
+      now: () => 6750
+    });
+
+    recordPlaytestPanelOpen(
+      "workshop",
+      "quota-test",
+      createInitialGameState(0),
+      recorder
+    );
+
+    expect(exportEvents(recorder, createInitialGameState(0)).events)
+      .toHaveLength(1);
+    expect(warn).toHaveBeenCalledTimes(1);
+
+    warn.mockRestore();
+  });
+
   it("records manual conversion delivered units instead of misnamed batches", () => {
     const recorder = new PlaytestTelemetryRecorder({
       sessionId: "conversion-session",
@@ -336,6 +387,76 @@ describe("playtest telemetry", () => {
     });
   });
 
+  it("skips stale unequip telemetry instead of emitting unknown definitions", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const recorder = new PlaytestTelemetryRecorder({
+      sessionId: "stale-equip-session",
+      now: () => 8500
+    });
+    const staleDropBefore = withDrops([makeDrop(2, "drop.amber_loupe", 4)], {
+      lens: 99,
+      kit: null,
+      charm: null
+    });
+    const staleDropAfter = {
+      ...staleDropBefore,
+      drops: {
+        ...staleDropBefore.drops,
+        equipped: { ...staleDropBefore.drops.equipped, lens: 2 }
+      }
+    };
+    const staleCompanionBefore = withCompanions(
+      staleDropAfter,
+      [makeCompanion(2, "companion.dock_mote")],
+      [99, null, null]
+    );
+    const staleCompanionAfter = {
+      ...staleCompanionBefore,
+      companions: {
+        ...staleCompanionBefore.companions,
+        displayed: [2, null, null] as GameState["companions"]["displayed"]
+      }
+    };
+
+    recordPlaytestDropEquip(staleDropBefore, staleDropAfter, 2, recorder);
+    recordPlaytestCompanionDisplay(
+      staleCompanionBefore,
+      staleCompanionAfter,
+      2,
+      0,
+      recorder
+    );
+    recordPlaytestCompanionRemoval(
+      {
+        ...staleCompanionAfter,
+        companions: {
+          ...staleCompanionAfter.companions,
+          displayed: [100, null, null] as GameState["companions"]["displayed"]
+        }
+      },
+      {
+        ...staleCompanionAfter,
+        companions: {
+          ...staleCompanionAfter.companions,
+          displayed: [null, null, null] as GameState["companions"]["displayed"]
+        }
+      },
+      0,
+      recorder
+    );
+
+    const exported = exportEvents(recorder, staleCompanionAfter);
+
+    expect(exported.events.map((event) => event.type)).toEqual([
+      "drop_equipped",
+      "companion_equipped"
+    ]);
+    expect(JSON.stringify(exported.events)).not.toContain("unknown");
+    expect(warn).toHaveBeenCalledTimes(3);
+
+    warn.mockRestore();
+  });
+
   it("records major expedition and watershed attempt outcomes", () => {
     const recorder = new PlaytestTelemetryRecorder({
       sessionId: "attempt-session",
@@ -431,6 +552,8 @@ function exportEvents(
   readonly eventCount: number;
   readonly context: Record<string, unknown>;
   readonly firstTenSummary: Record<string, unknown>;
+  readonly __telemetryDropped: boolean;
+  readonly telemetryDroppedEventCount: number;
   readonly events: PlaytestTelemetryEvent[];
 } {
   return JSON.parse(
@@ -446,6 +569,8 @@ function exportEvents(
     readonly eventCount: number;
     readonly context: Record<string, unknown>;
     readonly firstTenSummary: Record<string, unknown>;
+    readonly __telemetryDropped: boolean;
+    readonly telemetryDroppedEventCount: number;
     readonly events: PlaytestTelemetryEvent[];
   };
 }

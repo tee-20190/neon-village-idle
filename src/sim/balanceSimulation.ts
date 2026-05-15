@@ -20,10 +20,10 @@ import {
   setAutomationConfig
 } from "./core";
 import {
+  ALL_ROUTE_IDS,
   MEMORY_PRIMER_ORDER,
   PRESTIGE_REQUIREMENTS,
   PROJECT_ORDER,
-  ROUTE_ORDER,
   ROUTES,
   SLICE_0_11A_PROJECT_IDS,
   SLICE_0_11A_ROUTE_IDS,
@@ -1587,7 +1587,7 @@ function updateMilestones(
   }
 
   if (!previousCompletions) return;
-  const completedRoute = ROUTE_ORDER.find(
+  const completedRoute = ALL_ROUTE_IDS.find(
     (routeId) =>
       state.prestige.currentRunRouteCompletions[routeId] >
       previousCompletions[routeId]
@@ -1628,7 +1628,7 @@ function snapshot(
 
 function countCompletions(events: ExpeditionEvent[]): Record<RouteId, number> {
   return Object.fromEntries(
-    ROUTE_ORDER.map((routeId) => [
+    ALL_ROUTE_IDS.map((routeId) => [
       routeId,
       events.filter((event) => event.routeId === routeId).length
     ])

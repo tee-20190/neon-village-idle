@@ -6,7 +6,8 @@ import {
   getRouteChanceRewardPreview,
   getRouteDurationMs,
   getRouteGuaranteedRewardPreview,
-  getRouteLockReason
+  getRouteLockReason,
+  OPENING_MARKET_ALLEY_DURATION_MS
 } from "./expeditions";
 import {
   getEffectiveProgressionModifiers,
@@ -73,7 +74,9 @@ describe("effective progression modifiers", () => {
     expect(getRouteCost(state, "market_alley_ruins").supplies).toBe(1);
     expect(getRouteGuaranteedRewardPreview(state, "market_alley_ruins").scrap)
       .toBe(8);
-    expect(getRouteDurationMs(state, "market_alley_ruins")).toBe(60_000);
+    expect(getRouteDurationMs(state, "market_alley_ruins")).toBe(
+      OPENING_MARKET_ALLEY_DURATION_MS
+    );
 
     const started = startExpedition(state, "market_alley_ruins");
     const returned = finishExpedition(
@@ -84,6 +87,7 @@ describe("effective progression modifiers", () => {
 
     expect(started.resources.supplies).toBe(9);
     expect(returned.resources.supplies).toBe(9);
+    expect(getRouteDurationMs(returned, "market_alley_ruins")).toBe(60_000);
   });
 
   it("applies equipped drop route yield to previewed and completed rewards", () => {
@@ -152,7 +156,11 @@ describe("effective progression modifiers", () => {
     expect(
       modifiers.routeDurationReductionPercent
     ).toBe(8 * ROUTE_DURATION_POINT_TO_PERCENT);
-    expect(duration).toBe(Math.ceil(60_000 * modifiers.routeDurationMultiplier));
+    expect(duration).toBe(
+      Math.ceil(
+        OPENING_MARKET_ALLEY_DURATION_MS * modifiers.routeDurationMultiplier
+      )
+    );
     expect(running.expedition.durationMs).toBe(duration);
     expect(running.expedition.remainingMs).toBe(duration);
   });
@@ -171,13 +179,13 @@ describe("effective progression modifiers", () => {
       MAX_EFFECTIVE_CONDITION_PENALTY_RELIEF_PERCENT
     );
     expect(getRouteDurationMs(powered, "market_alley_ruins")).toBe(
-      Math.ceil(60_000 * expectedConditionMultiplier)
+      Math.ceil(OPENING_MARKET_ALLEY_DURATION_MS * expectedConditionMultiplier)
     );
     expect(getRouteDurationMs(powered, "market_alley_ruins")).toBeLessThan(
       getRouteDurationMs(base, "market_alley_ruins")
     );
     expect(getRouteDurationMs(powered, "market_alley_ruins")).toBeGreaterThan(
-      60_000
+      OPENING_MARKET_ALLEY_DURATION_MS
     );
   });
 
@@ -301,7 +309,12 @@ describe("effective progression modifiers", () => {
       3 * ROUTE_DURATION_POINT_TO_PERCENT
     );
     expect(getRouteDurationMs(withDurationCompanion, "market_alley_ruins"))
-      .toBe(Math.ceil(60_000 * durationModifiers.routeDurationMultiplier));
+      .toBe(
+        Math.ceil(
+          OPENING_MARKET_ALLEY_DURATION_MS *
+            durationModifiers.routeDurationMultiplier
+        )
+      );
   });
 
   it("combines drop, set, displayed companion, and codex bonuses within effective caps", () => {

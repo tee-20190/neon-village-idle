@@ -1,0 +1,13 @@
+{
+  "checkedAt": "2026-05-15T03:23:31.260Z",
+  "url": "http://127.0.0.1:5174/?commandConsole=1&playtestProbe=1",
+  "title": "Neon Village Idle",
+  "checks": {
+    "commandConsolePrototype": true,
+    "rainlineCommons": true,
+    "playtestProbe": true,
+    "coreActions": true,
+    "consoleErrorCount": 0
+  },
+  "consoleErrors": []
+}

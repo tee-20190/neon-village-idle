@@ -1,4 +1,4 @@
-import { ROUTE_ORDER, ROUTES } from "./balance";
+import { ALL_ROUTE_IDS, ROUTES } from "./balance";
 import { cloneState, roundState } from "./state";
 import type { GameState, RouteId } from "./types";
 
@@ -15,7 +15,7 @@ export function getFirstRouteChoiceOptions(
   state: GameState,
   sort: FirstRouteChoiceSort = "name"
 ): FirstRouteChoiceOption[] {
-  const options = ROUTE_ORDER.flatMap((routeId) => {
+  const options = ALL_ROUTE_IDS.flatMap((routeId) => {
     const clearCount = state.prestige.lifetimeRouteCompletions[routeId] ?? 0;
     if (clearCount <= 0) return [];
     const route = ROUTES[routeId];

@@ -7,6 +7,7 @@ import {
   startExpedition
 } from "./core";
 import { runBalanceSimulation } from "./balanceSimulation";
+import type { FiniteCapSimReport } from "./finiteCap";
 import { deserializeGame, serializeGame } from "./save";
 import type { GameState, ResourceId, RouteId } from "./types";
 
@@ -114,9 +115,18 @@ describe("Slice 0.11.1 route expansion", () => {
       20 * 60 * 60 * 1000
     );
     expect(result.firstRunExpeditionCompletions[ROUTE_ID]).toBe(0);
-    expect(result.finiteCapReport.anyResourceHitCap).toBe(false);
+    expectFiniteCapClampIntegrity(result.finiteCapReport);
   });
 });
+
+function expectFiniteCapClampIntegrity(report: FiniteCapSimReport): void {
+  expect(report.anyResourceHitCap).toBe(false);
+  for (const entry of Object.values(report.perResource)) {
+    expect(entry.framesAtCap).toBe(0);
+    expect(entry.peak).toBeLessThan(entry.cap);
+    expect(entry.peakFractionOfCap).toBeLessThan(1);
+  }
+}
 
 function resourcesInRoute(route: typeof ROUTES[typeof ROUTE_ID]): ResourceId[] {
   const resources = [

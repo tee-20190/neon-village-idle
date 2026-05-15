@@ -1,6 +1,6 @@
 # Agent Workflow Research - 2026-05-13
 
-Status: workflow research packet for testing. This is not a slice spec.
+Status: workflow research packet for testing. The reusable operating rules have been promoted to `docs/CODEX_EXECUTION_CONTRACT.md`; use that live contract for future Codex behavior.
 
 Purpose: turn the current Codex, Claude, and GPT 5.5 Pro Extended tool surface into repeatable Neon Village workflows that can be compared for progression impact, efficiency, review yield, and final success.
 

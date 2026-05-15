@@ -71,14 +71,14 @@ describe("run objective selector", () => {
       ].map((state) => getRunObjective(state).id)
     ).toEqual([
       "visit_greenhouse",
-      "grow_biomass",
+      "visit_workshop",
       "grow_biomass",
       "grow_biomass",
       "craft_parts",
       "craft_supplies",
       "first_market_run",
       "active_expedition",
-      "craft_parts"
+      "complete_project"
     ]);
   });
 

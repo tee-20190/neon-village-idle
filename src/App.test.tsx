@@ -233,7 +233,9 @@ describe("App atlas wiring", () => {
 
     await continueVillage();
     const quickbar = screen.getByRole("navigation", { name: "Quick access" });
-    fireEvent.click(within(quickbar).getByRole("button", { name: "Grow" }));
+    fireEvent.click(
+      within(quickbar).getByRole("button", { name: "Glowhouse" })
+    );
 
     const stack = await screen.findByLabelText("Reveal cards");
     expect(within(stack).getByText("Rowan Sprout")).toBeTruthy();
@@ -469,6 +471,35 @@ describe("App atlas wiring", () => {
         .getByRole("button", { name: "Mock Rainline Atlas" })
         .getAttribute("data-ambient-cues-suppressed")
     ).toBe("true");
+  });
+
+  it("fires the center-stage core action hotspot", async () => {
+    const saved = {
+      ...makeShellReadyState(),
+      resources: {
+        ...makeShellReadyState().resources,
+        biomass: 1_000,
+        parts: 0,
+        supplies: 0
+      }
+    };
+    window.localStorage.setItem(STORAGE_KEY, serializeGame(saved, Date.now()));
+
+    render(<App />);
+
+    await continueVillage();
+    const convertHotspot = document.querySelector<HTMLButtonElement>(
+      '.core-action-hotspot[data-action="convert"]'
+    );
+    expect(convertHotspot).toBeTruthy();
+
+    fireEvent.click(convertHotspot!);
+
+    await waitFor(() => {
+      expect(
+        document.querySelector('.core-action-hotspot[data-action="pack"]')
+      ).toBeTruthy();
+    });
   });
 });
 

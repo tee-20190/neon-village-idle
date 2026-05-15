@@ -26,6 +26,8 @@ import {
   setAutomationConfig,
   getRates,
   getRunObjective,
+  getUsefulPartsBatchPlan,
+  getUsefulSupplyBatchPlan,
   removeCompanionFromDisplaySlot,
   selectDropInstance,
   selectCompanionHabitat,
@@ -275,27 +277,37 @@ export function useGameController(callbacks: GameControllerCallbacks = {}) {
 
   const pressCoreConvertParts = useCallback(() => {
     mutate(
-      (state) =>
-        convertBiomassToParts(
-          markBuildingVisitedWithQuickAccess(state, "workshop"),
-          1
-        ),
+      (state) => {
+        const visited = markBuildingVisitedWithQuickAccess(state, "workshop");
+        const batches = getCoreUsefulPartsBatchCount(visited, selectedRoute);
+        return batches > 0 ? convertBiomassToParts(visited, batches) : visited;
+      },
       (previous, next) =>
-        recordPlaytestManualConversion(previous, next, "biomass_to_parts", 1)
+        recordPlaytestManualConversion(
+          previous,
+          next,
+          "biomass_to_parts",
+          getCoreUsefulPartsBatchCount(previous, selectedRoute)
+        )
     );
-  }, [mutate]);
+  }, [mutate, selectedRoute]);
 
   const pressCorePackSupplies = useCallback(() => {
     mutate(
-      (state) =>
-        convertPartsToSupplies(
-          markBuildingVisitedWithQuickAccess(state, "workshop"),
-          1
-        ),
+      (state) => {
+        const visited = markBuildingVisitedWithQuickAccess(state, "workshop");
+        const batches = getCoreUsefulSupplyBatchCount(visited, selectedRoute);
+        return batches > 0 ? convertPartsToSupplies(visited, batches) : visited;
+      },
       (previous, next) =>
-        recordPlaytestManualConversion(previous, next, "parts_to_supplies", 1)
+        recordPlaytestManualConversion(
+          previous,
+          next,
+          "parts_to_supplies",
+          getCoreUsefulSupplyBatchCount(previous, selectedRoute)
+        )
     );
-  }, [mutate]);
+  }, [mutate, selectedRoute]);
 
   const startCoreDispatch = useCallback((routeId: RouteId) => {
     setSelectedRoute(routeId);
@@ -528,6 +540,24 @@ export function useGameController(callbacks: GameControllerCallbacks = {}) {
     load,
     newGame
   };
+}
+
+function getCoreUsefulPartsBatchCount(
+  state: GameState,
+  selectedRoute: RouteId
+): number {
+  return getUsefulPartsBatchPlan(state, getRunObjective(state), {
+    selectedRouteId: selectedRoute
+  }).batches;
+}
+
+function getCoreUsefulSupplyBatchCount(
+  state: GameState,
+  selectedRoute: RouteId
+): number {
+  return getUsefulSupplyBatchPlan(state, getRunObjective(state), {
+    selectedRouteId: selectedRoute
+  }).batches;
 }
 
 const STARTER_ROUTE_SET = new Set<RouteId>(STARTER_ROUTE_IDS);

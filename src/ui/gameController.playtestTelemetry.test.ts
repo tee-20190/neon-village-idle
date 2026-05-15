@@ -1,16 +1,20 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createInitialGameState } from "../sim/core";
+import { createInitialGameState, markBuildingVisited } from "../sim/core";
 import type { GameState } from "../sim/types";
 import { saveGameToLocalStorage, STORAGE_KEY } from "./localStorageSave";
 import { useGameController } from "./gameController";
-import { recordPlaytestStateTransition } from "./playtestTelemetry";
+import {
+  recordPlaytestManualConversion,
+  recordPlaytestStateTransition
+} from "./playtestTelemetry";
 
 vi.mock("./playtestTelemetry", async (importOriginal) => {
   const actual =
     await importOriginal<typeof import("./playtestTelemetry")>();
   return {
     ...actual,
+    recordPlaytestManualConversion: vi.fn(),
     recordPlaytestStateTransition: vi.fn()
   };
 });
@@ -18,6 +22,7 @@ vi.mock("./playtestTelemetry", async (importOriginal) => {
 afterEach(() => {
   vi.useRealTimers();
   window.localStorage.removeItem(STORAGE_KEY);
+  vi.mocked(recordPlaytestManualConversion).mockClear();
   vi.mocked(recordPlaytestStateTransition).mockClear();
 });
 
@@ -53,6 +58,46 @@ describe("game controller playtest telemetry", () => {
       })
     );
   });
+
+  it("records useful core conversion request counts for one click", () => {
+    vi.useFakeTimers();
+    saveGameToLocalStorage(makeRooftopBatchReady());
+
+    const { result } = renderHook(() => useGameController());
+
+    act(() => {
+      result.current.selectRoute("rooftop_scrapline");
+    });
+    act(() => {
+      result.current.pressCoreConvertParts();
+    });
+
+    expect(recordPlaytestManualConversion).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        resources: expect.objectContaining({ biomass: 1_000, parts: 0 })
+      }),
+      expect.objectContaining({
+        resources: expect.objectContaining({ biomass: 280, parts: 6 })
+      }),
+      "biomass_to_parts",
+      6
+    );
+
+    act(() => {
+      result.current.pressCorePackSupplies();
+    });
+
+    expect(recordPlaytestManualConversion).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        resources: expect.objectContaining({ parts: 6, supplies: 0 })
+      }),
+      expect.objectContaining({
+        resources: expect.objectContaining({ parts: 0, supplies: 2 })
+      }),
+      "parts_to_supplies",
+      2
+    );
+  });
 });
 
 function makeMarketExpeditionReady(): GameState {
@@ -62,6 +107,44 @@ function makeMarketExpeditionReady(): GameState {
     resources: {
       ...state.resources,
       supplies: 1
+    }
+  };
+}
+
+function makeRooftopBatchReady(): GameState {
+  const visited = withOnboardingActions(markBuildingVisited(
+    markBuildingVisited(
+      markBuildingVisited(createInitialGameState(), "greenhouse"),
+      "workshop"
+    ),
+    "expedition_gate"
+  ), ["greenhouse", "workshop", "expedition_gate"]);
+
+  return {
+    ...visited,
+    resources: {
+      ...visited.resources,
+      biomass: 1_000,
+      parts: 0,
+      supplies: 0
+    }
+  };
+}
+
+function withOnboardingActions(
+  state: GameState,
+  buildingIds: Array<keyof GameState["onboarding"]["firstActionAt"]>
+): GameState {
+  return {
+    ...state,
+    onboarding: {
+      ...state.onboarding,
+      firstActionAt: {
+        ...state.onboarding.firstActionAt,
+        ...Object.fromEntries(
+          buildingIds.map((buildingId) => [buildingId, state.totalElapsedMs])
+        )
+      }
     }
   };
 }

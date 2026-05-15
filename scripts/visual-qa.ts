@@ -158,10 +158,28 @@ const STATES: readonly StateSpec[] = [
     waitForSelector: '[data-region="top-bar"]'
   },
   {
+    id: "command-console-initial",
+    label: "Command console first shell",
+    query: { commandConsole: "1" },
+    waitForSelector: ".command-console"
+  },
+  {
     id: "expedition-objective",
     label: "Objective and expedition surfaces",
     query: { qaState: "first-route-return" },
     waitForSelector: ".panel-expedition_gate"
+  },
+  {
+    id: "command-console-return",
+    label: "Command console route return",
+    query: { commandConsole: "1", qaState: "first-route-return" },
+    waitForSelector: ".command-return-causality"
+  },
+  {
+    id: "command-console-project",
+    label: "Command console project payoff",
+    query: { commandConsole: "1", qaState: "first-project-ready" },
+    waitForSelector: ".command-project-card"
   },
   {
     id: "glowhouse-panel",
@@ -436,6 +454,10 @@ function runLayoutChecks(): LayoutReport {
     "resource-strip": visibleCount(".resource-strip"),
     "objective-strip": visibleCount(".objective-strip"),
     "active-panel": visibleCount('[data-region="panel-frame"]'),
+    "command-console": visibleCount(".command-console"),
+    "command-top-rail": visibleCount(".command-top-rail"),
+    "command-stage": visibleCount(".command-console-stage"),
+    "command-step-rail": visibleCount(".command-step-rail"),
     "modal-dialog": visibleCount('[role="dialog"]')
   });
   const getKeyLayoutTargets = (): Array<{
@@ -508,6 +530,36 @@ function runLayoutChecks(): LayoutReport {
       id: "title-footer-out-of-viewport",
       selector: '.title-screen [data-region="footer"]',
       label: "Title footer",
+      severity: "error"
+    },
+    {
+      id: "command-console-out-of-viewport",
+      selector: ".command-console",
+      label: "Command console",
+      severity: "error"
+    },
+    {
+      id: "command-top-rail-out-of-viewport",
+      selector: ".command-top-rail",
+      label: "Command top rail",
+      severity: "error"
+    },
+    {
+      id: "command-stage-out-of-viewport",
+      selector: ".command-console-stage",
+      label: "Command village stage",
+      severity: "error"
+    },
+    {
+      id: "command-side-panel-out-of-viewport",
+      selector: ".command-side-panel",
+      label: "Command side panel",
+      severity: "error"
+    },
+    {
+      id: "command-step-rail-out-of-viewport",
+      selector: ".command-step-rail",
+      label: "Command action queue",
       severity: "error"
     }
   ];

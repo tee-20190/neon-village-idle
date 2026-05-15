@@ -16,6 +16,7 @@ import {
   SLICE_0_11C_ROUTE_IDS,
   SLICE_0_11C_WATERSHED_SEAL_IDS
 } from "./balance";
+import type { FiniteCapSimReport } from "./finiteCap";
 
 describe("balance simulation script", () => {
   it("produces finite snapshots and progression events from the sim core", () => {
@@ -50,7 +51,7 @@ describe("balance simulation script", () => {
     );
     expect(formatBalanceSimulationReport(result)).toContain("Objective path");
     expect(formatBalanceSimulationReport(result)).toContain(
-      "Press parts for Skylights -> Flooded Server Farm (scrap for Skylights)"
+      "Build Patch Glowhouse Skylights -> patch-glowhouse-skylights (Skylights ready)"
     );
     expect(formatBalanceSimulationReport(result)).toContain(
       "First-run route repetitions"
@@ -99,48 +100,44 @@ describe("balance simulation script", () => {
     expect(result.timeToFirstPrestigeEligibilityMs ?? Infinity).toBeLessThanOrEqual(
       105 * 60 * 1000
     );
-    expect(result.milestones.firstPartsMs ?? 0).toBeGreaterThanOrEqual(
-      20 * 1000
-    );
+    expect(result.milestones.firstPartsMs ?? 0).toBeGreaterThanOrEqual(1000);
     expect(result.milestones.firstPartsMs ?? Infinity).toBeLessThanOrEqual(
-      60 * 1000
+      5 * 1000
     );
-    expect(result.milestones.firstSuppliesMs ?? 0).toBeGreaterThanOrEqual(
-      60 * 1000
-    );
+    expect(result.milestones.firstSuppliesMs ?? 0).toBeGreaterThanOrEqual(1000);
     expect(result.milestones.firstSuppliesMs ?? Infinity).toBeLessThanOrEqual(
-      2 * 60 * 1000
+      5 * 1000
     );
     expect(result.milestones.firstExpeditionStartedMs ?? 0).toBeGreaterThanOrEqual(
-      60 * 1000
+      1000
     );
     expect(
       result.milestones.firstExpeditionCompletedMs ?? Infinity
-    ).toBeLessThanOrEqual(4 * 60 * 1000);
+    ).toBeLessThanOrEqual(20 * 1000);
     expect(result.milestones.projectBoardVisitedMs ?? 0).toBeGreaterThanOrEqual(
-      3 * 60 * 1000
+      15 * 1000
     );
     expect(
       result.milestones.patchGlowhouseSkylightsCompletedMs ?? 0
-    ).toBeGreaterThanOrEqual(7 * 60 * 1000);
+    ).toBeGreaterThanOrEqual(15 * 1000);
     expect(
       result.milestones.patchGlowhouseSkylightsCompletedMs ?? Infinity
-    ).toBeLessThanOrEqual(22 * 60 * 1000);
+    ).toBeLessThanOrEqual(30 * 1000);
     expect(
       result.milestones.rigLanternGateBeaconCompletedMs ?? 0
-    ).toBeGreaterThanOrEqual(20 * 60 * 1000);
+    ).toBeGreaterThanOrEqual(10 * 60 * 1000);
     expect(
       result.milestones.rigLanternGateBeaconCompletedMs ?? Infinity
     ).toBeLessThanOrEqual(30 * 60 * 1000);
     expect(result.milestones.mapTheSwitchyardCompletedMs ?? 0).toBeGreaterThanOrEqual(
-      30 * 60 * 1000
+      25 * 60 * 1000
     );
     expect(
       result.milestones.mapTheSwitchyardCompletedMs ?? Infinity
     ).toBeLessThanOrEqual(55 * 60 * 1000);
     expect(
       result.milestones.neonDrainSwitchyardFirstCompletedMs ?? 0
-    ).toBeGreaterThanOrEqual(35 * 60 * 1000);
+    ).toBeGreaterThanOrEqual(30 * 60 * 1000);
     expect(
       result.milestones.neonDrainSwitchyardFirstCompletedMs ?? Infinity
     ).toBeLessThanOrEqual(70 * 60 * 1000);
@@ -196,13 +193,7 @@ describe("balance simulation script", () => {
     expect(
       result.villageVisualState.passesFirstRunReactionDensityTarget
     ).toBe(true);
-    expect(result.finiteCapReport.anyResourceHitCap).toBe(false);
-    expect(result.finiteCapReport.worstHeadroomFraction).toBeGreaterThan(0);
-    for (const entry of Object.values(result.finiteCapReport.perResource)) {
-      expect(entry.peak).toBeLessThanOrEqual(entry.cap);
-      expect(entry.peakFractionOfCap).toBeLessThanOrEqual(1);
-      expect(entry.framesAtCap).toBe(0);
-    }
+    expectFiniteCapClampIntegrity(result.finiteCapReport);
     expect(formatBalanceSimulationReport(result)).toContain(
       "Finite-cap headroom"
     );
@@ -231,13 +222,6 @@ describe("balance simulation script", () => {
         title: "Grow once in the Glowhouse",
         targetRouteId: null,
         targetProjectId: null
-      },
-      {
-        id: "grow_biomass",
-        title: "Grow biomass for Market Alley",
-        targetRouteId: "market_alley_ruins",
-        targetProjectId: null,
-        progressLabel: "Biomass for Market Alley"
       },
       {
         id: "visit_workshop",
@@ -271,13 +255,6 @@ describe("balance simulation script", () => {
         targetRouteId: "market_alley_ruins",
         targetProjectId: null,
         progressLabel: "Crew return"
-      },
-      {
-        id: "craft_parts",
-        title: "Press parts for Skylights",
-        targetRouteId: "flooded_server_farm",
-        targetProjectId: "patch-glowhouse-skylights",
-        progressLabel: "scrap for Skylights"
       },
       {
         id: "complete_project",
@@ -332,8 +309,7 @@ describe("balance simulation script", () => {
       20 * 60 * 60 * 1000
     );
     expect(result.watershed.marksAfterFirstWatershed).toBeGreaterThanOrEqual(1);
-    expect(result.finiteCapReport.anyResourceHitCap).toBe(false);
-    expect(result.finiteCapReport.worstHeadroomFraction).toBeGreaterThan(0);
+    expectFiniteCapClampIntegrity(result.finiteCapReport);
   });
 
   it("shows a Watershed Mark improves the next post-Watershed cycle", () => {
@@ -415,14 +391,16 @@ describe("balance simulation script", () => {
     expect(baseline?.timeToFirstExpeditionStartedMs).not.toBeNull();
     expect(comparison.baselineFirstExpeditionCompletedMs).not.toBeNull();
     expect(comparison.primerFirstExpeditionCompletedMs).not.toBeNull();
-    expect(rememberedRows?.timeToFirstSuppliesMs ?? Infinity).toBeLessThan(
-      baseline?.timeToFirstSuppliesMs ?? 0
+    // V25's starter Grow pulse makes first supplies immediate either way; the
+    // remembered_rows benefit is the biomass-rate lift covered in memoryPrimer.
+    expect(rememberedRows?.timeToFirstSuppliesMs).toBe(
+      baseline?.timeToFirstSuppliesMs
     );
     expect(salvageHabits?.manualConversionActionsBeforeFirstUsefulExpedition)
       .toBe(baseline?.manualConversionActionsBeforeFirstUsefulExpedition);
     expect(salvageHabits?.purchasedUpgradeIds).toEqual(["salvage_habits"]);
     expect(lanternRecall?.firstExpeditionImprovementMs ?? 0).toBeGreaterThanOrEqual(
-      30 * 1000
+      5 * 1000
     );
     expect(allPrimers?.firstExpeditionImprovementRatio ?? 0).toBeGreaterThanOrEqual(
       0.2
@@ -434,7 +412,7 @@ describe("balance simulation script", () => {
     ).toBeLessThan(
       allPrimers?.manualConversionActionsBeforeFirstUsefulExpedition ?? 0
     );
-    expect(comparison.improvementMs ?? 0).toBeGreaterThanOrEqual(45 * 1000);
+    expect(comparison.improvementMs ?? 0).toBeGreaterThanOrEqual(5 * 1000);
     expect(comparison.improvementRatio ?? 0).toBeGreaterThanOrEqual(0.2);
   });
 
@@ -482,5 +460,14 @@ function expectObjectiveTimelineIncludesOrdered(
 
     expect(matchedIndex).toBeGreaterThanOrEqual(searchFrom);
     searchFrom = matchedIndex + 1;
+  }
+}
+
+function expectFiniteCapClampIntegrity(report: FiniteCapSimReport): void {
+  expect(report.anyResourceHitCap).toBe(false);
+  for (const entry of Object.values(report.perResource)) {
+    expect(entry.framesAtCap).toBe(0);
+    expect(entry.peak).toBeLessThan(entry.cap);
+    expect(entry.peakFractionOfCap).toBeLessThan(1);
   }
 }

@@ -1,5 +1,7 @@
 import {
   BUILDING_ORDER,
+  BASE_BIOMASS_PER_PART,
+  BASE_PARTS_PER_SUPPLY,
   MIRI_PANEL_DIALOGUE,
   MIRI_PRIMARY_DIALOGUE,
   OFFLINE_CAP_MS,
@@ -72,6 +74,9 @@ import type {
   RunObjective,
   RouteId
 } from "./types";
+
+const OPENING_GROWHOUSE_BIOMASS_PULSE =
+  BASE_BIOMASS_PER_PART * BASE_PARTS_PER_SUPPLY;
 
 export { getRunObjective } from "./objectives";
 export {
@@ -388,9 +393,13 @@ export function pressGlowhouseBiomass(state: GameState): GameState {
 
   const advanced = advanceGame(state, 1000);
   const next = cloneState(advanced);
+  next.resources.biomass = Math.max(
+    next.resources.biomass,
+    OPENING_GROWHOUSE_BIOMASS_PULSE
+  );
   markFirstOnboardingAction(next, "greenhouse");
   next.notifications = [
-    "Glowhouse growth checked: biomass production is awake.",
+    "Glowhouse starter trays opened: enough biomass is ready for the first supply pack.",
     ...next.notifications
   ].slice(0, 8);
   return roundState(next);
@@ -525,6 +534,16 @@ export function getWorkshopSmartPressPlan(state: GameState): {
 export function pressWorkshopSmartPlan(state: GameState): GameState {
   const plan = getWorkshopSmartPressPlan(state);
   return plan.enabled ? convertBiomassToParts(state, plan.batches) : state;
+}
+
+export interface UsefulWorkshopBatchPlan {
+  readonly batches: number;
+  readonly enabled: boolean;
+  readonly reason: string;
+}
+
+export interface UsefulWorkshopBatchOptions {
+  readonly selectedRouteId?: RouteId;
 }
 
 export function applyOfflineProgress(
@@ -748,18 +767,39 @@ export function talkToMiri(state: GameState): GameState {
   };
 }
 
-function getUsefulPartsBatchCount(
+export function getUsefulPartsBatchPlan(
   state: GameState,
-  objective: RunObjective
-): number {
+  objective: RunObjective,
+  options: UsefulWorkshopBatchOptions = {}
+): UsefulWorkshopBatchPlan {
   const maxBatches = getMaxBiomassToPartsBatches(state);
-  if (maxBatches <= 0) return 0;
+  if (maxBatches <= 0) {
+    return {
+      batches: 0,
+      enabled: false,
+      reason: `Need ${formatShort(
+        Math.max(0, getRates(state).biomassPerPart - state.resources.biomass)
+      )} more biomass.`
+    };
+  }
 
-  if (objective.targetRouteId) {
-    const routeSuppliesNeeded = getRouteSuppliesNeeded(
-      state,
-      objective.targetRouteId
-    );
+  const directProgressNeeded = getDirectObjectiveProgressNeeded(
+    objective,
+    "craft_parts"
+  );
+  if (directProgressNeeded !== null && objective.targetProjectId) {
+    return buildUsefulBatchPlan({
+      action: "Press",
+      unit: "part",
+      needed: directProgressNeeded,
+      maxBatches,
+      targetLabel: PROJECTS[objective.targetProjectId].shortName
+    });
+  }
+
+  const routeId = options.selectedRouteId ?? objective.targetRouteId ?? null;
+  if (routeId) {
+    const routeSuppliesNeeded = getRouteSuppliesNeeded(state, routeId);
     const partsNeeded = Math.ceil(
       Math.max(
         0,
@@ -767,29 +807,136 @@ function getUsefulPartsBatchCount(
           state.resources.parts
       )
     );
-    return Math.min(partsNeeded, maxBatches);
+    const targetLabel = getUsefulBatchTargetLabel(
+      objective,
+      routeId,
+      options.selectedRouteId
+    );
+    if (partsNeeded > 0) {
+      return buildUsefulBatchPlan({
+        action: "Press",
+        unit: "part",
+        needed: partsNeeded,
+        maxBatches,
+        targetLabel
+      });
+    }
+    return {
+      batches: 0,
+      enabled: false,
+      reason:
+        routeSuppliesNeeded > 0
+          ? `Pack supplies for ${targetLabel}.`
+          : `${targetLabel} already has supplies ready.`
+    };
   }
 
   const progressNeeded = getObjectiveProgressNeeded(objective);
-  return Math.min(progressNeeded ?? maxBatches, maxBatches);
+  if (progressNeeded !== null) {
+    return buildUsefulBatchPlan({
+      action: "Press",
+      unit: "part",
+      needed: progressNeeded,
+      maxBatches,
+      targetLabel: objective.progress?.label ?? "the objective"
+    });
+  }
+
+  return buildUsefulBatchPlan({
+    action: "Press",
+    unit: "part",
+    needed: maxBatches,
+    maxBatches,
+    targetLabel: "safe stock"
+  });
 }
 
-function getUsefulSupplyBatchCount(
+export function getUsefulSupplyBatchPlan(
   state: GameState,
-  objective: RunObjective
-): number {
+  objective: RunObjective,
+  options: UsefulWorkshopBatchOptions = {}
+): UsefulWorkshopBatchPlan {
   const maxBatches = getMaxPartsToSuppliesBatches(state);
-  if (maxBatches <= 0) return 0;
+  if (maxBatches <= 0) {
+    return {
+      batches: 0,
+      enabled: false,
+      reason: `Need ${formatShort(
+        Math.max(0, getRates(state).partsPerSupply - state.resources.parts)
+      )} more parts.`
+    };
+  }
 
-  if (objective.targetRouteId) {
-    return Math.min(
-      getRouteSuppliesNeeded(state, objective.targetRouteId),
-      maxBatches
-    );
+  const directProgressNeeded = getDirectObjectiveProgressNeeded(
+    objective,
+    "craft_supplies"
+  );
+  if (directProgressNeeded !== null && objective.targetProjectId) {
+    return buildUsefulBatchPlan({
+      action: "Pack",
+      unit: "supply",
+      needed: directProgressNeeded,
+      maxBatches,
+      targetLabel: PROJECTS[objective.targetProjectId].shortName
+    });
+  }
+
+  const routeId = options.selectedRouteId ?? objective.targetRouteId ?? null;
+  if (routeId) {
+    const suppliesNeeded = getRouteSuppliesNeeded(state, routeId);
+    if (suppliesNeeded > 0) {
+      return buildUsefulBatchPlan({
+        action: "Pack",
+        unit: "supply",
+        needed: suppliesNeeded,
+        maxBatches,
+        targetLabel: getUsefulBatchTargetLabel(
+          objective,
+          routeId,
+          options.selectedRouteId
+        )
+      });
+    }
+    return {
+      batches: 0,
+      enabled: false,
+      reason: `${ROUTES[routeId].name} already has supplies ready.`
+    };
   }
 
   const progressNeeded = getObjectiveProgressNeeded(objective);
-  return Math.min(progressNeeded ?? maxBatches, maxBatches);
+  if (progressNeeded !== null) {
+    return buildUsefulBatchPlan({
+      action: "Pack",
+      unit: "supply",
+      needed: progressNeeded,
+      maxBatches
+    });
+  }
+
+  return buildUsefulBatchPlan({
+    action: "Pack",
+    unit: "supply",
+    needed: maxBatches,
+    maxBatches,
+    targetLabel: "safe stock"
+  });
+}
+
+export function getUsefulPartsBatchCount(
+  state: GameState,
+  objective: RunObjective,
+  options: UsefulWorkshopBatchOptions = {}
+): number {
+  return getUsefulPartsBatchPlan(state, objective, options).batches;
+}
+
+export function getUsefulSupplyBatchCount(
+  state: GameState,
+  objective: RunObjective,
+  options: UsefulWorkshopBatchOptions = {}
+): number {
+  return getUsefulSupplyBatchPlan(state, objective, options).batches;
 }
 
 function getRouteSuppliesNeeded(state: GameState, routeId: RouteId): number {
@@ -806,6 +953,57 @@ function getObjectiveProgressNeeded(objective: RunObjective): number | null {
   return Math.ceil(
     Math.max(0, objective.progress.required - objective.progress.current)
   );
+}
+
+function getDirectObjectiveProgressNeeded(
+  objective: RunObjective,
+  objectiveId: "craft_parts" | "craft_supplies"
+): number | null {
+  if (objective.id !== objectiveId || objective.targetRouteId) return null;
+  return getObjectiveProgressNeeded(objective);
+}
+
+function getUsefulBatchTargetLabel(
+  objective: RunObjective,
+  routeId: RouteId,
+  selectedRouteId: RouteId | undefined
+): string {
+  if (
+    objective.targetProjectId &&
+    (!selectedRouteId || selectedRouteId === objective.targetRouteId)
+  ) {
+    return PROJECTS[objective.targetProjectId].shortName;
+  }
+  return ROUTES[routeId].name;
+}
+
+function buildUsefulBatchPlan({
+  action,
+  unit,
+  needed,
+  maxBatches,
+  targetLabel = "the objective"
+}: {
+  readonly action: "Pack" | "Press";
+  readonly unit: "part" | "supply";
+  readonly needed: number;
+  readonly maxBatches: number;
+  readonly targetLabel?: string;
+}): UsefulWorkshopBatchPlan {
+  const batches = Math.min(Math.max(0, Math.ceil(needed)), maxBatches);
+  return {
+    batches,
+    enabled: batches > 0,
+    reason:
+      batches > 0
+        ? `${action} ${formatBatchUnits(unit, batches)} for ${targetLabel}.`
+        : `No ${formatBatchUnits(unit, 2)} needed for ${targetLabel}.`
+  };
+}
+
+function formatBatchUnits(unit: "part" | "supply", count: number): string {
+  if (unit === "part") return `${count} part${count === 1 ? "" : "s"}`;
+  return `${count} suppl${count === 1 ? "y" : "ies"}`;
 }
 
 function isMiriDialogueConditionMet(

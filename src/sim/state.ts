@@ -6,7 +6,6 @@ import {
   INITIAL_NOTIFICATIONS,
   MEMORY_PRIMER_ORDER,
   RAINLINE_CONDITION_ORDER,
-  ROUTE_ORDER,
   SIGNAL_ARCHIVE_ORDER,
   WATERSHED_ORDER
 } from "./balance";
@@ -374,7 +373,7 @@ export function cloneAutomationState(
         ? Math.max(0, Math.min(30, Math.floor(supplyTarget)))
         : 3,
     autoRepeatRouteId:
-      autoRepeatRouteId && ROUTE_ORDER.includes(autoRepeatRouteId)
+      autoRepeatRouteId && ALL_ROUTE_IDS.includes(autoRepeatRouteId)
         ? autoRepeatRouteId
         : null,
     routinesOnboardingDismissed: Boolean(
@@ -641,7 +640,7 @@ export function spendCosts(
 }
 
 export function getCurrentRunRouteCompletionCount(state: GameState): number {
-  return ROUTE_ORDER.reduce(
+  return ALL_ROUTE_IDS.reduce(
     (sum, routeId) =>
       sum + state.prestige.currentRunRouteCompletions[routeId],
     0

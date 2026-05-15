@@ -24,6 +24,12 @@ Short-lived branches or PRs are allowed when they materially improve review, iso
 
 For cross-model work, read `docs/AI_TEAM_OPERATING_MODEL.md`. Codex, GPT 5.5 Pro Extended, Claude Opus 4.7 / Claude Code, Claude.ai Design, and Gemini / Google AI Studio start as peer collaborators. No model wins by role. Claims win by evidence freshness, repo visibility, reproducibility, tests, browser proof, and alignment with the active playtest gate. Codex usually performs local edits and verification because it has the current filesystem, shell, test, build, and browser access, not because its judgment is inherently higher authority. The user manually bridges external systems when useful.
 
+## Codex execution contract
+
+Read `docs/CODEX_EXECUTION_CONTRACT.md` for every serious implementation, audit, review, or unattended `/goal` run. It is the project-level proof contract: repo truth first, dirty-tree consolidation first, ranked local gaps, explicit iteration floors for unattended runs, mandatory browser/visual/live-link proof when relevant, and source-of-truth doc updates when behavior or gates change.
+
+The short version: Codex is not just a code writer here. Codex is responsible for proving the work against the current repo, tests, browser/runtime evidence, deployment evidence when relevant, and the active playtest gate.
+
 ## Architecture rules
 
 Keep these layers separate:
@@ -82,6 +88,10 @@ For UI work, prefer the Codex in-app browser when practical.
 - This Vite app normally serves at `http://127.0.0.1:5173/` with `npm.cmd run dev`.
 - When the app is already running, navigate the in-app browser to `http://127.0.0.1:5173/` and verify with a DOM snapshot, screenshot, or console logs as appropriate.
 - Fall back to terminal Playwright only after the in-app browser path or Node REPL tool is unavailable.
+
+For public/live-link gates, localhost proof is not enough. Use the Vercel deployment surface when available, inspect build/deployment status, and smoke the deployed public URL.
+
+For visual or layout work, run `npm.cmd run visual:qa` and inspect the generated report/screenshots. Treat `visual:qa` as a measurable floor before human taste or playtest judgment.
 
 ## Visual asset authorship
 

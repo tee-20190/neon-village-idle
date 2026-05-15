@@ -2,7 +2,7 @@
 
 **Single entry point for the Neon Village docs tree.** Read this first; every other doc is reachable from here.
 
-Last updated: 2026-05-13 (command-console peer strategy packet added; peer AI operating model added; agent workflow research updated; GPT repo-access clarified; Visual QA harness added; V24 player portrait evaluation parked; unused-asset audit reconciled; NGU menu UI research added; command-console first-session playtest gate added; live-link playtest gate locked).
+Last updated: 2026-05-15 (accepted Claude Design creative-direction pass implemented in command-console candidate; visual QA now captures command-console initial, return, and project payoff states; opening action-clarity fixes documented; Claude Design command-console shell lift documented; command-console useful-batch core actions documented; EA 60-minute Companion Habitat reachability mismatch corrected; command-console peer strategy packet added; peer AI operating model added; agent workflow research updated; GPT repo-access clarified; Visual QA harness added; V24 player portrait evaluation parked; unused-asset audit reconciled; NGU menu UI research added; command-console first-session playtest gate added; live-link playtest gate locked; Codex execution contract promoted).
 
 ---
 
@@ -12,7 +12,7 @@ Last updated: 2026-05-13 (command-console peer strategy packet added; peer AI op
 2. **[`PHASE_1_PLAN.md`](PHASE_1_PLAN.md)** — slice sequencer (0.7 → 0.13). What ships, what's demoted, what's next.
 3. **[`WORLD_ASCENSION_SPINE.md`](WORLD_ASCENSION_SPINE.md)** — long-arc fiction + save schema v18 + zone-unlock structure.
 
-That trio plus this index is the load-bearing surface. Everything else is satellite.
+That trio plus this index is the load-bearing product surface. For Codex execution work, also read `AGENTS.md`, `AI_TEAM_OPERATING_MODEL.md`, and `CODEX_EXECUTION_CONTRACT.md`.
 
 ---
 
@@ -25,6 +25,7 @@ docs/
 ├── PHASE_1_PLAN.md                         ← HUB: slice sequencer
 ├── WORLD_ASCENSION_SPINE.md                ← HUB: lore + save schema
 ├── AI_TEAM_OPERATING_MODEL.md              ← LIVE: peer AI collaboration model
+├── CODEX_EXECUTION_CONTRACT.md             ← LIVE: Codex proof and workflow contract
 ├── VISUAL_QA.md                            ← LIVE: screenshot/layout harness
 ├── STEAM_EA_READINESS_SELF_EVALUATION.md   ← LIVE: Codex EA-blocker iteration log
 │
@@ -47,10 +48,11 @@ docs/
 | [`PHASE_1_PLAN.md`](PHASE_1_PLAN.md) | Hub — Phase 1 slice sequencing (0.7 → 0.13). Banner at top notes what's shipped. |
 | [`WORLD_ASCENSION_SPINE.md`](WORLD_ASCENSION_SPINE.md) | Hub — long-arc fiction, 3-tier roadmap, save schema v18. |
 | [`AI_TEAM_OPERATING_MODEL.md`](AI_TEAM_OPERATING_MODEL.md) | Live peer operating model across Codex, GPT 5.5 Pro Extended, Claude Opus 4.7 / Claude Code, Claude.ai Design, and Gemini / Google AI Studio. |
+| [`CODEX_EXECUTION_CONTRACT.md`](CODEX_EXECUTION_CONTRACT.md) | Live Codex proof contract: repo truth, dirty-tree consolidation, iteration floors, tool gates, verification ladders, and final reporting. |
 | [`VISUAL_QA.md`](VISUAL_QA.md) | Live visual QA harness runbook, failure taxonomy, canonical screenshots/report contract, and limits. |
 | [`LIVE_LINK_PLAYTEST_GATE.md`](LIVE_LINK_PLAYTEST_GATE.md) | **LOCKED** - first external validation milestone. Defines when a public browser link is safe for Feedback Friday-style testing and when the project is still too early. |
-| [`EA_FIRST_SESSION_PLAYTEST_PACKET_2026_05_12.md`](EA_FIRST_SESSION_PLAYTEST_PACKET_2026_05_12.md) | **LIVE 2026-05-12** - first-session 15/60/120 minute playtest packet, telemetry export instructions, and pass/fail gates before more hub-zone art. |
-| [`COMMAND_CONSOLE_FIRST_SESSION_PLAYTEST_2026_05_12.md`](COMMAND_CONSOLE_FIRST_SESSION_PLAYTEST_2026_05_12.md) | **LIVE 2026-05-12** - three-session manual gate for `?commandConsole=1` before promoting the candidate shell or running the broader 15/60/120 packet. |
+| [`EA_FIRST_SESSION_PLAYTEST_PACKET_2026_05_12.md`](EA_FIRST_SESSION_PLAYTEST_PACKET_2026_05_12.md) | **LIVE 2026-05-14** - first-session 15/60/120 minute playtest packet, telemetry export instructions, pass/fail gates before more hub-zone art, and corrected 60-minute Companion Habitat expectations. |
+| [`COMMAND_CONSOLE_FIRST_SESSION_PLAYTEST_2026_05_12.md`](COMMAND_CONSOLE_FIRST_SESSION_PLAYTEST_2026_05_12.md) | **LIVE 2026-05-15** - three-session manual gate for `?commandConsole=1`; accepted Claude Design creative-direction pass is locally implemented and visually verified before the next human pass. |
 | [`HYBRID_ROADMAP_2026_05_07.md`](HYBRID_ROADMAP_2026_05_07.md) | **LOCKED 2026-05-07** — Drops + Companions hybrid roadmap (slices 0.14–0.23). Triggered revisions to the three hub docs above + `workstreams/FINITE_CAP_CEILING_0.9.md`. |
 | [`HUB_VISUAL_DESIGN_DIRECTION.md`](HUB_VISUAL_DESIGN_DIRECTION.md) | **LOCKED 2026-05-09** — Hub backdrop re-spec produced from 3-turn GPT 5.5 Pro Extended collab. Side-on parallax outdoors + 3/4 cutaway diorama interiors. Supersedes Rainline Plate v1's "skyline/capsule backdrop" approach for the live walkable hub. Opens a new V16+ slice lane. |
 | [`STEAM_EA_READINESS_SELF_EVALUATION.md`](STEAM_EA_READINESS_SELF_EVALUATION.md) | Live append-only log of Codex EA-blocker iterations. Latest verdict at bottom. |
@@ -107,6 +109,7 @@ Codex `/goal` targets. Each spec is rigorously written: acceptance criteria, in/
 | [`slices/SLICE_V22_LANTERN_GATE_BEACON_ART_EVALUATION.md`](slices/SLICE_V22_LANTERN_GATE_BEACON_ART_EVALUATION.md) | PARKED 2026-05-11 | Existing-asset utilization evaluation: `lantern_gate_t3_beacon_lit.png` is not runtime-ready because alpha recovery leaves checker artifacts or damages the gate/glow; no mount shipped. |
 | [`slices/SLICE_V23_RAINLINE_HUB_MARK_ATLAS_MOUNT.md`](slices/SLICE_V23_RAINLINE_HUB_MARK_ATLAS_MOUNT.md) | SHIPPED 2026-05-12 | Existing-asset utilization pass: `rainline_commons_hub_mark_4k_alpha2.png` cropped/downscaled to a 512 WebP derivative and mounted as a non-diegetic Atlas identity stamp. |
 | [`slices/SLICE_V24_PLAYER_PORTRAIT_EVALUATION.md`](slices/SLICE_V24_PLAYER_PORTRAIT_EVALUATION.md) | PARKED 2026-05-12 | Existing-asset utilization evaluation: `portrait_player.jpg` is coherent art but no current surface benefits enough to canonize the player portrait; no mount shipped. |
+| [`slices/SLICE_V25_OPENING_CLARITY_COMMAND_CONSOLE_SHELL_LIFT.md`](slices/SLICE_V25_OPENING_CLARITY_COMMAND_CONSOLE_SHELL_LIFT.md) | DIRTY-TREE VERIFIED / PENDING COMMIT 2026-05-15 | Opening clarity and command-console shell lift: first Grow pulse, first-ever Market Alley shakedown, Skylights reachability, useful-batch core actions, center-stage hotspot, telemetry probe, and guardrail-proof repair before commit. Proof captured under `playtest-artifacts/2026-05-14-shell-lift/`. |
 
 **RESUME FROM:** V16 Commons Plaza backdrop redo, V17 asset payload optimization, V18 final housekeeping, V19 title rain ambience mount, V20 Project Board switchyard art mount, V21 Glowhouse skylights art mount, and V23 Rainline hub mark Atlas mount are shipped; V22 Lantern Gate beacon art evaluation and V24 player portrait evaluation are parked with no mounts. The screenshot review matrix lives at `visuals/generated/screenshots/` with 30 captures across all six hub zones and five shared plate states. `visuals/generated/video/vid_rain_ambience.webm` is no longer idle; it is mounted only by `src/ui/TitleScreen.tsx`. `visuals/generated/buildings/project_board_t3_switchyard_active.png` is no longer idle; `visuals/generated/runtime/project_board_switchyard_active_512.webp` mounts only in `src/ui/ProjectBoardPanel.tsx` after `map-the-switchyard` is complete. `visuals/generated/buildings/glowhouse_t3_skylights.png` is no longer idle; `visuals/generated/runtime/glowhouse_skylights_512.webp` mounts only in `src/App.tsx` after `patch-glowhouse-skylights` is complete. `visuals/generated/buildings/lantern_gate_t3_beacon_lit.png` remains parked because source alpha/palette cleanup is not runtime-safe enough. `visuals/generated/hub_marks/rainline_commons_hub_mark_4k_alpha2.png` is no longer idle; `visuals/generated/runtime/rainline_commons_hub_mark_512.webp` mounts only in `src/ui/AtlasPanel.tsx` as a non-diegetic Atlas identity stamp. `visuals/generated/portraits/portrait_player.jpg` remains parked because no current surface benefits enough to canonize the player portrait. The five Commons raster PNGs remain external art inputs at `visuals/generated/hub/commons_plaza/plane{1-5}_*.png`; the current paste-ready NB2 package is `docs/design/COMMONS_PLAZA_V2_GEMINI_RASTER_BRIEF.md`. Until those planes land, the live Commons plate intentionally uses the v1 Rainline Plate fallback behind the overlay. Remaining hub-zone briefs (rainline-dock → lantern-gate-plaza → glowhouse-interior → solder-nook-interior → project-board-archive) stay gated on a human Commons playtest verdict.
 
@@ -162,9 +165,9 @@ Read only for "why did we change direction?" archaeology. Do not act on. Each fi
 
 ---
 
-## Current critical path (2026-05-12)
+## Current critical path (2026-05-15)
 
-**NON-VISUAL CODEX TRACK COMPLETE THROUGH 0.23. VISUAL CODEX TRACK COMPLETE THROUGH V24. VISUAL QA HARNESS LIVE. LIVE-LINK PLAYTEST GATE LOCKED AS THE FIRST EXTERNAL VALIDATION MILESTONE.** Drops, Companions, Atlas Evidence/Postcards, Sister Recognition, flagship visual replacements, chrome, reduced-motion coverage, reactivity fan-out, final cohabitation/perf proof, the Commons Plaza v2 backdrop scaffold, V17 runtime asset optimization, V18 screenshot/reviewability housekeeping, V19 title rain ambience, V20 Project Board switchyard art, V21 Glowhouse skylights art, V22 Lantern Gate beacon art evaluation, V23 Rainline hub mark Atlas mount, V24 player portrait evaluation, and the whole-app `npm.cmd run visual:qa` screenshot/report harness are complete. Remaining EA work: finish the first-session vertical slice until `LIVE_LINK_PLAYTEST_GATE.md` is green, audio masters / 0.8b hybrid earcons, Commons raster plane generation from the current NB2 package, Commons human playtest, Steamworks setup, store assets, desktop packaging, content approval, and only surface-specific future asset utilization.
+**NON-VISUAL CODEX TRACK COMPLETE THROUGH 0.23. VISUAL CODEX TRACK COMPLETE THROUGH V24. VISUAL QA HARNESS LIVE. COMMAND-CONSOLE USEFUL-BATCH CORE ACTIONS, OPENING ACTION-CLARITY FIXES, AND CLAUDE DESIGN SHELL LIFT ARE LOCALLY VERIFIED. LIVE-LINK PLAYTEST GATE LOCKED AS THE FIRST EXTERNAL VALIDATION MILESTONE.** Drops, Companions, Atlas Evidence/Postcards, Sister Recognition, flagship visual replacements, chrome, reduced-motion coverage, reactivity fan-out, final cohabitation/perf proof, the Commons Plaza v2 backdrop scaffold, V17 runtime asset optimization, V18 screenshot/reviewability housekeeping, V19 title rain ambience, V20 Project Board switchyard art, V21 Glowhouse skylights art, V22 Lantern Gate beacon art evaluation, V23 Rainline hub mark Atlas mount, V24 player portrait evaluation, and the whole-app `npm.cmd run visual:qa` screenshot/report harness are complete. Remaining EA work: run the command-console first-session human gate, improve route/drop equip delta readability only if that gate exposes confusion, finish the first-session vertical slice until `LIVE_LINK_PLAYTEST_GATE.md` is green, audio masters / 0.8b hybrid earcons, Commons raster plane generation from the current NB2 package, Commons human playtest, Steamworks setup, store assets, desktop packaging, content approval, and only surface-specific future asset utilization.
 
 | # | Item | Status |
 |---|---|---|
@@ -200,8 +203,10 @@ Read only for "why did we change direction?" archaeology. Do not act on. Each fi
 | 30 | Slice V22 - Lantern Gate Beacon Art Evaluation | PARKED 2026-05-11 - evaluated `lantern_gate_t3_beacon_lit.png`; no mount because derivative probes either retained baked checkerboard in enclosed arch/cable regions or damaged glow/detail during alpha cleanup. See [`slices/SLICE_V22_LANTERN_GATE_BEACON_ART_EVALUATION.md`](slices/SLICE_V22_LANTERN_GATE_BEACON_ART_EVALUATION.md). |
 | 31 | Slice V23 - Rainline Hub Mark Atlas Mount | SHIPPED 2026-05-12 - cropped/downscaled `rainline_commons_hub_mark_4k_alpha2.png` from 14.2 MB to a 48 KB 512 WebP derivative, mounted it as a non-diegetic Atlas map identity stamp, retained text/failure fallback, and verified targeted/full/build/browser proof. See [`slices/SLICE_V23_RAINLINE_HUB_MARK_ATLAS_MOUNT.md`](slices/SLICE_V23_RAINLINE_HUB_MARK_ATLAS_MOUNT.md). |
 | 32 | Slice V24 - Player Portrait Evaluation | PARKED 2026-05-12 - evaluated `portrait_player.jpg`; no mount because Settings/Credits/title/avatar surfaces do not currently need a player identity portrait and mounting it would over-canonize the player. See [`slices/SLICE_V24_PLAYER_PORTRAIT_EVALUATION.md`](slices/SLICE_V24_PLAYER_PORTRAIT_EVALUATION.md). |
+| 33 | Command-console useful-batch core actions | LOCALLY VERIFIED 2026-05-14 - Core Convert/Pack now requests useful objective/route/project batches, helper text states the actual click result, telemetry records requested batches and delivered units, Workshop max actions remain intact, and the next proof is the three-session human command-console gate. |
+| 34 | Claude Design command-console shell lift + opening action clarity | DIRTY-TREE VERIFIED / PENDING COMMIT 2026-05-15 - `?commandConsole=1` now uses the accepted Claude Design "rainproof community dispatch desk" hierarchy: compact resource rail, large village stage, contextual right panel, bottom action queue, slate station shortcuts, manifest route card, crew-lantern in-progress state, return causality chain, civic project payoff, and mobile two-deck layout. The regular opening shell still carries the earlier action-clarity fixes: clickable center-stage action prompt, bottom actions versus station shortcuts, starter biomass from first Grow, first-ever Market Alley shakedown, and first Skylights reachability. Proof: `test-results/visual-qa/latest/summary.md`, in-app browser smoke, and the requested tests/build; do not treat this row as shipped until the intended dirty scope is committed. |
 
-**Manual/external blockers** (not Codex-doable without new inputs): deployed public live link for Feedback Friday-style testing, command-console first-session playtest verdict, audio masters / 0.8b hybrid earcons, Commons raster plane generation, Commons human playtest verdict, Steamworks setup, store assets, desktop packaging, and content approval. See [`LIVE_LINK_PLAYTEST_GATE.md`](LIVE_LINK_PLAYTEST_GATE.md) and the last section of [`STEAM_EA_READINESS_SELF_EVALUATION.md`](STEAM_EA_READINESS_SELF_EVALUATION.md).
+**Manual/external blockers** (not Codex-doable without new inputs): deployed public live link for Feedback Friday-style testing, command-console first-session playtest verdict, audio masters / 0.8b hybrid earcons, Commons raster plane generation, Commons human playtest verdict, Steamworks setup, store assets, desktop packaging, and content approval. Companion Habitat should be treated as long-tail/post-Memory-Primer evidence, not a normal 60-minute gate. See [`LIVE_LINK_PLAYTEST_GATE.md`](LIVE_LINK_PLAYTEST_GATE.md) and the last section of [`STEAM_EA_READINESS_SELF_EVALUATION.md`](STEAM_EA_READINESS_SELF_EVALUATION.md).
 
 ---
 
@@ -223,12 +228,12 @@ Read only for "why did we change direction?" archaeology. Do not act on. Each fi
 When writing a new `slices/SLICE_X.md` spec, mirror the structure of [`slices/SLICE_0_13_ASCENSION_SPINE.md`](slices/SLICE_0_13_ASCENSION_SPINE.md):
 
 1. `/goal` directive at the top, ready to paste.
-2. **Reference docs** line listing the hub docs to read first (typically the trio).
+2. **Reference docs** line listing the hub docs plus `docs/CODEX_EXECUTION_CONTRACT.md`.
 3. Sub-tasks numbered S1, S2, … with explicit acceptance criteria each.
 4. **In-scope** and **Out-of-scope** sections (the latter is a guardrail).
 5. **Iteration floor** (minimum number of /goal passes).
 6. **Forbidden stops** (e.g., "good enough", "design work needed", "test infra too complex").
-7. **Verification rigor** (what tests, what build, what manual smoke).
+7. **Verification rigor** mapped to the contract's proof ladder (tests, build, balance, browser, `visual:qa`, live-link proof, or `git diff --check` as relevant).
 8. **Self-evaluation report requirement** at end of run.
 
-The spec doc IS the contract. Codex will iterate against it until every acceptance criterion is green.
+The spec doc plus `docs/CODEX_EXECUTION_CONTRACT.md` IS the contract. Codex will iterate against it until every acceptance criterion is green or only named external/manual blockers remain.

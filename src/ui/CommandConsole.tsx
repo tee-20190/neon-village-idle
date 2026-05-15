@@ -18,6 +18,8 @@ import {
   getRouteDurationMs,
   getRouteGuaranteedRewardPreview,
   getRouteLockReason,
+  getUsefulPartsBatchPlan,
+  getUsefulSupplyBatchPlan,
   getUpgradeCost,
   getUpgradeEffectPreview,
   getVillageProjectLockReason,
@@ -128,54 +130,67 @@ export function CommandConsole({
     selectedRoute
   );
   const focus = getConsoleFocus(activePanel, displayObjective);
+  const payoff = getVillagePayoffState(
+    game,
+    displayObjective,
+    routeReturnSummary
+  );
 
   return (
-    <section className="command-console" aria-label="Command console prototype">
-      <ConsoleTopRail game={game} objective={displayObjective} />
-      <ConsoleLeftRail activeFocus={focus} onOpenPanel={onOpenPanel} />
-      <main className="command-console-main" aria-label="Active command surface">
-        <section className="command-console-surface">
-          <ConsoleCoreLane
-            game={game}
-            objective={displayObjective}
-            activeFocus={focus}
-            selectedRoute={selectedRoute}
-            onAction={onCoreAction}
-            onActivateObjective={onActivateObjective}
-            onBuyUpgrade={onBuyUpgrade}
-          />
-          <ConsoleRouteLane
-            game={game}
-            objective={objective}
-            selectedRoute={selectedRoute}
-            availableRoutes={availableRoutes}
-            onSelectRoute={onSelectRoute}
-            onStartRoute={onStartRoute}
-          />
-          <ConsoleProjectLane
-            game={game}
-            objective={objective}
-            onCompleteProject={onCompleteProject}
-          />
-          <ConsoleLockerLane
-            game={game}
-            onSelectDrop={onSelectDrop}
-            onEquipDrop={onEquipDrop}
-            onAcknowledgeDropReveal={onAcknowledgeDropReveal}
-            onAcknowledgeAllDropReveals={onAcknowledgeAllDropReveals}
-          />
-        </section>
-        <ConsoleReturnStrip
-          objective={displayObjective}
-          routeReturnSummary={routeReturnSummary}
-        />
-      </main>
-      <ConsoleVillagePayoffPane
+    <section
+      className="command-console"
+      data-payoff-kind={payoff.kind}
+      data-route-return={routeReturnSummary ? "true" : "false"}
+      data-focus={focus}
+      aria-label="Command console prototype"
+    >
+      <ConsoleTopRail
         game={game}
         objective={displayObjective}
         routeReturnSummary={routeReturnSummary}
+      />
+      <main
+        className="command-console-stage"
+        data-payoff-kind={payoff.kind}
+        aria-label="Village command stage"
+      >
+        <div className="command-village-viewport">{village}</div>
+        <ConsoleStageCausalityCue
+          payoff={payoff}
+          routeReturnSummary={routeReturnSummary}
+        />
+      </main>
+      <ConsoleSidePanel
+        game={game}
+        objective={objective}
+        displayObjective={displayObjective}
+        activeFocus={focus}
+        payoff={payoff}
+        selectedRoute={selectedRoute}
+        availableRoutes={availableRoutes}
+        routeReturnSummary={routeReturnSummary}
         playtestProbe={playtestProbe}
-        village={village}
+        onOpenPanel={onOpenPanel}
+        onCoreAction={onCoreAction}
+        onActivateObjective={onActivateObjective}
+        onSelectRoute={onSelectRoute}
+        onStartRoute={onStartRoute}
+        onBuyUpgrade={onBuyUpgrade}
+        onCompleteProject={onCompleteProject}
+        onSelectDrop={onSelectDrop}
+        onEquipDrop={onEquipDrop}
+        onAcknowledgeDropReveal={onAcknowledgeDropReveal}
+        onAcknowledgeAllDropReveals={onAcknowledgeAllDropReveals}
+      />
+      <ConsoleStepRail
+        game={game}
+        objective={displayObjective}
+        selectedRoute={selectedRoute}
+        routeReturnSummary={routeReturnSummary}
+        onOpenPanel={onOpenPanel}
+        onCoreAction={onCoreAction}
+        onActivateObjective={onActivateObjective}
+        onEquipDrop={onEquipDrop}
       />
     </section>
   );
@@ -266,55 +281,54 @@ function ConsolePlaytestProbe({
   );
 }
 
-function ConsoleVillagePayoffPane({
+function ConsolePaperNoteOverlay({
   game,
   objective,
-  routeReturnSummary,
-  playtestProbe,
-  village
+  routeReturnSummary
 }: {
   readonly game: GameState;
   readonly objective: RunObjective;
   readonly routeReturnSummary: CommandConsoleRouteReturnSummary | null;
-  readonly playtestProbe?: CommandConsolePlaytestProbe | null;
-  readonly village: ReactNode;
 }) {
   const payoff = getVillagePayoffState(game, objective, routeReturnSummary);
 
   return (
     <aside
       className={[
-        "command-console-village",
-        playtestProbe ? "has-playtest-probe" : ""
+        "command-paper-note",
+        routeReturnSummary ? "has-route-return" : ""
       ]
         .filter(Boolean)
         .join(" ")}
       data-payoff-kind={payoff.kind}
-      aria-label="Village payoff"
+      aria-label="Commons consequence"
     >
-      <div className="command-console-village-header">
-        <span>Village payoff</span>
-        <strong>{getVillagePayoffLabel(game)}</strong>
+      <div className="command-paper-note-stamp">
+        {routeReturnSummary
+          ? routeReturnSummary.firstClear
+            ? "First clear"
+            : "Returned"
+          : payoff.eyebrow}
       </div>
-      <section className="command-payoff-card" aria-label="Commons consequence">
-        <span>{payoff.eyebrow}</span>
+      <div className="command-paper-note-copy">
+        <span>{getVillagePayoffLabel(game)}</span>
         <strong>{payoff.title}</strong>
         <p>{payoff.reaction}</p>
-        <dl>
-          <div>
-            <dt>Commons changed</dt>
-            <dd>{payoff.changed}</dd>
-          </div>
-          <div>
-            <dt>Next visible payoff</dt>
-            <dd>{payoff.nextPayoff}</dd>
-          </div>
-          <div>
-            <dt>Why this matters</dt>
-            <dd>{payoff.why}</dd>
-          </div>
-        </dl>
-      </section>
+      </div>
+      <dl className="command-paper-note-facts">
+        <div>
+          <dt>Changed</dt>
+          <dd>{payoff.changed}</dd>
+        </div>
+        <div>
+          <dt>Next</dt>
+          <dd>{payoff.nextPayoff}</dd>
+        </div>
+        <div>
+          <dt>Why</dt>
+          <dd>{payoff.why}</dd>
+        </div>
+      </dl>
       <section className="command-village-status" aria-label="Commons status">
         <span>
           <b>Zone</b>
@@ -333,20 +347,216 @@ function ConsoleVillagePayoffPane({
           {game.drops.inventory.length}
         </span>
       </section>
-      {playtestProbe && <ConsolePlaytestProbe probe={playtestProbe} />}
-      <div className="command-village-viewport">
-        {village}
+    </aside>
+  );
+}
+
+function ConsoleReturnCausalityChain({
+  summary,
+  payoff
+}: {
+  readonly summary: CommandConsoleRouteReturnSummary;
+  readonly payoff: VillagePayoffState;
+}) {
+  const firstClearBonus = getFirstClearBonusCopy(summary);
+  const intelLine =
+    firstClearBonus ??
+    summary.notes.find((note) => note.startsWith("Recovered intel:")) ??
+    "Still mapping; no new first-clear intel.";
+
+  return (
+    <section
+      className="command-return-causality"
+      aria-label="Route return causality"
+    >
+      <ol>
+        <li data-tone="mint">
+          <span>01 returned</span>
+          <strong>Crew is home</strong>
+          <small>{summary.routeName}</small>
+        </li>
+        <li data-tone="amber">
+          <span>02 ledger</span>
+          <strong>{summary.rewardLine}</strong>
+          <small>{payoff.changed}</small>
+        </li>
+        <li data-tone="violet">
+          <span>03 intel</span>
+          <strong>{summary.firstClear ? "World mapped" : "Still mapping"}</strong>
+          <small>{intelLine}</small>
+        </li>
+        <li data-tone="mint">
+          <span>04 next press</span>
+          <strong>{summary.nextTitle}</strong>
+          <small>{summary.nextActionLabel}</small>
+        </li>
+      </ol>
+    </section>
+  );
+}
+
+function ConsoleStageCausalityCue({
+  payoff,
+  routeReturnSummary
+}: {
+  readonly payoff: VillagePayoffState;
+  readonly routeReturnSummary: CommandConsoleRouteReturnSummary | null;
+}) {
+  const showRoutePath =
+    Boolean(routeReturnSummary) ||
+    payoff.kind === "project-ready" ||
+    payoff.kind === "locker-ready";
+  const boardLabel =
+    payoff.kind === "project-ready"
+      ? "Project ready"
+      : payoff.kind === "project-built"
+        ? "Commons changed"
+        : routeReturnSummary
+          ? "Return logged"
+          : "Board waiting";
+
+  return (
+    <div className="command-stage-causality" aria-hidden="true">
+      {showRoutePath && (
+        <svg
+          className="command-stage-route-line"
+          viewBox="0 0 100 100"
+          preserveAspectRatio="none"
+        >
+          <path d="M12 78 C 28 52, 54 62, 72 30 S 88 22, 94 18" />
+        </svg>
+      )}
+      <div className="command-stage-gate-pip" />
+      <div className="command-stage-board-pip" data-lit={showRoutePath ? "true" : "false"}>
+        <span>{boardLabel}</span>
       </div>
+    </div>
+  );
+}
+
+function ConsoleSidePanel({
+  game,
+  objective,
+  displayObjective,
+  activeFocus,
+  payoff,
+  selectedRoute,
+  availableRoutes,
+  routeReturnSummary,
+  playtestProbe,
+  onOpenPanel,
+  onCoreAction,
+  onActivateObjective,
+  onSelectRoute,
+  onStartRoute,
+  onBuyUpgrade,
+  onCompleteProject,
+  onSelectDrop,
+  onEquipDrop,
+  onAcknowledgeDropReveal,
+  onAcknowledgeAllDropReveals
+}: {
+  readonly game: GameState;
+  readonly objective: RunObjective;
+  readonly displayObjective: RunObjective;
+  readonly activeFocus: ConsoleFocus;
+  readonly payoff: VillagePayoffState;
+  readonly selectedRoute: RouteId;
+  readonly availableRoutes: readonly RouteId[];
+  readonly routeReturnSummary: CommandConsoleRouteReturnSummary | null;
+  readonly playtestProbe?: CommandConsolePlaytestProbe | null;
+  readonly onOpenPanel: (panel: ActivePanel) => void;
+  readonly onCoreAction: (action: CommandConsoleAction) => void;
+  readonly onActivateObjective: () => void;
+  readonly onSelectRoute: (route: RouteId) => void;
+  readonly onStartRoute: () => void;
+  readonly onBuyUpgrade: (upgradeId: UpgradeId) => void;
+  readonly onCompleteProject: (projectId: VillageProjectId) => void;
+  readonly onSelectDrop: (instanceId: number | null) => void;
+  readonly onEquipDrop: (instanceId: number) => void;
+  readonly onAcknowledgeDropReveal: (instanceId: number) => void;
+  readonly onAcknowledgeAllDropReveals: () => void;
+}) {
+  return (
+    <aside
+      className={[
+        "command-side-panel",
+        playtestProbe ? "has-playtest-probe" : "",
+        routeReturnSummary ? "has-route-return" : ""
+      ]
+        .filter(Boolean)
+        .join(" ")}
+      data-focus={activeFocus}
+      data-payoff-kind={payoff.kind}
+      aria-label="Context panel"
+    >
+      <div className="command-side-panel-header">
+        <span>{getSidePanelEyebrow(activeFocus, routeReturnSummary)}</span>
+        <strong>{getSidePanelTitle(activeFocus, displayObjective, selectedRoute)}</strong>
+      </div>
+      <ConsolePaperNoteOverlay
+        game={game}
+        objective={displayObjective}
+        routeReturnSummary={routeReturnSummary}
+      />
+      {routeReturnSummary && (
+        <ConsoleReturnCausalityChain
+          summary={routeReturnSummary}
+          payoff={payoff}
+        />
+      )}
+      {activeFocus === "routes" ? (
+        <ConsoleRouteLane
+          game={game}
+          objective={objective}
+          selectedRoute={selectedRoute}
+          availableRoutes={availableRoutes}
+          onSelectRoute={onSelectRoute}
+          onStartRoute={onStartRoute}
+        />
+      ) : activeFocus === "projects" ? (
+        <ConsoleProjectLane
+          game={game}
+          objective={objective}
+          onCompleteProject={onCompleteProject}
+          onSelectDrop={onSelectDrop}
+          onEquipDrop={onEquipDrop}
+          onAcknowledgeDropReveal={onAcknowledgeDropReveal}
+          onAcknowledgeAllDropReveals={onAcknowledgeAllDropReveals}
+        />
+      ) : activeFocus === "locker" ? (
+        <ConsoleLockerLane
+          game={game}
+          onSelectDrop={onSelectDrop}
+          onEquipDrop={onEquipDrop}
+          onAcknowledgeDropReveal={onAcknowledgeDropReveal}
+          onAcknowledgeAllDropReveals={onAcknowledgeAllDropReveals}
+        />
+      ) : (
+        <ConsoleCoreLane
+          game={game}
+          objective={displayObjective}
+          activeFocus={activeFocus}
+          selectedRoute={selectedRoute}
+          onAction={onCoreAction}
+          onActivateObjective={onActivateObjective}
+          onBuyUpgrade={onBuyUpgrade}
+        />
+      )}
+      <ConsoleSideShortcuts activeFocus={activeFocus} onOpenPanel={onOpenPanel} />
+      {playtestProbe && <ConsolePlaytestProbe probe={playtestProbe} />}
     </aside>
   );
 }
 
 function ConsoleTopRail({
   game,
-  objective
+  objective,
+  routeReturnSummary
 }: {
   readonly game: GameState;
   readonly objective: RunObjective;
+  readonly routeReturnSummary: CommandConsoleRouteReturnSummary | null;
 }) {
   const activeRoute = game.expedition.routeId
     ? ROUTES[game.expedition.routeId]
@@ -358,40 +568,56 @@ function ConsoleTopRail({
           durationMs: game.expedition.durationMs
         })
       : null;
+  const resourceDeltas = getTopRailResourceDeltas(routeReturnSummary);
 
   return (
     <header className="command-top-rail">
       <div className="command-brand">
-        <span>Command</span>
-        <strong>Rainline Console</strong>
+        <span>Rainline Commons</span>
+        <strong>Command view</strong>
+        <small>
+          {activeRoute && activeProgress
+            ? `${activeRoute.name}: ${activeProgress.remainingLabel}`
+            : objective.title}
+        </small>
       </div>
       <div className="command-resources" aria-label="Resources">
-        {TOP_RAIL_RESOURCES.map((resource) => (
-          <span key={resource.id} className="command-resource-chip">
-            <b>{resource.label}</b>
-            {formatResourceAmount(resource.id, game.resources[resource.id])}
-          </span>
-        ))}
+        {TOP_RAIL_RESOURCES.map((resource) => {
+          const delta = resourceDeltas[resource.id];
+          return (
+            <span
+              key={resource.id}
+              className="command-resource-chip"
+              data-has-delta={delta ? "true" : "false"}
+            >
+              <b>{resource.label}</b>
+              {formatResourceAmount(resource.id, game.resources[resource.id])}
+              {delta && <em>{delta}</em>}
+            </span>
+          );
+        })}
       </div>
-      <div className="command-objective" aria-label="Current objective">
+      <div className="command-objective" aria-label="Rail objective">
         <span>Objective</span>
         <strong>{objective.title}</strong>
         <small>{getObjectiveBottleneck(objective)}</small>
       </div>
-      <div className="command-route-timer" aria-label="Active route timer">
-        <span>{activeRoute ? activeRoute.name : "Gate idle"}</span>
+      <div className="command-route-timer" aria-label="Rail status">
+        <span>{activeRoute && activeProgress ? "Route timer" : "Menu"}</span>
         <strong>
-          {activeRoute && activeProgress
-            ? activeProgress.remainingLabel
-            : "No active route"}
+          {activeRoute && activeProgress ? activeProgress.remainingLabel : "Gate"}
         </strong>
-        <small>{activeProgress?.etaLabel ?? "Dispatch when supplies are ready."}</small>
+        <small>
+          {activeRoute && activeProgress
+            ? activeRoute.name
+            : routeReturnSummary?.nextTitle ?? "Esc closes panel"}
+        </small>
       </div>
     </header>
   );
 }
 
-function ConsoleLeftRail({
+function ConsoleSideShortcuts({
   activeFocus,
   onOpenPanel
 }: {
@@ -399,12 +625,13 @@ function ConsoleLeftRail({
   readonly onOpenPanel: (panel: ActivePanel) => void;
 }) {
   return (
-    <nav className="command-left-rail" aria-label="Console modules">
-      {CONSOLE_MODULES.map((module) => (
+    <nav className="command-side-shortcuts" aria-label="Context shortcuts">
+      {CONSOLE_MODULES.filter((module) => module.id !== "locker").map((module) => (
         <button
           key={module.id}
           type="button"
           className={activeFocus === module.id ? "active" : ""}
+          data-role="shortcut"
           aria-label={module.ariaLabel}
           aria-current={activeFocus === module.id ? "page" : undefined}
           onClick={() => onOpenPanel(module.panel)}
@@ -415,6 +642,32 @@ function ConsoleLeftRail({
       ))}
     </nav>
   );
+}
+
+function getSidePanelEyebrow(
+  activeFocus: ConsoleFocus,
+  routeReturnSummary: CommandConsoleRouteReturnSummary | null
+): string {
+  if (routeReturnSummary && activeFocus === "projects") return "Return handoff";
+  if (activeFocus === "routes") return "Lantern Gate";
+  if (activeFocus === "projects") return "Project Board";
+  if (activeFocus === "workshop") return "Solder Nook";
+  if (activeFocus === "locker") return "Dispatch Locker";
+  return "Glowhouse";
+}
+
+function getSidePanelTitle(
+  activeFocus: ConsoleFocus,
+  objective: RunObjective,
+  selectedRoute: RouteId
+): string {
+  if (activeFocus === "routes") return ROUTES[selectedRoute].name;
+  if (activeFocus === "projects") return objective.targetProjectId
+    ? PROJECTS[objective.targetProjectId].shortName
+    : "Next civic spend";
+  if (activeFocus === "workshop") return "Convert and pack";
+  if (activeFocus === "locker") return "Route finds";
+  return objective.title;
 }
 
 function ConsoleCoreLane({
@@ -435,6 +688,7 @@ function ConsoleCoreLane({
   readonly onBuyUpgrade: (upgradeId: UpgradeId) => void;
 }) {
   const actions = getConsoleCoreActions(game, objective, selectedRoute);
+  const primaryActionId = getPrimaryCoreActionId(actions);
   return (
     <section
       className={[
@@ -456,8 +710,9 @@ function ConsoleCoreLane({
             key={action.id}
             type="button"
             className={action.active ? "active" : ""}
+            data-role={getCoreActionRole(action, primaryActionId)}
             disabled={!action.enabled}
-            aria-current={action.active ? "step" : undefined}
+            aria-current={action.id === primaryActionId ? "step" : undefined}
             onClick={() => onAction(action.id)}
           >
             <strong>{action.label}</strong>
@@ -552,12 +807,49 @@ function ConsoleRouteLane({
   const firstClearPending = game.prestige.lifetimeRouteCompletions[routeId] <= 0;
   const visibleRouteIds = getVisibleRouteIds(routeId, selectedRoute, availableRoutes);
   const routeCausality = getRouteProjectCausalityCopy(objective, routeId);
+  const activeRouteProgress =
+    game.expedition.active && game.expedition.routeId
+      ? formatExpeditionProgress({
+          remainingMs: game.expedition.remainingMs,
+          durationMs: game.expedition.durationMs
+        })
+      : null;
+  const routeStatus = game.expedition.active
+    ? game.expedition.routeId === routeId
+      ? "in-progress"
+      : "crew-busy"
+    : canDispatch
+      ? "ready"
+      : "locked";
 
   return (
-    <section className="command-card command-route-card" aria-label="Routes">
+    <section
+      className="command-card command-route-card"
+      data-route-status={routeStatus}
+      aria-label="Routes"
+    >
       <div className="command-card-header">
-        <span>Routes</span>
+        <span>Route manifest</span>
         <strong>{selected.name}</strong>
+      </div>
+      <div className="command-route-manifest">
+        <div className="command-route-art-card" aria-hidden="true">
+          <span>
+            {firstClearPending
+              ? "First clear"
+              : routeStatus === "in-progress"
+                ? "Crew outside"
+                : routeStatus === "ready"
+                  ? "Ready"
+                  : "Manifest"}
+          </span>
+          <i>{selected.glyph}</i>
+        </div>
+        <div className="command-route-manifest-copy">
+          <span>Destination</span>
+          <strong>{selected.name}</strong>
+          <small>{getRouteManifestSignoff(game, routeId, routeStatus)}</small>
+        </div>
       </div>
       <dl className="command-fact-grid">
         <div>
@@ -576,7 +868,23 @@ function ConsoleRouteLane({
           <dt>Chance</dt>
           <dd>{formatChanceRewards(chance)}</dd>
         </div>
+        <div>
+          <dt>Ready</dt>
+          <dd>{getRouteReadinessLabel(lockReason, canDispatch, game.expedition.active)}</dd>
+        </div>
+        <div>
+          <dt>Sign-off</dt>
+          <dd>{canDispatch ? "Crew can leave" : lockReason ?? "Gate occupied"}</dd>
+        </div>
       </dl>
+      {activeRouteProgress && (
+        <ConsoleRouteInProgressStatus
+          routeName={ROUTES[game.expedition.routeId!].name}
+          remainingLabel={activeRouteProgress.remainingLabel}
+          progressPercent={activeRouteProgress.progressFraction * 100}
+          objective={objective}
+        />
+      )}
       {firstClearPending && selected.firstClearRewards && (
         <p className="command-first-clear">
           First clear: {formatRewardDefinitions(selected.firstClearRewards)}
@@ -589,7 +897,8 @@ function ConsoleRouteLane({
       )}
       <button
         type="button"
-        className="command-primary-button"
+        className="command-primary-button command-route-dispatch-button"
+        data-role={canDispatch ? "ceremony" : "status"}
         disabled={!canDispatch}
         onClick={onStartRoute}
       >
@@ -619,6 +928,35 @@ function ConsoleRouteLane({
   );
 }
 
+function ConsoleRouteInProgressStatus({
+  routeName,
+  remainingLabel,
+  progressPercent,
+  objective
+}: {
+  readonly routeName: string;
+  readonly remainingLabel: string;
+  readonly progressPercent: number;
+  readonly objective: RunObjective;
+}) {
+  return (
+    <section className="command-route-progress" aria-label="Route in progress">
+      <div>
+        <span>Crew lantern</span>
+        <strong>{routeName}</strong>
+        <small>ETA {remainingLabel}</small>
+      </div>
+      <div className="command-route-progress-track" aria-hidden="true">
+        <i style={{ width: `${Math.round(progressPercent)}%` }} />
+      </div>
+      <p>
+        Meanwhile: use the action queue for the current bottleneck.{" "}
+        {getObjectiveBottleneck(objective)}
+      </p>
+    </section>
+  );
+}
+
 function getRouteDecisionLabel(game: GameState, routeId: RouteId): string {
   switch (routeId) {
     case "market_alley_ruins":
@@ -632,6 +970,35 @@ function getRouteDecisionLabel(game: GameState, routeId: RouteId): string {
     default:
       return "Next route";
   }
+}
+
+function getRouteReadinessLabel(
+  lockReason: string | null,
+  canDispatch: boolean,
+  expeditionActive: boolean
+): string {
+  if (expeditionActive) return "Crew already out";
+  if (canDispatch) return "Ready";
+  return lockReason ?? "Needs supplies";
+}
+
+function getRouteManifestSignoff(
+  game: GameState,
+  routeId: RouteId,
+  routeStatus: "ready" | "locked" | "in-progress" | "crew-busy"
+): string {
+  if (routeStatus === "in-progress") {
+    return "Gate lamps are tracking this crew now.";
+  }
+  if (routeStatus === "crew-busy") {
+    return "One route at a time; keep the Commons useful while they are out.";
+  }
+  if (routeStatus === "ready") {
+    return game.prestige.lifetimeRouteCompletions[routeId] <= 0
+      ? "First dispatch needs a clean sign-off."
+      : "Manifest checked; crew can leave.";
+  }
+  return getRouteLockReason(game, routeId) ?? "Manifest is waiting on supplies.";
 }
 
 function getRouteProjectCausalityCopy(
@@ -650,61 +1017,236 @@ function getRouteProjectCausalityCopy(
 function ConsoleProjectLane({
   game,
   objective,
-  onCompleteProject
+  onCompleteProject,
+  onSelectDrop,
+  onEquipDrop,
+  onAcknowledgeDropReveal,
+  onAcknowledgeAllDropReveals
 }: {
   readonly game: GameState;
   readonly objective: RunObjective;
   readonly onCompleteProject: (projectId: VillageProjectId) => void;
+  readonly onSelectDrop: (instanceId: number | null) => void;
+  readonly onEquipDrop: (instanceId: number) => void;
+  readonly onAcknowledgeDropReveal: (instanceId: number) => void;
+  readonly onAcknowledgeAllDropReveals: () => void;
 }) {
-  const rows = getConsoleProjectRows(game, objective).slice(0, 3);
+  const rows = getConsoleProjectRows(game, objective).slice(0, 4);
+  const lockerView = getDispatchLockerView(game);
+  const selectedDrop = lockerView.selectedItem;
+  const primaryProject =
+    rows.find((row) => row.affordable || row.objective) ?? rows[0] ?? null;
 
   return (
     <section className="command-card command-project-card" aria-label="Project Board">
       <div className="command-card-header">
-        <span>Projects</span>
+        <span>
+          Project Board - {rows.filter((row) => row.affordable).length} buildable
+          {selectedDrop ? " - 1 charm" : ""}
+        </span>
         <strong>{getProjectLaneTitle(rows)}</strong>
       </div>
+      {selectedDrop && (
+        <ConsoleProjectLockerSlip
+          selected={selectedDrop}
+          equipped={lockerView.equippedSlots[selectedDrop.definition.slot] ?? null}
+          hasUnseen={lockerView.revealQueue.length > 0}
+          revealQueue={lockerView.revealQueue}
+          onSelectDrop={onSelectDrop}
+          onEquipDrop={onEquipDrop}
+          onAcknowledgeDropReveal={onAcknowledgeDropReveal}
+          onAcknowledgeAllDropReveals={onAcknowledgeAllDropReveals}
+        />
+      )}
       <div className="command-project-list">
         {rows.map((row) => (
-          <article
+          <ConsoleProjectRow
             key={row.projectId}
-            className={[
-              "command-project-row",
-              row.objective ? "objective" : "",
-              row.affordable ? "ready" : "",
-              row.completed ? "complete" : "",
-              row.lockReason ? "locked" : ""
-            ]
-              .filter(Boolean)
-              .join(" ")}
-          >
-            <div>
-              <span>{row.project.role}</span>
-              <strong>{row.project.name}</strong>
-            </div>
-            <p>
-              <b>Cost</b> {formatCostList(row.project.cost)}
-            </p>
-            <p>
-              <b>Effect</b> {row.project.effects.join(" ")}
-            </p>
-            <small>{row.stateCopy}</small>
-            <button
-              type="button"
-              disabled={!row.affordable}
-              onClick={() => onCompleteProject(row.projectId)}
-            >
-              {row.completed
-                ? "Built"
-                : row.lockReason
-                  ? "Locked"
-                  : row.affordable
-                    ? "Build project"
-                    : "Need resources"}
-            </button>
-          </article>
+            row={row}
+            primary={primaryProject?.projectId === row.projectId}
+            onCompleteProject={onCompleteProject}
+          />
         ))}
       </div>
+      {primaryProject && (
+        <ConsoleProjectPreview projectId={primaryProject.projectId} />
+      )}
+    </section>
+  );
+}
+
+function ConsoleProjectRow({
+  row,
+  primary,
+  onCompleteProject
+}: {
+  readonly row: ReturnType<typeof getConsoleProjectRows>[number];
+  readonly primary: boolean;
+  readonly onCompleteProject: (projectId: VillageProjectId) => void;
+}) {
+  const collapsed = !primary && Boolean(row.lockReason);
+
+  return (
+    <article
+      className={[
+        "command-project-row",
+        primary ? "primary" : "",
+        row.objective ? "objective" : "",
+        row.affordable ? "ready" : "",
+        row.completed ? "complete" : "",
+        row.lockReason ? "locked" : ""
+      ]
+        .filter(Boolean)
+        .join(" ")}
+      data-collapsed={collapsed ? "true" : "false"}
+      data-primary={primary ? "true" : undefined}
+    >
+      <div>
+        <span>
+          {row.completed
+            ? "Built"
+            : row.affordable
+              ? "Affordable"
+              : row.project.role}
+        </span>
+        <strong>{row.project.name}</strong>
+      </div>
+      {!collapsed && (
+        <>
+          <p>
+            <b>Cost</b> {formatCostList(row.project.cost)}
+          </p>
+          <p>
+            <b>Effect</b> {row.project.effects.join(" ")}
+          </p>
+        </>
+      )}
+      {primary && !collapsed && (
+        <div className="command-project-before-after" aria-hidden="true">
+          <span>Before</span>
+          <i />
+          <span>After</span>
+          <i />
+        </div>
+      )}
+      <small>{row.stateCopy}</small>
+      {collapsed ? (
+        <span className="command-project-chip-state">
+          {row.lockReason ?? "Later"}
+        </span>
+      ) : (
+        <button
+          type="button"
+          className={row.affordable ? "command-project-build-button" : ""}
+          data-role={row.affordable ? "ceremony" : "status"}
+          disabled={!row.affordable}
+          onClick={() => onCompleteProject(row.projectId)}
+        >
+          {row.completed
+            ? "Built"
+            : row.lockReason
+              ? "Locked"
+              : row.affordable
+                ? "Build project"
+                : "Need resources"}
+        </button>
+      )}
+    </article>
+  );
+}
+
+function ConsoleProjectPreview({
+  projectId
+}: {
+  readonly projectId: VillageProjectId;
+}) {
+  const project = PROJECTS[projectId];
+
+  return (
+    <section className="command-project-preview" aria-label="Village preview">
+      <span>Preview - stage</span>
+      <div className="command-project-preview-stage">
+        <i />
+      </div>
+      <strong>{project.shortName}</strong>
+      <small>{project.effects[0]}</small>
+    </section>
+  );
+}
+
+function ConsoleProjectLockerSlip({
+  selected,
+  equipped,
+  hasUnseen,
+  revealQueue,
+  onSelectDrop,
+  onEquipDrop,
+  onAcknowledgeDropReveal,
+  onAcknowledgeAllDropReveals
+}: {
+  readonly selected: DispatchLockerItem;
+  readonly equipped: DispatchLockerItem | null;
+  readonly hasUnseen: boolean;
+  readonly revealQueue: readonly DispatchLockerItem[];
+  readonly onSelectDrop: (instanceId: number | null) => void;
+  readonly onEquipDrop: (instanceId: number) => void;
+  readonly onAcknowledgeDropReveal: (instanceId: number) => void;
+  readonly onAcknowledgeAllDropReveals: () => void;
+}) {
+  return (
+    <section className="command-project-locker-slip" aria-label="Equip first">
+      <div className="command-charm-orb" aria-hidden="true" />
+      <div>
+        <span>Equip before you build</span>
+        <strong>{selected.definition.name}</strong>
+        <p>
+          {equipped
+            ? `Currently equipped: ${equipped.modifierLabel}.`
+            : getEquippedModifierLabel(equipped, selected)}
+          {" "}
+          Selected find gives {selected.modifierLabel}.
+        </p>
+        <small>{getModifierImpactCopy(selected.definition.modifierChannel)}</small>
+      </div>
+      <div className="command-project-locker-actions">
+        <button
+          type="button"
+          className="command-primary-button"
+          disabled={selected.equipped}
+          onClick={() => onEquipDrop(selected.instance.instanceId)}
+        >
+          {selected.equipped
+            ? "Equipped"
+            : `Equip ${DROP_SLOT_LABELS[selected.definition.slot]}`}
+        </button>
+        {!selected.acknowledged && (
+          <button
+            type="button"
+            onClick={() => onAcknowledgeDropReveal(selected.instance.instanceId)}
+          >
+            Seen
+          </button>
+        )}
+      </div>
+      {hasUnseen && (
+        <div className="command-project-locker-reveals" aria-label="Unseen route finds">
+          <button type="button" onClick={onAcknowledgeAllDropReveals}>
+            Mark all seen
+          </button>
+          {revealQueue.slice(0, 2).map((item) => (
+            <button
+              key={item.instance.instanceId}
+              type="button"
+              className={
+                selected.instance.instanceId === item.instance.instanceId ? "active" : ""
+              }
+              onClick={() => onSelectDrop(item.instance.instanceId)}
+            >
+              {item.definition.name}
+            </button>
+          ))}
+        </div>
+      )}
     </section>
   );
 }
@@ -822,6 +1364,97 @@ function ConsoleReturnStrip({
   );
 }
 
+function ConsoleStepRail({
+  game,
+  objective,
+  selectedRoute,
+  routeReturnSummary,
+  onOpenPanel,
+  onCoreAction,
+  onActivateObjective,
+  onEquipDrop
+}: {
+  readonly game: GameState;
+  readonly objective: RunObjective;
+  readonly selectedRoute: RouteId;
+  readonly routeReturnSummary: CommandConsoleRouteReturnSummary | null;
+  readonly onOpenPanel: (panel: ActivePanel) => void;
+  readonly onCoreAction: (action: CommandConsoleAction) => void;
+  readonly onActivateObjective: () => void;
+  readonly onEquipDrop: (instanceId: number) => void;
+}) {
+  const coreActions = getConsoleCoreActions(game, objective, selectedRoute);
+  const lockerView = getDispatchLockerView(game);
+  const selectedDrop = lockerView.selectedItem;
+  const hasEquipFirst = Boolean(selectedDrop && !selectedDrop.equipped);
+  const showSpend =
+    Boolean(routeReturnSummary) ||
+    objective.targetPanel === "project_board" ||
+    hasEquipFirst;
+  const primaryCoreActionId = hasEquipFirst || showSpend
+    ? null
+    : getPrimaryCoreActionId(coreActions);
+
+  return (
+    <nav className="command-step-rail" aria-label="First session step rail">
+      <div className="command-step-rail-objective" aria-label="Current objective">
+        <span>Next</span>
+        <strong>{objective.title}</strong>
+        <small>{getObjectiveBottleneck(objective)}</small>
+      </div>
+      <div className="command-step-buttons">
+        {coreActions.map((action) => (
+          <button
+            key={action.id}
+            type="button"
+            data-state={getStepState(game, action)}
+            data-role={getStepActionRole(action, primaryCoreActionId)}
+            disabled={!action.enabled}
+            aria-current={action.id === primaryCoreActionId ? "step" : undefined}
+            onClick={() => onCoreAction(action.id)}
+          >
+            <span>{getStepNumber(action.id)}</span>
+            <strong>{action.label}</strong>
+            <small>{action.requirement ?? action.helper}</small>
+          </button>
+        ))}
+        {showSpend && (
+          <button
+            type="button"
+            className="command-step-spend"
+            data-state={hasEquipFirst ? "active" : "ready"}
+            data-role={hasEquipFirst ? "primary" : "ceremony"}
+            aria-current="step"
+            onClick={() => {
+              if (selectedDrop && !selectedDrop.equipped) {
+                onEquipDrop(selectedDrop.instance.instanceId);
+                return;
+              }
+              if (
+                objective.targetPanel === "project_board" &&
+                objective.availableNow !== false
+              ) {
+                onActivateObjective();
+                return;
+              }
+              onOpenPanel("project_board");
+            }}
+          >
+            <span>5</span>
+            <strong>{hasEquipFirst ? "Equip" : "Spend"}</strong>
+            {routeReturnSummary && <em>New</em>}
+            <small>
+              {hasEquipFirst
+                ? selectedDrop?.definition.name
+                : routeReturnSummary?.nextTitle ?? "Open Project Board"}
+            </small>
+          </button>
+        )}
+      </div>
+    </nav>
+  );
+}
+
 const TOP_RAIL_RESOURCES: ReadonlyArray<{
   readonly id: ResourceId;
   readonly label: string;
@@ -830,8 +1463,7 @@ const TOP_RAIL_RESOURCES: ReadonlyArray<{
   { id: "parts", label: "Parts" },
   { id: "supplies", label: "Sup" },
   { id: "scrap", label: "Scrap" },
-  { id: "routeData", label: "Data" },
-  { id: "blueprints", label: "Plans" }
+  { id: "routeData", label: "Data" }
 ];
 
 type ConsoleFocus = "grow" | "workshop" | "routes" | "projects" | "locker";
@@ -996,8 +1628,12 @@ function getConsoleCoreActions(
     amount: amount ?? 0
   }));
   const missingRouteCosts = getMissingCosts(game.resources, routeCosts);
-  const biomassMissing = Math.max(0, 120 - game.resources.biomass);
-  const partsMissing = Math.max(0, 3 - game.resources.parts);
+  const partsPlan = getUsefulPartsBatchPlan(game, objective, {
+    selectedRouteId: routeId
+  });
+  const supplyPlan = getUsefulSupplyBatchPlan(game, objective, {
+    selectedRouteId: routeId
+  });
 
   return [
     {
@@ -1010,24 +1646,24 @@ function getConsoleCoreActions(
     {
       id: "convert",
       label: "Convert",
-      helper: "Biomass -> parts",
-      enabled: game.resources.biomass >= 120,
+      helper: partsPlan.reason,
+      enabled: partsPlan.enabled,
       active: objective.id === "craft_parts" || objective.targetPanel === "workshop",
       requirement:
-        game.resources.biomass >= 120
+        partsPlan.enabled
           ? undefined
-          : `Need ${formatResourceAmount("biomass", biomassMissing)} biomass`
+          : partsPlan.reason
     },
     {
       id: "pack",
       label: "Pack",
-      helper: "Parts -> supplies",
-      enabled: game.resources.parts >= 3,
+      helper: supplyPlan.reason,
+      enabled: supplyPlan.enabled,
       active: objective.id === "craft_supplies",
       requirement:
-        game.resources.parts >= 3
+        supplyPlan.enabled
           ? undefined
-          : `Need ${formatResourceAmount("parts", partsMissing)} parts`
+          : supplyPlan.reason
     },
     {
       id: "dispatch",
@@ -1041,6 +1677,108 @@ function getConsoleCoreActions(
           : `Need ${formatMissingCosts(missingRouteCosts)}`
     }
   ];
+}
+
+type ConsoleCoreActionDescriptor = ReturnType<typeof getConsoleCoreActions>[number];
+
+function getPrimaryCoreActionId(
+  actions: readonly ConsoleCoreActionDescriptor[]
+): CommandConsoleAction | null {
+  return (
+    actions.find((action) => action.active && action.enabled)?.id ??
+    actions.find((action) => action.enabled)?.id ??
+    null
+  );
+}
+
+function getCoreActionRole(
+  action: ConsoleCoreActionDescriptor,
+  primaryActionId: CommandConsoleAction | null
+): "primary" | "ceremony" | "support" | "status" {
+  if (action.id === primaryActionId) return "primary";
+  if (action.id === "dispatch" && action.enabled) return "ceremony";
+  return action.enabled ? "support" : "status";
+}
+
+function getStepActionRole(
+  action: ConsoleCoreActionDescriptor,
+  primaryActionId: CommandConsoleAction | null
+): "primary" | "ceremony" | "support" | "status" {
+  if (action.id === primaryActionId) return "primary";
+  if (action.id === "dispatch" && action.enabled) return "ceremony";
+  return action.enabled ? "support" : "status";
+}
+
+function getStepNumber(actionId: CommandConsoleAction): string {
+  switch (actionId) {
+    case "grow":
+      return "1";
+    case "convert":
+      return "2";
+    case "pack":
+      return "3";
+    case "dispatch":
+      return "4";
+  }
+}
+
+function getTopRailResourceDeltas(
+  routeReturnSummary: CommandConsoleRouteReturnSummary | null
+): Partial<Record<ResourceId, string>> {
+  if (!routeReturnSummary) return {};
+
+  const deltas: Partial<Record<ResourceId, number>> = {};
+  const addDelta = (resourceId: ResourceId, amount: number) => {
+    deltas[resourceId] = (deltas[resourceId] ?? 0) + amount;
+  };
+  const parse = (copy: string) => {
+    const matches = copy.matchAll(
+      /\+(\d+(?:\.\d+)?)\s*(biomass|parts|supplies|scrap|route data|data)/gi
+    );
+    for (const match of matches) {
+      const amount = Number(match[1]);
+      if (!Number.isFinite(amount) || amount <= 0) continue;
+      const resource = match[2].toLowerCase();
+      if (resource === "route data" || resource === "data") {
+        addDelta("routeData", amount);
+      } else {
+        addDelta(resource as ResourceId, amount);
+      }
+    }
+  };
+
+  parse(routeReturnSummary.rewardLine);
+  for (const note of routeReturnSummary.notes) parse(note);
+
+  return Object.fromEntries(
+    Object.entries(deltas).map(([resource, amount]) => [
+      resource,
+      `+${formatResourceAmount(resource as ResourceId, amount ?? 0)}`
+    ])
+  ) as Partial<Record<ResourceId, string>>;
+}
+
+function getStepState(
+  game: GameState,
+  action: {
+    readonly id: CommandConsoleAction;
+    readonly enabled: boolean;
+    readonly active: boolean;
+  }
+): "active" | "ready" | "done" | "locked" {
+  if (action.active && action.enabled) return "active";
+  if (action.enabled) return "ready";
+  if (action.id === "grow" && game.onboarding.firstActionAt.greenhouse !== null) {
+    return "done";
+  }
+  if (
+    action.id === "dispatch" &&
+    game.expedition.active &&
+    game.expedition.routeId
+  ) {
+    return "done";
+  }
+  return "locked";
 }
 
 function getVisibleRouteIds(

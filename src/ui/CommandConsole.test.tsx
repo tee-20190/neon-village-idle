@@ -9,7 +9,7 @@ import {
 import type { DropInstance, GameState } from "../sim/types";
 
 describe("CommandConsole", () => {
-  it("keeps route, project, locker, and return handoff visible together", () => {
+  it("keeps the village dominant while showing project handoff and the step rail", () => {
     const game = makeFirstOptimizationState();
     const objective = getRunObjective(game);
 
@@ -49,13 +49,15 @@ describe("CommandConsole", () => {
     );
 
     expect(screen.getByLabelText("Command console prototype")).toBeTruthy();
-    expect(screen.getByLabelText("Routes").textContent).toContain("Flooded Server Farm");
-    expect(screen.getByLabelText("Routes").textContent).toContain("Cost");
-    expect(screen.getByLabelText("Routes").textContent).toContain("Timer");
-    expect(screen.getByLabelText("Routes").textContent).toContain("Reward");
-    expect(screen.getByLabelText("Known routes").textContent).toContain("Short repeat");
-    expect(screen.getByLabelText("Known routes").textContent).toContain("Bigger haul");
-    expect(screen.getByLabelText("Known routes").textContent).toContain("Richer, longer");
+    expect(screen.getByLabelText("Village command stage")).toBeTruthy();
+    expect(screen.getByText("Mock village payoff")).toBeTruthy();
+    expect(screen.queryByLabelText("Routes")).toBeNull();
+    expect(screen.getByLabelText("Context panel").textContent).toContain(
+      "Return handoff"
+    );
+    expect(screen.getByLabelText("Context shortcuts").textContent).toContain(
+      "Routes"
+    );
 
     const projects = screen.getByLabelText("Project Board");
     expect(projects.textContent).toContain("Patch Glowhouse Skylights");
@@ -63,21 +65,24 @@ describe("CommandConsole", () => {
     expect(projects.textContent).toContain("Effect");
     expect(projects.textContent).toContain("Biomass production is 10% higher.");
 
-    const locker = screen.getByLabelText("Dispatch Locker");
+    const locker = screen.getByLabelText("Equip first");
     expect(locker.textContent).toContain("Lantern Bead");
     expect(locker.textContent).toContain("No route time item equipped");
     expect(locker.textContent).toContain("Equip shortens route timers.");
     expect(within(locker).getByRole("button", { name: "Equip Charm" })).toBeTruthy();
 
-    const returnStrip = screen.getByLabelText("Latest return and next target");
-    expect(returnStrip.textContent).toContain("Market Alley Ruins");
-    expect(returnStrip.textContent).toContain("Build Patch Glowhouse Skylights");
     const payoff = screen.getByLabelText("Commons consequence");
-    expect(payoff.textContent).toContain("Commons changed");
-    expect(payoff.textContent).toContain("Next visible payoff");
-    expect(payoff.textContent).toContain("Why this matters");
+    expect(payoff.textContent).toContain("First clear");
+    expect(payoff.textContent).toContain("Next");
+    expect(payoff.textContent).toContain("Why");
     expect(payoff.textContent).toContain("Lantern Bead can change the next run");
-    expect(screen.getByText("Mock village payoff")).toBeTruthy();
+
+    const stepRail = screen.getByLabelText("First session step rail");
+    expect(stepRail.textContent).toContain("Grow");
+    expect(stepRail.textContent).toContain("Convert");
+    expect(stepRail.textContent).toContain("Pack");
+    expect(stepRail.textContent).toContain("Dispatch");
+    expect(stepRail.textContent).toContain("Equip");
   });
 
   it("explains the first project payoff without making the village a control surface", () => {
@@ -120,7 +125,6 @@ describe("CommandConsole", () => {
     );
 
     const payoff = screen.getByLabelText("Commons consequence");
-    expect(payoff.textContent).toContain("Commons work ready");
     expect(payoff.textContent).toContain("Skylights can visibly change the Commons");
     expect(payoff.textContent).toContain("Market Alley Ruins first clear added +20 scrap, +1 route data.");
     expect(payoff.textContent).toContain("Glowhouse gutters are still dark");
@@ -159,7 +163,9 @@ describe("CommandConsole", () => {
     expect(payoff.textContent).toContain("Crew kit changed");
     expect(payoff.textContent).toContain("Lantern Bead equipped");
     expect(payoff.textContent).toContain("route time");
-    expect(screen.getByRole("button", { name: "Equipped" })).toBeTruthy();
+    expect(screen.getByLabelText("Routes").textContent).toContain(
+      "Flooded Server Farm"
+    );
   });
 
   it("exposes the Glowhouse upgrade from the Grow module", () => {
@@ -224,7 +230,7 @@ describe("CommandConsole", () => {
       />
     );
 
-    expect(screen.getByLabelText("Routes").textContent).toContain(
+    expect(screen.getByLabelText("Current objective").textContent).toContain(
       "Rooftop Scrapline"
     );
     expect(screen.getByLabelText("Current objective").textContent).toContain(
@@ -436,7 +442,7 @@ function makeRouteProjectCausalityState(): GameState {
       biomass: 600,
       parts: 0,
       supplies: 0,
-      scrap: 28,
+      scrap: 12,
       routeData: 1
     },
     discoveries: ["market_alley_ruins", "flooded_server_farm"],

@@ -1,4 +1,4 @@
-import { MEMORY_PRIMER_UPGRADES, ROUTE_ORDER } from "./balance";
+import { ALL_ROUTE_IDS, MEMORY_PRIMER_UPGRADES } from "./balance";
 import {
   canStartExpedition,
   startExpedition
@@ -208,7 +208,7 @@ function autoRepeatRouteIfReady(state: GameState): GameState {
 function normalizeAutoRepeatRouteId(
   routeId: AutomationState["autoRepeatRouteId"] | undefined
 ): AutomationState["autoRepeatRouteId"] {
-  return routeId && ROUTE_ORDER.includes(routeId) ? routeId : null;
+  return routeId && ALL_ROUTE_IDS.includes(routeId) ? routeId : null;
 }
 
 function pressPartsSilently(state: GameState, batches: number): GameState {

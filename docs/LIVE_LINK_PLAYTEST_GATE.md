@@ -63,6 +63,8 @@ Known non-green suite status: `npm.cmd test -- src/sim/balanceSimulation.test.ts
 
 Remaining blockers before Feedback Friday: a deployed public no-login link, a clean fresh-profile deployed-link smoke, and the three short human command-console sessions in `docs/COMMAND_CONSOLE_FIRST_SESSION_PLAYTEST_2026_05_12.md`.
 
+For deployed-link smoke sessions, append `?commandConsole=1&playtestProbe=1` to opt into local-only playtest telemetry. The probe remains query-param gated and does not send telemetry to a server.
+
 ## Posting Rule
 
 When this gate is green, use Feedback Friday first. Do not make a top-level `r/incremental_games` post for this version.

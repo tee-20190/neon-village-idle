@@ -659,6 +659,32 @@ button:not(:disabled):focus-visible {
   backdrop-filter: blur(16px);
 }
 
+.core-loop-rail::before {
+  position: absolute;
+  top: -18px;
+  left: 12px;
+  padding: 2px 7px;
+  border: 1px solid rgba(132, 247, 213, 0.24);
+  border-radius: 999px;
+  color: var(--mint);
+  background: rgba(7, 11, 18, 0.78);
+  content: "Action queue";
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.core-loop-rail-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
 .core-loop-step {
   position: relative;
   display: grid;
@@ -813,10 +839,20 @@ button:not(:disabled):focus-visible {
   place-items: center;
   width: 118px;
   height: 92px;
+  padding: 0;
   left: 76%;
   top: 56%;
   margin: -46px 0 0 -59px;
-  pointer-events: none;
+  border: 0;
+  color: #ecfff8;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  pointer-events: auto;
+}
+
+.core-action-hotspot:disabled {
+  cursor: default;
 }
 
 .core-action-hotspot[data-action="convert"] {
@@ -849,7 +885,7 @@ button:not(:disabled):focus-visible {
 
 .core-action-hotspot span {
   position: absolute;
-  bottom: 2px;
+  bottom: 17px;
   padding: 3px 7px;
   border: 1px solid rgba(132, 247, 213, 0.26);
   border-radius: 999px;
@@ -858,6 +894,38 @@ button:not(:disabled):focus-visible {
   font-size: 10px;
   font-weight: 900;
   text-transform: uppercase;
+}
+
+.core-action-hotspot small {
+  position: absolute;
+  bottom: 0;
+  max-width: 118px;
+  color: rgba(236, 255, 248, 0.72);
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 1.1;
+  overflow: hidden;
+  text-align: center;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.72);
+  white-space: nowrap;
+}
+
+.core-action-hotspot.enabled:hover i,
+.core-action-hotspot.enabled:focus-visible i {
+  border-color: rgba(255, 202, 122, 0.72);
+  box-shadow:
+    0 0 30px rgba(255, 202, 122, 0.3),
+    inset 0 0 18px rgba(255, 202, 122, 0.16);
+}
+
+.core-action-hotspot:focus-visible {
+  outline: 2px solid rgba(255, 202, 122, 0.74);
+  outline-offset: 6px;
+}
+
+.core-action-hotspot.locked {
+  opacity: 0.68;
 }
 
 .game-frame:not(.reduced-motion) .core-action-hotspot i {
@@ -1019,6 +1087,20 @@ button:not(:disabled):focus-visible {
   padding: 8px;
   border-radius: 8px;
   transform: none;
+}
+
+.quickbar::before {
+  align-self: stretch;
+  display: grid;
+  place-items: center;
+  padding: 0 4px;
+  color: var(--amber);
+  content: "Stations";
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  writing-mode: vertical-rl;
 }
 
 .quickbar-label {

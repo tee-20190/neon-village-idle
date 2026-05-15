@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   ACHIEVEMENT_ORDER,
+  ALL_ROUTE_IDS,
   RAINLINE_CONDITION_ORDER,
-  ROUTE_ORDER
 } from "./balance";
 import {
   createEmptyRouteCompletions,
@@ -29,7 +29,7 @@ describe("local achievement scaffold", () => {
         runs: 1,
         lifetimeRouteCompletions: {
           ...createEmptyRouteCompletions(),
-          ...Object.fromEntries(ROUTE_ORDER.map((routeId) => [routeId, 1]))
+          ...Object.fromEntries(ALL_ROUTE_IDS.map((routeId) => [routeId, 1]))
         },
         memoryPrimer: {
           purchasedUpgradeIds: ["remembered_rows"]

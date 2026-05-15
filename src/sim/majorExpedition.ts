@@ -6,7 +6,7 @@ import {
   MAJOR_EXPEDITION_COPY,
   PRESTIGE_CONFIG,
   PRESTIGE_REQUIREMENTS,
-  ROUTE_ORDER,
+  ALL_ROUTE_IDS,
   ROUTES,
   WATERSHED_COPY,
   WATERSHED_CONFIG,
@@ -734,7 +734,7 @@ function routeMemoryReadyNotification(): string {
 }
 
 function firstMajorExpeditionSummary(state: GameState): string {
-  const completedRouteNames = ROUTE_ORDER.filter(
+  const completedRouteNames = ALL_ROUTE_IDS.filter(
     (routeId) => state.prestige.currentRunRouteCompletions[routeId] > 0
   ).map((routeId) => ROUTES[routeId].name);
   const routeList =

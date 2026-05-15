@@ -27,6 +27,8 @@ The user may manually bridge all external systems. The active local agent should
 
 The current strategic lens is: **idle game first, visuals as differentiator and reward surface**. Numbers-going-up satisfaction, layered progression, unlock cadence, prestige pressure, automation, and optimization are the spine. Visuals/audio should reinforce stable progression surfaces, not replace mechanical depth.
 
+`docs/CODEX_EXECUTION_CONTRACT.md` is the live execution contract for local work. It governs dirty-tree handling, iteration floors, verification ladders, Browser Use, `visual:qa`, Vercel live-link proof, GitHub/PR review use, Context7/current-doc checks, OpenAI docs MCP use, subagent authorization, automations, and final reporting.
+
 ## Evidence Weighting
 
 When models disagree, prefer the claim with the strongest evidence:
@@ -55,4 +57,4 @@ Do not trust docs-only status. Check source, tests, assets, manifests, and curre
 
 ## Bootstrap For New Sessions
 
-When starting a new Neon Village session, read `AGENTS.md`, this file, and `docs/INDEX.md` before giving delegation advice.
+When starting a new Neon Village session, read `AGENTS.md`, this file, `docs/CODEX_EXECUTION_CONTRACT.md`, and `docs/INDEX.md` before giving delegation advice.

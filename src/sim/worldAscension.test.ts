@@ -62,7 +62,8 @@ describe("world ascension first route", () => {
     const state = withLifetimeClears(createInitialGameState(0), {
       signal_lantern_causeway: 1,
       market_alley_ruins: 3,
-      flooded_server_farm: 2
+      flooded_server_farm: 2,
+      rooftop_scrapline: 4
     });
 
     expect(
@@ -70,11 +71,13 @@ describe("world ascension first route", () => {
     ).toEqual([
       "flooded_server_farm",
       "market_alley_ruins",
+      "rooftop_scrapline",
       "signal_lantern_causeway"
     ]);
     expect(
       getFirstRouteChoiceOptions(state, "clears").map((option) => option.routeId)
     ).toEqual([
+      "rooftop_scrapline",
       "market_alley_ruins",
       "flooded_server_farm",
       "signal_lantern_causeway"

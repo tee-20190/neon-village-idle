@@ -34,7 +34,7 @@ The UI shows a small resource-readout hint when a resource is exactly at village
 
 ## Simulator proof
 
-Finite caps: worst headroom 75%; highest peak routeMemory at 25% of cap; cap hits none.
+Latest V25 dirty-tree proof, 2026-05-15: finite caps have 79% worst headroom, highest peak is routeMemory at 21% of cap (16.5k), and cap hits are none. The route-memory compounding constant is now `ROUTE_MEMORY_BONUS_PER_MEMORY = 0.005`; the previous 0.05 value caused the 24-hour simulator to saturate biomass, scrap, routeData, and routeMemory after repeated Major Expeditions.
 
 ## Post-EA escape hatch
 

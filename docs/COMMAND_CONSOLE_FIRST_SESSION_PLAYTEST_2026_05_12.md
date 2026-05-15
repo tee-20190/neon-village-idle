@@ -101,13 +101,16 @@ Source: owner self-play of `?commandConsole=1`; useful as design evidence but no
 
 - Market Alley Ruins is now a true opening shakedown route: 60 seconds instead of 110 seconds.
 - Market Alley repeat reward stays at +8 scrap, but first clear now adds +20 scrap and +1 route data.
-- Skylights cost stays intact so the first return creates project pressure instead of instantly finishing the project.
+- Superseded 2026-05-15: Skylights cost no longer stays intact; the first Market Alley return now makes the first project immediately reachable instead of creating another biomass wait.
 - The command console now labels the first two route choices as short repeat versus bigger-haul route.
-- Convert math was intentionally left unchanged; reassess Convert spam after this shorter timer and stronger first-clear payoff are playtested.
+- Superseded 2026-05-14: command-console Convert/Pack now use useful batches capped to the current objective, selected route, or next project target instead of one fixed batch per click.
+- Superseded 2026-05-15: the first-ever Grow action now grants enough starter biomass for the first supply pack, and the first-ever Market Alley shakedown returns in 15 seconds. Repeat Market Alley runs stay at 60 seconds.
+- Superseded 2026-05-15: the visible center-stage action prompt is now clickable, while the bottom rail is labeled as the action queue and the lower-right shortcuts are labeled as station menus.
 
 ## 10-Minute Instrumented Self-Play - 2026-05-12
 
 Use `http://127.0.0.1:5173/?commandConsole=1&playtestProbe=1` for the next owner replay.
+Use the same `?commandConsole=1&playtestProbe=1` params on a deployed smoke link when the public build is ready.
 
 Hit `Reset run` in the probe before starting. It clears the local playtest telemetry and starts a fresh game state for the 10-minute countdown.
 
@@ -130,3 +133,37 @@ Source: two-run Playwright harness at `playtest-artifacts/2026-05-13-route-choic
 - Return-strip causality is now visible for both starter routes: Market and Rooftop each point the next payoff toward Flooded Server Farm for Skylights.
 - Rooftop now reads as the slower bigger-haul starter route: 2 supplies, 1:30, +13 repeat scrap, and a first-clear bundle of +24 scrap, +1 parts, +1 route data.
 - Route choice is locally functional and less arbitrary than the first pass. The remaining proof is human comprehension: do testers recognize Market as the fast repeat and Rooftop as the slower bigger opener without coaching?
+
+## Useful-Batch Core Actions - 2026-05-14
+
+Source: Codex local implementation and browser smoke at `http://127.0.0.1:5173/?commandConsole=1&playtestProbe=1`.
+
+- Core Convert and Pack helper text now states the exact useful click result, such as "Press 3 parts for Market Alley Ruins" or "Pack 2 supplies for Rooftop Scrapline."
+- One command-console Convert/Pack click can deliver multiple useful units when the current objective, selected starter route, or next project has a known shortfall.
+- Playtest telemetry records the requested batch count and delivered units for the click, so the next instrumented replay can judge real click pressure instead of assuming one-batch spam.
+- Existing Workshop "Press max" and "Pack max" controls remain the broad max-action surface.
+
+## Claude Design Shell Lift - 2026-05-14
+
+Source: Claude.ai Design artifact at `CLAUDE_DESIGN_REVIEW_2026-05-14/Neon Village Redesign.html`, implemented locally in `src/ui/CommandConsole.tsx` and `src/ui/CommandConsole.css`.
+
+- The command-console shell now follows the village-first layout: compact resource top rail, large central village stage, one contextual right panel, and bottom first-session step rail.
+- The old permanent left module rail and all-columns dashboard view are no longer the command-console contract.
+- Return/payoff context now appears as a stamped paper note over the village stage. Idle notes stay compact; route-return notes can carry more handoff detail.
+- The Project Board context panel can show the first unequipped route find as an inline "Equip first" slip, so early gear does not require a separate empty Locker column.
+- Desktop and mobile command-console screenshots live at `test-results/command-console-redesign-2026-05-14/`; the full visual harness still lives at `test-results/visual-qa/latest/`.
+
+## Accepted Claude Design Creative Pass - 2026-05-15
+
+Source: accepted Claude Design artifact folder `CLAUDE_DESIGN_CREATIVE_OUTPUT_2026-05-15/`, especially `Neon Village Creative Direction.html`, `Neon Village Handoff Board.html`, `HUD UI Chrome Styleboard.html`, `Neon Village Title.html`, and `Rainline Commons.html`.
+
+- The command-console shell now carries the accepted "rainproof community dispatch desk" material language: mint primary loop actions, amber ceremonial dispatch/build actions, slate station shortcuts, patched-glass panels, paper handoff notes, and reduced-motion-safe state changes.
+- Fresh `?commandConsole=1` starts with a single mint primary action in the bottom action queue: `Grow`. The village stage stays decorative/status-first; station shortcuts stay visually separate from core actions.
+- Route dispatch now reads as a manifest with destination, art/stamp, cost, timer, reward, chance, readiness, sign-off, and dispatch state. Route in-progress adds a crew-lantern status block with ETA and meanwhile guidance without adding new mechanics.
+- Route return now follows the explicit causality chain: returned, ledger/resource movement, intel/reward reveal, and next press. Resource deltas pulse in the top rail, then settle.
+- Project payoff now reads as civic reconstruction: the Project Board highlights buildable civic work, previews the stage consequence, and keeps Build as an amber ceremonial action.
+- Mobile now follows the two-deck direction: top rail plus emotionally visible village stage, a scrollable command deck, and a fixed bottom action shelf. Route-return mobile prioritizes the causality chain; project-payoff mobile prioritizes the buildable project card.
+- Visual QA was expanded to capture command-console initial, route-return, and project-payoff states across desktop, tablet, and mobile. Latest proof path: `test-results/visual-qa/latest/summary.md` and `test-results/visual-qa/latest/screenshots/`.
+- Proof run: `npm.cmd test -- App CommandConsole gameController progressionModifiers playtestTelemetry core villageProjects balanceSimulation`, `npm.cmd run build`, `npm.cmd run visual:qa`, in-app browser smoke at `http://127.0.0.1:5173/` and `http://127.0.0.1:5173/?commandConsole=1`.
+- Intentionally not copied from Claude: sample mechanics, sample timings, fake economics, extra systems, and placeholder route math. The pass maps Claude's hierarchy and material system onto the current sim/controller surfaces.
+- Remaining risk: this is still a local proof pass for the `?commandConsole=1` candidate. Do not promote it as default until the three-session human command-console gate confirms first-route return, project payoff, and equip causality without coaching.

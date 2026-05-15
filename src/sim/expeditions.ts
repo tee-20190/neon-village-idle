@@ -42,6 +42,8 @@ import type {
   RouteIntelStatus
 } from "./types";
 
+export const OPENING_MARKET_ALLEY_DURATION_MS = 15_000;
+
 export function canStartExpedition(
   state: GameState,
   routeId: RouteId
@@ -78,11 +80,25 @@ export function getRouteDurationMs(state: GameState, routeId: RouteId): number {
     getRainlineConditionRouteDurationMultiplier(state),
     progressionModifiers.conditionPenaltyReliefPercent
   );
+  const baseDurationMs = isOpeningMarketAlleyShakedown(state, routeId)
+    ? OPENING_MARKET_ALLEY_DURATION_MS
+    : ROUTES[routeId].durationMs;
   return Math.ceil(
-    (ROUTES[routeId].durationMs *
+    (baseDurationMs *
       conditionDurationMultiplier *
       progressionModifiers.routeDurationMultiplier) /
       getRates(state).expeditionSpeedMultiplier
+  );
+}
+
+function isOpeningMarketAlleyShakedown(
+  state: GameState,
+  routeId: RouteId
+): boolean {
+  return (
+    routeId === "market_alley_ruins" &&
+    (state.prestige.currentRunRouteCompletions.market_alley_ruins ?? 0) <= 0 &&
+    (state.prestige.lifetimeRouteCompletions.market_alley_ruins ?? 0) <= 0
   );
 }
 

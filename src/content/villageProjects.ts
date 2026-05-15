@@ -49,8 +49,8 @@ export const PROJECTS: Record<VillageProjectId, ProjectDefinition> = {
       description: "Clear any starter route once."
     },
     cost: [
-      { resource: "scrap", amount: 50 },
-      { resource: "biomass", amount: 600 }
+      { resource: "scrap", amount: 28 },
+      { resource: "biomass", amount: 75 }
     ],
     effects: [
       "Biomass production is 10% higher.",

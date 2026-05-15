@@ -21,6 +21,7 @@ import type { ActivePanel } from "./gameController";
 const TELEMETRY_SCHEMA_VERSION = 1;
 const TELEMETRY_STORAGE_KEY = "neonvillage-playtest-telemetry-v1";
 const TELEMETRY_SESSION_KEY = "neonvillage-playtest-session-id";
+const TELEMETRY_MAX_EVENTS = 2_000;
 const IDLE_OUT_THRESHOLD_MS = 30_000;
 
 export interface EffectiveModifierTelemetry {
@@ -239,6 +240,8 @@ interface TelemetryStorage {
 
 export class PlaytestTelemetryRecorder {
   private events: PlaytestTelemetryEvent[];
+  private droppedEventCount: number;
+  private persistWarningShown = false;
   private readonly enabled: boolean;
   private readonly now: () => number;
   private sessionId: string;
@@ -265,17 +268,31 @@ export class PlaytestTelemetryRecorder {
     this.sessionId = sessionId;
     this.createSessionId = createSessionId;
     this.storage = storage;
-    this.events = loadExisting ? readStoredEvents(storage) : [];
+    const storedEvents = loadExisting ? readStoredEvents(storage) : [];
+    this.droppedEventCount = Math.max(
+      0,
+      storedEvents.length - TELEMETRY_MAX_EVENTS
+    );
+    this.events = storedEvents.slice(-TELEMETRY_MAX_EVENTS);
   }
 
   record(input: PlaytestTelemetryEventInput): PlaytestTelemetryEvent | null {
     if (!this.enabled) return null;
     const event = {
       ...input,
-      id: `${this.sessionId}-${this.events.length + 1}`,
+      id: `${this.sessionId}-${
+        this.droppedEventCount + this.events.length + 1
+      }`,
       timestampMs: this.now()
     } as PlaytestTelemetryEvent;
-    this.events = [...this.events, event];
+    const nextEvents = [...this.events, event];
+    if (nextEvents.length > TELEMETRY_MAX_EVENTS) {
+      const dropped = nextEvents.length - TELEMETRY_MAX_EVENTS;
+      this.droppedEventCount += dropped;
+      this.events = nextEvents.slice(-TELEMETRY_MAX_EVENTS);
+    } else {
+      this.events = nextEvents;
+    }
     this.persist();
     return event;
   }
@@ -290,24 +307,33 @@ export class PlaytestTelemetryRecorder {
 
   clear(): void {
     this.events = [];
+    this.droppedEventCount = 0;
+    this.persistWarningShown = false;
     this.storage?.removeItem(TELEMETRY_STORAGE_KEY);
     this.sessionId = this.createSessionId();
-    this.storage?.setItem(TELEMETRY_SESSION_KEY, this.sessionId);
+    try {
+      this.storage?.setItem(TELEMETRY_SESSION_KEY, this.sessionId);
+    } catch {
+      this.warnPersistFailure();
+    }
   }
 
   exportJson(context: PlaytestTelemetryExportContext): string {
+    const events = this.getEvents();
     return JSON.stringify(
       {
         schemaVersion: TELEMETRY_SCHEMA_VERSION,
         sessionId: this.sessionId,
         exportedAtMs: this.now(),
-        eventCount: this.events.length,
+        eventCount: events.length,
+        __telemetryDropped: this.droppedEventCount > 0,
+        telemetryDroppedEventCount: this.droppedEventCount,
         context: summarizeTelemetryContext(context),
         firstTenSummary: summarizeFirstTenPlaytest(
           context.game,
-          this.events
+          events
         ),
-        events: this.events
+        events
       },
       null,
       2
@@ -318,15 +344,24 @@ export class PlaytestTelemetryRecorder {
     try {
       this.storage?.setItem(TELEMETRY_STORAGE_KEY, JSON.stringify(this.events));
     } catch {
-      // Local-only telemetry must never interrupt play.
+      this.warnPersistFailure();
     }
+  }
+
+  private warnPersistFailure(): void {
+    if (this.persistWarningShown) return;
+    this.persistWarningShown = true;
+    console.warn(
+      "Playtest telemetry could not be persisted locally; export the visible telemetry before continuing."
+    );
   }
 }
 
 let runtimeRecorder: PlaytestTelemetryRecorder | null = null;
 
 export function isRuntimePlaytestTelemetryEnabled(): boolean {
-  return Boolean(import.meta.env.DEV && import.meta.env.MODE !== "test");
+  if (import.meta.env.MODE === "test") return false;
+  return Boolean(import.meta.env.DEV || isPlaytestProbeRequested());
 }
 
 export function getRuntimePlaytestTelemetryEventCount(): number {
@@ -350,14 +385,13 @@ export function createRuntimePlaytestTelemetryExport(
   context: PlaytestTelemetryExportContext
 ): PlaytestTelemetryExport {
   const recorder = getRuntimeRecorder();
-  recorder?.record({
-    type: "telemetry_exported",
-    eventCount: recorder.getEventCount()
-  });
+  const payload = recorder?.exportJson(context) ?? "{}";
+  const eventCount = recorder?.getEventCount() ?? 0;
+  recorder?.record({ type: "telemetry_exported", eventCount });
   const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
   return {
     filename: `neon-village-playtest-telemetry-${timestamp}.json`,
-    payload: recorder?.exportJson(context) ?? "{}",
+    payload,
     mimeType: "application/json"
   };
 }
@@ -424,15 +458,19 @@ export function recordPlaytestDropEquip(
   const afterEffective = getEffectiveTelemetry(next);
   if (beforeEquippedId !== null) {
     const unequipped = findDrop(previous, beforeEquippedId);
-    recorder.record({
-      type: "drop_unequipped",
-      slot,
-      instanceId: beforeEquippedId,
-      defId: unequipped?.defId ?? "unknown",
-      reason: "replaced",
-      beforeEffective,
-      afterEffective
-    });
+    if (unequipped) {
+      recorder.record({
+        type: "drop_unequipped",
+        slot,
+        instanceId: beforeEquippedId,
+        defId: unequipped.defId,
+        reason: "replaced",
+        beforeEffective,
+        afterEffective
+      });
+    } else {
+      warnMissingTelemetryInstance("drop", beforeEquippedId);
+    }
   }
   recorder.record({
     type: "drop_equipped",
@@ -464,15 +502,19 @@ export function recordPlaytestCompanionDisplay(
   const afterEffective = getEffectiveTelemetry(next);
   if (beforeEquippedId !== null) {
     const unequipped = findCompanion(previous, beforeEquippedId);
-    recorder.record({
-      type: "companion_unequipped",
-      slotIndex,
-      instanceId: beforeEquippedId,
-      defId: unequipped?.defId ?? "unknown",
-      reason: "replaced",
-      beforeEffective,
-      afterEffective
-    });
+    if (unequipped) {
+      recorder.record({
+        type: "companion_unequipped",
+        slotIndex,
+        instanceId: beforeEquippedId,
+        defId: unequipped.defId,
+        reason: "replaced",
+        beforeEffective,
+        afterEffective
+      });
+    } else {
+      warnMissingTelemetryInstance("companion", beforeEquippedId);
+    }
   }
   recorder.record({
     type: "companion_equipped",
@@ -496,11 +538,15 @@ export function recordPlaytestCompanionRemoval(
   const afterEquippedId = next.companions.displayed[slotIndex] ?? null;
   if (beforeEquippedId === null || afterEquippedId !== null) return;
   const companion = findCompanion(previous, beforeEquippedId);
+  if (!companion) {
+    warnMissingTelemetryInstance("companion", beforeEquippedId);
+    return;
+  }
   recorder.record({
     type: "companion_unequipped",
     slotIndex,
     instanceId: beforeEquippedId,
-    defId: companion?.defId ?? "unknown",
+    defId: companion.defId,
     reason: "cleared",
     beforeEffective: getEffectiveTelemetry(previous),
     afterEffective: getEffectiveTelemetry(next)
@@ -649,6 +695,20 @@ function getRuntimeRecorder(): PlaytestTelemetryRecorder | null {
     });
   }
   return runtimeRecorder;
+}
+
+function isPlaytestProbeRequested(): boolean {
+  if (typeof window === "undefined") return false;
+  return new URLSearchParams(window.location.search).get("playtestProbe") === "1";
+}
+
+function warnMissingTelemetryInstance(
+  kind: "drop" | "companion",
+  instanceId: number
+): void {
+  console.warn(
+    `Skipped playtest telemetry for missing ${kind} instance ${instanceId}.`
+  );
 }
 
 function getOrCreateSessionId(storage: TelemetryStorage): string {

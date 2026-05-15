@@ -1,8 +1,8 @@
 import {
   ACHIEVEMENTS,
   ACHIEVEMENT_ORDER,
+  ALL_ROUTE_IDS,
   RAINLINE_CONDITION_ORDER,
-  ROUTE_ORDER,
   WATERSHED_ORDER
 } from "./balance";
 import type {
@@ -95,7 +95,7 @@ function isAchievementCriteriaMet(
         (sealId) => (state.prestige.watershed.sealLevels[sealId] ?? 0) > 0
       );
     case "all_routes_logged":
-      return ROUTE_ORDER.every(
+      return ALL_ROUTE_IDS.every(
         (routeId) => state.prestige.lifetimeRouteCompletions[routeId] > 0
       );
     case "causeway_signal":

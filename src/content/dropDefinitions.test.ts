@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ROUTE_ORDER } from "./expeditionRoutes";
+import { ALL_ROUTE_IDS } from "./expeditionRoutes";
 import {
   DROP_TABLES,
   getAllDropDefinitions,
@@ -131,7 +131,7 @@ describe("drop definition taxonomy", () => {
     const knownDropIds = new Set(getAllDropDefinitions().map((drop) => drop.id));
     const signatures = new Set<string>();
 
-    for (const routeId of ROUTE_ORDER) {
+    for (const routeId of ALL_ROUTE_IDS) {
       const table = DROP_TABLES.get(routeId);
       const representedSets = new Set(
         table?.weights.map(

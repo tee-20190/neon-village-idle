@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ROUTE_ORDER, ROUTES, SAVE_VERSION } from "./balance";
+import { ALL_ROUTE_IDS, ROUTES, SAVE_VERSION } from "./balance";
 import { getDropDefinition } from "../content/dropDefinitions";
 import { createInitialGameState } from "./core";
 import { finishExpedition } from "./expeditions";
@@ -61,7 +61,7 @@ describe("drops balance and save fixtures", () => {
   it("samples every slot through deterministic route-table generation", () => {
     const slots = new Set<string>();
 
-    for (const routeId of ROUTE_ORDER) {
+    for (const routeId of ALL_ROUTE_IDS) {
       for (let seed = 1; seed <= 500; seed += 1) {
         const state = {
           ...createInitialGameState(0),
@@ -107,7 +107,7 @@ function runRouteReturnHarness(untilMs: number): {
   let maxAggregateApplied = getActiveDropModifiers(state).aggregateMaxApplied;
 
   while (elapsedMs < untilMs) {
-    const routeId = ROUTE_ORDER[routeIndex % ROUTE_ORDER.length];
+    const routeId = ALL_ROUTE_IDS[routeIndex % ALL_ROUTE_IDS.length];
     const beforeGuarantee = state.drops.pity.unlockGuaranteeFired;
     state = finishExpedition(
       { ...state, totalElapsedMs: elapsedMs },

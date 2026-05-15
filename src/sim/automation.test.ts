@@ -322,6 +322,15 @@ describe("earned Solder Nook automation", () => {
     expect(next.automation.autoRepeatRouteId).toBe("market_alley_ruins");
   });
 
+  it("allows auto-repeat to target the Rooftop Scrapline starter branch", () => {
+    const earned = withMemoryPrimer(createInitialGameState(0), "lantern_recall");
+    const next = setAutomationConfig(earned, {
+      autoRepeatRouteId: "rooftop_scrapline"
+    });
+
+    expect(next.automation.autoRepeatRouteId).toBe("rooftop_scrapline");
+  });
+
   it("allows the onboarding-dismissal flag to flip without any primer", () => {
     const next = setAutomationConfig(createInitialGameState(0), {
       routinesOnboardingDismissed: true

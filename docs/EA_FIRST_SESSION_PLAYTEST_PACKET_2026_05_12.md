@@ -49,9 +49,10 @@ Pass thresholds:
 
 ### 60 Minute Session
 
-- Whether the player opens Dispatch Locker or Companion Habitat without being told.
+- Whether the player opens Dispatch Locker without being told.
+- Treat Companion Habitat as long-tail/post-Memory-Primer evidence unless it appears naturally; do not fail a 60-minute run because the player never reaches it.
 - Whether they equip or swap a drop unprompted.
-- Whether they display, clear, or swap a companion unprompted.
+- If Companion Habitat is reached, whether they display, clear, or swap a companion unprompted.
 - Whether they can say what changed because of an equip.
 - Whether they can name a set they want to complete.
 - Whether hub-zone movement changes a resource decision or just feels decorative. Use telemetry to see where they moved; use observer notes and post-session answers to judge whether the walk changed a decision.
@@ -66,7 +67,7 @@ Pass thresholds:
 
 - Whether the tester schedules or asks for a return session without prompting.
 - Whether they can articulate their next goal.
-- Whether they voluntarily reaches first Watershed.
+- Whether they voluntarily reach first Watershed.
 - Whether the Rainline Dock, Atlas, Sister, and Greenline preview feel like payoff or decoration.
 - Whether collection and route goals still feel legible after the first Major Expedition.
 
@@ -76,7 +77,7 @@ Pass thresholds:
 - >=70% articulate next goal.
 - At least one voluntarily reaches first Watershed.
 
-Current `npm run balance:sim` reaches first Watershed at about 4h 48m on the scripted objective path. Treat the 120-minute Watershed threshold as a hard evidence gate for unusually strong player pull or a retune trigger, not as an expected automated outcome.
+Current `npm.cmd run balance:sim` reaches first Major Expedition at about 1h 36m and first Watershed at about 4h 26m on the scripted objective path. Companion Habitat unlock is tied to Remembered Rows after the Memory Primer path, so treat 60-minute Habitat exposure as a bonus observation, not a pass/fail expectation. Treat the 120-minute Watershed threshold as a hard evidence gate for unusually strong player pull or a retune trigger, not as an expected automated outcome.
 
 ## Telemetry Export
 

@@ -28,6 +28,8 @@ import {
   getRouteIntelStatus,
   getRouteLockReason,
   getMiriPanelLines,
+  getUsefulPartsBatchPlan,
+  getUsefulSupplyBatchPlan,
   getUpgradeEffectPreview,
   getUpgradeCost,
   getWorkshopSmartPressPlan,
@@ -450,9 +452,6 @@ export function getCoreLoopActions(
   objective: RunObjective,
   selectedRoute: RouteId
 ): CoreLoopActionDescriptor[] {
-  const rates = getRates(game);
-  const biomassToPartsBatches = getMaxBiomassToPartsBatches(game);
-  const partsToSuppliesBatches = getMaxPartsToSuppliesBatches(game);
   const routeId = shouldUseSelectedStarterRoute(
     game,
     selectedRoute,
@@ -460,6 +459,12 @@ export function getCoreLoopActions(
   )
     ? selectedRoute
     : objective.targetRouteId ?? selectedRoute;
+  const biomassToPartsPlan = getUsefulPartsBatchPlan(game, objective, {
+    selectedRouteId: routeId
+  });
+  const partsToSuppliesPlan = getUsefulSupplyBatchPlan(game, objective, {
+    selectedRouteId: routeId
+  });
   const routeCost = getRouteCost(game, routeId);
   const routeCostList = Object.entries(routeCost).map(([resource, amount]) => ({
     resource: resource as ResourceId,
@@ -479,8 +484,6 @@ export function getCoreLoopActions(
     objective.id === "dispatch_route" ||
     objective.id === "active_expedition";
   const firstGrowAvailable = game.onboarding.firstActionAt.greenhouse === null;
-  const biomassMissing = Math.max(0, rates.biomassPerPart - game.resources.biomass);
-  const partsMissing = Math.max(0, rates.partsPerSupply - game.resources.parts);
 
   return [
     {
@@ -501,28 +504,28 @@ export function getCoreLoopActions(
     {
       id: "convert",
       label: "Convert",
-      helper: biomassToPartsBatches > 0
-        ? "Biomass -> parts"
+      helper: biomassToPartsPlan.enabled
+        ? biomassToPartsPlan.reason
         : "Needs biomass",
-      enabled: biomassToPartsBatches > 0,
+      enabled: biomassToPartsPlan.enabled,
       active: convertIsActive,
       requirement:
-        biomassToPartsBatches > 0
+        biomassToPartsPlan.enabled
           ? undefined
-          : `Need ${formatResourceAmount("biomass", biomassMissing)} biomass`
+          : biomassToPartsPlan.reason
     },
     {
       id: "pack",
       label: "Pack",
-      helper: partsToSuppliesBatches > 0
-        ? "Parts -> supplies"
+      helper: partsToSuppliesPlan.enabled
+        ? partsToSuppliesPlan.reason
         : "Needs parts",
-      enabled: partsToSuppliesBatches > 0,
+      enabled: partsToSuppliesPlan.enabled,
       active: packIsActive,
       requirement:
-        partsToSuppliesBatches > 0
+        partsToSuppliesPlan.enabled
           ? undefined
-          : `Need ${formatResourceAmount("parts", partsMissing)} parts`
+          : partsToSuppliesPlan.reason
     },
     {
       id: "dispatch",
@@ -573,7 +576,7 @@ function isDevFirstRoutePickerOpen(): boolean {
 }
 
 function isCommandConsolePlaytestProbeEnabled(): boolean {
-  if (!import.meta.env.DEV) return false;
+  if (import.meta.env.MODE === "test") return false;
   return new URLSearchParams(window.location.search).get("playtestProbe") === "1";
 }
 
@@ -948,6 +951,7 @@ function App() {
           ".panel",
           ".settings-menu",
           ".quickbar",
+          ".core-action-hotspot",
           ".objective-strip",
           ".modal-scrim",
           ".chrome-toast-stack",
@@ -1277,7 +1281,12 @@ function App() {
           />
         </Suspense>
 
-        <CoreActionHotspot objective={runObjective} />
+        <CoreActionHotspot
+          game={game}
+          objective={runObjective}
+          selectedRoute={selectedRoute}
+          onAction={handleCoreLoopAction}
+        />
         <CoreActionFeedback feedback={coreFeedback} />
 
         <TopBar
@@ -2230,15 +2239,39 @@ function getActiveCoreLoopActionId(objective: RunObjective): CoreLoopActionId | 
   return null;
 }
 
-function CoreActionHotspot({ objective }: { objective: RunObjective }) {
-  const action = getActiveCoreLoopActionId(objective);
+function CoreActionHotspot({
+  game,
+  objective,
+  selectedRoute,
+  onAction
+}: {
+  game: GameState;
+  objective: RunObjective;
+  selectedRoute: RouteId;
+  onAction: (action: CoreLoopActionId) => void;
+}) {
+  const actions = getCoreLoopActions(game, objective, selectedRoute);
+  const action = actions.find((candidate) => candidate.active);
   if (!action) return null;
 
   return (
-    <div className="core-action-hotspot" data-action={action} aria-hidden="true">
-      <i />
-      <span>{getCoreLoopHotspotLabel(action)}</span>
-    </div>
+    <button
+      type="button"
+      className={[
+        "core-action-hotspot",
+        action.enabled ? "enabled" : "locked"
+      ]
+        .filter(Boolean)
+        .join(" ")}
+      data-action={action.id}
+      disabled={!action.enabled}
+      title={action.requirement ?? action.helper}
+      onClick={() => onAction(action.id)}
+    >
+      <i aria-hidden="true" />
+      <span>{getCoreLoopHotspotLabel(action.id)}</span>
+      <small>{action.requirement ?? action.helper}</small>
+    </button>
   );
 }
 
@@ -2270,6 +2303,7 @@ export function CoreLoopRail({
 
   return (
     <nav className="core-loop-rail" aria-label="First idle loop">
+      <span className="core-loop-rail-label">Actions</span>
       {actions.map((action, index) => (
         <button
           key={action.id}
@@ -2318,7 +2352,7 @@ function getMiriChipLine(objective: RunObjective): string {
   switch (objective.id) {
     case "visit_greenhouse":
     case "grow_biomass":
-      return "Start with the grow bed.";
+      return "Press the lit Grow action.";
     case "visit_workshop":
     case "craft_parts":
       return "Turn biomass into parts.";
@@ -2699,7 +2733,7 @@ function Quickbar({
             (!legacyHub && currentZoneId === getHubZoneForBuilding(id));
           return {
             id,
-            label: BUILDINGS[id].shortName,
+            label: getQuickbarLabel(id),
             icon: getQuickbarIcon(id),
             title: BUILDINGS[id].displayName,
             state: active ? ("active" as const) : ("rest" as const),
@@ -2726,6 +2760,19 @@ function Quickbar({
       ]}
     />
   );
+}
+
+function getQuickbarLabel(buildingId: PanelId): string {
+  switch (buildingId) {
+    case "greenhouse":
+      return "Glowhouse";
+    case "workshop":
+      return "Solder";
+    case "expedition_gate":
+      return "Gate";
+    case "project_board":
+      return "Projects";
+  }
 }
 
 function getQuickbarIcon(buildingId: PanelId): string {

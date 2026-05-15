@@ -51,6 +51,7 @@ import {
 } from "./core";
 import { createInitialWatershedSealLevels } from "./state";
 import { deserializeGame, serializeGame } from "./save";
+import { OPENING_MARKET_ALLEY_DURATION_MS } from "./expeditions";
 import type { GameState, ResourceId, RouteId, VillageProjectId } from "./types";
 
 describe("simulation core", () => {
@@ -257,7 +258,7 @@ describe("simulation core", () => {
     expect(getMiriDialogue(start)).toContain("Miri:");
     expect(getMiriDialogue(withScrap)).toContain("Good scrap");
     expect(getMiriDialogue(afterFirstExpedition)).toBe(
-      "Miri: The scrap's not junk. Around here, scrap is tomorrow's furniture."
+      "Miri: You've got enough to patch the Glowhouse. Rain gets into everything eventually."
     );
     expect(getMiriDialogue(boardDiscovered)).toBe(
       "Miri: The Board is where we stop surviving and start choosing what this place becomes."
@@ -371,21 +372,13 @@ describe("simulation core", () => {
 
     const glowhouseVisited = pressGlowhouseBiomass(glowhouseOpened);
     expect(getRunObjective(glowhouseVisited)).toMatchObject({
-      id: "grow_biomass",
-      title: "Grow biomass for Market Alley",
-      description: "Let Glowhouse reach enough biomass to press parts.",
-      actionLabel: "View Glowhouse",
-      targetPanel: "greenhouse",
-      targetBuildingId: "greenhouse"
+      id: "visit_workshop",
+      title: "Press parts at the Solder Nook",
+      targetPanel: "workshop",
+      targetBuildingId: "workshop"
     });
 
-    const workshopReady = {
-      ...glowhouseVisited,
-      resources: {
-        ...glowhouseVisited.resources,
-        biomass: getRates(glowhouseVisited).biomassPerPart
-      }
-    };
+    const workshopReady = glowhouseVisited;
     expect(getRunObjective(workshopReady)).toMatchObject({
       id: "visit_workshop",
       title: "Press parts at the Solder Nook",
@@ -401,18 +394,18 @@ describe("simulation core", () => {
       id: "visit_workshop"
     });
 
-    const workshopVisited = convertBiomassToParts(workshopOpened, 1);
+    const workshopVisited = convertBiomassToParts(
+      workshopOpened,
+      getRates(workshopOpened).partsPerSupply
+    );
     expect(getRunObjective(workshopVisited)).toMatchObject({
-      id: "grow_biomass",
-      title: "Grow biomass for Market Alley",
-      targetPanel: "greenhouse",
-      targetBuildingId: "greenhouse"
+      id: "craft_supplies",
+      title: "Pack supplies for Market Alley",
+      targetPanel: "workshop",
+      targetBuildingId: "workshop"
     });
 
-    const gateReady = {
-      ...workshopVisited,
-      resources: { ...workshopVisited.resources, supplies: 1 }
-    };
+    const gateReady = convertPartsToSupplies(workshopVisited, 1);
     expect(getRunObjective(gateReady)).toMatchObject({
       id: "visit_expedition_gate",
       title: "Dispatch Market Alley",
@@ -429,15 +422,16 @@ describe("simulation core", () => {
       ["greenhouse", "workshop", "expedition_gate"]
     );
     expect(getRunObjective(gateVisited)).toMatchObject({
-      id: "grow_biomass",
-      title: "Grow biomass for Market Alley",
-      description: "Let Glowhouse reach enough biomass to press parts.",
-      actionLabel: "View Glowhouse",
-      targetPanel: "greenhouse",
-      availableNow: false,
+      id: "craft_supplies",
+      title: "Pack supplies for Market Alley",
+      description: "Convert parts into the first expedition supply.",
+      actionLabel: "Pack supplies",
+      targetPanel: "workshop",
+      targetBuildingId: "workshop",
+      availableNow: true,
       targetRouteId: "market_alley_ruins",
       progress: {
-        label: "Biomass for Market Alley"
+        label: "Supplies for Market Alley"
       }
     });
 
@@ -445,6 +439,7 @@ describe("simulation core", () => {
       ...gateVisited,
       resources: {
         ...gateVisited.resources,
+        parts: 0,
         biomass: getRates(gateVisited).biomassPerPart
       }
     };
@@ -481,10 +476,10 @@ describe("simulation core", () => {
       }
     });
 
-    const marketReady = {
-      ...gateVisited,
-      resources: { ...gateVisited.resources, supplies: 1 }
-    };
+    const marketReady = withOnboardingActions(
+      markBuildingVisited(gateReady, "expedition_gate"),
+      ["greenhouse", "workshop", "expedition_gate"]
+    );
     expect(getRunObjective(marketReady)).toMatchObject({
       id: "first_market_run",
       title: "Choose a starter dispatch",
@@ -511,12 +506,10 @@ describe("simulation core", () => {
 
     const afterMarket = advanceGame(running, running.expedition.durationMs);
     expect(getRunObjective(afterMarket)).toMatchObject({
-      id: "craft_parts",
-      title: "Press parts for Skylights",
-      actionLabel: "Press parts",
-      targetPanel: "workshop",
-      targetBuildingId: "workshop",
-      targetRouteId: "flooded_server_farm",
+      id: "complete_project",
+      title: "Build Patch Glowhouse Skylights",
+      actionLabel: "Build project",
+      targetPanel: "project_board",
       targetProjectId: "patch-glowhouse-skylights"
     });
 
@@ -524,14 +517,10 @@ describe("simulation core", () => {
       markBuildingVisited(afterMarket, "project_board")
     );
     expect(getRunObjective(boardVisited)).toMatchObject({
-      id: "craft_parts",
-      title: "Press parts for Skylights",
-      targetPanel: "workshop",
-      targetRouteId: "flooded_server_farm",
-      targetProjectId: "patch-glowhouse-skylights",
-      progress: {
-        label: "scrap for Skylights"
-      }
+      id: "complete_project",
+      title: "Build Patch Glowhouse Skylights",
+      targetPanel: "project_board",
+      targetProjectId: "patch-glowhouse-skylights"
     });
 
     const routeReadyForPatch = {
@@ -542,14 +531,10 @@ describe("simulation core", () => {
       }
     };
     expect(getRunObjective(routeReadyForPatch)).toMatchObject({
-      id: "dispatch_route",
-      title: "Run Flooded Server Farm for Skylights",
-      targetPanel: "expedition_gate",
-      targetRouteId: "flooded_server_farm",
-      targetProjectId: "patch-glowhouse-skylights",
-      progress: {
-        label: "scrap for Skylights"
-      }
+      id: "complete_project",
+      title: "Build Patch Glowhouse Skylights",
+      targetPanel: "project_board",
+      targetProjectId: "patch-glowhouse-skylights"
     });
 
     const patchReady = {
@@ -721,23 +706,23 @@ describe("simulation core", () => {
         targetProjectId: null
       },
       {
-        id: "grow_biomass",
-        title: "Grow biomass for Market Alley",
-        targetPanel: "greenhouse",
+        id: "visit_workshop",
+        title: "Press parts at the Solder Nook",
+        targetPanel: "workshop",
+        targetRouteId: null,
+        targetProjectId: null
+      },
+      {
+        id: "craft_supplies",
+        title: "Pack supplies for Market Alley",
+        targetPanel: "workshop",
         targetRouteId: "market_alley_ruins",
         targetProjectId: null
       },
       {
-        id: "grow_biomass",
-        title: "Grow biomass for Market Alley",
-        targetPanel: "greenhouse",
-        targetRouteId: "market_alley_ruins",
-        targetProjectId: null
-      },
-      {
-        id: "grow_biomass",
-        title: "Grow biomass for Market Alley",
-        targetPanel: "greenhouse",
+        id: "craft_supplies",
+        title: "Pack supplies for Market Alley",
+        targetPanel: "workshop",
         targetRouteId: "market_alley_ruins",
         targetProjectId: null
       },
@@ -770,24 +755,24 @@ describe("simulation core", () => {
         targetProjectId: null
       },
       {
-        id: "craft_parts",
-        title: "Press parts for Skylights",
-        targetPanel: "workshop",
-        targetRouteId: "flooded_server_farm",
+        id: "complete_project",
+        title: "Build Patch Glowhouse Skylights",
+        targetPanel: "project_board",
+        targetRouteId: null,
         targetProjectId: "patch-glowhouse-skylights"
       },
       {
-        id: "craft_parts",
-        title: "Press parts for Skylights",
-        targetPanel: "workshop",
-        targetRouteId: "flooded_server_farm",
+        id: "complete_project",
+        title: "Build Patch Glowhouse Skylights",
+        targetPanel: "project_board",
+        targetRouteId: null,
         targetProjectId: "patch-glowhouse-skylights"
       },
       {
-        id: "dispatch_route",
-        title: "Run Flooded Server Farm for Skylights",
-        targetPanel: "expedition_gate",
-        targetRouteId: "flooded_server_farm",
+        id: "complete_project",
+        title: "Build Patch Glowhouse Skylights",
+        targetPanel: "project_board",
+        targetRouteId: null,
         targetProjectId: "patch-glowhouse-skylights"
       },
       {
@@ -1059,15 +1044,15 @@ describe("simulation core", () => {
       resources: { ...start.resources, routeMemory: 3 }
     };
 
-    expect(getRates(withMemory).biomassPerSecond).toBeCloseTo(5.75, 3);
-    expect(getRates(withMemory).expeditionMultiplier).toBeCloseTo(1.15, 3);
+    expect(getRates(withMemory).biomassPerSecond).toBeCloseTo(5.075, 3);
+    expect(getRates(withMemory).expeditionMultiplier).toBeCloseTo(1.015, 3);
     expect(
       getRouteGuaranteedRewardPreview(withMemory, "market_alley_ruins").scrap
-    ).toBeCloseTo(9.2, 3);
+    ).toBeCloseTo(8.12, 3);
     expect(getRouteChanceRewardPreview(withMemory, "market_alley_ruins")).toEqual([
       expect.objectContaining({
         resource: "scrap",
-        amount: 4.6,
+        amount: 4.06,
         chance: 0.05
       })
     ]);
@@ -1176,7 +1161,7 @@ describe("simulation core", () => {
     expect(canStartExpedition(start, "market_alley_ruins")).toBe(true);
     expect(canStartExpedition(start, "flooded_server_farm")).toBe(false);
     expect(getRouteDurationMs(start, "market_alley_ruins")).toBe(
-      ROUTES.market_alley_ruins.durationMs
+      OPENING_MARKET_ALLEY_DURATION_MS
     );
 
     const running = startExpedition(start, "market_alley_ruins");
@@ -1186,10 +1171,10 @@ describe("simulation core", () => {
     expect(running.expedition).toMatchObject({
       routeId: "market_alley_ruins",
       startedAtMs: start.totalElapsedMs,
-      remainingMs: ROUTES.market_alley_ruins.durationMs,
-      durationMs: ROUTES.market_alley_ruins.durationMs,
+      remainingMs: OPENING_MARKET_ALLEY_DURATION_MS,
+      durationMs: OPENING_MARKET_ALLEY_DURATION_MS,
       expectedCompletionAtMs:
-        start.totalElapsedMs + ROUTES.market_alley_ruins.durationMs,
+        start.totalElapsedMs + OPENING_MARKET_ALLEY_DURATION_MS,
       cost: { supplies: 1 }
     });
     expect(running.resources.supplies).toBe(99);
@@ -1225,6 +1210,33 @@ describe("simulation core", () => {
     expect(chanceCompleted.notifications).toContain(
       "Market Alley side cache: a vending alcove coughs up usable scrap."
     );
+  });
+
+  it("keeps Market Alley at the normal duration after a previous lifetime clear", () => {
+    const start = {
+      ...createInitialGameState(),
+      resources: {
+        ...createInitialGameState().resources,
+        supplies: 1
+      },
+      prestige: {
+        ...createInitialGameState().prestige,
+        currentRunRouteCompletions: {
+          ...createEmptyRouteCompletions(),
+          market_alley_ruins: 0
+        },
+        lifetimeRouteCompletions: {
+          ...createEmptyRouteCompletions(),
+          market_alley_ruins: 1
+        }
+      }
+    };
+
+    expect(getRouteDurationMs(start, "market_alley_ruins")).toBe(
+      ROUTES.market_alley_ruins.durationMs
+    );
+    expect(startExpedition(start, "market_alley_ruins").expedition.durationMs)
+      .toBe(ROUTES.market_alley_ruins.durationMs);
   });
 
   it("reveals route progression through first expedition rewards", () => {
@@ -1636,13 +1648,18 @@ describe("simulation core", () => {
   });
 
   it("keeps offline first Market Alley completion consistent with active ticking", () => {
-    const visited = withOnboardingActions(markBuildingVisited(
+    const visited = withOnboardingActions(
       markBuildingVisited(
-        markBuildingVisited(createInitialGameState(1000), "greenhouse"),
-        "workshop"
+        markBuildingVisited(
+          pressGlowhouseBiomass(
+            markBuildingVisited(createInitialGameState(1000), "greenhouse")
+          ),
+          "workshop"
+        ),
+        "expedition_gate"
       ),
-      "expedition_gate"
-    ), ["greenhouse", "workshop", "expedition_gate"]);
+      ["greenhouse", "workshop", "expedition_gate"]
+    );
     const routeReady = {
       ...visited,
       resources: { ...visited.resources, supplies: 1 }
@@ -1672,11 +1689,11 @@ describe("simulation core", () => {
     expect(activeCompleted.expedition.active).toBe(false);
     expect(offlineCompleted.expedition.active).toBe(false);
     expect(activeObjective).toMatchObject({
-      id: "craft_parts",
-      title: "Press parts for Skylights",
-      actionLabel: "Press parts",
-      targetPanel: "workshop",
-      targetBuildingId: "workshop"
+      id: "complete_project",
+      title: "Build Patch Glowhouse Skylights",
+      actionLabel: "Build project",
+      targetPanel: "project_board",
+      targetBuildingId: "project_board"
     });
     expect(offlineObjective).toMatchObject({
       id: activeObjective.id,
@@ -1687,7 +1704,7 @@ describe("simulation core", () => {
     });
     expect(activeRouteNotifications).toEqual(offlineRouteNotifications);
     expect(offlineRouteNotifications).toEqual([
-      "Crew returned from Market Alley Ruins: +8 scrap. Miri stamps the map before anyone can call it luck.",
+      "Crew returned from Market Alley Ruins: +12 scrap. Miri stamps the map before anyone can call it luck.",
       "First clear of Market Alley Ruins: +20 scrap, +1 route data.",
       "Recovered intel: Stall-sign service arrows prove Flooded Server Farm has a dry approach; next, chase Skylights while Flooded Server Farm offers richer salvage."
     ]);
@@ -1714,7 +1731,9 @@ describe("simulation core", () => {
     const running = startExpedition(configured, "market_alley_ruins");
     const loaded = applyOfflineProgress(
       running,
-      getRouteDurationMs(running, "market_alley_ruins") * 3 + 1000
+      OPENING_MARKET_ALLEY_DURATION_MS +
+        ROUTES.market_alley_ruins.durationMs * 2 +
+        1000
     );
 
     expect(

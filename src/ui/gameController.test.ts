@@ -6,6 +6,7 @@ import { PRESTIGE_REQUIREMENTS, PROJECTS } from "../sim/balance";
 import {
   advanceGame,
   completeMajorExpedition,
+  completeVillageProject,
   createEmptyRouteCompletions,
   createInitialGameState,
   getAvailableRoutes,
@@ -23,6 +24,7 @@ import {
   ResourceStrip,
   WorkshopPanel
 } from "../App";
+import { CommandConsole } from "./CommandConsole";
 import { ProjectBoardPanel } from "./ProjectBoardPanel";
 import {
   createSaveExport,
@@ -156,18 +158,18 @@ describe("objective target routing", () => {
       id: "dispatch_route",
       actionLabel: "Dispatch crew",
       targetPanel: "expedition_gate",
-      targetRouteId: "flooded_server_farm"
+      targetRouteId: "rooftop_scrapline"
     });
-    expect(result.current.selectedRoute).toBe("flooded_server_farm");
+    expect(result.current.selectedRoute).toBe("rooftop_scrapline");
 
     act(() => {
       result.current.activateObjective(result.current.runObjective);
     });
 
     expect(result.current.activePanel).toBe("expedition_gate");
-    expect(result.current.selectedRoute).toBe("flooded_server_farm");
+    expect(result.current.selectedRoute).toBe("rooftop_scrapline");
     expect(result.current.game.expedition.active).toBe(true);
-    expect(result.current.game.expedition.routeId).toBe("flooded_server_farm");
+    expect(result.current.game.expedition.routeId).toBe("rooftop_scrapline");
   });
 
   it("keeps a manually selected starter route while preparing supplies", () => {
@@ -385,6 +387,89 @@ describe("objective target routing", () => {
       enabled: true,
       label: "Pack"
     });
+  });
+
+  it("labels command-console Convert and Pack with selected-route useful batches", () => {
+    const pressRender = render(
+      React.createElement(CommandConsole, {
+        game: makeMarketPartsReady(),
+        objective: getRunObjective(makeMarketPartsReady()),
+        activePanel: "workshop",
+        selectedRoute: "rooftop_scrapline",
+        availableRoutes: getAvailableRoutes(makeMarketPartsReady()),
+        routeReturnSummary: null,
+        village: React.createElement("div"),
+        onOpenPanel: vi.fn(),
+        onCoreAction: vi.fn(),
+        onActivateObjective: vi.fn(),
+        onSelectRoute: vi.fn(),
+        onStartRoute: vi.fn(),
+        onBuyUpgrade: vi.fn(),
+        onCompleteProject: vi.fn(),
+        onSelectDrop: vi.fn(),
+        onEquipDrop: vi.fn(),
+        onAcknowledgeDropReveal: vi.fn(),
+        onAcknowledgeAllDropReveals: vi.fn()
+      })
+    );
+
+    expect(getCommandCoreButton(pressRender.container, "Convert").textContent)
+      .toContain("Press 6 parts for Rooftop Scrapline.");
+    pressRender.unmount();
+
+    const packRender = render(
+      React.createElement(CommandConsole, {
+        game: makeMarketSuppliesReady(),
+        objective: getRunObjective(makeMarketSuppliesReady()),
+        activePanel: "workshop",
+        selectedRoute: "rooftop_scrapline",
+        availableRoutes: getAvailableRoutes(makeMarketSuppliesReady()),
+        routeReturnSummary: null,
+        village: React.createElement("div"),
+        onOpenPanel: vi.fn(),
+        onCoreAction: vi.fn(),
+        onActivateObjective: vi.fn(),
+        onSelectRoute: vi.fn(),
+        onStartRoute: vi.fn(),
+        onBuyUpgrade: vi.fn(),
+        onCompleteProject: vi.fn(),
+        onSelectDrop: vi.fn(),
+        onEquipDrop: vi.fn(),
+        onAcknowledgeDropReveal: vi.fn(),
+        onAcknowledgeAllDropReveals: vi.fn()
+      })
+    );
+
+    expect(getCommandCoreButton(packRender.container, "Pack").textContent)
+      .toContain("Pack 2 supplies for Rooftop Scrapline.");
+  });
+
+  it("uses useful selected-route batches from first-screen Convert and Pack", () => {
+    vi.useFakeTimers();
+    const start = makeMarketPartsReady();
+    saveGameToLocalStorage(start);
+
+    const { result } = renderHook(() => useGameController());
+
+    act(() => {
+      result.current.selectRoute("rooftop_scrapline");
+    });
+
+    act(() => {
+      result.current.pressCoreConvertParts();
+    });
+
+    expect(result.current.game.resources.parts).toBe(6);
+    expect(result.current.game.resources.biomass).toBe(
+      start.resources.biomass - getRates(start).biomassPerPart * 6
+    );
+
+    act(() => {
+      result.current.pressCorePackSupplies();
+    });
+
+    expect(result.current.game.resources.supplies).toBe(2);
+    expect(result.current.game.resources.parts).toBe(0);
   });
 
   it("uses the manually selected starter route for dispatch readiness", () => {
@@ -657,7 +742,7 @@ describe("objective target routing", () => {
       React.createElement(ExpeditionPanel, {
         game: state,
         objective,
-        selectedRoute: "flooded_server_farm",
+        selectedRoute: "rooftop_scrapline",
         availableRoutes: getAvailableRoutes(state),
         onSelectRoute: vi.fn(),
         onStart: vi.fn(),
@@ -675,9 +760,9 @@ describe("objective target routing", () => {
     );
 
     expect(targetRoute?.getAttribute("aria-current")).toBe("step");
-    expect(targetRoute?.textContent).toContain("Flooded Server Farm");
+    expect(targetRoute?.textContent).toContain("Rooftop Scrapline");
     expect(targetButton?.getAttribute("aria-current")).toBe("step");
-    expect(targetButton?.textContent).toContain("Dispatch Flooded Server Farm");
+    expect(targetButton?.textContent).toContain("Dispatch Rooftop Scrapline");
   });
 
   it("dismisses the remembered-routines hint when selecting repeat route from the gate", () => {
@@ -898,7 +983,10 @@ describe("objective target routing", () => {
 });
 
 function makeFloodedServerFarmReady(): GameState {
-  const boardVisited = makeBoardVisitedAfterMarket();
+  const boardVisited = completeVillageProject(
+    makePatchGlowhouseReady(),
+    "patch-glowhouse-skylights"
+  );
 
   return {
     ...boardVisited,
@@ -1064,6 +1152,19 @@ function getButtonByText(container: HTMLElement, text: string): HTMLButtonElemen
   );
   if (!(button instanceof HTMLButtonElement)) {
     throw new Error(`Button containing "${text}" not found.`);
+  }
+  return button;
+}
+
+function getCommandCoreButton(
+  container: HTMLElement,
+  label: string
+): HTMLButtonElement {
+  const button = Array.from(
+    container.querySelectorAll(".command-core-grid button")
+  ).find((item) => item.querySelector("strong")?.textContent === label);
+  if (!(button instanceof HTMLButtonElement)) {
+    throw new Error(`Command core button "${label}" not found.`);
   }
   return button;
 }

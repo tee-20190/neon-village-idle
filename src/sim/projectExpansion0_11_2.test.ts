@@ -12,6 +12,7 @@ import {
 import { finishExpedition } from "./expeditions";
 import { deserializeGame, serializeGame } from "./save";
 import type { GameState, ResourceId, RouteId, VillageProjectId } from "./types";
+import type { FiniteCapSimReport } from "./finiteCap";
 
 const PROJECT_ID = "tune-causeway-wind-chimes";
 const ROUTE_ID = "signal_lantern_causeway";
@@ -144,9 +145,18 @@ describe("Slice 0.11.2 project expansion", () => {
     expect(result.watershed.firstCompletedMs ?? Infinity).toBeLessThanOrEqual(
       20 * 60 * 60 * 1000
     );
-    expect(result.finiteCapReport.anyResourceHitCap).toBe(false);
+    expectFiniteCapClampIntegrity(result.finiteCapReport);
   });
 });
+
+function expectFiniteCapClampIntegrity(report: FiniteCapSimReport): void {
+  expect(report.anyResourceHitCap).toBe(false);
+  for (const entry of Object.values(report.perResource)) {
+    expect(entry.framesAtCap).toBe(0);
+    expect(entry.peak).toBeLessThan(entry.cap);
+    expect(entry.peakFractionOfCap).toBeLessThan(1);
+  }
+}
 
 function withSignalLanternCausewayClear(state: GameState): GameState {
   return {

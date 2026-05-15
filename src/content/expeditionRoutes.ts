@@ -33,17 +33,19 @@ export const ROUTE_ORDER: RouteId[] = [
   ...SLICE_0_11C_ROUTE_IDS
 ];
 
-export const ALL_ROUTE_IDS = [
-  ...ROUTE_ORDER,
-  "rooftop_scrapline"
-] as const satisfies readonly RouteId[];
+const STARTER_ROUTE_ID_SET: ReadonlySet<RouteId> = new Set(STARTER_ROUTE_IDS);
+
+export const ALL_ROUTE_IDS: readonly RouteId[] = [
+  ...STARTER_ROUTE_IDS,
+  ...ROUTE_ORDER.filter((routeId) => !STARTER_ROUTE_ID_SET.has(routeId))
+];
 
 export const ROUTES: Record<RouteId, RouteDefinition> = {
   market_alley_ruins: {
     id: "market_alley_ruins",
     name: "Market Alley Ruins",
     glyph: "R01",
-    description: "A one-minute shakedown past shuttered noodle stalls and vending lights.",
+    description: "A fast opening shakedown past shuttered noodle stalls and vending lights.",
     returnFlavor:
       "A damp courier drone skids under the awning, tape flags fluttering from its side panels.",
     firstClearIntel:
