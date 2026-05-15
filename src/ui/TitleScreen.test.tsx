@@ -30,6 +30,10 @@ describe("TitleScreen", () => {
   it("renders the wired plate, logo, rain ambience, and locked tagline copy", () => {
     renderTitleScreen();
 
+    const root = document.querySelector<HTMLElement>(".title-screen");
+    const commonsPlate = document.querySelector<HTMLElement>(
+      '[data-region="title-commons-plate"]'
+    );
     const plate = document.querySelector<HTMLImageElement>(
       '[data-region="background-plate"] img'
     );
@@ -38,6 +42,12 @@ describe("TitleScreen", () => {
     );
     const logo = screen.getByAltText<HTMLImageElement>("Neon Village");
 
+    expect(root?.getAttribute("data-screen-id")).toBe("TITLE_RAINLINE_COMMONS");
+    expect(root?.getAttribute("data-save-state")).toBe("fresh");
+    expect(commonsPlate?.getAttribute("data-screen-id")).toBe(
+      "TITLE_RAINLINE_COMMONS"
+    );
+    expect(commonsPlate?.getAttribute("data-save-state")).toBe("fresh");
     expect(plate?.getAttribute("src")).toContain("cap_header.png");
     expect(plate?.getAttribute("src")).toBe(TITLE_SCREEN_ASSET_URLS.plate);
     expect(rainAmbience?.getAttribute("src")).toContain(
@@ -89,7 +99,16 @@ describe("TitleScreen", () => {
     );
 
     const continueButton = screen.getByRole("button", { name: "Continue" });
+    const root = document.querySelector<HTMLElement>(".title-screen");
+    const commonsPlate = document.querySelector<HTMLElement>(
+      '[data-region="title-commons-plate"]'
+    );
+    const saveLantern = document.querySelector<HTMLElement>(".title-save-lantern");
+
     expect(continueButton.hasAttribute("aria-disabled")).toBe(false);
+    expect(root?.getAttribute("data-save-state")).toBe("returning");
+    expect(commonsPlate?.getAttribute("data-save-state")).toBe("returning");
+    expect(saveLantern?.getAttribute("data-lit")).toBe("true");
 
     fireEvent.click(continueButton);
 
@@ -115,6 +134,11 @@ describe("TitleScreen", () => {
 
     expect(document.querySelector('[data-region="rain-video"] video')).toBeNull();
     expect(document.querySelector('[data-region="ambient-svg"]')).toBeTruthy();
+    expect(
+      document
+        .querySelector('[data-region="title-commons-plate"]')
+        ?.getAttribute("data-motion")
+    ).toBe("still");
   });
 
   it("populates rain strokes and removes them on unmount", () => {

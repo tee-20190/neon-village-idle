@@ -14,6 +14,7 @@ import {
   DEFAULT_USER_SETTINGS,
   USER_SETTINGS_KEY
 } from "../src/ui/settings";
+import { STORAGE_KEY } from "../src/ui/localStorageSave";
 
 type Severity = "error" | "warning";
 
@@ -44,6 +45,7 @@ interface StateSpec {
   readonly id: string;
   readonly label: string;
   readonly query?: Record<string, string>;
+  readonly localStorageValues?: Record<string, string>;
   readonly reducedMotion?: boolean;
   readonly waitForSelector: string;
   readonly afterLoad?: (page: Page) => Promise<void>;
@@ -149,7 +151,15 @@ const STATES: readonly StateSpec[] = [
   {
     id: "title",
     label: "Title screen",
-    waitForSelector: '[data-region="menu"]'
+    waitForSelector:
+      '[data-region="title-commons-plate"][data-screen-id="TITLE_RAINLINE_COMMONS"][data-save-state="fresh"]'
+  },
+  {
+    id: "title-returning",
+    label: "Title screen returning save",
+    localStorageValues: { [STORAGE_KEY]: "{}" },
+    waitForSelector:
+      '[data-region="title-commons-plate"][data-screen-id="TITLE_RAINLINE_COMMONS"][data-save-state="returning"]'
   },
   {
     id: "initial-village",
@@ -373,8 +383,11 @@ async function makeContext(
     reducedMotion: state.reducedMotion ? "reduce" : "no-preference"
   });
   await context.addInitScript(
-    ({ key, settings }) => {
+    ({ key, settings, values }) => {
       window.localStorage.clear();
+      for (const [storageKey, storageValue] of Object.entries(values)) {
+        window.localStorage.setItem(storageKey, storageValue);
+      }
       if (settings) {
         window.localStorage.setItem(key, JSON.stringify(settings));
       }
@@ -383,7 +396,8 @@ async function makeContext(
       key: USER_SETTINGS_KEY,
       settings: state.reducedMotion
         ? { ...DEFAULT_USER_SETTINGS, reducedMotion: true }
-        : null
+        : null,
+      values: state.localStorageValues ?? {}
     }
   );
   return context;

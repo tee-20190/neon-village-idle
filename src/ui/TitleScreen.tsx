@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { useEffect, useState } from "react";
 
 import "./TitleScreen.css";
@@ -18,6 +19,16 @@ const TITLE_RAIN_AMBIENCE_URL = new URL(
   "../../visuals/generated/video/vid_rain_ambience.webm",
   import.meta.url
 ).href;
+
+const TITLE_LANTERNS = [
+  { left: "7%", top: "10px", delay: "0s" },
+  { left: "18%", top: "22px", delay: "-0.35s" },
+  { left: "31%", top: "13px", delay: "-0.7s" },
+  { left: "45%", top: "24px", delay: "-1.05s" },
+  { left: "59%", top: "14px", delay: "-1.4s" },
+  { left: "73%", top: "23px", delay: "-1.75s" },
+  { left: "87%", top: "11px", delay: "-2.1s" }
+] as const;
 
 export const TITLE_SCREEN_ASSET_URLS = {
   plate: TITLE_PLATE_URL,
@@ -111,11 +122,14 @@ export default function TitleScreen({
   }, []);
 
   const continueState = saveAvailable ? undefined : "disabled";
+  const titleState = saveAvailable ? "returning" : "fresh";
 
   return (
     <main
       className="title-screen"
       data-region="root"
+      data-screen-id="TITLE_RAINLINE_COMMONS"
+      data-save-state={titleState}
       data-reduced-motion={reducedMotion ? "true" : undefined}
     >
       <section data-region="background-plate" aria-hidden="true">
@@ -149,6 +163,11 @@ export default function TitleScreen({
           />
         </section>
       )}
+
+      <TitleRainlineCommonsPlate
+        saveAvailable={saveAvailable}
+        reducedMotion={reducedMotion}
+      />
 
       <section
         data-region="ambient-svg"
@@ -297,6 +316,70 @@ export default function TitleScreen({
         </div>
       </footer>
     </main>
+  );
+}
+
+function TitleRainlineCommonsPlate({
+  saveAvailable,
+  reducedMotion
+}: {
+  readonly saveAvailable: boolean;
+  readonly reducedMotion: boolean;
+}) {
+  const litCount = saveAvailable ? 7 : 4;
+
+  return (
+    <section
+      className="title-commons-plate"
+      data-region="title-commons-plate"
+      data-screen-id="TITLE_RAINLINE_COMMONS"
+      data-save-state={saveAvailable ? "returning" : "fresh"}
+      data-motion={reducedMotion ? "still" : "ambient"}
+      aria-hidden="true"
+    >
+      <div className="title-commons-rain title-commons-rain-back" />
+      <div className="title-commons-horizon">
+        <span className="title-commons-pylon title-commons-pylon-a" />
+        <span className="title-commons-pylon title-commons-pylon-b" />
+      </div>
+      <div className="title-commons-glowhouse">
+        <span className="title-commons-moss title-commons-moss-a" />
+        <span className="title-commons-moss title-commons-moss-b" />
+        <span className="title-commons-safe-window" />
+      </div>
+      <div className="title-commons-lantern-wire">
+        {TITLE_LANTERNS.map((lantern, index) => (
+          <span
+            key={`${lantern.left}-${lantern.top}`}
+            className="title-commons-bulb"
+            data-lit={index < litCount ? "true" : "false"}
+            data-returning-cue={index >= 4 ? "true" : "false"}
+            style={
+              {
+                "--title-lantern-left": lantern.left,
+                "--title-lantern-top": lantern.top,
+                "--title-lantern-delay": lantern.delay
+              } as CSSProperties
+            }
+          />
+        ))}
+      </div>
+      <div className="title-commons-gate">
+        <span className="title-commons-gate-ring" />
+        <span className="title-commons-cord" />
+        <span
+          className="title-save-lantern"
+          data-lit={saveAvailable ? "true" : "false"}
+        />
+      </div>
+      <div className="title-commons-plaza">
+        <span className="title-commons-plaza-diamond" />
+        <span className="title-commons-plaza-pulse" />
+        <span className="title-commons-puddle title-commons-puddle-a" />
+        <span className="title-commons-puddle title-commons-puddle-b" />
+      </div>
+      <div className="title-commons-rain title-commons-rain-front" />
+    </section>
   );
 }
 

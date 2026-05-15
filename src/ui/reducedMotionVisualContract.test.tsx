@@ -105,6 +105,7 @@ const TRANSFORM_KEYFRAME_COVERAGE = new Set([
   "src/ui/TitleScreen.css::logo-fade-in",
   "src/ui/TitleScreen.css::tagline-in",
   "src/ui/TitleScreen.css::menu-in",
+  "src/ui/TitleScreen.css::title-commons-wire-sway",
   "src/ui/CommandConsole.css::command-delta-pop",
   "src/village/RainlinePlate.css::garlandSway",
   "src/village/RainlinePlate.css::rainFall",
