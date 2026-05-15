@@ -51,6 +51,10 @@ import {
   formatTimer,
   getMissingCosts
 } from "./format";
+import {
+  CommandWorldStageOverlay,
+  getCommandWorldStageState
+} from "./CommandWorldStage";
 import "./CommandConsole.css";
 
 export type CommandConsoleAction = "grow" | "convert" | "pack" | "dispatch";
@@ -92,6 +96,7 @@ export function CommandConsole({
   routeReturnSummary,
   playtestProbe,
   village,
+  reducedMotion = false,
   onOpenPanel,
   onCoreAction,
   onActivateObjective,
@@ -112,6 +117,7 @@ export function CommandConsole({
   readonly routeReturnSummary: CommandConsoleRouteReturnSummary | null;
   readonly playtestProbe?: CommandConsolePlaytestProbe | null;
   readonly village: ReactNode;
+  readonly reducedMotion?: boolean;
   readonly onOpenPanel: (panel: ActivePanel) => void;
   readonly onCoreAction: (action: CommandConsoleAction) => void;
   readonly onActivateObjective: () => void;
@@ -135,6 +141,13 @@ export function CommandConsole({
     displayObjective,
     routeReturnSummary
   );
+  const worldStage = getCommandWorldStageState({
+    game,
+    objective: displayObjective,
+    selectedRoute,
+    routeReturnSummary,
+    reducedMotion
+  });
 
   return (
     <section
@@ -142,6 +155,8 @@ export function CommandConsole({
       data-payoff-kind={payoff.kind}
       data-route-return={routeReturnSummary ? "true" : "false"}
       data-focus={focus}
+      data-world-screen={worldStage.screenId}
+      data-world-phase={worldStage.phase}
       aria-label="Command console prototype"
     >
       <ConsoleTopRail
@@ -155,6 +170,7 @@ export function CommandConsole({
         aria-label="Village command stage"
       >
         <div className="command-village-viewport">{village}</div>
+        <CommandWorldStageOverlay bindings={worldStage} />
         <ConsoleStageCausalityCue
           payoff={payoff}
           routeReturnSummary={routeReturnSummary}

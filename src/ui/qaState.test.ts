@@ -19,6 +19,71 @@ describe("dev QA screenshot params", () => {
     expect(fixture?.state.buildings.greenhouse.quickbarAvailable).toBe(true);
   });
 
+  it("provides command-console dispatch-ready and route-active fixtures", () => {
+    window.history.pushState(null, "", "/?qaState=command-fresh-grow");
+
+    const freshGrow = getDevQaStateFromLocation();
+    expect(freshGrow?.activePanel).toBe("greenhouse");
+    expect(freshGrow?.state.onboarding.firstActionAt.greenhouse).toBeNull();
+
+    window.history.pushState(null, "", "/?qaState=command-convert-ready");
+
+    const convertReady = getDevQaStateFromLocation();
+    expect(convertReady?.activePanel).toBe("workshop");
+    expect(convertReady?.state.resources.biomass).toBeGreaterThanOrEqual(120);
+    expect(convertReady?.state.resources.parts).toBe(0);
+
+    window.history.pushState(null, "", "/?qaState=command-pack-ready");
+
+    const packReady = getDevQaStateFromLocation();
+    expect(packReady?.activePanel).toBe("workshop");
+    expect(packReady?.state.resources.parts).toBeGreaterThanOrEqual(3);
+    expect(packReady?.state.resources.supplies).toBe(0);
+
+    window.history.pushState(null, "", "/?qaState=command-dispatch-ready");
+
+    const dispatchReady = getDevQaStateFromLocation();
+    expect(dispatchReady?.activePanel).toBe("expedition_gate");
+    expect(dispatchReady?.selectedRoute).toBe("market_alley_ruins");
+    expect(dispatchReady?.state.expedition.active).toBe(false);
+    expect(dispatchReady?.state.resources.supplies).toBeGreaterThan(0);
+
+    window.history.pushState(null, "", "/?qaState=command-route-in-progress");
+
+    const inProgress = getDevQaStateFromLocation();
+    expect(inProgress?.activePanel).toBe("expedition_gate");
+    expect(inProgress?.selectedRoute).toBe("market_alley_ruins");
+    expect(inProgress?.state.expedition.active).toBe(true);
+    expect(inProgress?.state.expedition.routeId).toBe("market_alley_ruins");
+    expect(inProgress?.state.expedition.remainingMs).toBeLessThan(
+      inProgress?.state.expedition.durationMs ?? 0
+    );
+  });
+
+  it("provides a first project built fixture with save-backed patch state", () => {
+    window.history.pushState(null, "", "/?qaState=first-project-ready-board");
+
+    const ready = getDevQaStateFromLocation();
+    expect(ready?.activePanel).toBe("project_board");
+    expect(ready?.state.villageProjects.completedProjectIds).not.toContain(
+      "patch-glowhouse-skylights"
+    );
+    expect(ready?.state.notifications.join("\n")).not.toContain(
+      "Crew returned from"
+    );
+
+    window.history.pushState(null, "", "/?qaState=first-project-built");
+
+    const fixture = getDevQaStateFromLocation();
+    expect(fixture?.activePanel).toBe("project_board");
+    expect(fixture?.state.villageProjects.completedProjectIds).toContain(
+      "patch-glowhouse-skylights"
+    );
+    expect(fixture?.state.notifications.join("\n")).toContain(
+      "Glowhouse skylights patched"
+    );
+  });
+
   it("accepts valid hub zone and plate state params without persisting UI panels", () => {
     window.history.pushState(
       null,

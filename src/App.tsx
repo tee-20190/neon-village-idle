@@ -1182,6 +1182,7 @@ function App() {
           availableRoutes={availableRoutes}
           routeReturnSummary={visibleRouteReturnSummary}
           playtestProbe={commandConsolePlaytestProbe}
+          reducedMotion={displayedReducedMotion}
           onOpenPanel={controller.openPanel}
           onCoreAction={(action) => handleCoreLoopAction(action)}
           onActivateObjective={activateRunObjective}

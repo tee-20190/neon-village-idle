@@ -79,6 +79,7 @@ const MATRIX_ROWS = [
 const VISUAL_CSS_FILES = [
   "src/App.css",
   "src/ui/TitleScreen.css",
+  "src/ui/CommandConsole.css",
   "src/village/RainlinePlate.css",
   "src/village/HubZonePlate.css",
   "src/ui/DispatchLockerPanel.css",
@@ -104,6 +105,7 @@ const TRANSFORM_KEYFRAME_COVERAGE = new Set([
   "src/ui/TitleScreen.css::logo-fade-in",
   "src/ui/TitleScreen.css::tagline-in",
   "src/ui/TitleScreen.css::menu-in",
+  "src/ui/CommandConsole.css::command-delta-pop",
   "src/village/RainlinePlate.css::garlandSway",
   "src/village/RainlinePlate.css::rainFall",
   "src/village/HubZonePlate.css::hub-zone-rain-drift",

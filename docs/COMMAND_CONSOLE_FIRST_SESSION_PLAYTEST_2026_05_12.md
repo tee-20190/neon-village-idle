@@ -167,3 +167,19 @@ Source: accepted Claude Design artifact folder `CLAUDE_DESIGN_CREATIVE_OUTPUT_20
 - Proof run: `npm.cmd test -- App CommandConsole gameController progressionModifiers playtestTelemetry core villageProjects balanceSimulation`, `npm.cmd run build`, `npm.cmd run visual:qa`, in-app browser smoke at `http://127.0.0.1:5173/` and `http://127.0.0.1:5173/?commandConsole=1`.
 - Intentionally not copied from Claude: sample mechanics, sample timings, fake economics, extra systems, and placeholder route math. The pass maps Claude's hierarchy and material system onto the current sim/controller surfaces.
 - Remaining risk: this is still a local proof pass for the `?commandConsole=1` candidate. Do not promote it as default until the three-session human command-console gate confirms first-route return, project payoff, and equip causality without coaching.
+
+## Rainline Screen Identity Slice - 2026-05-15
+
+Source: Claude Design reference `CLAUDE_DESIGN_SCREEN_IDENTITY_OUTPUT_2026-05-15/Rainline Screen Identity System v1.html`. The HTML is treated as direction only; no Claude export screenshot was mounted as runtime art.
+
+- Implemented the Board 12 first slice as a typed command world-stage binding in the real game: `HUB_COMMONS_FRESH`, `DISPATCH_LANTERN_GATE`, `ROUTE_IN_PROGRESS`, `ROUTE_RETURN`, `PROJECT_BUILD_READY`, and `PROJECT_BUILD`.
+- The binding is derived from current `GameState`, objective, selected route, visible return summary, expedition timer, buildable projects, completed project ids, and reduced-motion state. It does not add saved visual-only state and does not move progression math into React/CSS.
+- Fresh Commons now has dim glowhouse treatment, sparse lanterns, biomass-tier glow/moss seams, and no decorative element that reads as a button.
+- Dispatch-ready now lights the Lantern Gate with amber ring, lantern wire, and tight cord treatment. Dispatch press produces `ROUTE_IN_PROGRESS` world state within the browser smoke window.
+- Route-in-progress now adds rain depth, off-frame cord, and pylon/ETA line treatment so the stage reads as active travel instead of just a disabled button.
+- Route-return now shows door/crates/puddle/cord-slack cargo cues while the return handoff is visible. Project-ready overlays chalk, ladder, and plans when Skylights is buildable.
+- Completed projects render persistent patch overlays from `villageProjects.completedProjectIds`; `patch-glowhouse-skylights` gets a distinct Skylights patch. Unit coverage proves the patch derives from save-backed project completion.
+- Visual QA now captures command-console initial, dispatch-ready, route-in-progress, route-return, project-ready, project-built, and mobile variants. Latest report: `test-results/visual-qa/latest/summary.md`; screenshots: `test-results/visual-qa/latest/screenshots/`.
+- Proof run: `npm.cmd test -- CommandConsole CommonsPlazaV2Stack CommonsPlazaV2Overlay HubZonePlate qaState reducedMotionVisualContract visualReactivityFanout`; `npm.cmd test -- App CommandConsole gameController progressionModifiers playtestTelemetry core villageProjects balanceSimulation`; `npm.cmd run build`; `npm.cmd run visual:qa`; in-app browser smoke at `http://127.0.0.1:5173/?commandConsole=1`; `git diff --check`.
+- Intentionally not implemented: the full 16-screen taxonomy, title-screen continuity polish, final `gate_plate` raster art, final `patch_set_v1` raster art, new mechanics, balance changes, accounts/backend/cloud saves, or any Claude export screenshot as a production background.
+- Remaining risk: the proof slice uses CSS/SVG overlays because `gate_plate` and `patch_set_v1` are not runtime-safe final assets yet. Human taste still needs to judge whether the overlays feel like final cozy rainline identity or only a correct proof layer.

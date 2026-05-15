@@ -161,7 +161,22 @@ const STATES: readonly StateSpec[] = [
     id: "command-console-initial",
     label: "Command console first shell",
     query: { commandConsole: "1" },
-    waitForSelector: ".command-console"
+    waitForSelector:
+      '[data-region="command-world-stage"][data-screen-id="HUB_COMMONS_FRESH"]'
+  },
+  {
+    id: "command-console-dispatch-ready",
+    label: "Command console dispatch-ready world stage",
+    query: { commandConsole: "1", qaState: "command-dispatch-ready" },
+    waitForSelector:
+      '[data-region="command-world-stage"][data-screen-id="DISPATCH_LANTERN_GATE"]'
+  },
+  {
+    id: "command-console-route-in-progress",
+    label: "Command console route-in-progress world stage",
+    query: { commandConsole: "1", qaState: "command-route-in-progress" },
+    waitForSelector:
+      '[data-region="command-world-stage"][data-screen-id="ROUTE_IN_PROGRESS"]'
   },
   {
     id: "expedition-objective",
@@ -173,13 +188,22 @@ const STATES: readonly StateSpec[] = [
     id: "command-console-return",
     label: "Command console route return",
     query: { commandConsole: "1", qaState: "first-route-return" },
-    waitForSelector: ".command-return-causality"
+    waitForSelector:
+      '[data-region="command-world-stage"][data-screen-id="ROUTE_RETURN"]'
   },
   {
     id: "command-console-project",
     label: "Command console project payoff",
-    query: { commandConsole: "1", qaState: "first-project-ready" },
-    waitForSelector: ".command-project-card"
+    query: { commandConsole: "1", qaState: "first-project-ready-board" },
+    waitForSelector:
+      '[data-region="command-world-stage"][data-screen-id="PROJECT_BUILD_READY"]'
+  },
+  {
+    id: "command-console-project-built",
+    label: "Command console project built world patch",
+    query: { commandConsole: "1", qaState: "first-project-built" },
+    waitForSelector:
+      '.command-world-patch[data-project-id="patch-glowhouse-skylights"]'
   },
   {
     id: "glowhouse-panel",

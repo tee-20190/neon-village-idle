@@ -1,8 +1,10 @@
 import { MEMORY_PRIMER_ORDER, ROUTE_ORDER } from "../sim/balance";
 import {
   completeMajorExpedition,
+  completeVillageProject,
   createInitialGameState,
-  purchaseSignalArchiveRecord
+  purchaseSignalArchiveRecord,
+  startExpedition
 } from "../sim/core";
 import type {
   CompanionInstance,
@@ -38,8 +40,15 @@ export interface DevHubScreenshotParams {
 
 type DevQaStateId =
   | "visual-initial-village"
+  | "command-fresh-grow"
+  | "command-convert-ready"
+  | "command-pack-ready"
+  | "command-dispatch-ready"
+  | "command-route-in-progress"
   | "first-route-return"
   | "first-project-ready"
+  | "first-project-ready-board"
+  | "first-project-built"
   | "first-major-ready"
   | "post-prestige"
   | "signal-archive"
@@ -75,6 +84,36 @@ export function getDevQaStateFromLocation(): DevQaStateFixture | null {
         state: markOnboardingDone(createInitialGameState(0)),
         activePanel: null
       };
+    case "command-fresh-grow":
+      return {
+        state: makeCommandFreshGrowState(),
+        activePanel: "greenhouse",
+        selectedRoute: "market_alley_ruins"
+      };
+    case "command-convert-ready":
+      return {
+        state: makeCommandConvertReadyState(),
+        activePanel: "workshop",
+        selectedRoute: "market_alley_ruins"
+      };
+    case "command-pack-ready":
+      return {
+        state: makeCommandPackReadyState(),
+        activePanel: "workshop",
+        selectedRoute: "market_alley_ruins"
+      };
+    case "command-dispatch-ready":
+      return {
+        state: makeCommandDispatchReadyState(),
+        activePanel: "expedition_gate",
+        selectedRoute: "market_alley_ruins"
+      };
+    case "command-route-in-progress":
+      return {
+        state: makeCommandRouteInProgressState(),
+        activePanel: "expedition_gate",
+        selectedRoute: "market_alley_ruins"
+      };
     case "first-route-return":
       return {
         state: makeFirstRouteReturnState(),
@@ -84,6 +123,16 @@ export function getDevQaStateFromLocation(): DevQaStateFixture | null {
     case "first-project-ready":
       return {
         state: makeFirstProjectReadyState(),
+        activePanel: "project_board"
+      };
+    case "first-project-ready-board":
+      return {
+        state: makeFirstProjectReadyBoardState(),
+        activePanel: "project_board"
+      };
+    case "first-project-built":
+      return {
+        state: makeFirstProjectBuiltState(),
         activePanel: "project_board"
       };
     case "first-major-ready":
@@ -189,6 +238,73 @@ function makeFirstRouteReturnState(): GameState {
   };
 }
 
+function makeCommandFreshGrowState(): GameState {
+  const base = createInitialGameState(0);
+  return {
+    ...base,
+    buildings: {
+      ...base.buildings,
+      greenhouse: {
+        ...base.buildings.greenhouse,
+        visited: true,
+        quickbarAvailable: true
+      }
+    }
+  };
+}
+
+function makeCommandConvertReadyState(): GameState {
+  const base = markOnboardingDone(createInitialGameState(0));
+  return {
+    ...base,
+    resources: withResources(base.resources, {
+      biomass: 360,
+      parts: 0,
+      supplies: 0
+    })
+  };
+}
+
+function makeCommandPackReadyState(): GameState {
+  const base = makeCommandConvertReadyState();
+  return {
+    ...base,
+    resources: withResources(base.resources, {
+      biomass: 240,
+      parts: 3,
+      supplies: 0
+    })
+  };
+}
+
+function makeCommandDispatchReadyState(): GameState {
+  const base = createInitialGameState(0);
+  return {
+    ...markOnboardingDone(base),
+    resources: withResources(base.resources, {
+      biomass: 360,
+      parts: 3,
+      supplies: 1
+    })
+  };
+}
+
+function makeCommandRouteInProgressState(): GameState {
+  const dispatched = startExpedition(
+    makeCommandDispatchReadyState(),
+    "market_alley_ruins"
+  );
+  const elapsedMs = 1000;
+  return {
+    ...dispatched,
+    totalElapsedMs: dispatched.expedition.startedAtMs + elapsedMs,
+    expedition: {
+      ...dispatched.expedition,
+      remainingMs: Math.max(1, dispatched.expedition.durationMs - elapsedMs)
+    }
+  };
+}
+
 function makeFirstProjectReadyState(): GameState {
   const afterReturn = makeFirstRouteReturnState();
   return {
@@ -216,6 +332,25 @@ function makeFirstProjectReadyState(): GameState {
       "First clear of Flooded Server Farm: +10 scrap, +2 route data, +1 blueprint.",
       "Recovered intel: Server tank labels connect the farm to Canal Relay Rooftops; next, use that rooftop route to trace the switchyard grid."
     ]
+  };
+}
+
+function makeFirstProjectReadyBoardState(): GameState {
+  const ready = makeFirstProjectReadyState();
+  return {
+    ...ready,
+    notifications: stripRouteReturnNotifications(ready.notifications)
+  };
+}
+
+function makeFirstProjectBuiltState(): GameState {
+  const built = completeVillageProject(
+    makeFirstProjectReadyState(),
+    "patch-glowhouse-skylights"
+  );
+  return {
+    ...built,
+    notifications: stripRouteReturnNotifications(built.notifications)
   };
 }
 
@@ -496,6 +631,15 @@ function withRouteCompletions(
   return Object.fromEntries(
     ROUTE_ORDER.map((routeId) => [routeId, patch[routeId] ?? 0])
   ) as RouteCompletionState;
+}
+
+function stripRouteReturnNotifications(notifications: string[]): string[] {
+  return notifications.filter(
+    (notification) =>
+      !notification.startsWith("Crew returned from ") &&
+      !notification.startsWith("First clear of ") &&
+      !notification.startsWith("Recovered intel:")
+  );
 }
 
 function isHubZoneId(value: string | null): value is HubZoneId {
