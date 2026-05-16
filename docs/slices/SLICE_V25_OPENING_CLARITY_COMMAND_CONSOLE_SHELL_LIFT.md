@@ -1,10 +1,10 @@
 # Slice V25 - Opening Clarity And Command Console Shell Lift
 
-**Status:** DIRTY-TREE VERIFIED / PENDING COMMIT 2026-05-15.
+**Status:** SHIPPED 2026-05-15 (`cef81dc` + follow-up repair `9b933b0`); Signal Crew trial follow-up committed 2026-05-16 (`fd94991`).
 **Spec ID:** `SLICE_V25_OPENING_CLARITY_COMMAND_CONSOLE_SHELL_LIFT`
 **Depends on:** command-console first-session playtest gate and the V24 visual track.
 **Reference docs:** `AGENTS.md`, `docs/AI_TEAM_OPERATING_MODEL.md`, `docs/CODEX_EXECUTION_CONTRACT.md`, `docs/INDEX.md`, `docs/COMMAND_CONSOLE_FIRST_SESSION_PLAYTEST_2026_05_12.md`, `docs/LIVE_LINK_PLAYTEST_GATE.md`.
-**Execution model:** Consolidate the existing dirty V25 bundle on `main`; do not open new systems while guardrails and proof are still being repaired.
+**Execution model:** V25 is committed on `main`; future command-console work should start from the live gate docs and current repo state, not from the old dirty-bundle framing.
 
 ---
 
@@ -57,7 +57,7 @@ Make the first session clearer and denser without changing the game's scope:
 4. A sim test proves Market Alley's 15s shakedown is first-lifetime only and later fresh-run Market Alley uses the normal 60s duration.
 5. `npm.cmd run test`, `npm.cmd run build`, and `npm.cmd run balance:sim` are captured under `playtest-artifacts/2026-05-14-shell-lift/`.
 6. `npm.cmd run visual:qa` remains part of the visual/layout proof floor before this bundle is called shipped.
-7. `docs/INDEX.md` must distinguish dirty-tree/local proof from committed shipped state until the work is committed.
+7. `docs/INDEX.md` distinguishes committed shipped state from remaining manual/external proof gates.
 
 ---
 
@@ -73,7 +73,7 @@ Required:
 - browser smoke for `http://127.0.0.1:5173/?commandConsole=1&playtestProbe=1`;
 - `git diff --check`.
 
-Current dirty-tree proof captured under `playtest-artifacts/2026-05-14-shell-lift/`:
+Committed proof captured under `playtest-artifacts/2026-05-14-shell-lift/`:
 
 - `test-stdout.log`: full Vitest suite passed, 91 files / 623 tests.
 - `balance-sim-stdout.log`: first Major Expedition at 1h 33m, first Watershed at 5h 59m, finite caps with 79% worst headroom and no cap hits.
@@ -81,8 +81,14 @@ Current dirty-tree proof captured under `playtest-artifacts/2026-05-14-shell-lif
 - `visual-qa-stdout.log`: 30 captures, 0 errors, 0 warnings, 0 console errors, 0 page errors.
 - `browser-smoke.json`: in-app browser smoke at `http://127.0.0.1:5174/?commandConsole=1&playtestProbe=1`, command console/probe/core actions present, 0 console errors.
 
+Follow-up committed after V25:
+
+- `fd94991` adds the Signal Crew / Lantern Check trial inside the active-route Crew Lantern block.
+- Signal Crew is hidden on the first-ever Market Alley shakedown, unlocks after first route return, only shortens the active route timer, records telemetry, persists active-route state in save v23, and does not change rewards, drops, chance rewards, or route costs.
+- Treat Signal Crew as a feel/attention trial, not a pass condition. Stop and revise if testers read it as another waiting chore or if it distracts from route return, project payoff, equip payoff, or next action.
+
 Remaining manual/external blockers:
 
 - three human command-console first-session playtests;
 - public deployed-link smoke and live-link gate evidence;
-- final commit/push once the intended dirty scope is staged.
+- final push of the current `main` commits to `origin/main` when ready.

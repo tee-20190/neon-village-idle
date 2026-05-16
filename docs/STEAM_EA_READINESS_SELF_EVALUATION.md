@@ -197,6 +197,12 @@ Ranked shipping blockers:
 
 Resolved top blocker: active panels now leave explicit bottom clearance above the fixed HUD on desktop and shorter desktop viewports, tablet/mobile panel heights are tightened, and the responsive hide rule targets the chrome quickbar with enough specificity. The whole-app visual QA harness now passes 30 captures with zero errors, warnings, console errors, or page errors.
 
+## Command-Console Follow-Up: Signal Crew Trial
+
+Added 2026-05-16: the current command-console build includes a committed Signal Crew / Lantern Check trial (`fd94991`). It appears inside the active-route Crew Lantern block after the first route return, is hidden on the first-ever Market Alley shakedown, and only shortens the active route timer. It does not alter route rewards, drops, chance rewards, or route costs.
+
+This is not a new Steam-readiness pass condition and does not replace human playtesting. Treat it as a feel/attention test inside the existing first-session command-console gate: keep it only if testers read it as useful agency during a wait, and revise or remove it if it feels like another chore or distracts from route return, project payoff, equip payoff, or the next action.
+
 ## Verification
 
 Passed:
