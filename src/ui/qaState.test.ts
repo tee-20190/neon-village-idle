@@ -4,6 +4,7 @@ import {
   getDevHubScreenshotParamsFromLocation,
   getDevQaStateFromLocation
 } from "./qaState";
+import { getExpeditionSignalStatus } from "../sim/core";
 
 afterEach(() => {
   window.history.replaceState(null, "", "/");
@@ -58,6 +59,16 @@ describe("dev QA screenshot params", () => {
     expect(inProgress?.state.expedition.remainingMs).toBeLessThan(
       inProgress?.state.expedition.durationMs ?? 0
     );
+
+    window.history.pushState(null, "", "/?qaState=command-signal-ready");
+
+    const signalReady = getDevQaStateFromLocation();
+    expect(signalReady?.activePanel).toBe("expedition_gate");
+    expect(signalReady?.selectedRoute).toBe("market_alley_ruins");
+    expect(signalReady?.state.expedition.active).toBe(true);
+    expect(
+      signalReady ? getExpeditionSignalStatus(signalReady.state).ready : false
+    ).toBe(true);
   });
 
   it("provides a first project built fixture with save-backed patch state", () => {

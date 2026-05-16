@@ -80,7 +80,17 @@ export function createInitialExpeditionState(): GameState["expedition"] {
     durationMs: 0,
     expectedCompletionAtMs: 0,
     cost: {},
-    seed: 0
+    seed: 0,
+    signal: createInitialExpeditionSignalState()
+  };
+}
+
+export function createInitialExpeditionSignalState(): GameState["expedition"]["signal"] {
+  return {
+    checksThisRoute: 0,
+    bonusMsApplied: 0,
+    lastCheckedAtMs: 0,
+    nextReadyAtMs: 0
   };
 }
 
@@ -282,7 +292,8 @@ export function cloneState<TState extends GameState>(state: TState): TState {
     villageProjects: cloneVillageProjects(state.villageProjects),
     expedition: {
       ...state.expedition,
-      cost: { ...state.expedition.cost }
+      cost: { ...state.expedition.cost },
+      signal: { ...state.expedition.signal }
     },
     drops: cloneDropsState(state.drops),
     companions: cloneCompanionsState(state.companions),

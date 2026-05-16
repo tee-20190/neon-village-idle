@@ -1,6 +1,7 @@
 import { getDropDefinition } from "../content/dropDefinitions";
 import { STARTER_ROUTE_IDS } from "../content/expeditionRoutes";
 import {
+  getExpeditionSignalStatus,
   getRouteDurationMs,
   getWatershedStatus
 } from "../sim/core";
@@ -126,6 +127,20 @@ export type PlaytestTelemetryEvent =
   | {
       readonly id: string;
       readonly timestampMs: number;
+      readonly type: "route_signaled";
+      readonly routeId: RouteId;
+      readonly gameElapsedMs: number;
+      readonly applied: boolean;
+      readonly blockReason: "ineligible" | "cooldown" | "capped" | null;
+      readonly checksThisRoute: number;
+      readonly bonusMs: number;
+      readonly bonusMsApplied: number;
+      readonly remainingMsBefore: number;
+      readonly remainingMsAfter: number;
+    }
+  | {
+      readonly id: string;
+      readonly timestampMs: number;
       readonly type: "manual_conversion";
       readonly conversion: "biomass_to_parts" | "parts_to_supplies" | "smart_parts_plan";
       readonly gameElapsedMs: number;
@@ -221,6 +236,9 @@ export interface FirstTenPlaytestSummary {
   readonly partsToSuppliesClicks: number;
   readonly routeStarts: number;
   readonly routeFinishes: number;
+  readonly routeSignalAttempts: number;
+  readonly routeSignalsApplied: number;
+  readonly routeSignalBonusMs: number;
   readonly firstStarterRouteId: RouteId | null;
   readonly firstStarterRouteStartedAt: number | null;
   readonly firstStarterRouteFinishedAt: number | null;
@@ -576,6 +594,37 @@ export function recordPlaytestManualConversion(
   });
 }
 
+export function recordPlaytestRouteSignal(
+  previous: GameState,
+  next: GameState,
+  recorder = getRuntimeRecorder()
+): void {
+  if (!recorder || !previous.expedition.active || !previous.expedition.routeId) {
+    return;
+  }
+  const status = getExpeditionSignalStatus(previous);
+  const routeId = previous.expedition.routeId;
+  const remainingMsAfter =
+    next.expedition.active && next.expedition.routeId === routeId
+      ? next.expedition.remainingMs
+      : 0;
+  const bonusMs = Math.max(0, previous.expedition.remainingMs - remainingMsAfter);
+  if (bonusMs <= 0) return;
+
+  recorder.record({
+    type: "route_signaled",
+    routeId,
+    gameElapsedMs: previous.totalElapsedMs,
+    applied: true,
+    blockReason: null,
+    checksThisRoute: status.checksThisRoute + 1,
+    bonusMs,
+    bonusMsApplied: status.bonusMsApplied + bonusMs,
+    remainingMsBefore: previous.expedition.remainingMs,
+    remainingMsAfter
+  });
+}
+
 export function recordPlaytestOwnerMarker(
   marker: "waiting_feeling" | "flooded_reward" | "flooded_punishment",
   game: GameState,
@@ -794,6 +843,10 @@ function summarizeFirstTenPlaytest(
   const routeFinishes = firstTenEvents.filter(
     (event) => event.type === "route_finished"
   ).length;
+  const routeSignalEvents = firstTenEvents.flatMap((event) =>
+    event.type === "route_signaled" ? [event] : []
+  );
+  const routeSignalsApplied = routeSignalEvents.filter((event) => event.applied);
   const starterRouteIdSet = new Set<RouteId>(STARTER_ROUTE_IDS);
   const starterRouteStarts = firstTenEvents.flatMap((event) =>
     event.type === "route_started" && starterRouteIdSet.has(event.routeId)
@@ -848,6 +901,12 @@ function summarizeFirstTenPlaytest(
     partsToSuppliesClicks,
     routeStarts,
     routeFinishes,
+    routeSignalAttempts: routeSignalEvents.length,
+    routeSignalsApplied: routeSignalsApplied.length,
+    routeSignalBonusMs: routeSignalsApplied.reduce(
+      (sum, event) => sum + event.bonusMs,
+      0
+    ),
     firstStarterRouteId: firstStarterRouteStart?.routeId ?? null,
     firstStarterRouteStartedAt:
       firstStarterRouteStart?.gameStartedAtMs ?? null,
@@ -875,6 +934,7 @@ function getTelemetryGameElapsedMs(
     case "panel_open":
     case "zone_entered":
     case "manual_conversion":
+    case "route_signaled":
     case "owner_playtest_marker":
       return event.gameElapsedMs;
     case "route_started":

@@ -14,8 +14,8 @@ import type { CompanionInstance, GameState } from "./types";
 const THEORETICAL_AGGREGATE_CEILING = 49;
 
 describe("companion polish cap guardrails", () => {
-  it("allows the later v22 evidence schema after companion polish", () => {
-    expect(SAVE_VERSION).toBe(22);
+  it("allows the later v23 Signal Crew schema after companion polish", () => {
+    expect(SAVE_VERSION).toBe(23);
   });
 
   it("caps max displayed companion passives at the active display limit", () => {

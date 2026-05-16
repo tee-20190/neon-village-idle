@@ -4,6 +4,8 @@ import {
   completeWatershed,
   convertBiomassToParts,
   createInitialGameState,
+  getExpeditionSignalStatus,
+  signalCrew,
   startExpedition
 } from "../sim/core";
 import { WATERSHED_CONFIG } from "../sim/balance";
@@ -22,6 +24,7 @@ import {
   recordPlaytestManualConversion,
   recordPlaytestOwnerMarker,
   recordPlaytestPanelOpen,
+  recordPlaytestRouteSignal,
   recordPlaytestStateTransition,
   recordPlaytestWatershedAttempt,
   recordPlaytestZoneEntered
@@ -99,6 +102,50 @@ describe("playtest telemetry", () => {
       firstStarterRouteFinishedAt: 15_000,
       starterRoutesStarted: 1,
       starterRoutesFinished: 1
+    });
+  });
+
+  it("records successful Signal Crew route clicks in first-ten telemetry", () => {
+    const recorder = new PlaytestTelemetryRecorder({
+      sessionId: "signal-session",
+      now: () => 2500
+    });
+    const firstRun = startExpedition(
+      withResources(createInitialGameState(0), { supplies: 2 }),
+      "market_alley_ruins"
+    );
+    const returned = advanceGame(firstRun, firstRun.expedition.durationMs);
+    const repeatRun = startExpedition(
+      withResources(returned, { supplies: 1 }),
+      "market_alley_ruins"
+    );
+    const ready = advanceGame(
+      repeatRun,
+      getExpeditionSignalStatus(repeatRun).cooldownMs
+    );
+    const signaled = signalCrew(ready);
+
+    recordPlaytestRouteSignal(ready, signaled, recorder);
+
+    const exported = exportEvents(recorder, signaled);
+
+    expect(exported.events).toHaveLength(1);
+    expect(exported.events[0]).toMatchObject({
+      type: "route_signaled",
+      routeId: "market_alley_ruins",
+      gameElapsedMs: ready.totalElapsedMs,
+      applied: true,
+      blockReason: null,
+      checksThisRoute: 1,
+      bonusMs: 4_800,
+      bonusMsApplied: 4_800,
+      remainingMsBefore: ready.expedition.remainingMs,
+      remainingMsAfter: signaled.expedition.remainingMs
+    });
+    expect(exported.firstTenSummary).toMatchObject({
+      routeSignalAttempts: 1,
+      routeSignalsApplied: 1,
+      routeSignalBonusMs: 4_800
     });
   });
 

@@ -1,5 +1,6 @@
 import { MEMORY_PRIMER_ORDER, ROUTE_ORDER } from "../sim/balance";
 import {
+  advanceGame,
   completeMajorExpedition,
   completeVillageProject,
   createInitialGameState,
@@ -45,6 +46,7 @@ type DevQaStateId =
   | "command-pack-ready"
   | "command-dispatch-ready"
   | "command-route-in-progress"
+  | "command-signal-ready"
   | "first-route-return"
   | "first-project-ready"
   | "first-project-ready-board"
@@ -111,6 +113,12 @@ export function getDevQaStateFromLocation(): DevQaStateFixture | null {
     case "command-route-in-progress":
       return {
         state: makeCommandRouteInProgressState(),
+        activePanel: "expedition_gate",
+        selectedRoute: "market_alley_ruins"
+      };
+    case "command-signal-ready":
+      return {
+        state: makeCommandSignalReadyState(),
         activePanel: "expedition_gate",
         selectedRoute: "market_alley_ruins"
       };
@@ -303,6 +311,20 @@ function makeCommandRouteInProgressState(): GameState {
       remainingMs: Math.max(1, dispatched.expedition.durationMs - elapsedMs)
     }
   };
+}
+
+function makeCommandSignalReadyState(): GameState {
+  const afterReturn = makeFirstProjectReadyBoardState();
+  const dispatched = startExpedition(
+    {
+      ...afterReturn,
+      resources: withResources(afterReturn.resources, {
+        supplies: 1
+      })
+    },
+    "market_alley_ruins"
+  );
+  return advanceGame(dispatched, 8_000);
 }
 
 function makeFirstProjectReadyState(): GameState {

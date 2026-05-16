@@ -6,9 +6,11 @@ import {
   createEmptyRouteCompletions,
   createInitialGameState,
   getAvailableRoutes,
+  getExpeditionSignalStatus,
   getAvailableVillageProjectIds,
   getRouteIntelStatus,
   getRouteLockReason,
+  signalCrew,
   startExpedition
 } from "./core";
 import { finishExpedition } from "./expeditions";
@@ -217,6 +219,100 @@ describe("expedition completion contracts", () => {
       state.drops.inventory[0].rolledRarity
     );
     expect(state.drops.pity.routeReturnsSinceRare).toBe(0);
+  });
+
+  it("keeps Signal Crew hidden from the first shakedown and unlocks it on the next eligible route", () => {
+    const firstRun = startExpedition(
+      withResources(createInitialGameState(0), { supplies: 2 }),
+      "market_alley_ruins"
+    );
+
+    expect(getExpeditionSignalStatus(firstRun)).toMatchObject({
+      eligible: false,
+      ready: false
+    });
+    expect(signalCrew(firstRun)).toBe(firstRun);
+
+    const returned = advanceGame(firstRun, firstRun.expedition.durationMs);
+    const repeatRun = startExpedition(
+      withResources(returned, { supplies: 1 }),
+      "market_alley_ruins"
+    );
+    const repeatStatus = getExpeditionSignalStatus(repeatRun);
+
+    expect(repeatRun.expedition.durationMs).toBe(60_000);
+    expect(repeatStatus).toMatchObject({
+      eligible: true,
+      ready: false,
+      checksThisRoute: 0,
+      checksRemaining: 4,
+      bonusPerCheckMs: 4_800,
+      maxBonusMs: 19_200,
+      nextReadyInMs: 8_000
+    });
+    expect(signalCrew(repeatRun)).toBe(repeatRun);
+  });
+
+  it("Signal Crew shaves active route time without changing route rewards", () => {
+    const firstRun = startExpedition(
+      withResources(createInitialGameState(0), { supplies: 2 }),
+      "market_alley_ruins"
+    );
+    const returned = advanceGame(firstRun, firstRun.expedition.durationMs);
+    const repeatRun = startExpedition(
+      withResources(returned, { supplies: 1 }),
+      "market_alley_ruins"
+    );
+    const ready = advanceGame(
+      repeatRun,
+      getExpeditionSignalStatus(repeatRun).cooldownMs
+    );
+    const signaled = signalCrew(ready);
+
+    expect(getExpeditionSignalStatus(ready).ready).toBe(true);
+    expect(signaled.expedition.remainingMs).toBe(
+      ready.expedition.remainingMs - 4_800
+    );
+    expect(signaled.expedition.expectedCompletionAtMs).toBe(
+      ready.expedition.expectedCompletionAtMs - 4_800
+    );
+    expect(signaled.expedition.signal).toMatchObject({
+      checksThisRoute: 1,
+      bonusMsApplied: 4_800,
+      lastCheckedAtMs: ready.totalElapsedMs
+    });
+    expect(signaled.resources).toEqual(ready.resources);
+
+    const completed = advanceGame(signaled, signaled.expedition.remainingMs);
+    expect(completed.expedition.active).toBe(false);
+    expect(completed.resources.scrap).toBeGreaterThan(returned.resources.scrap);
+  });
+
+  it("caps Signal Crew at four checks and thirty-two percent of route duration", () => {
+    const firstRun = startExpedition(
+      withResources(createInitialGameState(0), { supplies: 2 }),
+      "market_alley_ruins"
+    );
+    const returned = advanceGame(firstRun, firstRun.expedition.durationMs);
+    let active = startExpedition(
+      withResources(returned, { supplies: 1 }),
+      "market_alley_ruins"
+    );
+
+    for (let index = 0; index < 4; index += 1) {
+      active = advanceGame(active, getExpeditionSignalStatus(active).cooldownMs);
+      active = signalCrew(active);
+    }
+
+    const cappedStatus = getExpeditionSignalStatus(active);
+    expect(cappedStatus).toMatchObject({
+      capped: true,
+      ready: false,
+      checksThisRoute: 4,
+      checksRemaining: 0,
+      bonusMsApplied: 19_200
+    });
+    expect(signalCrew(active)).toBe(active);
   });
 });
 

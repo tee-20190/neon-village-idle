@@ -8,7 +8,8 @@ import {
   createInitialGameState,
   createInitialWorldEvidenceState,
   getRouteIntelStatus,
-  getWatershedReadiness
+  getWatershedReadiness,
+  startExpedition
 } from "./core";
 import { PRESTIGE_REQUIREMENTS, SAVE_VERSION, WATERSHED_CONFIG } from "./balance";
 import { RESOURCE_HARD_CAPS } from "./finiteCap";
@@ -30,12 +31,13 @@ import type {
 } from "./types";
 
 describe("save and migration contracts", () => {
-  it("uses save version 22 for world evidence schema", () => {
-    expect(SAVE_VERSION).toBe(22);
+  it("uses save version 23 for Signal Crew active-route state", () => {
+    expect(SAVE_VERSION).toBe(23);
     expect(SUPPORTED_SAVE_VERSIONS).toContain(19);
     expect(SUPPORTED_SAVE_VERSIONS).toContain(20);
     expect(SUPPORTED_SAVE_VERSIONS).toContain(21);
     expect(SUPPORTED_SAVE_VERSIONS).toContain(22);
+    expect(SUPPORTED_SAVE_VERSIONS).toContain(23);
   });
 
   it("creates initial world ascension state", () => {
@@ -46,7 +48,7 @@ describe("save and migration contracts", () => {
     });
   });
 
-  it("migrates v18 saves into v22 drops, companions, achievements, and evidence defaults", () => {
+  it("migrates v18 saves into current drops, companions, achievements, and evidence defaults", () => {
     const {
       achievements: _achievements,
       companions: _companions,
@@ -74,7 +76,7 @@ describe("save and migration contracts", () => {
     expect(loaded.sisterScenesSeen).toEqual([]);
   });
 
-  it("migrates a synthesized v20 save into v22 companion and evidence defaults", () => {
+  it("migrates a synthesized v20 save into current companion and evidence defaults", () => {
     const {
       companions: _companions,
       sisterScenesSeen: _sisterScenesSeen,
@@ -98,7 +100,7 @@ describe("save and migration contracts", () => {
     expect(loaded.sisterScenesSeen).toEqual([]);
   });
 
-  it("migrates a synthesized v21 save into v22 evidence and normalizes instance ids", () => {
+  it("migrates a synthesized v21 save into current evidence and normalizes instance ids", () => {
     const drop = makeDrop(1, "drop.silt_glass");
     const companion = makeCompanion(1, "companion.rowan_sprout");
     const {
@@ -165,7 +167,7 @@ describe("save and migration contracts", () => {
     expect(loaded.companions.displayed).toEqual([1, null, null]);
   });
 
-  it("round-trips v22 world, achievement, drops, companions, and evidence state through save/load", () => {
+  it("round-trips current world, achievement, drops, companions, and evidence state through save/load", () => {
     const drop = makeDrop(1, "drop.silt_glass");
     const companion = makeCompanion(1, "companion.rowan_sprout");
     const state: GameState = {
@@ -253,11 +255,49 @@ describe("save and migration contracts", () => {
 
     const loaded = deserializeGame(raw, 1_000);
 
-    expect(loaded.version).toBe(22);
+    expect(loaded.version).toBe(SAVE_VERSION);
     expect(loaded.sisterScenesSeen).toEqual([
       "sister.dock_first_watershed",
       "sister.greenline_warning"
     ]);
+  });
+
+  it("normalizes old active expeditions with default Signal Crew state", () => {
+    const routeCompletions = createEmptyRouteCompletions();
+    routeCompletions.market_alley_ruins = 1;
+    const ready = {
+      ...createInitialGameState(1_000),
+      resources: {
+        ...createInitialGameState(1_000).resources,
+        supplies: 1
+      },
+      prestige: {
+        ...createInitialGameState(1_000).prestige,
+        currentRunRouteCompletions: routeCompletions,
+        lifetimeRouteCompletions: routeCompletions
+      }
+    };
+    const active = startExpedition(ready, "market_alley_ruins");
+    const { signal: _signal, ...legacyExpedition } = active.expedition;
+    const raw = JSON.stringify({
+      version: 22,
+      lastSavedAt: 1_000,
+      state: {
+        ...active,
+        version: 22,
+        expedition: legacyExpedition
+      }
+    });
+
+    const loaded = deserializeGame(raw, 1_000);
+
+    expect(loaded.version).toBe(SAVE_VERSION);
+    expect(loaded.expedition.signal).toEqual({
+      checksThisRoute: 0,
+      bonusMsApplied: 0,
+      lastCheckedAtMs: 0,
+      nextReadyAtMs: active.expedition.startedAtMs + 8_000
+    });
   });
 
   it("normalizes malformed companion displayed instance ids", () => {

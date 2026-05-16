@@ -86,6 +86,7 @@ export {
 export {
   canStartExpedition,
   getAvailableRoutes,
+  getExpeditionSignalStatus,
   getRouteChanceRewardPreview,
   getRouteCost,
   getRouteDurationMs,
@@ -94,6 +95,7 @@ export {
   getRouteIntelStatuses,
   getRouteLockReason,
   isRouteUnlocked,
+  signalCrew,
   startExpedition
 } from "./expeditions";
 export {
@@ -182,6 +184,7 @@ export {
   createInitialBuildingStates,
   createInitialCompanionsState,
   createInitialDropsState,
+  createInitialExpeditionSignalState,
   createInitialGameState,
   createInitialMemoryPrimerState,
   createInitialOnboardingState,

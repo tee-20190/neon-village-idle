@@ -57,7 +57,7 @@ describe("village visual state", () => {
       objectiveId: "visit_greenhouse",
       targetBuildingId: "greenhouse",
       availableNow: true,
-      actionLabel: "Open Glowhouse"
+      actionLabel: "Open Grow"
     });
     expect(visual.ambience.lightingMode).toBe("baselineRain");
     expect(visual.hash).toMatch(/^village:[a-z0-9]+$/);

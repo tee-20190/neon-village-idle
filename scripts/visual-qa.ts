@@ -224,6 +224,12 @@ const STATES: readonly StateSpec[] = [
       '[data-region="command-world-stage"][data-screen-id="ROUTE_IN_PROGRESS"]'
   },
   {
+    id: "command-console-signal-ready",
+    label: "Command console Signal Crew ready state",
+    query: { commandConsole: "1", qaState: "command-signal-ready" },
+    waitForSelector: '[aria-label="Lantern Check"]'
+  },
+  {
     id: "expedition-objective",
     label: "Objective and expedition surfaces",
     query: { qaState: "first-route-return" },

@@ -11,6 +11,7 @@ import {
   canBuyUpgrade,
   canCompleteVillageProject,
   canStartExpedition,
+  getExpeditionSignalStatus,
   getAvailableVillageProjectIds,
   getRates,
   getRouteChanceRewardPreview,
@@ -107,6 +108,7 @@ export function CommandConsole({
   onActivateObjective,
   onSelectRoute,
   onStartRoute,
+  onSignalCrew = () => {},
   onBuyUpgrade,
   onCompleteProject,
   onSelectDrop,
@@ -128,6 +130,7 @@ export function CommandConsole({
   readonly onActivateObjective: () => void;
   readonly onSelectRoute: (route: RouteId) => void;
   readonly onStartRoute: () => void;
+  readonly onSignalCrew?: () => void;
   readonly onBuyUpgrade: (upgradeId: UpgradeId) => void;
   readonly onCompleteProject: (projectId: VillageProjectId) => void;
   readonly onSelectDrop: (instanceId: number | null) => void;
@@ -208,6 +211,7 @@ export function CommandConsole({
         onActivateObjective={onActivateObjective}
         onSelectRoute={onSelectRoute}
         onStartRoute={onStartRoute}
+        onSignalCrew={onSignalCrew}
         onBuyUpgrade={onBuyUpgrade}
         onCompleteProject={onCompleteProject}
         onSelectDrop={onSelectDrop}
@@ -264,6 +268,12 @@ function ConsolePlaytestProbe({
           <dt>Routes</dt>
           <dd>
             {summary.routeFinishes}/{summary.routeStarts}
+          </dd>
+        </div>
+        <div>
+          <dt>Signal</dt>
+          <dd>
+            {summary.routeSignalsApplied}/{summary.routeSignalAttempts}
           </dd>
         </div>
         <div>
@@ -483,6 +493,7 @@ function ConsoleSidePanel({
   onActivateObjective,
   onSelectRoute,
   onStartRoute,
+  onSignalCrew,
   onBuyUpgrade,
   onCompleteProject,
   onSelectDrop,
@@ -505,6 +516,7 @@ function ConsoleSidePanel({
   readonly onActivateObjective: () => void;
   readonly onSelectRoute: (route: RouteId) => void;
   readonly onStartRoute: () => void;
+  readonly onSignalCrew: () => void;
   readonly onBuyUpgrade: (upgradeId: UpgradeId) => void;
   readonly onCompleteProject: (projectId: VillageProjectId) => void;
   readonly onSelectDrop: (instanceId: number | null) => void;
@@ -512,7 +524,9 @@ function ConsoleSidePanel({
   readonly onAcknowledgeDropReveal: (instanceId: number) => void;
   readonly onAcknowledgeAllDropReveals: () => void;
 }) {
-  const showCommonsConsequence = activeFocus !== "projects";
+  const showCommonsConsequence =
+    activeFocus !== "projects" &&
+    !(activeFocus === "routes" && game.expedition.active);
 
   return (
     <aside
@@ -555,6 +569,7 @@ function ConsoleSidePanel({
           availableRoutes={availableRoutes}
           onSelectRoute={onSelectRoute}
           onStartRoute={onStartRoute}
+          onSignalCrew={onSignalCrew}
         />
       ) : activeFocus === "projects" ? (
         <ConsoleProjectLane
@@ -731,6 +746,7 @@ function ConsoleCoreLane({
 }) {
   const actions = getConsoleCoreActions(game, objective, selectedRoute);
   const primaryActionId = getPrimaryCoreActionId(actions);
+  const showObjectiveButton = primaryActionId === null;
   return (
     <section
       className={[
@@ -768,13 +784,15 @@ function ConsoleCoreLane({
           onBuyUpgrade={onBuyUpgrade}
         />
       )}
-      <button
-        type="button"
-        className="command-primary-button"
-        onClick={onActivateObjective}
-      >
-        {objective.actionLabel ?? "Use objective"}
-      </button>
+      {showObjectiveButton && (
+        <button
+          type="button"
+          className="command-primary-button"
+          onClick={onActivateObjective}
+        >
+          {objective.actionLabel ?? "Use objective"}
+        </button>
+      )}
     </section>
   );
 }
@@ -829,7 +847,8 @@ function ConsoleRouteLane({
   selectedRoute,
   availableRoutes,
   onSelectRoute,
-  onStartRoute
+  onStartRoute,
+  onSignalCrew
 }: {
   readonly game: GameState;
   readonly objective: RunObjective;
@@ -837,6 +856,7 @@ function ConsoleRouteLane({
   readonly availableRoutes: readonly RouteId[];
   readonly onSelectRoute: (route: RouteId) => void;
   readonly onStartRoute: () => void;
+  readonly onSignalCrew: () => void;
 }) {
   const routeId = selectedRoute;
   const selected = ROUTES[routeId];
@@ -856,6 +876,7 @@ function ConsoleRouteLane({
           durationMs: game.expedition.durationMs
         })
       : null;
+  const signalStatus = getExpeditionSignalStatus(game);
   const routeStatus = game.expedition.active
     ? game.expedition.routeId === routeId
       ? "in-progress"
@@ -893,6 +914,16 @@ function ConsoleRouteLane({
           <small>{getRouteManifestSignoff(game, routeId, routeStatus)}</small>
         </div>
       </div>
+      {activeRouteProgress && (
+        <ConsoleRouteInProgressStatus
+          routeName={ROUTES[game.expedition.routeId!].name}
+          remainingLabel={activeRouteProgress.remainingLabel}
+          progressPercent={activeRouteProgress.progressFraction * 100}
+          objective={objective}
+          signalStatus={signalStatus}
+          onSignalCrew={onSignalCrew}
+        />
+      )}
       <dl className="command-fact-grid">
         <div>
           <dt>Cost</dt>
@@ -919,14 +950,6 @@ function ConsoleRouteLane({
           <dd>{canDispatch ? "Crew can leave" : lockReason ?? "Gate occupied"}</dd>
         </div>
       </dl>
-      {activeRouteProgress && (
-        <ConsoleRouteInProgressStatus
-          routeName={ROUTES[game.expedition.routeId!].name}
-          remainingLabel={activeRouteProgress.remainingLabel}
-          progressPercent={activeRouteProgress.progressFraction * 100}
-          objective={objective}
-        />
-      )}
       {firstClearPending && selected.firstClearRewards && (
         <p className="command-first-clear">
           First clear: {formatRewardDefinitions(selected.firstClearRewards)}
@@ -974,13 +997,18 @@ function ConsoleRouteInProgressStatus({
   routeName,
   remainingLabel,
   progressPercent,
-  objective
+  objective,
+  signalStatus,
+  onSignalCrew
 }: {
   readonly routeName: string;
   readonly remainingLabel: string;
   readonly progressPercent: number;
   readonly objective: RunObjective;
+  readonly signalStatus: ReturnType<typeof getExpeditionSignalStatus>;
+  readonly onSignalCrew: () => void;
 }) {
+  const showSignal = signalStatus.eligible;
   return (
     <section className="command-route-progress" aria-label="Route in progress">
       <div>
@@ -991,12 +1019,48 @@ function ConsoleRouteInProgressStatus({
       <div className="command-route-progress-track" aria-hidden="true">
         <i style={{ width: `${Math.round(progressPercent)}%` }} />
       </div>
+      {showSignal && (
+        <div className="command-route-signal" aria-label="Lantern Check">
+          <div>
+            <span>Lantern Check</span>
+            <strong>{getSignalProgressCopy(signalStatus)}</strong>
+            <small>
+              Shortens this route only. Rewards stay the same.
+            </small>
+          </div>
+          <button
+            type="button"
+            disabled={!signalStatus.ready}
+            onClick={onSignalCrew}
+          >
+            {getSignalButtonCopy(signalStatus)}
+          </button>
+        </div>
+      )}
       <p>
         Meanwhile: use the action queue for the current bottleneck.{" "}
         {getObjectiveBottleneck(objective)}
       </p>
     </section>
   );
+}
+
+function getSignalButtonCopy(
+  signalStatus: ReturnType<typeof getExpeditionSignalStatus>
+): string {
+  if (signalStatus.capped) return "Signal steady";
+  if (!signalStatus.ready) {
+    return `Signal in ${formatTimer(signalStatus.nextReadyInMs)}`;
+  }
+  return `Signal crew - shave ${formatTimer(signalStatus.bonusPerCheckMs)}`;
+}
+
+function getSignalProgressCopy(
+  signalStatus: ReturnType<typeof getExpeditionSignalStatus>
+): string {
+  return `${signalStatus.checksThisRoute}/4 checks - ${formatTimer(
+    signalStatus.bonusMsApplied
+  )} saved`;
 }
 
 function getRouteDecisionLabel(game: GameState, routeId: RouteId): string {

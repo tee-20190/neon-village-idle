@@ -1619,6 +1619,53 @@
   box-shadow: 0 0 12px rgba(132, 247, 213, 0.45);
 }
 
+.command-route-signal {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(116px, auto);
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+  padding: 6px;
+  border: 1px solid rgba(255, 202, 122, 0.28);
+  border-radius: 4px;
+  background: rgba(255, 202, 122, 0.06);
+}
+
+.command-route-signal div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.command-route-signal strong {
+  -webkit-line-clamp: 1;
+  font-size: 13px;
+}
+
+.command-route-signal small {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.command-route-signal button {
+  min-width: 116px;
+  min-height: 30px;
+  padding: 5px 7px;
+  border-color: rgba(255, 202, 122, 0.44);
+  background: rgba(255, 202, 122, 0.12);
+  color: var(--console-text);
+  font-size: 10px;
+  font-weight: 900;
+}
+
+.command-route-signal button:disabled {
+  border-color: rgba(236, 255, 248, 0.12);
+  background: rgba(236, 255, 248, 0.035);
+  color: var(--console-muted);
+}
+
 .command-route-card .command-fact-grid {
   flex: 0 0 auto;
   min-height: auto;
@@ -2861,6 +2908,48 @@
   .command-step-buttons {
     gap: 6px;
   }
+
+  .command-side-shortcuts {
+    gap: 4px;
+  }
+
+  .command-side-shortcuts button {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    min-height: 20px;
+    padding: 2px 3px;
+  }
+
+  .command-side-shortcuts span {
+    width: 16px;
+    height: 16px;
+  }
+
+  .command-side-shortcuts strong {
+    display: none;
+  }
+}
+
+@media (max-height: 760px) and (min-width: 861px) {
+  .command-side-shortcuts {
+    gap: 4px;
+  }
+
+  .command-side-shortcuts button {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    min-height: 20px;
+    padding: 2px 3px;
+  }
+
+  .command-side-shortcuts span {
+    width: 16px;
+    height: 16px;
+  }
+
+  .command-side-shortcuts strong {
+    display: none;
+  }
 }
 
 @media (max-width: 860px) {
@@ -3254,6 +3343,19 @@
 
   .command-route-progress {
     padding: 7px;
+  }
+
+  .command-route-signal {
+    grid-template-columns: minmax(0, 1fr) minmax(108px, auto);
+  }
+
+  .command-route-signal button {
+    width: auto;
+    min-width: 108px;
+  }
+
+  .command-route-signal small {
+    display: none;
   }
 
   .command-project-row {

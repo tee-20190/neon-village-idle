@@ -219,5 +219,10 @@ Source: Opus 4.7 AI-surrogate first-session run after Slice 3 (`e7b40c8`). The s
 - Fixed locally in `src/ui/CommandConsole.tsx` and `src/ui/CommandConsole.css`: Project Board focus now prioritizes the Board ledger itself, pins the first buildable project as a civic paper ledger, shows `Cost` and `Effect` before `Build Skylights`, and keeps the Build action visible on desktop and mobile.
 - First locked downstream rows now show prerequisite/state copy when space allows, such as `Complete Patch Glowhouse Skylights.` and `Complete Rig Lantern Gate Beacon.`
 - Small opening CTA copy fix: the starter objective now says `Open Grow` instead of `Open Glowhouse`, while the actual loop-advancing command remains the highlighted Grow action.
+- Follow-up consolidation removed the redundant core-card `Open Grow` panel CTA when an action-queue tile is already the real loop action; the bottom action queue remains canonical.
 - Proof run: `npm.cmd test -- CommandConsole CommandConsoleStationBackdrop`; `npm.cmd run build`; `npm.cmd run visual:qa`; `git diff --check`. Manual screenshot check: `test-results/visual-qa/latest/screenshots/desktop-720p__command-console-project.png` and `test-results/visual-qa/latest/screenshots/mobile__command-console-project.png` show Cost, Effect, and Build without row clipping.
 - This repair plausibly closes the surrogate's project-effect blocker, but it is still not a human verdict. Rerun the surrogate or the three-session human command-console gate before raster production.
+
+## Signal Crew Trial - 2026-05-16
+
+Manual Signal Crew is under trial inside the active route Crew Lantern block. It is hidden on the first-ever Market Alley shakedown, unlocks after the first route return, and only shortens the active route timer. It does not change rewards, drops, chance rewards, or route costs. Treat it as a feel/attention test, not a first-session pass condition. Stop and revise if testers describe it as another waiting chore or if it distracts from explaining route return, project payoff, equip payoff, or next action.

@@ -378,6 +378,14 @@ export interface ExpeditionState {
   expectedCompletionAtMs: number;
   cost: Partial<Record<ResourceId, number>>;
   seed: number;
+  signal: ExpeditionSignalState;
+}
+
+export interface ExpeditionSignalState {
+  checksThisRoute: number;
+  bonusMsApplied: number;
+  lastCheckedAtMs: number;
+  nextReadyAtMs: number;
 }
 
 export interface GameState {

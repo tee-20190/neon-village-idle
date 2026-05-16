@@ -1,10 +1,11 @@
-export const SAVE_VERSION = 22;
+export const SAVE_VERSION = 23;
 export type SaveVersion = typeof SAVE_VERSION;
 
 // v19 remains a supported bridge slot from the 0.13 -> 0.14 window; v20
-// persists drops, v21 persists companions, and v22 persists world evidence.
+// persists drops, v21 persists companions, v22 persists world evidence, and
+// v23 persists active-route Signal Crew state.
 export const SUPPORTED_SAVE_VERSIONS = [
-  1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, SAVE_VERSION
+  1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, SAVE_VERSION
 ] as const;
 
 export type SupportedSaveVersion = (typeof SUPPORTED_SAVE_VERSIONS)[number];

@@ -29,6 +29,7 @@ import {
   canAfford,
   cloneState,
   createInitialExpeditionState,
+  createInitialExpeditionSignalState,
   formatGainSummary,
   markFirstOnboardingAction,
   roundState,
@@ -43,6 +44,33 @@ import type {
 } from "./types";
 
 export const OPENING_MARKET_ALLEY_DURATION_MS = 15_000;
+export const SIGNAL_CREW_MIN_ROUTE_MS = 45_000;
+export const SIGNAL_CREW_MAX_CHECKS = 4;
+export const SIGNAL_CREW_BONUS_FRACTION = 0.08;
+export const SIGNAL_CREW_MAX_BONUS_FRACTION = 0.32;
+export const SIGNAL_CREW_MIN_COOLDOWN_MS = 8_000;
+export const SIGNAL_CREW_MAX_COOLDOWN_MS = 45_000;
+
+export type ExpeditionSignalBlockReason =
+  | "no_active_route"
+  | "locked"
+  | "short_route"
+  | "cooldown"
+  | "capped";
+
+export interface ExpeditionSignalStatus {
+  eligible: boolean;
+  ready: boolean;
+  capped: boolean;
+  blockReason: ExpeditionSignalBlockReason | null;
+  checksThisRoute: number;
+  checksRemaining: number;
+  cooldownMs: number;
+  nextReadyInMs: number;
+  bonusPerCheckMs: number;
+  bonusMsApplied: number;
+  maxBonusMs: number;
+}
 
 export function canStartExpedition(
   state: GameState,
@@ -91,6 +119,64 @@ export function getRouteDurationMs(state: GameState, routeId: RouteId): number {
   );
 }
 
+export function getSignalCrewCooldownMs(durationMs: number): number {
+  return Math.min(
+    SIGNAL_CREW_MAX_COOLDOWN_MS,
+    Math.max(SIGNAL_CREW_MIN_COOLDOWN_MS, Math.ceil(durationMs / 8))
+  );
+}
+
+export function getExpeditionSignalStatus(
+  state: GameState
+): ExpeditionSignalStatus {
+  const signal = state.expedition.signal ?? createInitialExpeditionSignalState();
+  const durationMs = Math.max(0, state.expedition.durationMs);
+  const bonusPerCheckMs = Math.ceil(durationMs * SIGNAL_CREW_BONUS_FRACTION);
+  const maxBonusMs = Math.ceil(durationMs * SIGNAL_CREW_MAX_BONUS_FRACTION);
+  const checksThisRoute = Math.min(
+    SIGNAL_CREW_MAX_CHECKS,
+    Math.max(0, Math.floor(signal.checksThisRoute))
+  );
+  const bonusMsApplied = Math.min(
+    maxBonusMs,
+    Math.max(0, signal.bonusMsApplied)
+  );
+  const checksRemaining = Math.max(0, SIGNAL_CREW_MAX_CHECKS - checksThisRoute);
+  const nextReadyInMs = Math.max(0, signal.nextReadyAtMs - state.totalElapsedMs);
+  const hasActiveRoute = Boolean(
+    state.expedition.active && state.expedition.routeId
+  );
+  const unlocked = hasSignalCrewUnlocked(state);
+  const longEnough = durationMs >= SIGNAL_CREW_MIN_ROUTE_MS;
+  const capped = checksRemaining <= 0 || bonusMsApplied >= maxBonusMs;
+  const eligible = hasActiveRoute && unlocked && longEnough;
+  const blockReason: ExpeditionSignalBlockReason | null = !hasActiveRoute
+    ? "no_active_route"
+    : !unlocked
+      ? "locked"
+      : !longEnough
+        ? "short_route"
+        : capped
+          ? "capped"
+          : nextReadyInMs > 0
+            ? "cooldown"
+            : null;
+
+  return {
+    eligible,
+    ready: eligible && !capped && nextReadyInMs <= 0,
+    capped,
+    blockReason,
+    checksThisRoute,
+    checksRemaining,
+    cooldownMs: getSignalCrewCooldownMs(durationMs),
+    nextReadyInMs,
+    bonusPerCheckMs,
+    bonusMsApplied,
+    maxBonusMs
+  };
+}
+
 function isOpeningMarketAlleyShakedown(
   state: GameState,
   routeId: RouteId
@@ -99,6 +185,14 @@ function isOpeningMarketAlleyShakedown(
     routeId === "market_alley_ruins" &&
     (state.prestige.currentRunRouteCompletions.market_alley_ruins ?? 0) <= 0 &&
     (state.prestige.lifetimeRouteCompletions.market_alley_ruins ?? 0) <= 0
+  );
+}
+
+function hasSignalCrewUnlocked(state: GameState): boolean {
+  return ALL_ROUTE_IDS.some(
+    (routeId) =>
+      (state.prestige.currentRunRouteCompletions[routeId] ?? 0) > 0 ||
+      (state.prestige.lifetimeRouteCompletions[routeId] ?? 0) > 0
   );
 }
 
@@ -222,6 +316,10 @@ export function startExpedition(state: GameState, routeId: RouteId): GameState {
   spendResources(next.resources, routeCost);
   const seed = nextSeedForExpedition(next);
   const durationMs = getRouteDurationMs(next, routeId);
+  const signal = createInitialExpeditionSignalState();
+  if (hasSignalCrewUnlocked(next) && durationMs >= SIGNAL_CREW_MIN_ROUTE_MS) {
+    signal.nextReadyAtMs = next.totalElapsedMs + getSignalCrewCooldownMs(durationMs);
+  }
 
   next.expedition = {
     active: true,
@@ -231,7 +329,8 @@ export function startExpedition(state: GameState, routeId: RouteId): GameState {
     durationMs,
     expectedCompletionAtMs: next.totalElapsedMs + durationMs,
     cost: routeCost,
-    seed
+    seed,
+    signal
   };
   next.rngSeed = seed;
   next.expeditionCount += 1;
@@ -245,6 +344,40 @@ export function startExpedition(state: GameState, routeId: RouteId): GameState {
       : `${route.name} crew rolled out through the blue gate.`,
     ...next.notifications
   ].slice(0, 8);
+  return roundState(next);
+}
+
+export function signalCrew(state: GameState): GameState {
+  const status = getExpeditionSignalStatus(state);
+  const routeId = state.expedition.routeId;
+  if (!status.ready || !routeId) return state;
+
+  let next = cloneState(state);
+  const seed = next.expedition.seed;
+  const bonusMs = Math.min(
+    status.bonusPerCheckMs,
+    Math.max(0, status.maxBonusMs - status.bonusMsApplied),
+    Math.max(0, next.expedition.remainingMs)
+  );
+  if (bonusMs <= 0) return state;
+
+  next.expedition.signal.checksThisRoute += 1;
+  next.expedition.signal.bonusMsApplied += bonusMs;
+  next.expedition.signal.lastCheckedAtMs = next.totalElapsedMs;
+  next.expedition.signal.nextReadyAtMs =
+    next.totalElapsedMs + status.cooldownMs;
+  next.expedition.expectedCompletionAtMs = Math.max(
+    next.totalElapsedMs,
+    next.expedition.expectedCompletionAtMs - bonusMs
+  );
+  next.expedition.remainingMs = Math.max(
+    0,
+    next.expedition.expectedCompletionAtMs - next.totalElapsedMs
+  );
+
+  if (next.expedition.remainingMs <= 0) {
+    return finishExpedition(next, routeId, seed);
+  }
   return roundState(next);
 }
 

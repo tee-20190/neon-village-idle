@@ -11,6 +11,11 @@ import {
 import { clampResourceBag } from "./finiteCap";
 import { SAVE_VERSION } from "./saveVersion";
 import {
+  getSignalCrewCooldownMs,
+  SIGNAL_CREW_MAX_BONUS_FRACTION,
+  SIGNAL_CREW_MAX_CHECKS
+} from "./expeditions";
+import {
   COMPANION_CODEX_TIERS,
   getCompanionDefinition
 } from "../content/companionDefinitions";
@@ -29,6 +34,7 @@ import {
   createInitialBuildingStates,
   createInitialCompanionsState,
   createInitialDropsState,
+  createInitialExpeditionSignalState,
   createInitialMemoryPrimerState,
   createInitialOnboardingState,
   createInitialSignalArchiveState,
@@ -55,6 +61,7 @@ import type {
   DropInstance,
   DropsState,
   DropSlot,
+  ExpeditionSignalState,
   ExpeditionState,
   GameState,
   MemoryPrimerState,
@@ -1381,7 +1388,44 @@ function normalizeExpedition(
     durationMs,
     expectedCompletionAtMs,
     cost: rawExpedition.cost ?? { ...route.cost },
-    seed: rawExpedition.seed ?? 0
+    seed: rawExpedition.seed ?? 0,
+    signal: normalizeExpeditionSignal(
+      rawExpedition.signal,
+      durationMs,
+      startedAtMs
+    )
+  };
+}
+
+function normalizeExpeditionSignal(
+  rawSignal: Partial<ExpeditionSignalState> | undefined,
+  durationMs: number,
+  startedAtMs: number
+): ExpeditionSignalState {
+  const fallback = createInitialExpeditionSignalState();
+  fallback.nextReadyAtMs = startedAtMs + getSignalCrewCooldownMs(durationMs);
+  if (!isRecord(rawSignal)) return fallback;
+
+  const maxBonusMs = Math.ceil(durationMs * SIGNAL_CREW_MAX_BONUS_FRACTION);
+  return {
+    checksThisRoute: Math.min(
+      SIGNAL_CREW_MAX_CHECKS,
+      Math.floor(
+        normalizeFiniteNumber(rawSignal.checksThisRoute, fallback.checksThisRoute)
+      )
+    ),
+    bonusMsApplied: Math.min(
+      maxBonusMs,
+      normalizeFiniteNumber(rawSignal.bonusMsApplied, fallback.bonusMsApplied)
+    ),
+    lastCheckedAtMs: normalizeFiniteNumber(
+      rawSignal.lastCheckedAtMs,
+      fallback.lastCheckedAtMs
+    ),
+    nextReadyAtMs: normalizeFiniteNumber(
+      rawSignal.nextReadyAtMs,
+      fallback.nextReadyAtMs
+    )
   };
 }
 

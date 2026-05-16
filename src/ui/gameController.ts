@@ -41,6 +41,7 @@ import {
   purchaseWatershedUpgrade,
   pressWorkshopSmartPlan,
   resetWatershedGeneration,
+  signalCrew,
   syncAchievements,
   startRainlineCondition,
   talkToMiri,
@@ -85,6 +86,7 @@ import {
   recordPlaytestMajorExpeditionAttempt,
   recordPlaytestManualConversion,
   recordPlaytestPanelOpen,
+  recordPlaytestRouteSignal,
   recordPlaytestStateTransition,
   recordPlaytestWatershedAttempt,
   recordPlaytestZoneEntered
@@ -319,6 +321,13 @@ export function useGameController(callbacks: GameControllerCallbacks = {}) {
     );
   }, [mutate]);
 
+  const pressSignalCrew = useCallback(() => {
+    mutate(
+      signalCrew,
+      (previous, next) => recordPlaytestRouteSignal(previous, next)
+    );
+  }, [mutate]);
+
   const enterHubZone = useCallback((zoneId: HubZoneId) => {
     recordPlaytestZoneEntered(game.currentZoneId, zoneId, game);
     setGame((current) =>
@@ -417,6 +426,7 @@ export function useGameController(callbacks: GameControllerCallbacks = {}) {
     pressCoreConvertParts,
     pressCorePackSupplies,
     startCoreDispatch,
+    pressSignalCrew,
     buyUpgrade: (upgradeId: UpgradeId) =>
       mutate((state) => buyUpgrade(state, upgradeId)),
     pressGlowhouseBiomass: () => mutate(pressGlowhouseBiomass),

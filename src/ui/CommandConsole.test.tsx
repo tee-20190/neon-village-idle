@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { CommandConsole } from "./CommandConsole";
-import { getRunObjective } from "../sim/core";
+import { advanceGame, getRunObjective, startExpedition } from "../sim/core";
 import {
   createEmptyRouteCompletions,
   createInitialGameState
@@ -287,6 +287,10 @@ describe("CommandConsole", () => {
         .querySelector(".command-core-grid button[data-next-action='true']")
         ?.textContent
     ).toContain("Grow");
+    expect(
+      container.querySelector(".command-core-card .command-primary-button")
+    ).toBeNull();
+    expect(screen.queryByRole("button", { name: "Open Grow" })).toBeNull();
   });
 
   it("keeps starter route objective copy aligned with manual route choice", () => {
@@ -373,6 +377,100 @@ describe("CommandConsole", () => {
     expect(routes.textContent).toContain("Biomass production is 10% higher.");
   });
 
+  it("keeps Lantern Check hidden during the first active shakedown route", () => {
+    const base = {
+      ...createInitialGameState(0),
+      resources: {
+        ...createInitialGameState(0).resources,
+        supplies: 1
+      }
+    };
+    const game = startExpedition(base, "market_alley_ruins");
+    const objective = getRunObjective(game);
+
+    render(
+      <CommandConsole
+        game={game}
+        objective={objective}
+        activePanel="expedition_gate"
+        selectedRoute="market_alley_ruins"
+        availableRoutes={["market_alley_ruins"]}
+        routeReturnSummary={null}
+        village={<div>Mock village payoff</div>}
+        onOpenPanel={vi.fn()}
+        onCoreAction={vi.fn()}
+        onActivateObjective={vi.fn()}
+        onSelectRoute={vi.fn()}
+        onStartRoute={vi.fn()}
+        onBuyUpgrade={vi.fn()}
+        onCompleteProject={vi.fn()}
+        onSelectDrop={vi.fn()}
+        onEquipDrop={vi.fn()}
+        onAcknowledgeDropReveal={vi.fn()}
+        onAcknowledgeAllDropReveals={vi.fn()}
+      />
+    );
+
+    expect(screen.getByLabelText("Route in progress").textContent).toContain(
+      "Crew lantern"
+    );
+    expect(screen.queryByLabelText("Lantern Check")).toBeNull();
+  });
+
+  it("mounts Signal Crew inside the active route block after the first route return", () => {
+    const base = makeFirstOptimizationState({ includeDrop: false });
+    const running = startExpedition(
+      {
+        ...base,
+        resources: {
+          ...base.resources,
+          supplies: 1
+        }
+      },
+      "market_alley_ruins"
+    );
+    const game = advanceGame(running, 8_000);
+    const objective = getRunObjective(game);
+    const onSignalCrew = vi.fn();
+
+    render(
+      <CommandConsole
+        game={game}
+        objective={objective}
+        activePanel="expedition_gate"
+        selectedRoute="market_alley_ruins"
+        availableRoutes={["market_alley_ruins", "flooded_server_farm"]}
+        routeReturnSummary={null}
+        village={<div>Mock village payoff</div>}
+        onOpenPanel={vi.fn()}
+        onCoreAction={vi.fn()}
+        onActivateObjective={vi.fn()}
+        onSelectRoute={vi.fn()}
+        onStartRoute={vi.fn()}
+        onSignalCrew={onSignalCrew}
+        onBuyUpgrade={vi.fn()}
+        onCompleteProject={vi.fn()}
+        onSelectDrop={vi.fn()}
+        onEquipDrop={vi.fn()}
+        onAcknowledgeDropReveal={vi.fn()}
+        onAcknowledgeAllDropReveals={vi.fn()}
+      />
+    );
+
+    const signal = screen.getByLabelText("Lantern Check");
+    expect(signal.textContent).toContain("Shortens this route only");
+    expect(signal.textContent).toContain("0/4 checks - 0:00 saved");
+    expect(screen.getByLabelText("First session step rail").textContent).not.toContain(
+      "Signal"
+    );
+
+    fireEvent.click(screen.getByRole("button", {
+      name: "Signal crew - shave 0:05"
+    }));
+
+    expect(onSignalCrew).toHaveBeenCalledTimes(1);
+  });
+
   it("shows the dev playtest probe when explicitly provided", () => {
     const game = makeFirstOptimizationState();
     const objective = getRunObjective(game);
@@ -399,6 +497,9 @@ describe("CommandConsole", () => {
             partsToSuppliesClicks: 2,
             routeStarts: 1,
             routeFinishes: 0,
+            routeSignalAttempts: 0,
+            routeSignalsApplied: 0,
+            routeSignalBonusMs: 0,
             firstStarterRouteId: "market_alley_ruins",
             firstStarterRouteStartedAt: 120_000,
             firstStarterRouteFinishedAt: null,

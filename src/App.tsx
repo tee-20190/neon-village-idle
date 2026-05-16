@@ -1188,6 +1188,7 @@ function App() {
           onActivateObjective={activateRunObjective}
           onSelectRoute={controller.selectRoute}
           onStartRoute={() => controller.startCoreDispatch(selectedRoute)}
+          onSignalCrew={controller.pressSignalCrew}
           onBuyUpgrade={controller.buyUpgrade}
           onCompleteProject={controller.completeProject}
           onSelectDrop={controller.selectDropInstance}

@@ -74,6 +74,7 @@ vi.mock("./village/PhaserVillage", () => ({
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  window.history.replaceState(null, "", "/");
   window.localStorage.removeItem(STORAGE_KEY);
   window.localStorage.removeItem(STORAGE_BACKUP_KEY);
   window.localStorage.removeItem(USER_SETTINGS_KEY);
@@ -90,6 +91,29 @@ async function continueVillage() {
 }
 
 describe("App atlas wiring", () => {
+  it("wires command-console Signal Crew clicks into the controller", async () => {
+    window.history.pushState(
+      null,
+      "",
+      "/?commandConsole=1&qaState=command-signal-ready"
+    );
+
+    render(<App />);
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Signal crew - shave 0:05" })
+    );
+
+    await waitFor(() =>
+      expect(screen.getByLabelText("Lantern Check").textContent).toContain(
+        "1/4 checks"
+      )
+    );
+    expect(screen.getByLabelText("Lantern Check").textContent).toContain(
+      "0:05 saved"
+    );
+  });
+
   it("boots on the title screen before mounting the village shell", async () => {
     render(<App />);
 

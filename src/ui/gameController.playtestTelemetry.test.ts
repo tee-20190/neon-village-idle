@@ -1,6 +1,12 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createInitialGameState, markBuildingVisited } from "../sim/core";
+import {
+  advanceGame,
+  createEmptyRouteCompletions,
+  createInitialGameState,
+  markBuildingVisited,
+  startExpedition
+} from "../sim/core";
 import type { GameState } from "../sim/types";
 import { saveGameToLocalStorage, STORAGE_KEY } from "./localStorageSave";
 import { useGameController } from "./gameController";
@@ -98,6 +104,23 @@ describe("game controller playtest telemetry", () => {
       2
     );
   });
+
+  it("presses Signal Crew through the controller", () => {
+    vi.useFakeTimers();
+    saveGameToLocalStorage(makeSignalCrewReady());
+
+    const { result } = renderHook(() => useGameController());
+    const remainingBefore = result.current.game.expedition.remainingMs;
+
+    act(() => {
+      result.current.pressSignalCrew();
+    });
+
+    expect(result.current.game.expedition.remainingMs).toBe(
+      remainingBefore - 4_800
+    );
+    expect(result.current.game.expedition.signal.checksThisRoute).toBe(1);
+  });
 });
 
 function makeMarketExpeditionReady(): GameState {
@@ -129,6 +152,26 @@ function makeRooftopBatchReady(): GameState {
       supplies: 0
     }
   };
+}
+
+function makeSignalCrewReady(): GameState {
+  const routeCompletions = {
+    ...createEmptyRouteCompletions(),
+    market_alley_ruins: 1
+  };
+  const ready = {
+    ...createInitialGameState(),
+    resources: {
+      ...createInitialGameState().resources,
+      supplies: 1
+    },
+    prestige: {
+      ...createInitialGameState().prestige,
+      currentRunRouteCompletions: routeCompletions,
+      lifetimeRouteCompletions: routeCompletions
+    }
+  };
+  return advanceGame(startExpedition(ready, "market_alley_ruins"), 8_000);
 }
 
 function withOnboardingActions(
