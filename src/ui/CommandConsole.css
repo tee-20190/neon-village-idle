@@ -2408,7 +2408,7 @@
 
 .command-console[data-route-return="true"] .command-step-buttons,
 .command-console[data-focus="projects"] .command-step-buttons {
-  grid-template-columns: minmax(0, 2.2fr) repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 2.2fr);
 }
 
 .command-step-buttons button {
@@ -2445,7 +2445,6 @@
 }
 
 .command-step-buttons .command-step-spend {
-  order: -1;
   border-color: rgba(255, 202, 122, 0.66);
   background:
     linear-gradient(135deg, rgba(255, 202, 122, 0.16), transparent 62%),
@@ -3150,10 +3149,6 @@
     min-height: 48px;
     padding: 5px 3px;
     text-align: center;
-  }
-
-  .command-step-buttons .command-step-spend {
-    order: 0;
   }
 
   .command-step-buttons span {
