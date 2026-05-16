@@ -2589,7 +2589,7 @@ function getObjectiveActionLabel(objective: RunObjective): string {
 
   switch (objective.id) {
     case "visit_greenhouse":
-      return "Open Glowhouse";
+      return "Open Grow";
     case "visit_workshop":
       return "Open Solder Nook";
     case "visit_expedition_gate":

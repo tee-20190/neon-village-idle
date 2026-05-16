@@ -358,7 +358,7 @@ describe("simulation core", () => {
       description:
         "Open the Glowhouse, then press the highlighted Grow once button. Biomass starts the parts-to-supplies route chain.",
       status: "active",
-      actionLabel: "Open Glowhouse",
+      actionLabel: "Open Grow",
       targetPanel: "greenhouse",
       targetBuildingId: "greenhouse"
     });

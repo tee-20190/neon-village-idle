@@ -512,6 +512,8 @@ function ConsoleSidePanel({
   readonly onAcknowledgeDropReveal: (instanceId: number) => void;
   readonly onAcknowledgeAllDropReveals: () => void;
 }) {
+  const showCommonsConsequence = activeFocus !== "projects";
+
   return (
     <aside
       className={[
@@ -532,12 +534,14 @@ function ConsoleSidePanel({
         <span>{getSidePanelEyebrow(activeFocus, routeReturnSummary)}</span>
         <strong>{getSidePanelTitle(activeFocus, displayObjective, selectedRoute)}</strong>
       </div>
-      <ConsolePaperNoteOverlay
-        game={game}
-        objective={displayObjective}
-        routeReturnSummary={routeReturnSummary}
-      />
-      {routeReturnSummary && (
+      {showCommonsConsequence && (
+        <ConsolePaperNoteOverlay
+          game={game}
+          objective={displayObjective}
+          routeReturnSummary={routeReturnSummary}
+        />
+      )}
+      {routeReturnSummary && showCommonsConsequence && (
         <ConsoleReturnCausalityChain
           summary={routeReturnSummary}
           payoff={payoff}
@@ -1074,6 +1078,9 @@ function ConsoleProjectLane({
   const selectedDrop = lockerView.selectedItem;
   const primaryProject =
     rows.find((row) => row.affordable || row.objective) ?? rows[0] ?? null;
+  const secondaryRows = primaryProject
+    ? rows.filter((row) => row.projectId !== primaryProject.projectId)
+    : rows;
 
   return (
     <section className="command-card command-project-card" aria-label="Project Board">
@@ -1096,19 +1103,25 @@ function ConsoleProjectLane({
           onAcknowledgeAllDropReveals={onAcknowledgeAllDropReveals}
         />
       )}
+      {primaryProject && (
+        <div className="command-project-primary-slot">
+          <ConsoleProjectRow
+            row={primaryProject}
+            primary
+            onCompleteProject={onCompleteProject}
+          />
+        </div>
+      )}
       <div className="command-project-list">
-        {rows.map((row) => (
+        {secondaryRows.map((row) => (
           <ConsoleProjectRow
             key={row.projectId}
             row={row}
-            primary={primaryProject?.projectId === row.projectId}
+            primary={false}
             onCompleteProject={onCompleteProject}
           />
         ))}
       </div>
-      {primaryProject && (
-        <ConsoleProjectPreview projectId={primaryProject.projectId} />
-      )}
     </section>
   );
 }
@@ -1126,6 +1139,7 @@ function ConsoleProjectRow({
 
   return (
     <article
+      aria-label={`${row.project.name} project`}
       className={[
         "command-project-row",
         primary ? "primary" : "",
@@ -1150,14 +1164,19 @@ function ConsoleProjectRow({
         <strong>{row.project.name}</strong>
       </div>
       {!collapsed && (
-        <>
-          <p>
-            <b>Cost</b> {formatCostList(row.project.cost)}
-          </p>
-          <p>
-            <b>Effect</b> {row.project.effects.join(" ")}
-          </p>
-        </>
+        <dl
+          className="command-project-ledger"
+          aria-label={`${row.project.name} cost and effect`}
+        >
+          <div>
+            <dt>Cost</dt>
+            <dd>{formatCostList(row.project.cost)}</dd>
+          </div>
+          <div>
+            <dt>Effect</dt>
+            <dd>{row.project.effects.join(" ")}</dd>
+          </div>
+        </dl>
       )}
       {primary && !collapsed && (
         <div className="command-project-before-after" aria-hidden="true">
@@ -1167,10 +1186,10 @@ function ConsoleProjectRow({
           <i />
         </div>
       )}
-      <small>{row.stateCopy}</small>
+      <small className="command-project-state-copy">{row.stateCopy}</small>
       {collapsed ? (
         <span className="command-project-chip-state">
-          {row.lockReason ?? "Later"}
+          Locked
         </span>
       ) : (
         <button
@@ -1185,7 +1204,7 @@ function ConsoleProjectRow({
             : row.lockReason
               ? "Locked"
               : row.affordable
-                ? "Build project"
+                ? `Build ${row.project.shortName}`
                 : "Need resources"}
         </button>
       )}
@@ -1425,6 +1444,13 @@ function ConsoleStepRail({
   const lockerView = getDispatchLockerView(game);
   const selectedDrop = lockerView.selectedItem;
   const hasEquipFirst = Boolean(selectedDrop && !selectedDrop.equipped);
+  const buildStepProject =
+    objective.targetPanel === "project_board" && objective.targetProjectId
+      ? PROJECTS[objective.targetProjectId]
+      : null;
+  const canBuildStepProject = Boolean(
+    buildStepProject && objective.availableNow !== false
+  );
   const showSpend =
     Boolean(routeReturnSummary) ||
     objective.targetPanel === "project_board" ||
@@ -1479,12 +1505,16 @@ function ConsoleStepRail({
             }}
           >
             <span>5</span>
-            <strong>{hasEquipFirst ? "Equip" : "Spend"}</strong>
+            <strong>
+              {hasEquipFirst ? "Equip" : canBuildStepProject ? "Build" : "Spend"}
+            </strong>
             {routeReturnSummary && <em>New</em>}
             <small>
               {hasEquipFirst
                 ? selectedDrop?.definition.name
-                : routeReturnSummary?.nextTitle ?? "Open Project Board"}
+                : buildStepProject
+                  ? buildStepProject.name
+                  : routeReturnSummary?.nextTitle ?? "Open Project Board"}
             </small>
           </button>
         )}

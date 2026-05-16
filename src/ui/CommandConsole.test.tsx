@@ -71,12 +71,6 @@ describe("CommandConsole", () => {
     expect(locker.textContent).toContain("Equip shortens route timers.");
     expect(within(locker).getByRole("button", { name: "Equip Charm" })).toBeTruthy();
 
-    const payoff = screen.getByLabelText("Commons consequence");
-    expect(payoff.textContent).toContain("First clear");
-    expect(payoff.textContent).toContain("Next");
-    expect(payoff.textContent).toContain("Why");
-    expect(payoff.textContent).toContain("Lantern Bead can change the next run");
-
     const stepRail = screen.getByLabelText("First session step rail");
     expect(stepRail.textContent).toContain("Grow");
     expect(stepRail.textContent).toContain("Convert");
@@ -124,12 +118,64 @@ describe("CommandConsole", () => {
       />
     );
 
-    const payoff = screen.getByLabelText("Commons consequence");
-    expect(payoff.textContent).toContain("Skylights can visibly change the Commons");
-    expect(payoff.textContent).toContain("Market Alley Ruins first clear added +20 scrap, +1 route data.");
-    expect(payoff.textContent).toContain("Glowhouse gutters are still dark");
-    expect(payoff.textContent).toContain("Biomass production is 10% higher.");
-    expect(screen.getByRole("button", { name: "Build project" })).toBeTruthy();
+    const skylights = screen.getByLabelText("Patch Glowhouse Skylights project");
+    expect(skylights.textContent).toContain("Affordable");
+    expect(skylights.textContent).toContain("Cost");
+    expect(skylights.textContent).toContain("28 scrap, 75 biomass");
+    expect(skylights.textContent).toContain("Effect");
+    expect(skylights.textContent).toContain("Biomass production is 10% higher.");
+    expect(skylights.textContent).toContain("Adds patched skylights to the Glowhouse.");
+    expect(screen.getByRole("button", { name: "Build Skylights" })).toBeTruthy();
+  });
+
+  it("keeps first buildable project cost and effect visible before Build", () => {
+    const game = makeFirstOptimizationState({ includeDrop: false });
+    const objective = getRunObjective(game);
+
+    render(
+      <CommandConsole
+        game={game}
+        objective={objective}
+        activePanel="project_board"
+        selectedRoute="flooded_server_farm"
+        availableRoutes={["market_alley_ruins", "flooded_server_farm"]}
+        routeReturnSummary={null}
+        village={<div>Mock village payoff</div>}
+        onOpenPanel={vi.fn()}
+        onCoreAction={vi.fn()}
+        onActivateObjective={vi.fn()}
+        onSelectRoute={vi.fn()}
+        onStartRoute={vi.fn()}
+        onBuyUpgrade={vi.fn()}
+        onCompleteProject={vi.fn()}
+        onSelectDrop={vi.fn()}
+        onEquipDrop={vi.fn()}
+        onAcknowledgeDropReveal={vi.fn()}
+        onAcknowledgeAllDropReveals={vi.fn()}
+      />
+    );
+
+    const skylights = screen.getByLabelText("Patch Glowhouse Skylights project");
+    const ledger = within(skylights).getByLabelText(
+      "Patch Glowhouse Skylights cost and effect"
+    );
+
+    expect(ledger.textContent).toContain("Cost");
+    expect(ledger.textContent).toContain("28 scrap, 75 biomass");
+    expect(ledger.textContent).toContain("Effect");
+    expect(ledger.textContent).toContain("Biomass production is 10% higher.");
+    expect(ledger.textContent).toContain("Adds patched skylights to the Glowhouse.");
+    const skylightsText = skylights.textContent ?? "";
+    expect(skylightsText.indexOf("Cost")).toBeLessThan(
+      skylightsText.indexOf("Build Skylights")
+    );
+    expect(skylightsText.indexOf("Effect")).toBeLessThan(
+      skylightsText.indexOf("Build Skylights")
+    );
+
+    const beacon = screen.getByLabelText("Rig Lantern Gate Beacon project");
+    expect(beacon.textContent).toContain("Complete Patch Glowhouse Skylights.");
+    expect(beacon.textContent).toContain("Locked");
   });
 
   it("shows equipped route-find consequence after the first equip", () => {

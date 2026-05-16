@@ -78,7 +78,7 @@ const INTRO_OBJECTIVES: ObjectiveRule[] = [
         "Open the Glowhouse, then press the highlighted Grow once button. Biomass starts the parts-to-supplies route chain.",
       status: "active",
       priority: 90,
-      actionLabel: "Open Glowhouse",
+      actionLabel: "Open Grow",
       availableNow: true,
       targetPanel: "greenhouse",
       targetBuildingId: "greenhouse"

@@ -211,3 +211,13 @@ Source: same Claude Design reference, focused on Board 04 handoff cards for `STA
 - Visual QA now captures command-console Glowhouse station, Solder Nook Convert, Solder Nook Pack, Route Manifest, and Project Board Archive states across desktop, tablet, and mobile. Latest report: `test-results/visual-qa/latest/summary.md`; screenshots: `test-results/visual-qa/latest/screenshots/`.
 - Proof run: `npm.cmd test -- TitleScreen CommandWorldStage CommandConsole qaState reducedMotionVisualContract`; `npm.cmd test -- App CommandConsole gameController progressionModifiers playtestTelemetry core villageProjects balanceSimulation`; `npm.cmd run build`; `npm.cmd run visual:qa`; browser smoke at `http://127.0.0.1:5173/` and `http://127.0.0.1:5173/?commandConsole=1`; `git diff --check`.
 - Intentionally delayed: Atlas, Dispatch Locker, Rainline Dock, Sister returns, Companion Habitat, Prestige, final station raster plates, `manifest_table`, `project_board`, and station hero plate production. This slice ships runtime-safe CSS/SVG proof layers only.
+
+## AI-Surrogate Project-Effect Repair - 2026-05-15
+
+Source: Opus 4.7 AI-surrogate first-session run after Slice 3 (`e7b40c8`). The surrogate passed first route start, route active, route return, and next-goal handoff, but failed strict project-effect comprehension because the first Project Board card did not visibly show what `Patch Glowhouse Skylights` costs and does before Build.
+
+- Fixed locally in `src/ui/CommandConsole.tsx` and `src/ui/CommandConsole.css`: Project Board focus now prioritizes the Board ledger itself, pins the first buildable project as a civic paper ledger, shows `Cost` and `Effect` before `Build Skylights`, and keeps the Build action visible on desktop and mobile.
+- First locked downstream rows now show prerequisite/state copy when space allows, such as `Complete Patch Glowhouse Skylights.` and `Complete Rig Lantern Gate Beacon.`
+- Small opening CTA copy fix: the starter objective now says `Open Grow` instead of `Open Glowhouse`, while the actual loop-advancing command remains the highlighted Grow action.
+- Proof run: `npm.cmd test -- CommandConsole CommandConsoleStationBackdrop`; `npm.cmd run build`; `npm.cmd run visual:qa`; `git diff --check`. Manual screenshot check: `test-results/visual-qa/latest/screenshots/desktop-720p__command-console-project.png` and `test-results/visual-qa/latest/screenshots/mobile__command-console-project.png` show Cost, Effect, and Build without row clipping.
+- This repair plausibly closes the surrogate's project-effect blocker, but it is still not a human verdict. Rerun the surrogate or the three-session human command-console gate before raster production.
