@@ -55,7 +55,12 @@ import {
   CommandWorldStageOverlay,
   getCommandWorldStageState
 } from "./CommandWorldStage";
+import {
+  CommandStationBackdrop,
+  getCommandStationBackdropState
+} from "./CommandStationBackdrop";
 import "./CommandConsole.css";
+import "./CommandStationBackdrop.css";
 
 export type CommandConsoleAction = "grow" | "convert" | "pack" | "dispatch";
 
@@ -148,6 +153,14 @@ export function CommandConsole({
     routeReturnSummary,
     reducedMotion
   });
+  const stationBackdrop = getCommandStationBackdropState({
+    game,
+    objective: displayObjective,
+    focus,
+    selectedRoute,
+    routeReturnSummary,
+    reducedMotion
+  });
 
   return (
     <section
@@ -155,6 +168,8 @@ export function CommandConsole({
       data-payoff-kind={payoff.kind}
       data-route-return={routeReturnSummary ? "true" : "false"}
       data-focus={focus}
+      data-station-screen={stationBackdrop.screenId}
+      data-station-activity={stationBackdrop.activity}
       data-world-screen={worldStage.screenId}
       data-world-phase={worldStage.phase}
       aria-label="Command console prototype"
@@ -171,6 +186,7 @@ export function CommandConsole({
       >
         <div className="command-village-viewport">{village}</div>
         <CommandWorldStageOverlay bindings={worldStage} />
+        <CommandStationBackdrop bindings={stationBackdrop} placement="stage" />
         <ConsoleStageCausalityCue
           payoff={payoff}
           routeReturnSummary={routeReturnSummary}
@@ -181,6 +197,7 @@ export function CommandConsole({
         objective={objective}
         displayObjective={displayObjective}
         activeFocus={focus}
+        stationBackdrop={stationBackdrop}
         payoff={payoff}
         selectedRoute={selectedRoute}
         availableRoutes={availableRoutes}
@@ -455,6 +472,7 @@ function ConsoleSidePanel({
   objective,
   displayObjective,
   activeFocus,
+  stationBackdrop,
   payoff,
   selectedRoute,
   availableRoutes,
@@ -476,6 +494,7 @@ function ConsoleSidePanel({
   readonly objective: RunObjective;
   readonly displayObjective: RunObjective;
   readonly activeFocus: ConsoleFocus;
+  readonly stationBackdrop: ReturnType<typeof getCommandStationBackdropState>;
   readonly payoff: VillagePayoffState;
   readonly selectedRoute: RouteId;
   readonly availableRoutes: readonly RouteId[];
@@ -503,9 +522,12 @@ function ConsoleSidePanel({
         .filter(Boolean)
         .join(" ")}
       data-focus={activeFocus}
+      data-station-screen={stationBackdrop.screenId}
+      data-station-activity={stationBackdrop.activity}
       data-payoff-kind={payoff.kind}
       aria-label="Context panel"
     >
+      <CommandStationBackdrop bindings={stationBackdrop} />
       <div className="command-side-panel-header">
         <span>{getSidePanelEyebrow(activeFocus, routeReturnSummary)}</span>
         <strong>{getSidePanelTitle(activeFocus, displayObjective, selectedRoute)}</strong>
@@ -726,9 +748,9 @@ function ConsoleCoreLane({
             key={action.id}
             type="button"
             className={action.active ? "active" : ""}
-            data-role={getCoreActionRole(action, primaryActionId)}
+            data-role={getCorePanelActionRole(action)}
+            data-next-action={action.id === primaryActionId ? "true" : undefined}
             disabled={!action.enabled}
-            aria-current={action.id === primaryActionId ? "step" : undefined}
             onClick={() => onAction(action.id)}
           >
             <strong>{action.label}</strong>
@@ -1714,6 +1736,14 @@ function getCoreActionRole(
   if (action.id === primaryActionId) return "primary";
   if (action.id === "dispatch" && action.enabled) return "ceremony";
   return action.enabled ? "support" : "status";
+}
+
+function getCorePanelActionRole(
+  action: ConsoleCoreActionDescriptor
+): "ceremony" | "support" | "status" {
+  if (!action.enabled) return "status";
+  if (action.id === "dispatch") return "ceremony";
+  return "support";
 }
 
 function getStepActionRole(

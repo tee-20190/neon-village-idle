@@ -2342,8 +2342,7 @@
     rgba(255, 202, 122, 0.06);
 }
 
-.command-step-buttons button[data-role="primary"],
-.command-core-grid button[data-role="primary"] {
+.command-step-buttons button[data-role="primary"] {
   border-color: rgba(132, 247, 213, 0.74);
   background:
     linear-gradient(180deg, rgba(132, 247, 213, 0.22), rgba(132, 247, 213, 0.08)),
@@ -2362,8 +2361,7 @@
   box-shadow: 0 0 14px rgba(132, 247, 213, 0.22);
 }
 
-.command-step-buttons button[data-role="primary"] strong,
-.command-core-grid button[data-role="primary"] strong {
+.command-step-buttons button[data-role="primary"] strong {
   color: var(--console-mint);
 }
 
@@ -3196,7 +3194,13 @@
   }
 
   .command-project-row {
+    grid-template-columns: minmax(0, 1fr);
     padding: 7px;
+  }
+
+  .command-project-row[data-primary="true"],
+  .command-project-row[data-collapsed="true"] {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .command-project-row p {
@@ -3205,6 +3209,17 @@
 
   .command-project-before-after {
     display: none;
+  }
+
+  .command-project-row button,
+  .command-project-chip-state {
+    grid-row: auto;
+    grid-column: 1;
+    justify-self: stretch;
+    width: 100%;
+    min-width: 0;
+    text-align: center;
+    white-space: normal;
   }
 
   .command-step-buttons button {
@@ -3220,7 +3235,6 @@
   .command-resource-chip em,
   .command-stage-route-line path,
   .command-step-buttons button[data-role="primary"],
-  .command-core-grid button[data-role="primary"],
   .command-route-progress-track i {
     animation: none !important;
     transition: none !important;

@@ -203,6 +203,46 @@ describe("CommandConsole", () => {
     expect(onBuyUpgrade).toHaveBeenCalledWith("better_grow_lights");
   });
 
+  it("keeps the step rail as the only primary Grow action", () => {
+    const game = createInitialGameState(0);
+    const objective = getRunObjective(game);
+
+    const { container } = render(
+      <CommandConsole
+        game={game}
+        objective={objective}
+        activePanel="greenhouse"
+        selectedRoute="market_alley_ruins"
+        availableRoutes={["market_alley_ruins", "flooded_server_farm"]}
+        routeReturnSummary={null}
+        village={<div>Mock village payoff</div>}
+        onOpenPanel={vi.fn()}
+        onCoreAction={vi.fn()}
+        onActivateObjective={vi.fn()}
+        onSelectRoute={vi.fn()}
+        onStartRoute={vi.fn()}
+        onBuyUpgrade={vi.fn()}
+        onCompleteProject={vi.fn()}
+        onSelectDrop={vi.fn()}
+        onEquipDrop={vi.fn()}
+        onAcknowledgeDropReveal={vi.fn()}
+        onAcknowledgeAllDropReveals={vi.fn()}
+      />
+    );
+
+    expect(
+      container.querySelectorAll(".command-step-buttons button[data-role='primary']")
+    ).toHaveLength(1);
+    expect(
+      container.querySelectorAll(".command-core-grid button[data-role='primary']")
+    ).toHaveLength(0);
+    expect(
+      container
+        .querySelector(".command-core-grid button[data-next-action='true']")
+        ?.textContent
+    ).toContain("Grow");
+  });
+
   it("keeps starter route objective copy aligned with manual route choice", () => {
     const game = makeStarterRoutePrepState();
     const objective = getRunObjective(game);

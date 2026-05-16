@@ -73,6 +73,15 @@ const MATRIX_ROWS = [
       "animation: none",
       "opacity: 0.62"
     ]
+  },
+  {
+    id: "command-station-backdrop",
+    file: "src/ui/CommandStationBackdrop.css",
+    snippets: [
+      ".command-station-backdrop[data-reduced-motion=\"true\"] *",
+      "animation: none",
+      "@media (prefers-reduced-motion: reduce)"
+    ]
   }
 ] as const;
 
@@ -80,6 +89,7 @@ const VISUAL_CSS_FILES = [
   "src/App.css",
   "src/ui/TitleScreen.css",
   "src/ui/CommandConsole.css",
+  "src/ui/CommandStationBackdrop.css",
   "src/village/RainlinePlate.css",
   "src/village/HubZonePlate.css",
   "src/ui/DispatchLockerPanel.css",
