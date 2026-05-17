@@ -21,6 +21,7 @@ vite.config.d.ts
 output/playwright
 .claude/
 gpt55-pro-extended-context-*/
+CLAUDE_DESIGN_*/
 
 # Generated browser profiles and smoke artifacts
 output/

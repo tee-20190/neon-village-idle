@@ -24,7 +24,11 @@ If testers use the village for mood but not navigation, that is a success signal
 
 - Run the local dev build with `npm.cmd run dev`.
 - Test `http://127.0.0.1:5173/?commandConsole=1`.
-- Use a fresh save for every session. Prefer a clean browser profile or clear local storage before the tester starts.
+- Use a fresh save for every session. Prefer a clean browser profile or isolated browser context, then navigate directly to `/?commandConsole=1`.
+- Allowed moderator reset path: open `/?commandConsole=1&playtestProbe=1`, click `Reset run`, confirm a zero-state start, then return to plain `/?commandConsole=1` before handing control to the tester if the probe panel would affect the session.
+- Before recording, confirm `expeditionCount` is `0`, all resources are zero, the first objective is `Grow once in the Glowhouse`, and the command-console rail starts at the beginning of the path.
+- Do not use DevTools `localStorage.clear()` plus reload on an already-running progressed page; the live app can re-save in-memory progress during unload/reload and invalidate freshness.
+- Do not reuse a browser profile between testers unless the probe reset flow has run and the zero-state start is confirmed.
 - Do not use QA states for human sessions.
 - Run three short sessions first, 20-30 minutes each.
 - Preferred mix: one idle-game-fluent tester, one non-idle tester, and one observed self-play only if outside testers are not immediately available.
