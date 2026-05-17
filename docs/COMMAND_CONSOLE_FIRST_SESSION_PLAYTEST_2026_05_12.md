@@ -20,6 +20,46 @@ If testers still fail project/equip causality, stop UI-shell work and fix reward
 
 If testers use the village for mood but not navigation, that is a success signal.
 
+## Playtest Freeze / Run Sheet - 2026-05-17
+
+Candidate under test: `main` at `85e0e0d` (`Repair command console visual maturity gaps`, commit date 2026-05-16).
+
+Freeze rule: do not make gameplay, UI, content, visual, balance, audio, default-promotion, live-link, or Signal Crew expansion changes before the three short sessions unless the change is required to fix an invalid-session setup problem.
+
+Zero-state preflight before every tester:
+
+- Start the local app with `npm.cmd run dev`.
+- Open `http://127.0.0.1:5173/?commandConsole=1&playtestProbe=1`.
+- Click `Reset run`.
+- Confirm `expeditionCount` is `0`, all resources are zero, the first objective is `Grow once in the Glowhouse`, and the command-console rail starts at the beginning of the path.
+- Return to `http://127.0.0.1:5173/?commandConsole=1`.
+- Confirm the probe controls are not visible before handing control to the tester.
+
+Short-session rows:
+
+| Session | Tester type | Zero-state confirmed? | First loop comprehension verdict | Signal Crew observation | Invalid session? | Notes / quotes |
+|---|---|---|---|---|---|---|
+| T1 |  |  |  |  |  |  |
+| T2 |  |  |  |  |  |  |
+| T3 |  |  |  |  |  |  |
+
+Signal Crew observation: watch whether Manual Signal Crew / Lantern Check feels helpful, invisible, distracting, or like another waiting chore after the first route return. Do not count Signal Crew as a pass condition. Only count it as a repair item if it distracts from route return, project payoff, equip payoff, or next-action comprehension.
+
+Invalid-session criteria:
+
+- The run did not start from the confirmed zero state.
+- The tester saw or used the probe panel during the measured session.
+- The tester used a QA state, stale browser profile, or already-progressed save.
+- The moderator explained the layout, resource chain, route payoff, project effect, equip effect, Signal Crew, or next goal before the measured moment.
+- The tester received coaching before a recorded stall made the session non-clean.
+
+Post-batch decision mapping:
+
+- If all three testers understand route return, first project/equip payoff, and the next action without coaching, run `docs/EA_FIRST_SESSION_PLAYTEST_PACKET_2026_05_12.md`.
+- If any tester fails route return, project effect, equip effect, or next-action comprehension, do not run the broader packet; file the direct quotes and fix that loop first.
+- If comprehension passes but Signal Crew reads as distracting or chore-like, keep the command-console direction under consideration and revise or remove Signal Crew before live-link prep.
+- If testers use the village as mood/status rather than navigation, treat that as a positive shell signal.
+
 ## Session Setup
 
 - Run the local dev build with `npm.cmd run dev`.

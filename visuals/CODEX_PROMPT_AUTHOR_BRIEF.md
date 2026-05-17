@@ -55,6 +55,41 @@ Steam EA mid-2027. The capsule + first 3 screenshots must aesthetically capture 
 
 ---
 
+## Gearwell mechanism palette (2026-05-17 reboot — dominant register for Gearwell-tier assets)
+
+The 2026-05-17 creative-direction reboot (`docs/CREATIVE_DIRECTION_2026_05_17.md`) recontextualizes the Rainline palette above as **village-accent only**, dominant inside the larger Gearwell mechanism palette below. Hero / hub / mechanism-visible assets paint with this register as the primary chord; the Rainline palette stays the warm-village accent layer inside it.
+
+| Token | Hex | Use |
+|---|---|---|
+| Brass | `#b08a3e` | Oxidized brass — bearing rings, drive-belt sheen, lit machine edges |
+| Brass Highlight | `#e8c477` | Lit brass specular pinpoints (cap — never pure white, never chrome) |
+| Brass Deep | `#7a5a22` | Shadowed brass, deep recesses on machine surfaces |
+| Verdigris | `#4d8a78` | Green-copper oxidation streaks, gravity-pulled metal staining |
+| Verdigris Dark | `#2d5c50` | Streak edges fading into iron, deeper verdigris recesses |
+| Iron | `#14181c` | Oil-blackened iron pillar surfaces, primary mechanism mass |
+| Steel | `#6a7680` | Condensation-streaked steel, glass tubes, ceramic insulators |
+| Amber Lantern | `#ffb86a` | Warm village key light — paper lanterns, lit windows |
+| Amber Warm | `#ffd28a` | Cinematic warm fill, brass specular cap |
+| Amber Deep | `#c87830` | Sodium-vapor warm rim, shopfront glow at depth |
+| Cream | `#f3e2b7` | Lacquered wood, paper-fiber lantern shells |
+| Teal Void | `#0d1620` | Atmospheric depth — un-illuminated cavity register |
+| Violet Depth | `#181226` | Deeper-distance atmospheric haze toward vertical infinity |
+
+**Light recipe (Gearwell-register prompts):**
+- **Key:** warm amber from village lantern strings and oil bearing lamps.
+- **Fill:** cool teal/violet from un-illuminated cavity depths.
+- **Rim:** faint mint-green CRT glow from salvage screens (demoted Rainline mint accent).
+- **Bounce:** warm amber off brass pillars; verdigris cooling toward pillar feet at condensation pools.
+- **Atmospheric haze:** 0% foreground → 65–85% horizon (heavier for Gearwell vertical-infinity-bore scale than for flat Rainline routes).
+
+**Combined-register rule:** every Gearwell-tier asset paints mechanism dominants + Rainline village accents on the same surface. The Rainline palette is NOT killed — it's recontextualized as the warm-village layer inside the larger mechanism palette. Mint `#84f7d5` stays the lantern/CRT accent (demoted from primary). Coral `#ff8c8c` stays warning-only. Sky `#79d9ff` stays cool-secondary on water/relay.
+
+**Forbidden hues (Gearwell-register, in addition to the Rainline forbidden list above):** chrome on brass (warm-amber specular cap only — `#ffd28a` max, never pure white or cool blue-white); coral as default warm accent (still warning-only); magenta drift on any cosmic feature.
+
+**First reference asset:** `hero_gearwell_v1` at `visuals/generated/heroes/gearwell_hero_v1.png` — canonical example of the dual-register combination. Brass-and-verdigris pillars dominate the mechanism layer; warm amber village + demoted mint CRT screens carry the Rainline accent.
+
+---
+
 ## Tone anchors (cite when calibrating)
 
 **Yes:** patched glass, sealed seams, tape/zip-ties/blue-tarp repairs, steam from grates, drips, water pooling, vines climbing repurposed signage, glowing moss in cracks, lanterns on cable, improvised antennas, drones with personality (asymmetric, taped, tagged), soft amber windows.
