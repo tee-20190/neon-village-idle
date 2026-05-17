@@ -165,6 +165,8 @@ Read only for "why did we change direction?" archaeology. Do not act on. Each fi
 | [`archive/prompts/`](archive/prompts/) | Briefs sent to other AIs. Mixed live + archived history remains here, but do not treat this folder as the current work queue; use the live slice table and `RESUME FROM` pointer above. |
 | [`archive/prompts/artifacts/`](archive/prompts/artifacts/) | Historical Claude.ai design HTML artifacts. Title screen and Atlas wire-up were reconciled by V4/V5 as already shipped/skipped; these artifacts are reference material, not pending work. |
 | [`archive/shipped-slices/`](archive/shipped-slices/) | Past slice prompts (0.6, 0.6.5, 0.6.6, 0.7, 0.9, 0.10, 0.11.1, 0.11.2, visual A) — Codex already executed these. Retained for spec-pattern reference when authoring new slices. |
+| [`archive/shipped-slices/SLICE_0_14_CLAUDE_AI_WIREUP.md`](archive/shipped-slices/SLICE_0_14_CLAUDE_AI_WIREUP.md) | **ARCHIVED 2026-05-17** — Superseded planning spec; actual 0.14 shipped as `slices/SLICE_0_14_DROPS_SIM_FOUNDATION.md`, and Claude.ai title/Atlas/plate work shipped through V3/V4/V5. |
+| [`archive/shipped-slices/SLICE_0_15_AUDIO_ACTIVATION.md`](archive/shipped-slices/SLICE_0_15_AUDIO_ACTIVATION.md) | **ARCHIVED 2026-05-17** — Superseded planning spec; actual 0.15 shipped as `slices/SLICE_0_15_DROP_ROSTER_TABLES.md`, and audio activation shipped through `src/audio/`. |
 | [`archive/`](archive/) (top) | `QA_0.7_MAKE_HOME_REACT.md`, `WALKING_LAYER_AUDIT.md`, `STABILIZATION_STRESS_LOG.md` — point-in-time artifacts from earlier slices. |
 
 ---

@@ -28,7 +28,12 @@ output/
 smoke-artifacts/
 test-results/
 chrome-smoke-profile/
+.test-artifacts/
 asset-preview.html
+
+# These dirs may live at repo root (legacy) or under .test-artifacts/ (preferred).
+# To migrate: close any running Playwright/Chrome processes, then
+#   mv chrome-smoke-profile output smoke-artifacts .test-artifacts/
 
 # Superseded command-console proof scratch files kept locally; current proof is
 # tracked through summaries, telemetry exports, screenshots, and route text.

@@ -2,7 +2,7 @@
 
 **Created:** 2026-05-07
 **Status:** Active. Phase 1 prototype masters for development use. Replace before Steam ship per Strategy Fork below.
-**Source-of-truth:** `docs/workstreams/AUDIO_WORKSTREAM_RESEARCH_2026_05.md` (tonal lock, cue inventory, Lyria authoring template, eval framework). `docs/slices/SLICE_0_15_AUDIO_ACTIVATION.md` (asset paths and engine contract).
+**Source-of-truth:** `docs/workstreams/AUDIO_WORKSTREAM_RESEARCH_2026_05.md` (tonal lock, cue inventory, Lyria authoring template, eval framework). `docs/archive/shipped-slices/SLICE_0_15_AUDIO_ACTIVATION.md` (archived 2026-05-17; asset paths and engine contract).
 
 ---
 
