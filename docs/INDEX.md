@@ -150,6 +150,7 @@ Read on demand; never act on alone. Each represents a decision moment whose outc
 | [`research/NGU_MENU_UI_RESEARCH_2026_05_12.md`](research/NGU_MENU_UI_RESEARCH_2026_05_12.md) | 2026-05-12 | NGU-style menu-screen research. Recommends a fixed command-console prototype before adding more content to scrollable core panels. |
 | [`research/AGENT_WORKFLOW_RESEARCH_2026_05_13.md`](research/AGENT_WORKFLOW_RESEARCH_2026_05_13.md) | 2026-05-13 | Codex, Claude, and GPT skill/capability audit. Recommends peer evidence workflows for command-console progression, efficiency, and success. |
 | [`research/COMMAND_CONSOLE_PEER_STRATEGY_PACKET_2026_05_13.md`](research/COMMAND_CONSOLE_PEER_STRATEGY_PACKET_2026_05_13.md) | 2026-05-13 | Shared evidence packet and paste prompts for GPT/Claude peer review of the next command-console agency slice. |
+| [`research/CREATIVE_DIRECTION_GPT_ADVERSARIAL_2026_05_17.md`](research/CREATIVE_DIRECTION_GPT_ADVERSARIAL_2026_05_17.md) | 2026-05-17 | GPT 5.5 Pro Extended adversarial pass on `CREATIVE_DIRECTION_2026_05_17.md` v1.0. Verdict: REVISE FIRST. 9 of 10 critiques accepted into v1.1; user selected Path B (NGU scope reopen) as the strategic call. |
 
 ---
 
