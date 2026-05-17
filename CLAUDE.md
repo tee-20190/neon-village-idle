@@ -6,7 +6,7 @@ Project rules for Claude Code working in this repo. Hard ceiling: **200 lines.**
 
 ## Project identity
 
-Browser-based cozy cyberpunk idle/sim game. Solo-dev project, Steam EA target mid-2027. The word "cyberpunk" is **internal-only** — never in public/store/trailer/capsule copy.
+Browser-based cozy cyberpunk idle/sim game. Solo-dev project. Steam EA target is now late 2027 at earliest after the 2026-05-17 Path B NGU-depth scope reopen; older mid-2027 references are historical unless a later doc re-locks the timeline. The word "cyberpunk" is **internal-only** — never in public/store/trailer/capsule copy.
 
 The game combines a small walkable pixel village (Phaser), deterministic idle/sim progression (TypeScript), React dashboard panels, expedition-based progression, and prestige framed as a major expedition.
 
@@ -84,10 +84,12 @@ Same data must produce the same verdict regardless of how the user asked. Never 
 
 ## Scope exclusions (from `AGENTS.md` — never reopen casually)
 
+Explicitly reopened by the user on 2026-05-17 for Path B: non-combat optimizer equipment/loadouts, BigNumber-scale investigation, automation scripting, deep challenge layers, and additional optimizer resources. Route implementation through `docs/CREATIVE_DIRECTION_2026_05_17.md` and explicit slice specs.
+
 Do **not** implement, propose, or design unless the user explicitly reopens scope:
 
 - combat
-- equipment
+- combat equipment / weapon gear
 - large world map
 - many NPCs
 - relationship systems

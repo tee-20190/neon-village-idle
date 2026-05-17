@@ -103,9 +103,14 @@ Every prompt you author ends with a handoff block (`TOOL: …`, `SELF-GRADE: …
 
 ## Scope control
 
+Explicitly reopened by the user on 2026-05-17 for the Path B NGU-depth pivot:
+non-combat optimizer equipment/loadouts, BigNumber-scale investigation, automation
+scripting, deep challenge layers, and additional optimizer resources. Implement
+these only through narrow slice specs under `docs/CREATIVE_DIRECTION_2026_05_17.md`.
+
 Do not implement unless explicitly requested:
 - combat
-- equipment
+- combat equipment / weapon gear
 - large world map
 - many NPCs
 - relationship systems

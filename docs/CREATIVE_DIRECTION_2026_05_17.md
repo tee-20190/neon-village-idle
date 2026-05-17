@@ -6,11 +6,11 @@
 
 This is the canonical creative direction for all visual / brand / fiction / mechanical work going forward. Supersedes the "cozy rainy neon village" framing, the side-on parallax + 3/4 cutaway interior locks in [`HUB_VISUAL_DESIGN_DIRECTION.md`](HUB_VISUAL_DESIGN_DIRECTION.md), the locked Rainline palette as universal, the static-raster-plate visual architecture, and the "Architecture A" backdrop pivot in [`research/BACKDROP_PIVOT_DESIGN_VERDICT.md`](research/BACKDROP_PIVOT_DESIGN_VERDICT.md).
 
-**Path B implications (follow-up doc updates required):**
-- [`HYBRID_ROADMAP_2026_05_07.md`](HYBRID_ROADMAP_2026_05_07.md) — "Pure NGU rejected" framing reopened; needs banner + revision.
-- [`workstreams/FINITE_CAP_CEILING_0.9.md`](workstreams/FINITE_CAP_CEILING_0.9.md) — BigNumber reconsideration; needs banner + revision.
-- [`PHASE_1_PLAN.md`](PHASE_1_PLAN.md) — slice sequencer for new NGU-depth work.
-- [`STEAM_VISION.md`](STEAM_VISION.md) — public positioning update.
+**Path B implications (source docs reconciled 2026-05-17):**
+- [`HYBRID_ROADMAP_2026_05_07.md`](HYBRID_ROADMAP_2026_05_07.md) — remains shipped 0.14-0.23 provenance; future "Pure NGU rejected" framing reopened.
+- [`workstreams/FINITE_CAP_CEILING_0.9.md`](workstreams/FINITE_CAP_CEILING_0.9.md) — remains current-runtime cap guardrail; BigNumber / high-ceiling scaling is reopened.
+- [`PHASE_1_PLAN.md`](PHASE_1_PLAN.md), [`STEAM_VISION.md`](STEAM_VISION.md), `AGENTS.md`, and `CLAUDE.md` — patched to recognize Path B scope.
+- [`slices/SLICE_B1_GEARWELL_NGU_GREYBOX.md`](slices/SLICE_B1_GEARWELL_NGU_GREYBOX.md) — first proof slice before new hero art.
 - **Timeline implication:** EA mid-2027 target shifts to late 2027 at earliest given combined visual reboot + NGU depth scope.
 
 ## North Star (one sentence)

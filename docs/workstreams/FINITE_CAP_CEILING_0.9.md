@@ -1,10 +1,16 @@
 # Finite-cap ceiling - Slice 0.9
 
+## Path B reopen 2026-05-17
+
+This workstream is no longer the global future number-scale law. It remains the truthful description of the current shipped sim and the tests protecting the existing resource table. The user explicitly reopened NGU-depth scope in [`../CREATIVE_DIRECTION_2026_05_17.md`](../CREATIVE_DIRECTION_2026_05_17.md): BigNumber-scale progression, a soft-cap bridge, or another higher-ceiling architecture must now be investigated before claiming veteran-NGU depth.
+
+Until a new slice changes the implementation, code still uses ordinary JavaScript numbers and these caps remain current-runtime guardrails. Do not delete cap tests; rebaseline them only in a slice that names the save/version impact.
+
 ## Hybrid pivot 2026-05-07
 
-Workstream extended to cover Drops + Companions modifier caps. BigNumber still rejected. See [`../HYBRID_ROADMAP_2026_05_07.md`](../HYBRID_ROADMAP_2026_05_07.md).
+Workstream extended to cover Drops + Companions modifier caps. BigNumber was still rejected for that shipped hybrid arc, but Path B reopens it above. See [`../HYBRID_ROADMAP_2026_05_07.md`](../HYBRID_ROADMAP_2026_05_07.md).
 
-## Decision
+## Current shipped decision
 
 Phase 1 uses finite numeric caps for every resource. The BigNumber fork is rejected for this slice because Rainline Commons is aimed at a cozy idle lane where readable stores, expedition readiness, village capacity, and memory preservation matter more than endless suffix escalation. These caps are both implementation guardrails and design identity constraints: Steam Early Access should stay legible with normal JavaScript numbers.
 
@@ -36,9 +42,9 @@ The UI shows a small resource-readout hint when a resource is exactly at village
 
 Latest V25 dirty-tree proof, 2026-05-15: finite caps have 79% worst headroom, highest peak is routeMemory at 21% of cap (16.5k), and cap hits are none. The route-memory compounding constant is now `ROUTE_MEMORY_BONUS_PER_MEMORY = 0.005`; the previous 0.05 value caused the 24-hour simulator to saturate biomass, scrap, routeData, and routeMemory after repeated Major Expeditions.
 
-## Post-EA escape hatch
+## Superseded escape hatch
 
-If actual post-EA player behavior proves that endless escalation is core to the product, BigNumber can be revisited as a later fork. Slice 0.9 intentionally avoids arbitrary precision so Phase 1 can ship with readable resources, calmer saves, and strategically legible progression.
+Earlier wording pushed BigNumber reconsideration to post-EA. That is superseded. BigNumber or a higher-ceiling alternative is now a pre-EA Path B investigation, because the project chose to back its NGU-depth promise rather than downgrade it.
 
 ## Hybrid families — modifier caps (added 2026-05-07)
 

@@ -1,5 +1,11 @@
 # PHASE_1_PLAN.md
 
+## Path B NGU-depth reopen 2026-05-17
+
+[`CREATIVE_DIRECTION_2026_05_17.md`](CREATIVE_DIRECTION_2026_05_17.md) v1.1 is now the governing direction. The user selected Path B: real NGU-tier depth is reopened rather than downgrading the promise. This supersedes the future-facing "BigNumber rejected," "no third family," "uncapped stat inflation out of scope," and "mid-2027 holds" constraints in older Phase 1 planning.
+
+The shipped 0.7-0.23 and V-series work remains source-of-truth for current behavior. The next proof is not new art. It is the Gearwell NGU greybox in [`slices/SLICE_B1_GEARWELL_NGU_GREYBOX.md`](slices/SLICE_B1_GEARWELL_NGU_GREYBOX.md): current sim economy live, dual-layer gauges + ledger, one non-combat equipment slot wired end-to-end, and a number-scale investigation path.
+
 ## Hybrid pivot 2026-05-07
 
 CtS shell + Drops + Companions hybrid locked. Phase 1 now extends through slice 0.23. Two new first-class families approved (Drops + Companions); 0.11 splits into 0.11a/0.11b/0.11c; 0.14–0.23 add the hybrid arc; 0.8b is a post-0.23 SFX expansion. See [`docs/HYBRID_ROADMAP_2026_05_07.md`](HYBRID_ROADMAP_2026_05_07.md) for the strategic lock and slice decomposition.
@@ -11,6 +17,8 @@ CtS shell + Drops + Companions hybrid locked. Phase 1 now extends through slice 
 ## Lane lock (2026-05-06) — read first
 
 The 2026-05-05 companion-lane lock is **superseded** by the hybrid pivot. EA primary is full-screen cozy expedition-idle; companion mode is post-core, optional, not launch identity. See `docs/STEAM_VISION.md` → "Lane lock (2026-05-06)" and `docs/WORLD_ASCENSION_SPINE.md` for the full revision.
+
+**2026-05-17 Path B update.** The Drops-only equipment clause above is now historical. Path B reopens non-combat optimizer equipment/loadouts, higher-ceiling number scale, automation scripting, and challenge layers. Combat and weapon/armor fantasy remain out of scope.
 
 **Phase 1 slice impacts:**
 - **Slice 0.12 (Desktop hit-testing addon)** is **DEMOTED to post-EA** — no longer Phase 1 critical path. See §0.12 below for the demotion banner. Original technical body archived under [`docs/research/`](research/).
@@ -83,6 +91,8 @@ Implementation targets: a unified `formatResourceAmount`, `formatRate`, and `for
 BigNumber can be reconsidered post-EA only if actual player behavior shows demand for endless exponential progression. It should not be added preemptively in Phase 1.
 
 ---
+
+**2026-05-17 update:** the 0.9 BigNumber rejection is now historical for the shipped implementation. Path B reopens BigNumber / soft-cap / higher-ceiling investigation before EA; keep current cap code until a focused slice proves and migrates the replacement.
 
 ## 0.10 — Earned automation UI: make existing sim infra visible
 

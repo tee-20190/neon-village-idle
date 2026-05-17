@@ -1,5 +1,7 @@
 # HYBRID_ROADMAP_2026_05_07.md
 
+> **STATUS UPDATE 2026-05-17:** partially superseded by [`CREATIVE_DIRECTION_2026_05_17.md`](CREATIVE_DIRECTION_2026_05_17.md) v1.1. This document remains the shipped provenance for Drops + Companions slices 0.14-0.23. Its future-facing constraints "Pure NGU is rejected," "exactly two first-class families," "BigNumber remains rejected," "+49% aggregate ceiling," and "mid-2027 EA holds" are reopened by the user's Path B decision. Treat them as historical constraints for the shipped hybrid arc, not as governing limits for new NGU-depth work.
+
 > **STATUS: LOCKED 2026-05-07 by dev acceptance.**
 > Strategic lock for the Drops + Companions hybrid. Decision provenance: 2026-05-07 Claude ↔ GPT 5.5 Pro Extended ↔ dev strategy session, 5 iterative turns. Dev signed off on all six open questions in the same session.
 > Supersedes: nothing (additive). Triggers revisions to `STEAM_VISION.md`, `PHASE_1_PLAN.md`, `WORLD_ASCENSION_SPINE.md`, `workstreams/FINITE_CAP_CEILING_0.9.md`.
@@ -22,6 +24,8 @@
 ---
 
 ## Three guardrails (non-negotiable)
+
+> **Historical guardrails for the shipped 0.14-0.23 hybrid arc.** Future Path B work must use the newer Gearwell NGU-depth proof gates, not these caps, as its governing scope.
 
 1. **Exactly two new first-class families.** Drops and Companions only. Model C absorbs at most +2 before becoming menu-by-foot. No third family (no challenge ladder, research tree, crew management, etc.) without re-opening this decision.
 2. **Capped finite power.** Every drop modifier, set bonus, companion passive, and codex completion bonus is hard-capped and simulator-tested. BigNumber remains rejected. Finite-cap workstream extends to cover both new families.

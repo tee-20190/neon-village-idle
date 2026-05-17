@@ -2,9 +2,13 @@
 
 The path from current state to a shippable Steam title that sells and retains. Written 2026-05-04. Living document; revise when forks resolve.
 
+## Path B Gearwell / NGU-depth reopen 2026-05-17
+
+[`CREATIVE_DIRECTION_2026_05_17.md`](CREATIVE_DIRECTION_2026_05_17.md) v1.1 supersedes the finite-cap cozy-only ceiling for future work. The user selected Path B: back the NGU promise with real optimizer depth instead of downgrading the claim. BigNumber-scale investigation, non-combat equipment/loadouts, automation scripting, challenge layers, and additional optimizer resources are reopened behind a greybox proof gate. The EA schedule shifts from the older mid-2027 target to late 2027 at earliest until the greybox proves scope.
+
 ## Hybrid pivot 2026-05-07
 
-CtS shell + 2 first-class probabilistic families (Expedition Drops + Companion Collection) locked. Finite-cap discipline preserved. See [`docs/HYBRID_ROADMAP_2026_05_07.md`](HYBRID_ROADMAP_2026_05_07.md) for the strategic lock and slice 0.14–0.23 decomposition.
+CtS shell + 2 first-class probabilistic families (Expedition Drops + Companion Collection) locked and shipped as the 0.14-0.23 arc. Its future-facing finite-cap / two-family constraints are now historical after the Path B reopen. See [`docs/HYBRID_ROADMAP_2026_05_07.md`](HYBRID_ROADMAP_2026_05_07.md) for shipped provenance, not future scope limits.
 
 ## Lane lock (2026-05-06)
 
@@ -47,14 +51,14 @@ This is the resolution to Fork 3 below. Walking the character is flavor. Village
 
 Architectural strengths: sim authoritative, balance simulator, save migration ladder v1→v22, walking layer audited and called honestly, and 88 source test files. **The foundation does not need rewrites.** Don't let yourself rebuild it.
 
-Architectural risk: plain JS numbers. No BigNumber. Late-game cannot scale exponentially. This is one of the forks below.
+Architectural risk: plain JS numbers. No BigNumber yet. Path B reopens this as a pre-EA proof question because late-game NGU depth cannot be claimed on the current ceiling.
 
 ## The forks (all resolved)
 
 These four decisions cascaded into everything else. All resolved before Phase 1 opened.
 
-**1. BigNumber: NO (finite-cap commitment) — RESOLVED 2026-05-04.**
-- See `docs/research/FORK_RESOLUTION_BIGNUMBER.md`. Rainline Commons commits to finite-cap for Steam EA. The cozy-idle lane sells comprehension over numerical escalation. Slice 0.9 is the finite-cap commitment slice (centralized formatting, safe caps, overflow tests). BigNumber remains a post-EA contingency only if player behavior demands it.
+**1. BigNumber: REOPENED 2026-05-17.**
+- The 2026-05-04 finite-cap decision shipped the current implementation and remains test truth. It no longer governs future scope. Path B requires a pre-EA number-scale proof: full BigNumber, a soft-cap bridge, or another higher-ceiling architecture.
 
 **2. Mobile: post-EA — RESOLVED 2026-05-04.**
 - Capacitor wrap planned for after Steam EA stabilizes. Don't fork attention now. Every Phase 1 slice should avoid making mobile impossible.
@@ -62,10 +66,10 @@ These four decisions cascaded into everything else. All resolved before Phase 1 
 **3. Walking layer: optional flavor — RESOLVED 2026-05-04.**
 - The design north stars (Cell to Singularity, NGU, FAPI) are all non-walkable. Immersion comes from the *world reacting*, not from traversing it. **Village-as-living-world → critical hook.** Every sim state change must produce a visible village change. Walking the character is optional flavor. Visual asset pipeline is critical-path, not polish.
 
-**4. Audience target: cozy-first presentation, drop-driven depth retention — RESOLVED 2026-05-04, REFRAMED 2026-05-07.**
-- Cozy-idle audience anchors EA pricing ($7.99) and review tone. Cozy-first presentation is the lead promise; probabilistic Drops + Companion Collection drive depth retention inside the cozy shell. Locked palette, Miri voice, and visual reactivity all point here.
-- **Finite-cap clause (2026-05-07).** Drops + Companions caps ladder into the existing finite-cap system — per-item +8% / channel +20% / set bonus +6% / set total +12% / per-companion +3% / display total +9% / codex completion +8%; aggregate theoretical ceiling ~+49%. BigNumber remains rejected. See [`workstreams/FINITE_CAP_CEILING_0.9.md`](workstreams/FINITE_CAP_CEILING_0.9.md).
-- **Phase 1 path (2026-05-07).** Exactly two new first-class families approved for EA: Expedition Drops + Companion Collection. After they land, content density resumes via multiplication of routes, projects, primers, seals, archive records, conditions, drop tables, and companion rosters. **No additional first-class systems enter EA** — no challenge ladder, no research tree, no crew management, no third family without re-opening the hybrid lock.
+**4. Audience target: NGU-depth spine + cozy/cosmic presentation — REOPENED 2026-05-17.**
+- Cozy presentation remains the on-ramp, but the lifetime engine is now explicitly NGU-tier optimizer depth. Drops + Companions are shipped foundations, not the ceiling.
+- **Finite-cap clause superseded.** The +49% aggregate ceiling remains current shipped behavior, not future law.
+- **Phase path superseded.** Additional first-class optimizer systems are now allowed only through explicit Path B slice specs and greybox proof.
 
 ## The path
 
@@ -91,7 +95,7 @@ The repo has moved past the original foundation plan and the first content-densi
 | Companions | 12 | Hybrid roster present; visual identity still placeholder-light |
 
 **Post-EA / conditional work**
-BigNumber remains rejected for EA. Production Steamworks setup, depot/release branch work, Steam Cloud decisions, store assets, and hardware/package QA remain platform/manual work. Additional world zones, new systems, mobile, and companion dock stay post-EA unless player evidence reopens them.
+Production Steamworks setup, depot/release branch work, Steam Cloud decisions, store assets, and hardware/package QA remain platform/manual work. Mobile and companion dock stay post-EA. BigNumber / high-ceiling scaling and new optimizer systems are no longer post-EA by default; they are pre-EA Path B proof work.
 
 **Demoted to post-EA (2026-05-06 hybrid pivot):** native node addon for per-region click-through (slice 0.12) and the companion-dock shell. These were locked as EA-critical under the 2026-05-05 companion-lane decision; the hybrid pivot reclassifies them as the post-EA path that lights up companion mode as a secondary feature. Electron itself stays in scope for full-screen Windows distribution. macOS still deferred to post-EA bridge for the same reasons (no doc-proven public-API equivalent to Win32 region shaping). Roughly 2.0–3.5 weeks reclaimed from the EA critical path; see `docs/PHASE_1_PLAN.md` for slice-level reallocation.
 
@@ -100,8 +104,8 @@ BigNumber remains rejected for EA. Production Steamworks setup, depot/release br
 **Phase 5 - Marketing (rolling, start now / May 2026)**
 Steam page readiness, capsule direction, screenshot capture, trailer beat planning, public devlogs, creator cold reactions, and wishlist accumulation start now. October 2026 is quiet wishlist seeding, not page creation. r/incremental_games biweekly devlogs, Twitter or Mastodon, Steam wishlist accumulation, and optional dev YouTube remain useful channels.
 
-**Phase 6 - Demo + Next Fest (June 2027 primary)**
-June 2027 Steam Next Fest is the primary launch-funnel anchor. February 2027 is demo rehearsal / beta, and October 2026 is wishlist seeding. Demo published 7 days. EA launch 4-8 weeks after June 2027 Next Fest only if page/demo traction clears gates. Pricing: **$7.99 EA**, planned bump to $9.99-12.99 at 1.0.
+**Phase 6 - Demo + Next Fest (historical June 2027 target; reopened)**
+June 2027 Steam Next Fest was the prior launch-funnel anchor. Path B pushes the likely EA target to late 2027 at earliest unless the greybox proves the NGU scope is smaller than expected. Pricing remains provisional: **$7.99 EA**, planned bump to $9.99-12.99 at 1.0.
 
 **Phase 7 — Mobile (post-EA)**
 Capacitor wrap if walking layer was kept light. Phaser on mobile is workable. Mobile lifts cozy idles disproportionately.
@@ -123,9 +127,10 @@ User has Claude Max + GPT Pro + Google AI Ultra. Output ceiling is closer to a s
 
 ## Realistic timeline (with AI tooling held to discipline)
 
-As of 2026-05-12, the code-side foundation and first content-density targets are ahead of the original dated phase plan. The schedule is now evidence-gated rather than calendar-gated:
+As of 2026-05-17, the schedule is evidence-gated rather than calendar-gated, and Path B adds a new front-of-queue proof:
 
-- First-session playtest packet plus telemetry: **next Codex slice**
+- Gearwell NGU greybox: **next Codex slice before new hero art**
+- First-session playtest packet plus telemetry: after the greybox revalidates the core direction
 - Commons raster plane intake and human art verdict: **after generated planes exist**
 - Steam page, capsule, and screenshot packet: **after Commons/playtest gate**
 - Desktop packaging and Steamworks real-App-ID smoke: **when Steamworks account/depot inputs exist**
