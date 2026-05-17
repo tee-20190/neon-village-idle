@@ -1,5 +1,7 @@
 # Rainline Hub C-Model Gameplan
 
+> **SUPERSEDED 2026-05-17 evening** by [`CREATIVE_DIRECTION_2026_05_17.md`](CREATIVE_DIRECTION_2026_05_17.md) v1.2. The walkable village hub direction (Hub Model C) has been KILLED. Game pivots to NGU-style menu-heavy interface; The Works (formerly "Rainline Commons") appears as ambient backdrop, not a 2D walkable scene. Shipped M1-M5 work in `slices/SLICE_HUB_M*` remains historical; future hub expansion does not happen. Retain this doc for "why we changed direction" archaeology only. See [`CREATIVE_DIRECTION_2026_05_17.md`](CREATIVE_DIRECTION_2026_05_17.md) §Six-Tier World Gradient + Hard Rules for the replacement direction.
+
 > **Implementation/gameplay plan, not current asset-generation source.** Tool references in this older plan can predate the NB2/GPT-Image-2/Veo 3.1 cleanup. For new visual prompts, use `visuals/CODEX_PROMPT_AUTHOR_BRIEF.md`, `docs/HUB_VISUAL_DESIGN_DIRECTION.md`, and the live asset-specific package.
 
 ## 0. Decision lock
