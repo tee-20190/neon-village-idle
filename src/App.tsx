@@ -1193,6 +1193,7 @@ function App() {
           onCompleteProject={controller.completeProject}
           onSelectDrop={controller.selectDropInstance}
           onEquipDrop={controller.equipDropInstance}
+          onEquipGearwellItem={controller.equipGearwellItem}
           onAcknowledgeDropReveal={controller.acknowledgeDropReveal}
           onAcknowledgeAllDropReveals={controller.acknowledgeAllDropReveals}
           village={

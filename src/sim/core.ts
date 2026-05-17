@@ -185,6 +185,7 @@ export {
   createInitialCompanionsState,
   createInitialDropsState,
   createInitialExpeditionSignalState,
+  createInitialGearwellEquipmentState,
   createInitialGameState,
   createInitialMemoryPrimerState,
   createInitialOnboardingState,
@@ -194,6 +195,12 @@ export {
   createInitialWorldState,
   createInitialWorldEvidenceState
 } from "./state";
+export {
+  equipGearwellItem,
+  getGearwellEquipmentBiomassMultiplier,
+  getGearwellEquipmentEffectLabel,
+  getGearwellEquipmentView
+} from "./gearwellEquipment";
 export {
   advanceCompanionBondForElapsed,
   applyCompanionRouteReturn,

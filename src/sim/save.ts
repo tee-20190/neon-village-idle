@@ -35,6 +35,7 @@ import {
   createInitialCompanionsState,
   createInitialDropsState,
   createInitialExpeditionSignalState,
+  createInitialGearwellEquipmentState,
   createInitialMemoryPrimerState,
   createInitialOnboardingState,
   createInitialSignalArchiveState,
@@ -42,6 +43,7 @@ import {
   createInitialWorldState,
   createInitialGameState
 } from "./core";
+import { normalizeGearwellEquipmentState } from "./gearwellEquipment";
 import {
   createWorldEvidenceStateFromProgress,
   mergeWorldEvidenceProgress
@@ -63,6 +65,7 @@ import type {
   DropSlot,
   ExpeditionSignalState,
   ExpeditionState,
+  GearwellEquipmentState,
   GameState,
   MemoryPrimerState,
   AutomationState,
@@ -137,6 +140,7 @@ const ACHIEVEMENTS_SAVE_VERSION = 19;
 const DROPS_SAVE_VERSION = 20;
 const COMPANIONS_SAVE_VERSION = 21;
 const WORLD_EVIDENCE_SAVE_VERSION = 22;
+const GEARWELL_EQUIPMENT_SAVE_VERSION = 24;
 
 const SAVE_MIGRATIONS: SaveMigration[] = [
   {
@@ -186,6 +190,10 @@ const SAVE_MIGRATIONS: SaveMigration[] = [
   {
     version: WORLD_EVIDENCE_SAVE_VERSION,
     migrate: migrateWorldEvidenceState
+  },
+  {
+    version: GEARWELL_EQUIPMENT_SAVE_VERSION,
+    migrate: migrateGearwellEquipmentState
   }
 ];
 
@@ -389,6 +397,14 @@ function migrateWorldEvidenceState(rawState: RawGameState): RawGameState {
   };
 }
 
+function migrateGearwellEquipmentState(rawState: RawGameState): RawGameState {
+  return {
+    ...rawState,
+    gearwellEquipment:
+      rawState.gearwellEquipment ?? createInitialGearwellEquipmentState()
+  };
+}
+
 function normalizeGameState(rawState: RawGameState, now: number): GameState {
   const fresh = createInitialGameState(now);
   const legacyResources = rawState.resources as
@@ -432,6 +448,10 @@ function normalizeGameState(rawState: RawGameState, now: number): GameState {
     expedition: normalizeExpedition(rawState.expedition, totalElapsedMs, fresh),
     drops: normalizeDropsState(rawState.drops, fresh.drops),
     companions: normalizeCompanionsState(rawState.companions, fresh.companions),
+    gearwellEquipment: normalizeGearwellEquipment(
+      rawState.gearwellEquipment,
+      fresh.gearwellEquipment
+    ),
     worldEvidence: normalizeWorldEvidenceState(
       rawState.worldEvidence,
       fresh.worldEvidence,
@@ -446,6 +466,13 @@ function normalizeGameState(rawState: RawGameState, now: number): GameState {
     ),
     offlineReport: null
   };
+}
+
+function normalizeGearwellEquipment(
+  rawGearwellEquipment: Partial<GearwellEquipmentState> | undefined,
+  fresh: GearwellEquipmentState
+): GearwellEquipmentState {
+  return normalizeGearwellEquipmentState(rawGearwellEquipment ?? fresh);
 }
 
 function normalizeCurrentZoneId(

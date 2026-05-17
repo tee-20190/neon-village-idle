@@ -13,6 +13,7 @@ import {
   canStartExpedition,
   getExpeditionSignalStatus,
   getAvailableVillageProjectIds,
+  getGearwellEquipmentView,
   getRates,
   getRouteChanceRewardPreview,
   getRouteCost,
@@ -26,6 +27,11 @@ import {
   getVillageProjectLockReason,
   isVillageProjectCompleted
 } from "../sim/core";
+import {
+  GEARWELL_FUTURE_RESOURCE_MAPPINGS,
+  GEARWELL_RESOURCE_MAPPINGS
+} from "../sim/gearwellEconomy";
+import { RESOURCE_HARD_CAPS } from "../sim/finiteCap";
 import { getDispatchLockerView, type DispatchLockerItem } from "../sim/dropLocker";
 import { DROP_SLOT_LABELS } from "../sim/dropPresentation";
 import type {
@@ -113,6 +119,7 @@ export function CommandConsole({
   onCompleteProject,
   onSelectDrop,
   onEquipDrop,
+  onEquipGearwellItem = () => {},
   onAcknowledgeDropReveal,
   onAcknowledgeAllDropReveals
 }: {
@@ -135,6 +142,7 @@ export function CommandConsole({
   readonly onCompleteProject: (projectId: VillageProjectId) => void;
   readonly onSelectDrop: (instanceId: number | null) => void;
   readonly onEquipDrop: (instanceId: number) => void;
+  readonly onEquipGearwellItem?: (instanceId: number) => void;
   readonly onAcknowledgeDropReveal: (instanceId: number) => void;
   readonly onAcknowledgeAllDropReveals: () => void;
 }) {
@@ -216,6 +224,7 @@ export function CommandConsole({
         onCompleteProject={onCompleteProject}
         onSelectDrop={onSelectDrop}
         onEquipDrop={onEquipDrop}
+        onEquipGearwellItem={onEquipGearwellItem}
         onAcknowledgeDropReveal={onAcknowledgeDropReveal}
         onAcknowledgeAllDropReveals={onAcknowledgeAllDropReveals}
       />
@@ -498,6 +507,7 @@ function ConsoleSidePanel({
   onCompleteProject,
   onSelectDrop,
   onEquipDrop,
+  onEquipGearwellItem,
   onAcknowledgeDropReveal,
   onAcknowledgeAllDropReveals
 }: {
@@ -521,6 +531,7 @@ function ConsoleSidePanel({
   readonly onCompleteProject: (projectId: VillageProjectId) => void;
   readonly onSelectDrop: (instanceId: number | null) => void;
   readonly onEquipDrop: (instanceId: number) => void;
+  readonly onEquipGearwellItem: (instanceId: number) => void;
   readonly onAcknowledgeDropReveal: (instanceId: number) => void;
   readonly onAcknowledgeAllDropReveals: () => void;
 }) {
@@ -598,6 +609,7 @@ function ConsoleSidePanel({
           onAction={onCoreAction}
           onActivateObjective={onActivateObjective}
           onBuyUpgrade={onBuyUpgrade}
+          onEquipGearwellItem={onEquipGearwellItem}
         />
       )}
       <ConsoleSideShortcuts activeFocus={activeFocus} onOpenPanel={onOpenPanel} />
@@ -739,7 +751,8 @@ function ConsoleCoreLane({
   selectedRoute,
   onAction,
   onActivateObjective,
-  onBuyUpgrade
+  onBuyUpgrade,
+  onEquipGearwellItem
 }: {
   readonly game: GameState;
   readonly objective: RunObjective;
@@ -748,6 +761,7 @@ function ConsoleCoreLane({
   readonly onAction: (action: CommandConsoleAction) => void;
   readonly onActivateObjective: () => void;
   readonly onBuyUpgrade: (upgradeId: UpgradeId) => void;
+  readonly onEquipGearwellItem: (instanceId: number) => void;
 }) {
   const actions = getConsoleCoreActions(game, objective, selectedRoute);
   const primaryActionId = getPrimaryCoreActionId(actions);
@@ -757,7 +771,8 @@ function ConsoleCoreLane({
       className={[
         "command-card",
         "command-core-card",
-        activeFocus === "grow" ? "has-grow-upgrade" : ""
+        activeFocus === "grow" ? "has-grow-upgrade" : "",
+        activeFocus === "workshop" ? "has-gearwell-greybox" : ""
       ]
         .filter(Boolean)
         .join(" ")}
@@ -788,6 +803,13 @@ function ConsoleCoreLane({
         <ConsoleGlowhouseUpgrade
           game={game}
           onBuyUpgrade={onBuyUpgrade}
+        />
+      )}
+      {activeFocus === "workshop" && (
+        <ConsoleGearwellGreybox
+          game={game}
+          selectedRoute={selectedRoute}
+          onEquipGearwellItem={onEquipGearwellItem}
         />
       )}
       {showObjectiveButton && (
@@ -843,6 +865,148 @@ function ConsoleGlowhouseUpgrade({
             ? `Need ${formatMissingCosts(missingCosts)}`
             : "Unavailable"}
       </button>
+    </section>
+  );
+}
+
+function ConsoleGearwellGreybox({
+  game,
+  selectedRoute,
+  onEquipGearwellItem
+}: {
+  readonly game: GameState;
+  readonly selectedRoute: RouteId;
+  readonly onEquipGearwellItem: (instanceId: number) => void;
+}) {
+  const rates = getRates(game);
+  const equipmentView = getGearwellEquipmentView(game);
+  const selectedRouteDef = ROUTES[selectedRoute];
+  const currentBiomassRate = rates.biomassPerSecond;
+
+  return (
+    <section
+      className="command-gearwell-greybox"
+      aria-label="Gearwell NGU Greybox"
+    >
+      <div className="command-card-header">
+        <span>Gearwell NGU greybox</span>
+        <strong>Ugly proof panel</strong>
+      </div>
+      <div
+        className="command-gearwell-gauges"
+        aria-label="Gearwell glance gauges"
+      >
+        {GEARWELL_RESOURCE_MAPPINGS.map((mapping) => (
+          <div key={mapping.resourceId} data-status={mapping.status}>
+            <span>{mapping.displayLabel}</span>
+            <strong>
+              {formatResourceAmount(
+                mapping.resourceId,
+                game.resources[mapping.resourceId]
+              )}
+            </strong>
+            <small>
+              cap {formatResourceAmount(
+                mapping.resourceId,
+                RESOURCE_HARD_CAPS[mapping.resourceId]
+              )}
+            </small>
+          </div>
+        ))}
+      </div>
+      <div className="command-gearwell-ledger" aria-label="Gearwell optimizer ledger">
+        <section>
+          <h3>Resource mapping</h3>
+          <div className="command-gearwell-table" role="table">
+            {GEARWELL_RESOURCE_MAPPINGS.map((mapping) => (
+              <div key={mapping.resourceId} role="row">
+                <span>{mapping.resourceId}</span>
+                <strong>{mapping.fictionLabel}</strong>
+                <em>{mapping.status}</em>
+              </div>
+            ))}
+            {GEARWELL_FUTURE_RESOURCE_MAPPINGS.map((mapping) => (
+              <div key={mapping.resourceId} role="row">
+                <span>{mapping.resourceId}</span>
+                <strong>{mapping.fictionLabel}</strong>
+                <em>{mapping.status}</em>
+              </div>
+            ))}
+          </div>
+        </section>
+        <section>
+          <h3>Rates and conversion math</h3>
+          <dl className="command-gearwell-math">
+            <div>
+              <dt>Light/sec</dt>
+              <dd>{formatResourceAmount("biomass", rates.biomassPerSecond)}</dd>
+            </div>
+            <div>
+              <dt>Light -&gt; Salvage</dt>
+              <dd>{formatResourceAmount("biomass", rates.biomassPerPart)} per part</dd>
+            </div>
+            <div>
+              <dt>Salvage -&gt; Provisions</dt>
+              <dd>{formatResourceAmount("parts", rates.partsPerSupply)} per supply</dd>
+            </div>
+            <div>
+              <dt>Route reward</dt>
+              <dd>x{rates.expeditionMultiplier.toFixed(2)}</dd>
+            </div>
+            <div>
+              <dt>Route speed</dt>
+              <dd>x{rates.expeditionSpeedMultiplier.toFixed(2)}</dd>
+            </div>
+            <div>
+              <dt>Selected route</dt>
+              <dd>
+                {selectedRouteDef.name}: {formatCostObject(getRouteCost(game, selectedRoute))}
+              </dd>
+            </div>
+          </dl>
+        </section>
+        <section>
+          <h3>One-slot equipment proof</h3>
+          <div className="command-gearwell-slot" aria-label="Workshop rig slot">
+            <span>{equipmentView.slotLabel}</span>
+            <strong>
+              {equipmentView.equippedItem
+                ? equipmentView.equippedItem.instance.name
+                : "Empty"}
+            </strong>
+            <small>
+              Current multiplier x{equipmentView.biomassMultiplier.toFixed(2)}.
+              Current Light/sec {formatResourceAmount("biomass", currentBiomassRate)}.
+            </small>
+          </div>
+          <div className="command-gearwell-items" aria-label="Prototype rig items">
+            {equipmentView.inventory.map((item) => {
+              const previewRate =
+                rates.biomassPerSecond / equipmentView.biomassMultiplier *
+                (1 + item.instance.rolledValue / 100);
+              return (
+                <button
+                  key={item.instance.instanceId}
+                  type="button"
+                  className={item.equipped ? "active" : ""}
+                  disabled={item.equipped}
+                  onClick={() => onEquipGearwellItem(item.instance.instanceId)}
+                >
+                  <strong>{item.instance.name}</strong>
+                  <span>{item.effectLabel}</span>
+                  <small>
+                    Preview {formatResourceAmount("biomass", previewRate)}/sec
+                  </small>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      </div>
+      <p className="command-gearwell-proof-copy">
+        This panel intentionally uses boxes and labels only. It tests whether the
+        explicit ledger can carry optimizer information before new Gearwell art.
+      </p>
     </section>
   );
 }

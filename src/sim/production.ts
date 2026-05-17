@@ -19,6 +19,7 @@ import {
   getRememberedRowsBiomassMultiplier,
   getSkylightSeedCacheBiomassMultiplier
 } from "./majorExpedition";
+import { getGearwellEquipmentBiomassMultiplier } from "./gearwellEquipment";
 import { isVillageProjectCompleted } from "./projects";
 import {
   getSignalArchiveExpeditionSpeedBonus,
@@ -72,7 +73,8 @@ export function getRates(state: GameState) {
       memoryMultiplier *
       glowhouseProjectMultiplier *
       rememberedRowsBiomassMultiplier *
-      skylightSeedCacheBiomassMultiplier,
+      skylightSeedCacheBiomassMultiplier *
+      getGearwellEquipmentBiomassMultiplier(state),
     biomassPerPart,
     partsPerSupply: BASE_PARTS_PER_SUPPLY,
     expeditionMultiplier: droneMultiplier * memoryMultiplier,

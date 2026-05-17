@@ -10,6 +10,10 @@ import {
   WATERSHED_ORDER
 } from "./balance";
 import { clampResourceBag } from "./finiteCap";
+import {
+  GEARWELL_DEBUG_EQUIPMENT,
+  normalizeGearwellEquipmentState
+} from "./gearwellEquipment";
 import { SAVE_VERSION } from "./saveVersion";
 import { createInitialWorldEvidenceState } from "./worldEvidence";
 import { formatResourceAmount } from "../ui/format";
@@ -20,6 +24,7 @@ import type {
   BuildingState,
   CompanionsState,
   DropsState,
+  GearwellEquipmentState,
   AutomationState,
   GameState,
   MemoryPrimerState,
@@ -145,6 +150,15 @@ export function createInitialCompanionsState(): CompanionsState {
   };
 }
 
+export function createInitialGearwellEquipmentState(): GearwellEquipmentState {
+  return {
+    inventory: GEARWELL_DEBUG_EQUIPMENT.map((item) => ({ ...item })),
+    equipped: {
+      workshop_rig: null
+    }
+  };
+}
+
 export function createInitialAutomationState(): AutomationState {
   return {
     autoPressParts: false,
@@ -173,6 +187,7 @@ export function createInitialGameState(now = Date.now()): GameState {
     expedition: createInitialExpeditionState(),
     drops: createInitialDropsState(),
     companions: createInitialCompanionsState(),
+    gearwellEquipment: createInitialGearwellEquipmentState(),
     worldEvidence: createInitialWorldEvidenceState(),
     sisterScenesSeen: [],
     automation: createInitialAutomationState(),
@@ -297,6 +312,7 @@ export function cloneState<TState extends GameState>(state: TState): TState {
     },
     drops: cloneDropsState(state.drops),
     companions: cloneCompanionsState(state.companions),
+    gearwellEquipment: cloneGearwellEquipmentState(state.gearwellEquipment),
     automation: cloneAutomationState(state.automation),
     achievements: cloneAchievementState(state.achievements),
     prestige: {
@@ -320,6 +336,12 @@ export function cloneState<TState extends GameState>(state: TState): TState {
         }
       : null
   };
+}
+
+export function cloneGearwellEquipmentState(
+  gearwellEquipment: Partial<GearwellEquipmentState> | undefined
+): GearwellEquipmentState {
+  return normalizeGearwellEquipmentState(gearwellEquipment);
 }
 
 export function cloneDropsState(drops: DropsState): DropsState {

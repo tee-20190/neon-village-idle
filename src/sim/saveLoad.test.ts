@@ -5,6 +5,7 @@ import {
   createEmptyRouteCompletions,
   createInitialCompanionsState,
   createInitialDropsState,
+  createInitialGearwellEquipmentState,
   createInitialGameState,
   createInitialWorldEvidenceState,
   getRouteIntelStatus,
@@ -31,13 +32,14 @@ import type {
 } from "./types";
 
 describe("save and migration contracts", () => {
-  it("uses save version 23 for Signal Crew active-route state", () => {
-    expect(SAVE_VERSION).toBe(23);
+  it("uses save version 24 for Gearwell equipment state", () => {
+    expect(SAVE_VERSION).toBe(24);
     expect(SUPPORTED_SAVE_VERSIONS).toContain(19);
     expect(SUPPORTED_SAVE_VERSIONS).toContain(20);
     expect(SUPPORTED_SAVE_VERSIONS).toContain(21);
     expect(SUPPORTED_SAVE_VERSIONS).toContain(22);
     expect(SUPPORTED_SAVE_VERSIONS).toContain(23);
+    expect(SUPPORTED_SAVE_VERSIONS).toContain(24);
   });
 
   it("creates initial world ascension state", () => {
@@ -53,6 +55,7 @@ describe("save and migration contracts", () => {
       achievements: _achievements,
       companions: _companions,
       drops: _drops,
+      gearwellEquipment: _gearwellEquipment,
       sisterScenesSeen: _sisterScenesSeen,
       worldEvidence: _worldEvidence,
       ...legacyState
@@ -72,6 +75,7 @@ describe("save and migration contracts", () => {
     expect(loaded.achievements).toEqual({ unlockedIds: [] });
     expect(loaded.drops).toEqual(createInitialDropsState());
     expect(loaded.companions).toEqual(createInitialCompanionsState());
+    expect(loaded.gearwellEquipment).toEqual(createInitialGearwellEquipmentState());
     expect(loaded.worldEvidence).toEqual(createInitialWorldEvidenceState());
     expect(loaded.sisterScenesSeen).toEqual([]);
   });

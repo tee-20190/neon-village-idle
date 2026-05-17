@@ -1,5 +1,7 @@
 # Slice B1 - Gearwell NGU Greybox
 
+Status: Implemented 2026-05-17. Final proof artifacts: `src/sim/gearwellEconomy.ts`, `src/sim/gearwellEquipment.ts`, command-console Workshop greybox, and `docs/research/NUMBER_SCALE_PATH_B_DECISION_2026_05_17.md`.
+
 `/goal` Implement Slice B1 (Gearwell NGU Greybox) per `docs/slices/SLICE_B1_GEARWELL_NGU_GREYBOX.md`. Start from repo truth. Preserve unrelated dirty files. Do not commission or mount new art. Build a deliberately ugly proof of the Path B thesis: current sim economy live, Gearwell fiction labels visible, dual-layer gauges plus optimizer ledger, one non-combat equipment slot with rolled stats and swap behavior, and a number-scale decision report. Run targeted tests, `npm.cmd run test` if shared sim behavior changes, `npm.cmd run build`, `npm.cmd run balance:sim` for economy changes, browser proof for UI, and `git diff --check`.
 
 ## Reference Docs
@@ -70,3 +72,11 @@ Prove or falsify the reopened Path B promise before spending more visual-product
 ## Stop Rules
 
 Stop only when the greybox can be opened, one equipment slot works end-to-end, the current resources are mapped, and the number-scale report exists. If the greybox proves the Path B thesis is too large, report that directly instead of hiding the scope failure behind visual work.
+
+## Implementation Notes
+
+- B1.1: Current resources are mapped in `src/sim/gearwellEconomy.ts`; Steam, Charge, and Lore remain `new/not implemented`.
+- B1.2: `?commandConsole=1` Workshop view renders a deliberately plain Gearwell NGU greybox with seven glance gauges and an explicit optimizer ledger.
+- B1.3: One prototype `Workshop rig` slot is save-backed in save v24; deterministic debug items can equip/swap and affect `getRates().biomassPerSecond`.
+- B1.4: Number-scale report recommends a soft-cap bridge proof before any full BigNumber migration.
+- B1.5: Browser proof opened the Workshop greybox at `http://127.0.0.1:5173/?commandConsole=1`, verified seven gauges, one ledger, equip/swap to `Lantern Load Governor`, zero console errors, and captured the ignored local artifact `test-results/b1-gearwell-greybox.png`.

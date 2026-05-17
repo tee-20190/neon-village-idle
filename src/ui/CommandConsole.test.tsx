@@ -340,6 +340,51 @@ describe("CommandConsole", () => {
     );
   });
 
+  it("renders the Gearwell greybox with gauges, ledger mapping, and one rig slot", () => {
+    const game = makeStarterRoutePrepState();
+    const objective = getRunObjective(game);
+    const onEquipGearwellItem = vi.fn();
+
+    render(
+      <CommandConsole
+        game={game}
+        objective={objective}
+        activePanel="workshop"
+        selectedRoute="rooftop_scrapline"
+        availableRoutes={["market_alley_ruins", "rooftop_scrapline"]}
+        routeReturnSummary={null}
+        village={<div>Mock village payoff</div>}
+        onOpenPanel={vi.fn()}
+        onCoreAction={vi.fn()}
+        onActivateObjective={vi.fn()}
+        onSelectRoute={vi.fn()}
+        onStartRoute={vi.fn()}
+        onBuyUpgrade={vi.fn()}
+        onCompleteProject={vi.fn()}
+        onSelectDrop={vi.fn()}
+        onEquipDrop={vi.fn()}
+        onEquipGearwellItem={onEquipGearwellItem}
+        onAcknowledgeDropReveal={vi.fn()}
+        onAcknowledgeAllDropReveals={vi.fn()}
+      />
+    );
+
+    const greybox = screen.getByLabelText("Gearwell NGU Greybox");
+    expect(greybox.textContent).toContain("Light");
+    expect(greybox.textContent).toContain("Salvage");
+    expect(greybox.textContent).toContain("routeData");
+    expect(greybox.textContent).toContain("Intel");
+    expect(greybox.textContent).toContain("provisional");
+    expect(greybox.textContent).toContain("Steam");
+    expect(greybox.textContent).toContain("new/not implemented");
+    expect(screen.getByLabelText("Gearwell glance gauges").children).toHaveLength(7);
+    expect(screen.getByLabelText("Workshop rig slot").textContent).toContain("Empty");
+
+    fireEvent.click(screen.getByRole("button", { name: /Lantern Load Governor/ }));
+
+    expect(onEquipGearwellItem).toHaveBeenCalledWith(2);
+  });
+
   it("explains why the recommended route feeds the current project", () => {
     const game = makeRouteProjectCausalityState();
     const objective = getRunObjective(game);

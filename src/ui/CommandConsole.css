@@ -1461,6 +1461,21 @@
   padding: 6px 8px;
 }
 
+.command-core-card.has-gearwell-greybox {
+  grid-template-rows: auto auto minmax(0, 1fr);
+}
+
+.command-core-card.has-gearwell-greybox .command-core-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: none;
+  min-height: 58px;
+}
+
+.command-core-card.has-gearwell-greybox .command-core-grid button {
+  min-height: 58px;
+  padding: 6px;
+}
+
 .command-core-grid button.active,
 .command-route-tabs button.active,
 .command-reveal-list button.active {
@@ -1554,6 +1569,149 @@
   border-color: rgba(255, 202, 122, 0.42);
   font-size: 11px;
   font-weight: 900;
+}
+
+.command-gearwell-greybox {
+  display: grid;
+  gap: 7px;
+  min-height: 0;
+  margin-top: 8px;
+  padding: 7px;
+  overflow: hidden;
+  border: 1px solid rgba(236, 255, 248, 0.2);
+  border-radius: 4px;
+  background: rgba(7, 11, 18, 0.72);
+}
+
+.command-gearwell-greybox .command-card-header {
+  margin-bottom: 0;
+}
+
+.command-gearwell-gauges {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  min-height: 0;
+}
+
+.command-gearwell-gauges div,
+.command-gearwell-table div,
+.command-gearwell-math div,
+.command-gearwell-slot {
+  min-width: 0;
+  padding: 5px;
+  border: 1px solid rgba(236, 255, 248, 0.12);
+  border-radius: 3px;
+  background: rgba(236, 255, 248, 0.035);
+}
+
+.command-gearwell-gauges span,
+.command-gearwell-table span,
+.command-gearwell-table em,
+.command-gearwell-math dt,
+.command-gearwell-slot span,
+.command-gearwell-items span,
+.command-gearwell-proof-copy {
+  color: var(--console-muted);
+  font-size: 9px;
+  line-height: 1.1;
+}
+
+.command-gearwell-gauges strong,
+.command-gearwell-table strong,
+.command-gearwell-math dd,
+.command-gearwell-slot strong,
+.command-gearwell-items strong {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 10px;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.command-gearwell-gauges small,
+.command-gearwell-slot small,
+.command-gearwell-items small {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--console-muted);
+  font-size: 8px;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.command-gearwell-ledger {
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr 0.9fr;
+  gap: 6px;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.command-gearwell-ledger section {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.command-gearwell-ledger h3 {
+  margin: 0;
+  color: var(--console-mint);
+  font-size: 10px;
+  text-transform: uppercase;
+}
+
+.command-gearwell-table,
+.command-gearwell-math,
+.command-gearwell-items {
+  display: grid;
+  gap: 4px;
+  min-height: 0;
+}
+
+.command-gearwell-table div {
+  display: grid;
+  grid-template-columns: 0.9fr 1fr 1fr;
+  gap: 4px;
+  align-items: center;
+}
+
+.command-gearwell-math {
+  margin: 0;
+}
+
+.command-gearwell-math div {
+  display: grid;
+  grid-template-columns: 0.85fr 1fr;
+  gap: 5px;
+}
+
+.command-gearwell-math dt,
+.command-gearwell-math dd {
+  margin: 0;
+}
+
+.command-gearwell-items button {
+  display: grid;
+  gap: 2px;
+  min-height: 42px;
+  padding: 5px;
+  text-align: left;
+}
+
+.command-gearwell-items button.active {
+  border-color: rgba(132, 247, 213, 0.62);
+}
+
+.command-gearwell-proof-copy {
+  margin: 0;
 }
 
 .command-primary-button {

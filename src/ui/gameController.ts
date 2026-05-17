@@ -16,6 +16,7 @@ import {
   acknowledgeDropReveal,
   acknowledgeAllCompanionReveals,
   acknowledgeCompanionReveal,
+  equipGearwellItem,
   acknowledgeWorldEvidence,
   acknowledgeWorldPostcard,
   acknowledgeSisterScene,
@@ -485,6 +486,8 @@ export function useGameController(callbacks: GameControllerCallbacks = {}) {
     acknowledgeDropReveal: (instanceId: number) =>
       mutate((state) => acknowledgeDropReveal(state, instanceId)),
     acknowledgeAllDropReveals: () => mutate(acknowledgeAllDropReveals),
+    equipGearwellItem: (instanceId: number) =>
+      mutate((state) => equipGearwellItem(state, instanceId)),
     selectCompanionInstance: (instanceId: number | null) =>
       mutate((state) => selectCompanionInstance(state, instanceId)),
     displayCompanionInSlot: (instanceId: number, slotIndex: 0 | 1 | 2) =>

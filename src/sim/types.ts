@@ -287,6 +287,25 @@ export type RouteCompletionState = Record<RouteId, number>;
 
 export type ResourceBag = Record<ResourceId, number>;
 
+export type GearwellPrototypeSlotId = "workshop_rig";
+
+export type GearwellPrototypeStatId = "biomass_output";
+
+export interface GearwellEquipmentInstance {
+  instanceId: number;
+  name: string;
+  slot: GearwellPrototypeSlotId;
+  stat: GearwellPrototypeStatId;
+  rolledValue: number;
+  acquiredAt: number;
+  source: "debug";
+}
+
+export interface GearwellEquipmentState {
+  inventory: GearwellEquipmentInstance[];
+  equipped: Record<GearwellPrototypeSlotId, number | null>;
+}
+
 export interface WorldState {
   worldTier: number;
   currentVillageId: VillageId;
@@ -405,6 +424,7 @@ export interface GameState {
   expedition: ExpeditionState;
   drops: DropsState;
   companions: CompanionsState;
+  gearwellEquipment: GearwellEquipmentState;
   worldEvidence: WorldEvidenceState;
   sisterScenesSeen: SisterSceneId[];
   automation: AutomationState;
