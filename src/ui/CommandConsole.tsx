@@ -645,10 +645,14 @@ function ConsoleTopRail({
             <span
               key={resource.id}
               className="command-resource-chip"
+              data-resource={resource.id}
               data-has-delta={delta ? "true" : "false"}
             >
+              <i className="command-resource-icon" aria-hidden="true" />
               <b>{resource.label}</b>
-              {formatResourceAmount(resource.id, game.resources[resource.id])}
+              <strong className="command-resource-value">
+                {formatResourceAmount(resource.id, game.resources[resource.id])}
+              </strong>
               {delta && <em>{delta}</em>}
             </span>
           );
@@ -688,6 +692,7 @@ function ConsoleSideShortcuts({
           key={module.id}
           type="button"
           className={activeFocus === module.id ? "active" : ""}
+          data-module={module.id}
           data-role="shortcut"
           aria-label={module.ariaLabel}
           aria-current={activeFocus === module.id ? "page" : undefined}
@@ -768,6 +773,7 @@ function ConsoleCoreLane({
             key={action.id}
             type="button"
             className={action.active ? "active" : ""}
+            data-action={action.id}
             data-role={getCorePanelActionRole(action)}
             data-next-action={action.id === primaryActionId ? "true" : undefined}
             disabled={!action.enabled}
@@ -1535,6 +1541,7 @@ function ConsoleStepRail({
           <button
             key={action.id}
             type="button"
+            data-action={action.id}
             data-state={getStepState(game, action)}
             data-role={getStepActionRole(action, primaryCoreActionId)}
             disabled={!action.enabled}
@@ -1550,6 +1557,7 @@ function ConsoleStepRail({
           <button
             type="button"
             className="command-step-spend"
+            data-action={hasEquipFirst ? "equip" : "build"}
             data-state={hasEquipFirst ? "active" : "ready"}
             data-role={hasEquipFirst ? "primary" : "ceremony"}
             aria-current="step"

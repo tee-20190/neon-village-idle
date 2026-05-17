@@ -13,7 +13,7 @@ describe("CommandConsole", () => {
     const game = makeFirstOptimizationState();
     const objective = getRunObjective(game);
 
-    render(
+    const { container } = render(
       <CommandConsole
         game={game}
         objective={objective}
@@ -51,6 +51,12 @@ describe("CommandConsole", () => {
     expect(screen.getByLabelText("Command console prototype")).toBeTruthy();
     expect(screen.getByLabelText("Village command stage")).toBeTruthy();
     expect(screen.getByText("Mock village payoff")).toBeTruthy();
+    expect(
+      Array.from(container.querySelectorAll(".command-resource-chip")).map((chip) =>
+        chip.getAttribute("data-resource")
+      )
+    ).toEqual(["biomass", "parts", "supplies", "scrap", "routeData"]);
+    expect(container.querySelectorAll(".command-resource-icon").length).toBe(5);
     expect(screen.queryByLabelText("Routes")).toBeNull();
     expect(screen.getByLabelText("Context panel").textContent).toContain(
       "Return handoff"

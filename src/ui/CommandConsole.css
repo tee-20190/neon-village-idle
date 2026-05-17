@@ -164,6 +164,8 @@
   font-size: 10px;
   font-weight: 900;
   letter-spacing: 0.08em;
+  line-height: 1.2;
+  text-shadow: 0 0 8px rgba(132, 247, 213, 0.32);
   text-transform: uppercase;
 }
 
@@ -183,6 +185,7 @@
   color: var(--console-text);
   font-size: 15px;
   line-height: 1.1;
+  text-shadow: 0 0 10px rgba(236, 255, 248, 0.12);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -236,19 +239,116 @@
 }
 
 .command-resource-chip {
+  --resource-accent: var(--console-mint);
+  --resource-accent-soft: rgba(132, 247, 213, 0.12);
+  --resource-accent-border: rgba(132, 247, 213, 0.34);
+
   position: relative;
-  gap: 3px;
-  padding: 5px 6px;
+  grid-template:
+    "icon label" auto
+    "icon value" auto /
+    18px minmax(0, 1fr);
+  gap: 2px 6px;
+  padding: 5px 7px;
+  border-color: var(--resource-accent-border);
+  background:
+    radial-gradient(circle at 12px 50%, var(--resource-accent-soft), transparent 54%),
+    rgba(236, 255, 248, 0.035);
   color: var(--console-text);
   font-size: 13px;
 }
 
-.command-resource-chip[data-has-delta="true"] {
-  border-color: rgba(132, 247, 213, 0.52);
+.command-resource-chip[data-resource="biomass"] {
+  --resource-accent: var(--console-mint);
+  --resource-accent-soft: rgba(132, 247, 213, 0.14);
+  --resource-accent-border: rgba(132, 247, 213, 0.34);
+}
+
+.command-resource-chip[data-resource="parts"] {
+  --resource-accent: var(--console-sky);
+  --resource-accent-soft: rgba(121, 217, 255, 0.14);
+  --resource-accent-border: rgba(121, 217, 255, 0.32);
+}
+
+.command-resource-chip[data-resource="supplies"] {
+  --resource-accent: var(--console-amber);
+  --resource-accent-soft: rgba(255, 202, 122, 0.15);
+  --resource-accent-border: rgba(255, 202, 122, 0.34);
+}
+
+.command-resource-chip[data-resource="scrap"] {
+  --resource-accent: var(--console-coral);
+  --resource-accent-soft: rgba(255, 140, 140, 0.13);
+  --resource-accent-border: rgba(255, 140, 140, 0.3);
+}
+
+.command-resource-chip[data-resource="routeData"] {
+  --resource-accent: var(--console-violet);
+  --resource-accent-soft: rgba(154, 162, 255, 0.14);
+  --resource-accent-border: rgba(154, 162, 255, 0.32);
+}
+
+.command-resource-icon {
+  grid-area: icon;
+  align-self: center;
+  width: 15px;
+  height: 22px;
+  border: 1px solid color-mix(in srgb, var(--resource-accent) 62%, transparent);
+  border-radius: 3px;
   background:
-    linear-gradient(135deg, rgba(132, 247, 213, 0.12), transparent 64%),
+    linear-gradient(180deg, color-mix(in srgb, var(--resource-accent) 54%, transparent), transparent 58%),
+    rgba(7, 11, 18, 0.66);
+  box-shadow:
+    0 0 12px color-mix(in srgb, var(--resource-accent) 26%, transparent),
+    inset 0 0 8px color-mix(in srgb, var(--resource-accent) 14%, transparent);
+}
+
+.command-resource-chip[data-resource="biomass"] .command-resource-icon {
+  border-radius: 50% 50% 3px 3px;
+}
+
+.command-resource-chip[data-resource="parts"] .command-resource-icon {
+  border-radius: 2px;
+  background:
+    linear-gradient(135deg, transparent 35%, color-mix(in srgb, var(--resource-accent) 62%, transparent) 36% 48%, transparent 49%),
+    rgba(7, 11, 18, 0.66);
+}
+
+.command-resource-chip[data-resource="supplies"] .command-resource-icon {
+  border-radius: 2px 2px 5px 5px;
+}
+
+.command-resource-chip[data-resource="scrap"] .command-resource-icon {
+  clip-path: polygon(14% 8%, 92% 20%, 74% 92%, 8% 72%);
+}
+
+.command-resource-chip[data-resource="routeData"] .command-resource-icon {
+  border-radius: 50%;
+}
+
+.command-resource-chip b {
+  grid-area: label;
+  color: var(--resource-accent);
+  text-shadow: 0 0 8px color-mix(in srgb, var(--resource-accent) 34%, transparent);
+}
+
+.command-resource-value {
+  grid-area: value;
+  overflow: hidden;
+  color: var(--console-text);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.05;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.command-resource-chip[data-has-delta="true"] {
+  border-color: color-mix(in srgb, var(--resource-accent) 64%, transparent);
+  background:
+    linear-gradient(135deg, var(--resource-accent-soft), transparent 64%),
     rgba(236, 255, 248, 0.04);
-  box-shadow: inset 0 0 16px rgba(132, 247, 213, 0.08);
+  box-shadow: inset 0 0 16px color-mix(in srgb, var(--resource-accent) 12%, transparent);
   animation: command-ledger-pulse 4s ease-out both;
 }
 
@@ -256,12 +356,12 @@
   position: absolute;
   top: 3px;
   right: 5px;
-  color: var(--console-mint);
+  color: var(--resource-accent);
   font-size: 9px;
   font-style: normal;
   font-weight: 950;
   letter-spacing: 0.04em;
-  text-shadow: 0 0 10px rgba(132, 247, 213, 0.55);
+  text-shadow: 0 0 10px color-mix(in srgb, var(--resource-accent) 55%, transparent);
   animation: command-delta-pop 4s ease-out both;
 }
 
@@ -354,18 +454,6 @@
   background:
     radial-gradient(ellipse 70% 55% at 50% 72%, rgba(121, 217, 255, 0.12), transparent 72%),
     linear-gradient(180deg, rgba(7, 11, 18, 0.12), rgba(7, 11, 18, 0.7));
-}
-
-.command-console-stage::after {
-  position: absolute;
-  right: 18px;
-  bottom: 14px;
-  z-index: 3;
-  color: rgba(236, 255, 248, 0.38);
-  content: "route - biomass - gate - project board";
-  font-size: 11px;
-  font-style: italic;
-  pointer-events: none;
 }
 
 .command-world-stage {
@@ -835,6 +923,7 @@
   box-shadow:
     0 0 16px rgba(132, 247, 213, 0.24),
     inset 0 0 0 1px rgba(236, 255, 248, 0.08);
+  animation: command-world-patch-warm-in 0.9s ease-out both;
 }
 
 .command-world-patch::before {
@@ -962,6 +1051,21 @@
   }
   50% {
     opacity: 1;
+  }
+}
+
+@keyframes command-world-patch-warm-in {
+  0% {
+    opacity: 0.34;
+    filter: drop-shadow(0 0 0 rgba(255, 202, 122, 0));
+  }
+  45% {
+    opacity: 1;
+    filter: drop-shadow(0 0 20px rgba(255, 202, 122, 0.42));
+  }
+  100% {
+    opacity: 1;
+    filter: drop-shadow(0 0 7px rgba(255, 202, 122, 0.18));
   }
 }
 
@@ -1176,18 +1280,59 @@
 }
 
 .command-side-shortcuts button {
+  --module-accent: var(--console-mint);
+  --module-soft: rgba(132, 247, 213, 0.08);
+
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   gap: 5px;
   align-items: center;
   min-height: 30px;
   padding: 5px 6px;
+  border-color: color-mix(in srgb, var(--module-accent) 26%, transparent);
+  background:
+    linear-gradient(135deg, var(--module-soft), transparent 62%),
+    rgba(13, 24, 36, 0.66);
   text-align: left;
 }
 
+.command-console .command-side-shortcuts button[data-role="shortcut"] {
+  border-color: color-mix(in srgb, var(--module-accent) 26%, transparent);
+  background:
+    linear-gradient(135deg, var(--module-soft), transparent 62%),
+    rgba(13, 24, 36, 0.66);
+  color: var(--console-text);
+  box-shadow: none;
+}
+
+.command-side-shortcuts button[data-module="grow"] {
+  --module-accent: var(--console-amber);
+  --module-soft: rgba(255, 202, 122, 0.1);
+}
+
+.command-side-shortcuts button[data-module="workshop"] {
+  --module-accent: var(--console-sky);
+  --module-soft: rgba(121, 217, 255, 0.09);
+}
+
+.command-side-shortcuts button[data-module="routes"] {
+  --module-accent: var(--console-mint);
+  --module-soft: rgba(132, 247, 213, 0.09);
+}
+
+.command-side-shortcuts button[data-module="projects"] {
+  --module-accent: var(--console-violet);
+  --module-soft: rgba(154, 162, 255, 0.09);
+}
+
 .command-side-shortcuts button.active {
-  border-color: var(--console-amber);
-  background: rgba(255, 202, 122, 0.12);
+  border-color: color-mix(in srgb, var(--module-accent) 72%, transparent);
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--module-accent) 18%, transparent), transparent 62%),
+    rgba(7, 11, 18, 0.78);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--module-accent) 18%, transparent),
+    0 0 18px color-mix(in srgb, var(--module-accent) 16%, transparent);
 }
 
 .command-side-shortcuts span {
@@ -1195,11 +1340,12 @@
   width: 17px;
   height: 17px;
   place-items: center;
-  border: 1px solid rgba(255, 202, 122, 0.35);
+  border: 1px solid color-mix(in srgb, var(--module-accent) 42%, transparent);
   border-radius: 50%;
-  color: var(--console-amber);
+  color: var(--module-accent);
   font-size: 9px;
   font-weight: 900;
+  text-shadow: 0 0 8px color-mix(in srgb, var(--module-accent) 38%, transparent);
 }
 
 .command-side-shortcuts strong {
@@ -1262,12 +1408,49 @@
 }
 
 .command-core-grid button {
+  --action-accent: var(--console-mint);
+  --action-soft: rgba(132, 247, 213, 0.08);
+
   display: grid;
   gap: 3px;
   align-content: center;
   min-height: 0;
   padding: 9px;
+  border-color: color-mix(in srgb, var(--action-accent) 22%, transparent);
+  background:
+    linear-gradient(135deg, var(--action-soft), transparent 62%),
+    rgba(13, 24, 36, 0.66);
   text-align: left;
+}
+
+.command-core-grid button[data-action="grow"],
+.command-step-buttons button[data-action="grow"] {
+  --action-accent: var(--console-amber);
+  --action-soft: rgba(255, 202, 122, 0.09);
+}
+
+.command-core-grid button[data-action="convert"],
+.command-step-buttons button[data-action="convert"] {
+  --action-accent: var(--console-sky);
+  --action-soft: rgba(121, 217, 255, 0.09);
+}
+
+.command-core-grid button[data-action="pack"],
+.command-step-buttons button[data-action="pack"] {
+  --action-accent: var(--console-violet);
+  --action-soft: rgba(154, 162, 255, 0.09);
+}
+
+.command-core-grid button[data-action="dispatch"],
+.command-step-buttons button[data-action="dispatch"] {
+  --action-accent: var(--console-mint);
+  --action-soft: rgba(132, 247, 213, 0.09);
+}
+
+.command-step-buttons button[data-action="build"],
+.command-step-buttons button[data-action="equip"] {
+  --action-accent: var(--console-amber);
+  --action-soft: rgba(255, 202, 122, 0.1);
 }
 
 .command-core-card.has-grow-upgrade .command-core-grid {
@@ -1281,8 +1464,22 @@
 .command-core-grid button.active,
 .command-route-tabs button.active,
 .command-reveal-list button.active {
-  border-color: var(--console-amber);
-  background: rgba(255, 202, 122, 0.12);
+  border-color: color-mix(in srgb, var(--action-accent, var(--console-amber)) 62%, transparent);
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--action-accent, var(--console-amber)) 18%, transparent), transparent 62%),
+    rgba(7, 11, 18, 0.72);
+}
+
+.command-core-grid button[data-next-action="true"] {
+  border-color: color-mix(in srgb, var(--action-accent) 56%, transparent);
+  box-shadow:
+    inset 3px 0 0 color-mix(in srgb, var(--action-accent) 68%, transparent),
+    0 0 18px color-mix(in srgb, var(--action-accent) 12%, transparent);
+}
+
+.command-core-grid button[data-next-action="true"] strong {
+  color: var(--action-accent);
+  text-shadow: 0 0 10px color-mix(in srgb, var(--action-accent) 34%, transparent);
 }
 
 .command-core-grid strong {
@@ -2412,6 +2609,9 @@
 }
 
 .command-step-buttons button {
+  --action-accent: var(--console-mint);
+  --action-soft: rgba(132, 247, 213, 0.08);
+
   display: grid;
   grid-template:
     "num label" auto
@@ -2422,6 +2622,10 @@
   min-width: 0;
   min-height: 0;
   padding: 8px;
+  border-color: color-mix(in srgb, var(--action-accent) 24%, transparent);
+  background:
+    linear-gradient(135deg, var(--action-soft), transparent 62%),
+    rgba(13, 24, 36, 0.66);
   text-align: left;
 }
 
@@ -2432,12 +2636,14 @@
 }
 
 .command-step-buttons button[data-state="ready"] {
-  border-color: rgba(132, 247, 213, 0.34);
+  border-color: color-mix(in srgb, var(--action-accent) 42%, transparent);
 }
 
 .command-step-buttons button[data-state="done"] {
-  border-color: rgba(132, 247, 213, 0.38);
-  background: rgba(132, 247, 213, 0.08);
+  border-color: color-mix(in srgb, var(--action-accent) 34%, transparent);
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--action-accent) 10%, transparent), transparent 62%),
+    rgba(13, 24, 36, 0.62);
 }
 
 .command-step-buttons button[data-state="locked"] {
@@ -2500,8 +2706,10 @@
 
 .command-step-buttons button[data-role="support"],
 .command-core-grid button[data-role="support"] {
-  border-color: rgba(236, 255, 248, 0.12);
-  background: rgba(13, 24, 36, 0.66);
+  border-color: color-mix(in srgb, var(--action-accent, var(--console-text)) 24%, transparent);
+  background:
+    linear-gradient(135deg, var(--action-soft, rgba(236, 255, 248, 0.04)), transparent 62%),
+    rgba(13, 24, 36, 0.66);
   color: var(--console-muted);
   box-shadow: none;
 }
@@ -2534,11 +2742,12 @@
   width: 26px;
   height: 26px;
   place-items: center;
-  border: 1px solid rgba(255, 202, 122, 0.38);
+  border: 1px solid color-mix(in srgb, var(--action-accent) 42%, transparent);
   border-radius: 50%;
-  color: var(--console-amber);
+  color: var(--action-accent);
   font-size: 11px;
   font-weight: 900;
+  text-shadow: 0 0 8px color-mix(in srgb, var(--action-accent) 34%, transparent);
 }
 
 .command-step-buttons strong {

@@ -230,3 +230,12 @@ Source: Opus 4.7 AI-surrogate first-session run after Slice 3 (`e7b40c8`). The s
 ## Signal Crew Trial - 2026-05-16
 
 Manual Signal Crew is under trial inside the active route Crew Lantern block. It is hidden on the first-ever Market Alley shakedown, unlocks after the first route return, and only shortens the active route timer. It does not change rewards, drops, chance rewards, or route costs. Treat it as a feel/attention test, not a first-session pass condition. Stop and revise if testers describe it as another waiting chore or if it distracts from explaining route return, project payoff, equip payoff, or next action.
+
+## Visual Designer Surrogate Pass Repair - 2026-05-17
+
+Source: Claude visual-designer playtest of `?commandConsole=1`, evaluated as external input rather than authority.
+
+- Accepted and fixed locally: the top resource rail now has per-resource identity hooks, CSS-drawn icons, and accent colors; station shortcuts keep their category color while inactive instead of reading disabled; core-loop actions and the bottom action queue now share action accents; completed project world patches get a restrained warm-in payoff; the visible debug caption under the command world stage was removed; Phaser canvas rendering now uses `image-rendering: pixelated`.
+- Qualified: the report's "zero motion" claim was stale for the current repo. Command-world, station-backdrop, delta, route-line, and primary-action animations already exist and remain covered by the reduced-motion contract. In the in-app browser proof run, primary-button animation correctly resolved to `none` because the browser reported `prefers-reduced-motion: reduce`.
+- Still true: the command-console stage is runtime-safe CSS/SVG proof art, not final raster production art. The `Rainline Commons fallback` label remains intentional until final Commons raster planes are available.
+- Proof run: `npm.cmd test -- CommandConsole reducedMotionVisualContract`; `npm.cmd run build`; `npm.cmd run visual:qa`; `git diff --check`; in-app browser DOM/style proof at `http://127.0.0.1:5175/?commandConsole=1` verified five resource identity chips/icons, no debug caption, pixelated canvas rendering, reduced-motion-safe primary action state, and zero browser console errors.
