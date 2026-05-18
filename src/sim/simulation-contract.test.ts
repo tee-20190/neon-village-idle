@@ -33,7 +33,8 @@ describe("simulation deterministic contract", () => {
       scrap: 0,
       routeData: 0,
       blueprints: 0,
-      routeMemory: 0
+      routeMemory: 0,
+      steam: 0
     });
     expect(state.automation).toEqual({
       autoPressParts: false,
@@ -200,7 +201,8 @@ describe("simulation deterministic contract", () => {
           scrap: 4,
           routeData: 1,
           blueprints: 0.5,
-          routeMemory: 1
+          routeMemory: 1,
+          steam: 0
         },
         discoveries: [
           "market_alley_ruins",
@@ -225,7 +227,8 @@ describe("simulation deterministic contract", () => {
         scrap: 10,
         routeData: 0,
         blueprints: 0,
-        routeMemory: 2
+        routeMemory: 2,
+        steam: 3
       },
       upgrades: {
         better_grow_lights: 1,
@@ -263,7 +266,8 @@ describe("simulation deterministic contract", () => {
       parts: 0,
       supplies: 0,
       scrap: 0,
-      routeData: 0
+      routeData: 0,
+      steam: 0
     });
     expect(prestiged.upgrades).toEqual(createInitialGameState().upgrades);
     expect(prestiged.prestige.currentRunRouteCompletions).toEqual(

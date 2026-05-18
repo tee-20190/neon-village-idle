@@ -34,6 +34,14 @@
   box-sizing: border-box;
 }
 
+.command-console[data-focus="workshop"] {
+  grid-template:
+    "top top" 56px
+    "stage side" minmax(0, 1fr)
+    "steps steps" 104px /
+    minmax(0, 1fr) minmax(420px, 34vw);
+}
+
 .command-console button {
   min-width: 0;
   border: 1px solid var(--console-line);
@@ -1232,6 +1240,16 @@
   grid-template-rows: auto auto auto minmax(0, 1fr) auto auto;
 }
 
+.command-side-panel[data-focus="workshop"],
+.command-side-panel[data-focus="workshop"].has-route-return,
+.command-side-panel[data-focus="workshop"].has-playtest-probe {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+.command-side-panel[data-focus="workshop"].has-playtest-probe {
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+}
+
 .command-side-panel::before {
   position: absolute;
   top: -15px;
@@ -1462,7 +1480,13 @@
 }
 
 .command-core-card.has-gearwell-greybox {
-  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-rows: auto auto auto;
+  overflow: auto;
+}
+
+.command-core-card.has-gearwell-greybox > .command-card-header,
+.command-core-card.has-gearwell-greybox > .command-core-grid {
+  display: none;
 }
 
 .command-core-card.has-gearwell-greybox .command-core-grid {
@@ -1589,7 +1613,7 @@
 
 .command-gearwell-gauges {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(8, minmax(0, 1fr));
   gap: 4px;
   min-height: 0;
 }
@@ -1597,7 +1621,8 @@
 .command-gearwell-gauges div,
 .command-gearwell-table div,
 .command-gearwell-math div,
-.command-gearwell-slot {
+.command-gearwell-slot,
+.command-pumphouse-actions button {
   min-width: 0;
   padding: 5px;
   border: 1px solid rgba(236, 255, 248, 0.12);
@@ -1611,6 +1636,7 @@
 .command-gearwell-math dt,
 .command-gearwell-slot span,
 .command-gearwell-items span,
+.command-pumphouse-actions small,
 .command-gearwell-proof-copy {
   color: var(--console-muted);
   font-size: 9px;
@@ -1621,7 +1647,8 @@
 .command-gearwell-table strong,
 .command-gearwell-math dd,
 .command-gearwell-slot strong,
-.command-gearwell-items strong {
+.command-gearwell-items strong,
+.command-pumphouse-actions strong {
   display: block;
   min-width: 0;
   overflow: hidden;
@@ -1646,7 +1673,7 @@
 
 .command-gearwell-ledger {
   display: grid;
-  grid-template-columns: 1.05fr 0.95fr 0.9fr;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
   gap: 6px;
   min-height: 0;
   overflow: hidden;
@@ -1704,6 +1731,45 @@
   min-height: 42px;
   padding: 5px;
   text-align: left;
+}
+
+.command-gearwell-ledger .command-pumphouse-panel {
+  grid-column: 1 / -1;
+  min-height: 190px;
+  border-color: rgba(255, 202, 122, 0.2);
+}
+
+.command-pumphouse-panel .command-gearwell-math {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  min-height: 88px;
+}
+
+.command-pumphouse-panel .command-gearwell-math div:last-child {
+  grid-column: 1 / -1;
+}
+
+.command-pumphouse-panel .command-gearwell-math dd {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+}
+
+.command-pumphouse-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.command-pumphouse-actions button {
+  display: grid;
+  gap: 2px;
+  min-height: 48px;
+  padding: 5px;
+  text-align: left;
+}
+
+.command-pumphouse-actions strong {
+  color: var(--console-amber);
 }
 
 .command-gearwell-items button.active {
@@ -3330,6 +3396,15 @@
     padding: 7px;
   }
 
+  .command-console[data-focus="workshop"] {
+    grid-template:
+      "top" 82px
+      "stage" minmax(230px, 42dvh)
+      "side" minmax(0, 1fr)
+      "steps" 70px /
+      minmax(0, 1fr);
+  }
+
   .command-top-rail {
     grid-template:
       "brand menu" 38px
@@ -3477,6 +3552,18 @@
     display: none;
   }
 
+  .command-gearwell-gauges {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .command-gearwell-ledger {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .command-gearwell-ledger .command-pumphouse-panel {
+    min-height: 0;
+  }
+
   .command-route-manifest {
     grid-template-columns: 86px minmax(0, 1fr);
     gap: 7px;
@@ -3564,6 +3651,15 @@
     padding: 6px;
   }
 
+  .command-console[data-focus="workshop"] {
+    grid-template:
+      "top" 82px
+      "stage" minmax(174px, 30dvh)
+      "side" minmax(0, 1fr)
+      "steps" 66px /
+      minmax(0, 1fr);
+  }
+
   .command-top-rail {
     grid-template:
       "brand menu" 38px
@@ -3584,6 +3680,53 @@
     top: 1px;
     right: 2px;
     font-size: 8px;
+  }
+
+  .command-gearwell-gauges {
+    display: none;
+  }
+
+  .command-gearwell-gauges div,
+  .command-gearwell-table div,
+  .command-gearwell-math div,
+  .command-gearwell-slot,
+  .command-pumphouse-actions button {
+    padding: 4px;
+  }
+
+  .command-gearwell-greybox,
+  .command-gearwell-ledger,
+  .command-gearwell-ledger .command-pumphouse-panel {
+    display: grid;
+    overflow: visible;
+  }
+
+  .command-pumphouse-panel .command-gearwell-math {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+    gap: 3px;
+  }
+
+  .command-pumphouse-panel .command-gearwell-math div:last-child {
+    grid-column: auto;
+  }
+
+  .command-pumphouse-panel .command-gearwell-math div {
+    grid-template-columns: 74px minmax(0, 1fr);
+  }
+
+  .command-pumphouse-actions button {
+    min-height: 32px;
+  }
+
+  .command-pumphouse-actions small {
+    display: none;
+  }
+
+  .command-gearwell-ledger > section:not(.command-pumphouse-panel),
+  .command-pumphouse-panel > .command-gearwell-proof-copy,
+  .command-gearwell-greybox > .command-gearwell-proof-copy {
+    display: none;
   }
 
   .command-stage-route-line {

@@ -17,6 +17,7 @@ import { RESOURCE_HARD_CAPS } from "./finiteCap";
 import { getRoutineRowDescriptors } from "./automation";
 import { deserializeGame, serializeGame } from "./save";
 import { SUPPORTED_SAVE_VERSIONS } from "./saveVersion";
+import { createInitialWorksState } from "./works";
 import { createInitialWatershedSealLevels } from "./state";
 import type {
   AchievementId,
@@ -32,14 +33,15 @@ import type {
 } from "./types";
 
 describe("save and migration contracts", () => {
-  it("uses save version 24 for Gearwell equipment state", () => {
-    expect(SAVE_VERSION).toBe(24);
+  it("uses save version 25 for Pumphouse Steam state", () => {
+    expect(SAVE_VERSION).toBe(25);
     expect(SUPPORTED_SAVE_VERSIONS).toContain(19);
     expect(SUPPORTED_SAVE_VERSIONS).toContain(20);
     expect(SUPPORTED_SAVE_VERSIONS).toContain(21);
     expect(SUPPORTED_SAVE_VERSIONS).toContain(22);
     expect(SUPPORTED_SAVE_VERSIONS).toContain(23);
     expect(SUPPORTED_SAVE_VERSIONS).toContain(24);
+    expect(SUPPORTED_SAVE_VERSIONS).toContain(25);
   });
 
   it("creates initial world ascension state", () => {
@@ -56,6 +58,7 @@ describe("save and migration contracts", () => {
       companions: _companions,
       drops: _drops,
       gearwellEquipment: _gearwellEquipment,
+      works: _works,
       sisterScenesSeen: _sisterScenesSeen,
       worldEvidence: _worldEvidence,
       ...legacyState
@@ -76,8 +79,35 @@ describe("save and migration contracts", () => {
     expect(loaded.drops).toEqual(createInitialDropsState());
     expect(loaded.companions).toEqual(createInitialCompanionsState());
     expect(loaded.gearwellEquipment).toEqual(createInitialGearwellEquipmentState());
+    expect(loaded.works).toEqual(createInitialWorksState());
+    expect(loaded.resources.steam).toBe(0);
     expect(loaded.worldEvidence).toEqual(createInitialWorldEvidenceState());
     expect(loaded.sisterScenesSeen).toEqual([]);
+  });
+
+  it("migrates a synthesized v24 save into current Pumphouse defaults", () => {
+    const {
+      works: _works,
+      ...v24State
+    } = createInitialGameState(1_000);
+    const raw = JSON.stringify({
+      version: 24,
+      lastSavedAt: 1_000,
+      state: {
+        ...v24State,
+        version: 24,
+        resources: {
+          ...v24State.resources,
+          steam: undefined
+        }
+      }
+    });
+
+    const loaded = deserializeGame(raw, 1_000);
+
+    expect(loaded.version).toBe(SAVE_VERSION);
+    expect(loaded.resources.steam).toBe(0);
+    expect(loaded.works).toEqual(createInitialWorksState());
   });
 
   it("migrates a synthesized v20 save into current companion and evidence defaults", () => {
@@ -840,7 +870,8 @@ describe("save and migration contracts", () => {
       scrap: 13,
       routeData: 21,
       blueprints: 2,
-      routeMemory: 0
+      routeMemory: 0,
+      steam: 0
     });
     expect(loaded.prestige.memoryPrimer).toEqual({ purchasedUpgradeIds: [] });
     expect(loaded.prestige.watershed).toEqual({

@@ -8,7 +8,8 @@ export type ResourceId =
   | "scrap"
   | "routeData"
   | "blueprints"
-  | "routeMemory";
+  | "routeMemory"
+  | "steam";
 
 export type BuildingId =
   | "greenhouse"
@@ -306,6 +307,32 @@ export interface GearwellEquipmentState {
   equipped: Record<GearwellPrototypeSlotId, number | null>;
 }
 
+export type WorksSurfaceId =
+  | "gearwell_workshop"
+  | "glowhouse_lightwells"
+  | "solder_nook_presses"
+  | "lantern_gate_manifests"
+  | "project_board"
+  | "pumphouse";
+
+export interface WorksSurfaceState {
+  unlocked: boolean;
+  level?: number;
+  flags?: Record<string, boolean>;
+}
+
+export interface PumphouseState {
+  unlocked: boolean;
+  pressureValveLevel: number;
+  totalSteamSpent: number;
+  lastPressureSource: string | null;
+}
+
+export interface WorksState {
+  surfaces: Record<WorksSurfaceId, WorksSurfaceState>;
+  pumphouse: PumphouseState;
+}
+
 export interface WorldState {
   worldTier: number;
   currentVillageId: VillageId;
@@ -425,6 +452,7 @@ export interface GameState {
   drops: DropsState;
   companions: CompanionsState;
   gearwellEquipment: GearwellEquipmentState;
+  works: WorksState;
   worldEvidence: WorldEvidenceState;
   sisterScenesSeen: SisterSceneId[];
   automation: AutomationState;

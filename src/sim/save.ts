@@ -44,6 +44,7 @@ import {
   createInitialGameState
 } from "./core";
 import { normalizeGearwellEquipmentState } from "./gearwellEquipment";
+import { createInitialWorksState, normalizeWorksState } from "./works";
 import {
   createWorldEvidenceStateFromProgress,
   mergeWorldEvidenceProgress
@@ -79,6 +80,7 @@ import type {
   VillageId,
   VillageProjectId,
   VillageProjectState,
+  WorksState,
   WorldEvidenceId,
   WorldEvidenceState,
   WorldPostcardId,
@@ -98,11 +100,14 @@ type LegacyProjectRecord = Partial<
   Record<string, { completed?: boolean; completedAtMs?: number | null }>
 >;
 
+type RawResources = Partial<GameState["resources"]> & { data?: number };
+
 type RawGameState = Omit<
   Partial<GameState>,
-  "prestige" | "villageProjects" | "world"
+  "prestige" | "resources" | "villageProjects" | "world"
 > & {
   projects?: LegacyProjectRecord;
+  resources?: RawResources;
   visitedBuildings?: string[];
   prestige?: Omit<Partial<GameState["prestige"]>, "watershed"> & {
     watershed?: RawWatershedState;
@@ -141,6 +146,7 @@ const DROPS_SAVE_VERSION = 20;
 const COMPANIONS_SAVE_VERSION = 21;
 const WORLD_EVIDENCE_SAVE_VERSION = 22;
 const GEARWELL_EQUIPMENT_SAVE_VERSION = 24;
+const PUMPHOUSE_STEAM_SAVE_VERSION = 25;
 
 const SAVE_MIGRATIONS: SaveMigration[] = [
   {
@@ -194,6 +200,10 @@ const SAVE_MIGRATIONS: SaveMigration[] = [
   {
     version: GEARWELL_EQUIPMENT_SAVE_VERSION,
     migrate: migrateGearwellEquipmentState
+  },
+  {
+    version: PUMPHOUSE_STEAM_SAVE_VERSION,
+    migrate: migratePumphouseSteamState
   }
 ];
 
@@ -405,6 +415,17 @@ function migrateGearwellEquipmentState(rawState: RawGameState): RawGameState {
   };
 }
 
+function migratePumphouseSteamState(rawState: RawGameState): RawGameState {
+  return {
+    ...rawState,
+    resources: {
+      ...rawState.resources,
+      steam: rawState.resources?.steam ?? 0
+    },
+    works: rawState.works ?? createInitialWorksState()
+  };
+}
+
 function normalizeGameState(rawState: RawGameState, now: number): GameState {
   const fresh = createInitialGameState(now);
   const legacyResources = rawState.resources as
@@ -452,6 +473,7 @@ function normalizeGameState(rawState: RawGameState, now: number): GameState {
       rawState.gearwellEquipment,
       fresh.gearwellEquipment
     ),
+    works: normalizeWorks(rawState.works, fresh.works),
     worldEvidence: normalizeWorldEvidenceState(
       rawState.worldEvidence,
       fresh.worldEvidence,
@@ -473,6 +495,13 @@ function normalizeGearwellEquipment(
   fresh: GearwellEquipmentState
 ): GearwellEquipmentState {
   return normalizeGearwellEquipmentState(rawGearwellEquipment ?? fresh);
+}
+
+function normalizeWorks(
+  rawWorks: Partial<WorksState> | undefined,
+  fresh: WorksState
+): WorksState {
+  return normalizeWorksState(rawWorks ?? fresh);
 }
 
 function normalizeCurrentZoneId(
@@ -575,9 +604,7 @@ function normalizeBadgeCount(value: number | undefined): number {
 }
 
 function normalizeResources(
-  legacyResources:
-    | (Partial<GameState["resources"]> & { data?: number })
-    | undefined,
+  legacyResources: RawResources | undefined,
   fresh: GameState["resources"]
 ): GameState["resources"] {
   return clampResourceBag({
@@ -599,7 +626,8 @@ function normalizeResources(
     routeMemory: normalizeResourceValue(
       legacyResources?.routeMemory,
       fresh.routeMemory
-    )
+    ),
+    steam: normalizeResourceValue(legacyResources?.steam, fresh.steam)
   });
 }
 

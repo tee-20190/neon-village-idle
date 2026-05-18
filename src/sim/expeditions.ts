@@ -16,6 +16,7 @@ import {
 import { generateDropOnRouteReturn } from "./drops";
 import { getDropPresentationCopy } from "./dropPresentation";
 import { applyCompanionRouteReturn } from "./companions";
+import { applyPumphouseRouteReturn } from "./pumphouse";
 import { discoverRouteWorldEvidence } from "./worldEvidence";
 import { randomFromSeed } from "./rng";
 import {
@@ -455,6 +456,10 @@ export function finishExpedition(
   if (supplyRefundAmount > 0) {
     addReward("supplies", supplyRefundAmount);
   }
+
+  const pressureResult = applyPumphouseRouteReturn(next, routeId);
+  next = pressureResult.state;
+  routeNotes.push(...pressureResult.notes);
 
   const normalRewardSummary = summarizeResourceGains(
     state.resources,

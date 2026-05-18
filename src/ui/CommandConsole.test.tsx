@@ -335,7 +335,7 @@ describe("CommandConsole", () => {
     expect(screen.getByLabelText("Current objective").textContent).not.toContain(
       "Market Alley"
     );
-    expect(screen.getByLabelText("Commons consequence").textContent).toContain(
+    expect(screen.getByLabelText("Rail objective").textContent).toContain(
       "Pack supplies for Rooftop Scrapline"
     );
   });
@@ -376,13 +376,79 @@ describe("CommandConsole", () => {
     expect(greybox.textContent).toContain("Intel");
     expect(greybox.textContent).toContain("provisional");
     expect(greybox.textContent).toContain("Steam");
+    expect(greybox.textContent).toContain("rename");
+    expect(screen.getByLabelText("Gearwell glance gauges").children).toHaveLength(8);
     expect(greybox.textContent).toContain("new/not implemented");
-    expect(screen.getByLabelText("Gearwell glance gauges").children).toHaveLength(7);
     expect(screen.getByLabelText("Workshop rig slot").textContent).toContain("Empty");
 
     fireEvent.click(screen.getByRole("button", { name: /Lantern Load Governor/ }));
 
     expect(onEquipGearwellItem).toHaveBeenCalledWith(2);
+  });
+
+  it("renders the Pumphouse interlock and dispatches the pressure actions", () => {
+    const base = makeStarterRoutePrepState();
+    const game: GameState = {
+      ...base,
+      resources: {
+        ...base.resources,
+        biomass: 120,
+        steam: 5
+      },
+      works: {
+        ...base.works,
+        surfaces: {
+          ...base.works.surfaces,
+          pumphouse: { unlocked: true }
+        },
+        pumphouse: {
+          ...base.works.pumphouse,
+          unlocked: true,
+          lastPressureSource: "Route return: market_alley_ruins"
+        }
+      }
+    };
+    const onPressureAssistPress = vi.fn();
+    const onUpgradePumphouseValve = vi.fn();
+
+    render(
+      <CommandConsole
+        game={game}
+        objective={getRunObjective(game)}
+        activePanel="workshop"
+        selectedRoute="market_alley_ruins"
+        availableRoutes={["market_alley_ruins"]}
+        routeReturnSummary={null}
+        village={<div>Mock village payoff</div>}
+        onOpenPanel={vi.fn()}
+        onCoreAction={vi.fn()}
+        onActivateObjective={vi.fn()}
+        onSelectRoute={vi.fn()}
+        onStartRoute={vi.fn()}
+        onBuyUpgrade={vi.fn()}
+        onCompleteProject={vi.fn()}
+        onSelectDrop={vi.fn()}
+        onEquipDrop={vi.fn()}
+        onPressureAssistPress={onPressureAssistPress}
+        onUpgradePumphouseValve={onUpgradePumphouseValve}
+        onAcknowledgeDropReveal={vi.fn()}
+        onAcknowledgeAllDropReveals={vi.fn()}
+      />
+    );
+
+    const pumphouse = screen.getByLabelText("The Pumphouse");
+    expect(pumphouse.textContent).toContain("Steam source");
+    expect(pumphouse.textContent).toContain("Current Steam");
+    expect(pumphouse.textContent).toContain("Pressure spend");
+    expect(pumphouse.textContent).toContain("Baseline Light cost");
+    expect(pumphouse.textContent).toContain("Effective Light cost");
+    expect(pumphouse.textContent).toContain("Steam is ready");
+
+    fireEvent.click(screen.getByRole("button", { name: /Pressure-Assisted Press/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Save toward valve/ }));
+
+    expect(onPressureAssistPress).toHaveBeenCalledTimes(1);
+    expect(onUpgradePumphouseValve).toHaveBeenCalledTimes(1);
   });
 
   it("explains why the recommended route feeds the current project", () => {

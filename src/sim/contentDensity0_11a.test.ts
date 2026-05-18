@@ -164,7 +164,7 @@ describe("Slice 0.11a routes and projects density", () => {
 
     const loaded = deserializeGame(serializeGame(state, 1_000), 1_000);
 
-    expect(SAVE_VERSION).toBe(24);
+    expect(SAVE_VERSION).toBe(25);
     for (const routeId of SLICE_0_11A_ROUTE_IDS) {
       expect(loaded.discoveries).toContain(routeId);
       expect(loaded.prestige.currentRunRouteCompletions[routeId]).toBe(1);

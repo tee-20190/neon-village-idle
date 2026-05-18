@@ -14,6 +14,7 @@ import {
   GEARWELL_DEBUG_EQUIPMENT,
   normalizeGearwellEquipmentState
 } from "./gearwellEquipment";
+import { cloneWorksState, createInitialWorksState } from "./works";
 import { SAVE_VERSION } from "./saveVersion";
 import { createInitialWorldEvidenceState } from "./worldEvidence";
 import { formatResourceAmount } from "../ui/format";
@@ -50,7 +51,8 @@ const RESOURCE_LABELS: Record<ResourceId, string> = {
   scrap: "scrap",
   routeData: "route data",
   blueprints: "blueprints",
-  routeMemory: "route memory"
+  routeMemory: "route memory",
+  steam: "steam"
 };
 
 const emptyResources: ResourceBag = {
@@ -60,7 +62,8 @@ const emptyResources: ResourceBag = {
   scrap: 0,
   routeData: 0,
   blueprints: 0,
-  routeMemory: 0
+  routeMemory: 0,
+  steam: 0
 };
 
 export function createInitialResources(): ResourceBag {
@@ -188,6 +191,7 @@ export function createInitialGameState(now = Date.now()): GameState {
     drops: createInitialDropsState(),
     companions: createInitialCompanionsState(),
     gearwellEquipment: createInitialGearwellEquipmentState(),
+    works: createInitialWorksState(),
     worldEvidence: createInitialWorldEvidenceState(),
     sisterScenesSeen: [],
     automation: createInitialAutomationState(),
@@ -313,6 +317,7 @@ export function cloneState<TState extends GameState>(state: TState): TState {
     drops: cloneDropsState(state.drops),
     companions: cloneCompanionsState(state.companions),
     gearwellEquipment: cloneGearwellEquipmentState(state.gearwellEquipment),
+    works: cloneWorksState(state.works),
     automation: cloneAutomationState(state.automation),
     achievements: cloneAchievementState(state.achievements),
     prestige: {

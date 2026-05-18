@@ -35,5 +35,10 @@ export const RESOURCE_DEFS: Record<ResourceId, ResourceDefinition> = {
     id: "routeMemory",
     displayName: "Route Memory",
     source: "Permanent route knowledge brought home from major expeditions."
+  },
+  steam: {
+    id: "steam",
+    displayName: "Steam",
+    source: "Stored by The Pumphouse after route returns."
   }
 };

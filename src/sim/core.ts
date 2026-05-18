@@ -171,12 +171,21 @@ export {
   canBuyUpgrade,
   convertBiomassToParts,
   convertPartsToSupplies,
+  getMaxPressureAssistedPressBatches,
+  getPressureAssistedPressPreview,
   getMaxBiomassToPartsBatches,
   getMaxPartsToSuppliesBatches,
+  pressureAssistBiomassToParts,
   getRates,
   getUpgradeEffectPreview,
   getUpgradeCost
 } from "./production";
+export {
+  getPumphouseValveCost,
+  getPumphouseValvePreview,
+  getRouteSteamReward,
+  upgradePumphouseValve
+} from "./pumphouse";
 export {
   createEmptyRouteCompletions,
   createInitialAchievementState,

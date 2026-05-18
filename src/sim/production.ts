@@ -20,6 +20,10 @@ import {
   getSkylightSeedCacheBiomassMultiplier
 } from "./majorExpedition";
 import { getGearwellEquipmentBiomassMultiplier } from "./gearwellEquipment";
+import {
+  PRESSURE_ASSISTED_PRESS_DISCOUNT,
+  PRESSURE_ASSISTED_PRESS_STEAM_COST
+} from "./pumphouse";
 import { isVillageProjectCompleted } from "./projects";
 import {
   getSignalArchiveExpeditionSpeedBonus,
@@ -34,6 +38,17 @@ import {
 } from "./state";
 import { formatResourceAmount } from "../ui/format";
 import type { GameState, UpgradeId } from "./types";
+
+export interface PressureAssistedPressPreview {
+  readonly unlocked: boolean;
+  readonly canPress: boolean;
+  readonly lockReason: string | null;
+  readonly steamBalance: number;
+  readonly steamCost: number;
+  readonly baselineBiomassCost: number;
+  readonly effectiveBiomassCost: number;
+  readonly savedBiomass: number;
+}
 
 export function getRates(state: GameState) {
   const memoryPrimerSpeedBonus = getLanternRecallSpeedBonus(state);
@@ -162,6 +177,50 @@ export function getMaxBiomassToPartsBatches(state: GameState): number {
   );
 }
 
+export function getPressureAssistedPressPreview(
+  state: GameState
+): PressureAssistedPressPreview {
+  const baselineBiomassCost = getRates(state).biomassPerPart;
+  const effectiveBiomassCost = getPressureAssistedBiomassCost(state);
+  const steamBalance = state.resources.steam;
+  const unlocked = state.works.pumphouse.unlocked;
+  const hasSteam = steamBalance >= PRESSURE_ASSISTED_PRESS_STEAM_COST;
+  const hasLight = state.resources.biomass >= effectiveBiomassCost;
+  const lockReason = !unlocked
+    ? "Run Market Alley Ruins or Rooftop Scrapline to wake The Pumphouse."
+    : !hasSteam
+      ? `Need ${PRESSURE_ASSISTED_PRESS_STEAM_COST} Steam from a route return.`
+      : !hasLight
+        ? `Need ${formatResourceAmount(
+            "biomass",
+            Math.max(0, effectiveBiomassCost - state.resources.biomass)
+          )} more Light for the assisted press.`
+        : null;
+
+  return {
+    unlocked,
+    canPress: unlocked && hasSteam && hasLight,
+    lockReason,
+    steamBalance,
+    steamCost: PRESSURE_ASSISTED_PRESS_STEAM_COST,
+    baselineBiomassCost,
+    effectiveBiomassCost,
+    savedBiomass: Math.max(0, baselineBiomassCost - effectiveBiomassCost)
+  };
+}
+
+export function getMaxPressureAssistedPressBatches(state: GameState): number {
+  const preview = getPressureAssistedPressPreview(state);
+  if (!preview.unlocked) return 0;
+  return Math.max(
+    0,
+    Math.min(
+      Math.floor(state.resources.steam / preview.steamCost),
+      Math.floor(state.resources.biomass / preview.effectiveBiomassCost)
+    )
+  );
+}
+
 export function getMaxPartsToSuppliesBatches(state: GameState): number {
   return Math.max(
     0,
@@ -197,6 +256,39 @@ export function convertBiomassToParts(
   return roundState(next);
 }
 
+export function pressureAssistBiomassToParts(
+  state: GameState,
+  batches = 1
+): GameState {
+  const preview = getPressureAssistedPressPreview(state);
+  const batchCount = Math.max(
+    0,
+    Math.min(Math.floor(batches), getMaxPressureAssistedPressBatches(state))
+  );
+  if (!preview.canPress || batchCount <= 0) return state;
+
+  const next = cloneState(state);
+  markFirstOnboardingAction(next, "workshop");
+  const lightSpend = preview.effectiveBiomassCost * batchCount;
+  const steamSpend = preview.steamCost * batchCount;
+  next.resources.biomass -= lightSpend;
+  next.resources.steam -= steamSpend;
+  next.resources.parts += batchCount;
+  next.works.pumphouse.totalSteamSpent += steamSpend;
+  next.works.pumphouse.lastPressureSource = "Pressure-Assisted Press";
+  next.notifications = [
+    `Pressure-Assisted Press spent ${formatResourceAmount(
+      "steam",
+      steamSpend
+    )} Steam and ${formatResourceAmount(
+      "biomass",
+      lightSpend
+    )} Light for ${formatResourceAmount("parts", batchCount)} Salvage.`,
+    ...next.notifications
+  ].slice(0, 8);
+  return roundState(next);
+}
+
 export function convertPartsToSupplies(
   state: GameState,
   batches = 1
@@ -222,4 +314,11 @@ export function convertPartsToSupplies(
     ...next.notifications
   ].slice(0, 8);
   return roundState(next);
+}
+
+function getPressureAssistedBiomassCost(state: GameState): number {
+  return Math.max(
+    1,
+    Math.ceil(getRates(state).biomassPerPart * (1 - PRESSURE_ASSISTED_PRESS_DISCOUNT))
+  );
 }

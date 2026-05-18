@@ -7,7 +7,8 @@ export const RESOURCE_HARD_CAPS: Readonly<Record<ResourceId, number>> = {
   scrap: 1_500_000,
   routeData: 80_000,
   blueprints: 10_000,
-  routeMemory: 80_000
+  routeMemory: 80_000,
+  steam: 250
 };
 
 export interface FiniteCapSimReport {
@@ -33,7 +34,8 @@ const RESOURCE_IDS: readonly ResourceId[] = [
   "scrap",
   "routeData",
   "blueprints",
-  "routeMemory"
+  "routeMemory",
+  "steam"
 ];
 
 export function clampResourceAmount(
@@ -52,7 +54,8 @@ export function clampResourceBag(bag: ResourceBag): ResourceBag {
     scrap: clampResourceAmount("scrap", bag.scrap),
     routeData: clampResourceAmount("routeData", bag.routeData),
     blueprints: clampResourceAmount("blueprints", bag.blueprints),
-    routeMemory: clampResourceAmount("routeMemory", bag.routeMemory)
+    routeMemory: clampResourceAmount("routeMemory", bag.routeMemory),
+    steam: clampResourceAmount("steam", bag.steam)
   };
 }
 
@@ -120,6 +123,7 @@ function zeroResourceBag(): ResourceBag {
     scrap: 0,
     routeData: 0,
     blueprints: 0,
-    routeMemory: 0
+    routeMemory: 0,
+    steam: 0
   };
 }

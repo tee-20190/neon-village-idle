@@ -9,7 +9,8 @@ export const RESOURCE_LABELS: Record<ResourceId, string> = {
   scrap: "scrap",
   routeData: "route data",
   blueprints: "blueprints",
-  routeMemory: "route memory"
+  routeMemory: "route memory",
+  steam: "steam"
 };
 
 export function formatNumber(value: number): string {

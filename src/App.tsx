@@ -1194,6 +1194,8 @@ function App() {
           onSelectDrop={controller.selectDropInstance}
           onEquipDrop={controller.equipDropInstance}
           onEquipGearwellItem={controller.equipGearwellItem}
+          onPressureAssistPress={controller.pressureAssistPress}
+          onUpgradePumphouseValve={controller.upgradePumphouseValve}
           onAcknowledgeDropReveal={controller.acknowledgeDropReveal}
           onAcknowledgeAllDropReveals={controller.acknowledgeAllDropReveals}
           village={

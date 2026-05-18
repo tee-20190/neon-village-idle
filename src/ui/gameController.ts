@@ -36,6 +36,7 @@ import {
   markPanelViewed,
   markBuildingVisited,
   pressGlowhouseBiomass,
+  pressureAssistBiomassToParts,
   purchaseSignalArchiveRecord,
   purchaseMemoryPrimerUpgrade,
   purchaseWatershedSeal,
@@ -45,6 +46,7 @@ import {
   signalCrew,
   syncAchievements,
   startRainlineCondition,
+  upgradePumphouseValve,
   talkToMiri,
   startExpedition
 } from "../sim/core";
@@ -488,6 +490,19 @@ export function useGameController(callbacks: GameControllerCallbacks = {}) {
     acknowledgeAllDropReveals: () => mutate(acknowledgeAllDropReveals),
     equipGearwellItem: (instanceId: number) =>
       mutate((state) => equipGearwellItem(state, instanceId)),
+    pressureAssistPress: () =>
+      mutate(
+        (state) => pressureAssistBiomassToParts(state, 1),
+        (previous, next) =>
+          recordPlaytestManualConversion(
+            previous,
+            next,
+            "biomass_to_parts",
+            1
+          )
+      ),
+    upgradePumphouseValve: () =>
+      mutate((state) => upgradePumphouseValve(state)),
     selectCompanionInstance: (instanceId: number | null) =>
       mutate((state) => selectCompanionInstance(state, instanceId)),
     displayCompanionInSlot: (instanceId: number, slotIndex: 0 | 1 | 2) =>

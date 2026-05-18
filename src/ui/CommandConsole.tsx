@@ -14,6 +14,8 @@ import {
   getExpeditionSignalStatus,
   getAvailableVillageProjectIds,
   getGearwellEquipmentView,
+  getPressureAssistedPressPreview,
+  getPumphouseValvePreview,
   getRates,
   getRouteChanceRewardPreview,
   getRouteCost,
@@ -120,6 +122,8 @@ export function CommandConsole({
   onSelectDrop,
   onEquipDrop,
   onEquipGearwellItem = () => {},
+  onPressureAssistPress = () => {},
+  onUpgradePumphouseValve = () => {},
   onAcknowledgeDropReveal,
   onAcknowledgeAllDropReveals
 }: {
@@ -143,6 +147,8 @@ export function CommandConsole({
   readonly onSelectDrop: (instanceId: number | null) => void;
   readonly onEquipDrop: (instanceId: number) => void;
   readonly onEquipGearwellItem?: (instanceId: number) => void;
+  readonly onPressureAssistPress?: () => void;
+  readonly onUpgradePumphouseValve?: () => void;
   readonly onAcknowledgeDropReveal: (instanceId: number) => void;
   readonly onAcknowledgeAllDropReveals: () => void;
 }) {
@@ -225,6 +231,8 @@ export function CommandConsole({
         onSelectDrop={onSelectDrop}
         onEquipDrop={onEquipDrop}
         onEquipGearwellItem={onEquipGearwellItem}
+        onPressureAssistPress={onPressureAssistPress}
+        onUpgradePumphouseValve={onUpgradePumphouseValve}
         onAcknowledgeDropReveal={onAcknowledgeDropReveal}
         onAcknowledgeAllDropReveals={onAcknowledgeAllDropReveals}
       />
@@ -508,6 +516,8 @@ function ConsoleSidePanel({
   onSelectDrop,
   onEquipDrop,
   onEquipGearwellItem,
+  onPressureAssistPress,
+  onUpgradePumphouseValve,
   onAcknowledgeDropReveal,
   onAcknowledgeAllDropReveals
 }: {
@@ -532,11 +542,14 @@ function ConsoleSidePanel({
   readonly onSelectDrop: (instanceId: number | null) => void;
   readonly onEquipDrop: (instanceId: number) => void;
   readonly onEquipGearwellItem: (instanceId: number) => void;
+  readonly onPressureAssistPress: () => void;
+  readonly onUpgradePumphouseValve: () => void;
   readonly onAcknowledgeDropReveal: (instanceId: number) => void;
   readonly onAcknowledgeAllDropReveals: () => void;
 }) {
   const showCommonsConsequence =
     activeFocus !== "projects" &&
+    activeFocus !== "workshop" &&
     !(activeFocus === "routes" && game.expedition.active);
 
   return (
@@ -610,6 +623,8 @@ function ConsoleSidePanel({
           onActivateObjective={onActivateObjective}
           onBuyUpgrade={onBuyUpgrade}
           onEquipGearwellItem={onEquipGearwellItem}
+          onPressureAssistPress={onPressureAssistPress}
+          onUpgradePumphouseValve={onUpgradePumphouseValve}
         />
       )}
       <ConsoleSideShortcuts activeFocus={activeFocus} onOpenPanel={onOpenPanel} />
@@ -752,7 +767,9 @@ function ConsoleCoreLane({
   onAction,
   onActivateObjective,
   onBuyUpgrade,
-  onEquipGearwellItem
+  onEquipGearwellItem,
+  onPressureAssistPress,
+  onUpgradePumphouseValve
 }: {
   readonly game: GameState;
   readonly objective: RunObjective;
@@ -762,6 +779,8 @@ function ConsoleCoreLane({
   readonly onActivateObjective: () => void;
   readonly onBuyUpgrade: (upgradeId: UpgradeId) => void;
   readonly onEquipGearwellItem: (instanceId: number) => void;
+  readonly onPressureAssistPress: () => void;
+  readonly onUpgradePumphouseValve: () => void;
 }) {
   const actions = getConsoleCoreActions(game, objective, selectedRoute);
   const primaryActionId = getPrimaryCoreActionId(actions);
@@ -810,6 +829,8 @@ function ConsoleCoreLane({
           game={game}
           selectedRoute={selectedRoute}
           onEquipGearwellItem={onEquipGearwellItem}
+          onPressureAssistPress={onPressureAssistPress}
+          onUpgradePumphouseValve={onUpgradePumphouseValve}
         />
       )}
       {showObjectiveButton && (
@@ -872,14 +893,20 @@ function ConsoleGlowhouseUpgrade({
 function ConsoleGearwellGreybox({
   game,
   selectedRoute,
-  onEquipGearwellItem
+  onEquipGearwellItem,
+  onPressureAssistPress,
+  onUpgradePumphouseValve
 }: {
   readonly game: GameState;
   readonly selectedRoute: RouteId;
   readonly onEquipGearwellItem: (instanceId: number) => void;
+  readonly onPressureAssistPress: () => void;
+  readonly onUpgradePumphouseValve: () => void;
 }) {
   const rates = getRates(game);
   const equipmentView = getGearwellEquipmentView(game);
+  const pressurePreview = getPressureAssistedPressPreview(game);
+  const valvePreview = getPumphouseValvePreview(game);
   const selectedRouteDef = ROUTES[selectedRoute];
   const currentBiomassRate = rates.biomassPerSecond;
 
@@ -915,6 +942,13 @@ function ConsoleGearwellGreybox({
         ))}
       </div>
       <div className="command-gearwell-ledger" aria-label="Gearwell optimizer ledger">
+        <ConsolePumphouseInterlock
+          game={game}
+          pressurePreview={pressurePreview}
+          valvePreview={valvePreview}
+          onPressureAssistPress={onPressureAssistPress}
+          onUpgradePumphouseValve={onUpgradePumphouseValve}
+        />
         <section>
           <h3>Resource mapping</h3>
           <div className="command-gearwell-table" role="table">
@@ -944,6 +978,16 @@ function ConsoleGearwellGreybox({
             <div>
               <dt>Light -&gt; Salvage</dt>
               <dd>{formatResourceAmount("biomass", rates.biomassPerPart)} per part</dd>
+            </div>
+            <div>
+              <dt>Pressure-assisted</dt>
+              <dd>
+                {formatResourceAmount(
+                  "biomass",
+                  pressurePreview.effectiveBiomassCost
+                )}{" "}
+                per part with {formatResourceAmount("steam", pressurePreview.steamCost)} Steam
+              </dd>
             </div>
             <div>
               <dt>Salvage -&gt; Provisions</dt>
@@ -1006,6 +1050,90 @@ function ConsoleGearwellGreybox({
       <p className="command-gearwell-proof-copy">
         This panel intentionally uses boxes and labels only. It tests whether the
         explicit ledger can carry optimizer information before new Gearwell art.
+      </p>
+    </section>
+  );
+}
+
+function ConsolePumphouseInterlock({
+  game,
+  pressurePreview,
+  valvePreview,
+  onPressureAssistPress,
+  onUpgradePumphouseValve
+}: {
+  readonly game: GameState;
+  readonly pressurePreview: ReturnType<typeof getPressureAssistedPressPreview>;
+  readonly valvePreview: ReturnType<typeof getPumphouseValvePreview>;
+  readonly onPressureAssistPress: () => void;
+  readonly onUpgradePumphouseValve: () => void;
+}) {
+  return (
+    <section className="command-pumphouse-panel" aria-label="The Pumphouse">
+      <h3>The Pumphouse</h3>
+      <dl className="command-gearwell-math">
+        <div>
+          <dt>Steam source</dt>
+          <dd>
+            {game.works.pumphouse.unlocked
+              ? game.works.pumphouse.lastPressureSource ?? "Route returns"
+              : "Locked until a starter route returns"}
+          </dd>
+        </div>
+        <div>
+          <dt>Current Steam</dt>
+          <dd>{formatResourceAmount("steam", game.resources.steam)}</dd>
+        </div>
+        <div>
+          <dt>Pressure spend</dt>
+          <dd>
+            {formatResourceAmount("steam", pressurePreview.steamCost)} Steam for{" "}
+            {formatResourceAmount("biomass", pressurePreview.savedBiomass)} Light saved
+          </dd>
+        </div>
+        <div>
+          <dt>Baseline Light cost</dt>
+          <dd>
+            {formatResourceAmount("biomass", pressurePreview.baselineBiomassCost)}
+          </dd>
+        </div>
+        <div>
+          <dt>Effective Light cost</dt>
+          <dd>
+            {formatResourceAmount("biomass", pressurePreview.effectiveBiomassCost)}
+          </dd>
+        </div>
+        <div>
+          <dt>Why locked</dt>
+          <dd>{pressurePreview.lockReason ?? "Steam is ready for the next press."}</dd>
+        </div>
+      </dl>
+      <div className="command-pumphouse-actions">
+        <button
+          type="button"
+          disabled={!pressurePreview.canPress}
+          onClick={onPressureAssistPress}
+        >
+          <strong>Pressure-Assisted Press</strong>
+          <small>
+            Spend Steam now to reduce the next Light -&gt; Salvage batch cost.
+          </small>
+        </button>
+        <button
+          type="button"
+          disabled={!valvePreview.canUpgrade}
+          onClick={onUpgradePumphouseValve}
+        >
+          <strong>Save toward valve level {valvePreview.nextLevel}</strong>
+          <small>
+            Cost {formatResourceAmount("steam", valvePreview.cost)} Steam; future
+            route returns gain +{valvePreview.nextRouteSteamBonus} Steam.
+          </small>
+        </button>
+      </div>
+      <p className="command-gearwell-proof-copy">
+        B2 proof: Lantern Gate route pressure feeds The Pumphouse, then Steam gates
+        a Workshop conversion choice.
       </p>
     </section>
   );
@@ -2045,7 +2173,7 @@ function getTopRailResourceDeltas(
   };
   const parse = (copy: string) => {
     const matches = copy.matchAll(
-      /\+(\d+(?:\.\d+)?)\s*(biomass|parts|supplies|scrap|route data|data)/gi
+      /\+(\d+(?:\.\d+)?)\s*(biomass|parts|supplies|scrap|route data|data|steam)/gi
     );
     for (const match of matches) {
       const amount = Number(match[1]);
@@ -2053,6 +2181,8 @@ function getTopRailResourceDeltas(
       const resource = match[2].toLowerCase();
       if (resource === "route data" || resource === "data") {
         addDelta("routeData", amount);
+      } else if (resource === "steam") {
+        addDelta("steam", amount);
       } else {
         addDelta(resource as ResourceId, amount);
       }

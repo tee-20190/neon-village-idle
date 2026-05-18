@@ -179,35 +179,35 @@ const STATES: readonly StateSpec[] = [
     label: "Command console Glowhouse station identity",
     query: { commandConsole: "1", qaState: "command-fresh-grow" },
     waitForSelector:
-      '[data-region="command-station-backdrop"][data-screen-id="STATION_GLOWHOUSE"]'
+      '[data-region="command-station-backdrop"][data-placement="panel"][data-screen-id="STATION_GLOWHOUSE"]'
   },
   {
     id: "command-console-workshop-convert",
     label: "Command console Solder Nook convert identity",
     query: { commandConsole: "1", qaState: "command-convert-ready" },
     waitForSelector:
-      '[data-region="command-station-backdrop"][data-screen-id="STATION_WORKSHOP_INTERIOR"][data-activity="convert-ready"]'
+      '[data-region="command-station-backdrop"][data-placement="panel"][data-screen-id="STATION_WORKSHOP_INTERIOR"][data-activity="convert-ready"]'
   },
   {
     id: "command-console-workshop-pack",
     label: "Command console Solder Nook pack identity",
     query: { commandConsole: "1", qaState: "command-pack-ready" },
     waitForSelector:
-      '[data-region="command-station-backdrop"][data-screen-id="STATION_WORKSHOP_INTERIOR"][data-activity="pack-ready"]'
+      '[data-region="command-station-backdrop"][data-placement="panel"][data-screen-id="STATION_WORKSHOP_INTERIOR"][data-activity="pack-ready"]'
   },
   {
     id: "command-console-route-manifest",
     label: "Command console route manifest identity",
     query: { commandConsole: "1", qaState: "command-dispatch-ready" },
     waitForSelector:
-      '[data-region="command-station-backdrop"][data-screen-id="ROUTE_MANIFEST_GATE"][data-activity="route-ready"]'
+      '[data-region="command-station-backdrop"][data-placement="panel"][data-screen-id="ROUTE_MANIFEST_GATE"][data-activity="route-ready"]'
   },
   {
     id: "command-console-project-board-archive",
     label: "Command console Project Board archive identity",
     query: { commandConsole: "1", qaState: "first-project-ready-board" },
     waitForSelector:
-      '[data-region="command-station-backdrop"][data-screen-id="PROJECT_BOARD_ARCHIVE"][data-activity="project-ready"]'
+      '[data-region="command-station-backdrop"][data-placement="panel"][data-screen-id="PROJECT_BOARD_ARCHIVE"][data-activity="project-ready"]'
   },
   {
     id: "command-console-dispatch-ready",

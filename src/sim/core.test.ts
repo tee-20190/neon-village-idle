@@ -65,7 +65,8 @@ describe("simulation core", () => {
       "scrap",
       "routeData",
       "blueprints",
-      "routeMemory"
+      "routeMemory",
+      "steam"
     ]);
     expect(start.resources.biomass).toBe(0);
     expect(start.upgrades).toEqual({
@@ -1115,7 +1116,8 @@ describe("simulation core", () => {
         scrap: 0,
         routeData: 10,
         blueprints: 0,
-        routeMemory: 0
+        routeMemory: 0,
+        steam: 0
       }
     };
 
@@ -1155,7 +1157,8 @@ describe("simulation core", () => {
         scrap: 0,
         routeData: 0,
         blueprints: 0,
-        routeMemory: 0
+        routeMemory: 0,
+        steam: 0
       }
     };
     expect(canStartExpedition(start, "market_alley_ruins")).toBe(true);
@@ -1620,7 +1623,8 @@ describe("simulation core", () => {
           scrap: 1,
           routeData: 0,
           blueprints: 0,
-          routeMemory: 0
+          routeMemory: 0,
+          steam: 0
         }
       },
       "flooded_server_farm"
@@ -1634,7 +1638,7 @@ describe("simulation core", () => {
     expect(
       loaded.notifications.some((note) =>
         note.startsWith(
-          "Crew returned from Flooded Server Farm: +36 scrap, +2 route data."
+          "Crew returned from Flooded Server Farm: +36 scrap, +2 route data, +2 steam."
         )
       )
     ).toBe(true);
@@ -1704,7 +1708,7 @@ describe("simulation core", () => {
     });
     expect(activeRouteNotifications).toEqual(offlineRouteNotifications);
     expect(offlineRouteNotifications).toEqual([
-      "Crew returned from Market Alley Ruins: +12 scrap. Miri stamps the map before anyone can call it luck.",
+      "Crew returned from Market Alley Ruins: +12 scrap, +2 steam. Miri stamps the map before anyone can call it luck.",
       "First clear of Market Alley Ruins: +20 scrap, +1 route data.",
       "Recovered intel: Stall-sign service arrows prove Flooded Server Farm has a dry approach; next, chase Skylights while Flooded Server Farm offers richer salvage."
     ]);
@@ -1779,7 +1783,8 @@ describe("simulation core", () => {
         scrap: 0,
         routeData: 1,
         blueprints: 0,
-        routeMemory: 0
+        routeMemory: 0,
+        steam: 0
       },
       discoveries: [
         "market_alley_ruins",
@@ -1812,7 +1817,8 @@ describe("simulation core", () => {
         scrap: 0,
         routeData: PRESTIGE_REQUIREMENTS.routeData,
         blueprints: 0,
-        routeMemory: 0
+        routeMemory: 0,
+        steam: 0
       },
       prestige: {
         ...createInitialGameState().prestige,
@@ -1866,7 +1872,8 @@ describe("simulation core", () => {
         scrap: 90,
         routeData: PRESTIGE_REQUIREMENTS.routeData,
         blueprints: PRESTIGE_REQUIREMENTS.blueprints,
-        routeMemory: 2
+        routeMemory: 2,
+        steam: 3
       },
       upgrades: {
         better_grow_lights: 2,
@@ -1902,6 +1909,7 @@ describe("simulation core", () => {
     expect(prestiged.resources.supplies).toBe(0);
     expect(prestiged.resources.scrap).toBe(0);
     expect(prestiged.resources.routeData).toBe(0);
+    expect(prestiged.resources.steam).toBe(0);
     expect(prestiged.upgrades).toEqual(createInitialGameState().upgrades);
     expect(prestiged.expedition.active).toBe(false);
     expect(prestiged.totalElapsedMs).toBe(running.totalElapsedMs);
@@ -1950,7 +1958,8 @@ describe("simulation core", () => {
         scrap: 0,
         routeData: PRESTIGE_REQUIREMENTS.routeData,
         blueprints: 2,
-        routeMemory: 0
+        routeMemory: 0,
+        steam: 0
       },
       prestige: {
         ...createInitialGameState().prestige,
