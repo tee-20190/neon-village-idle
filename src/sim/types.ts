@@ -324,7 +324,7 @@ export interface WorksSurfaceState {
 export interface PumphouseState {
   unlocked: boolean;
   pressureValveLevel: number;
-  totalSteamSpent: number;
+  lifetimeSteamSpent: number;
   lastPressureSource: string | null;
 }
 

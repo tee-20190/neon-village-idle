@@ -386,6 +386,50 @@ describe("CommandConsole", () => {
     expect(onEquipGearwellItem).toHaveBeenCalledWith(2);
   });
 
+  it("shows locked Pressure-Assisted Press ledger rows with Steam fields and lock reason", () => {
+    const game = makeStarterRoutePrepState();
+
+    render(
+      <CommandConsole
+        game={game}
+        objective={getRunObjective(game)}
+        activePanel="workshop"
+        selectedRoute="market_alley_ruins"
+        availableRoutes={["market_alley_ruins"]}
+        routeReturnSummary={null}
+        village={<div>Mock village payoff</div>}
+        onOpenPanel={vi.fn()}
+        onCoreAction={vi.fn()}
+        onActivateObjective={vi.fn()}
+        onSelectRoute={vi.fn()}
+        onStartRoute={vi.fn()}
+        onBuyUpgrade={vi.fn()}
+        onCompleteProject={vi.fn()}
+        onSelectDrop={vi.fn()}
+        onEquipDrop={vi.fn()}
+        onPressureAssistPress={vi.fn()}
+        onUpgradePumphouseValve={vi.fn()}
+        onAcknowledgeDropReveal={vi.fn()}
+        onAcknowledgeAllDropReveals={vi.fn()}
+      />
+    );
+
+    const pumphouse = screen.getByLabelText("The Pumphouse");
+    expect(pumphouse.textContent).toContain("Pressure-Assisted Press");
+    expect(pumphouse.textContent).toContain("Steam source");
+    expect(pumphouse.textContent).toContain("Current Steam");
+    expect(pumphouse.textContent).toContain("Pressure spend");
+    expect(pumphouse.textContent).toContain("Baseline Light cost");
+    expect(pumphouse.textContent).toContain("Effective Light cost");
+    expect(pumphouse.textContent).toContain("Why locked");
+    expect(pumphouse.textContent).toContain(
+      "Run Market Alley Ruins or Rooftop Scrapline to wake The Pumphouse."
+    );
+    expect(
+      screen.getByRole("button", { name: /Pressure-Assisted Press/ })
+    ).toHaveProperty("disabled", true);
+  });
+
   it("renders the Pumphouse interlock and dispatches the pressure actions", () => {
     const base = makeStarterRoutePrepState();
     const game: GameState = {
@@ -449,6 +493,67 @@ describe("CommandConsole", () => {
 
     expect(onPressureAssistPress).toHaveBeenCalledTimes(1);
     expect(onUpgradePumphouseValve).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows the press option and valve option together with projected post-valve Steam yield", () => {
+    const base = makeStarterRoutePrepState();
+    const game: GameState = {
+      ...base,
+      resources: {
+        ...base.resources,
+        biomass: 120,
+        steam: 5
+      },
+      works: {
+        ...base.works,
+        surfaces: {
+          ...base.works.surfaces,
+          pumphouse: { unlocked: true }
+        },
+        pumphouse: {
+          ...base.works.pumphouse,
+          unlocked: true,
+          lastPressureSource: "Route return: market_alley_ruins"
+        }
+      }
+    };
+
+    render(
+      <CommandConsole
+        game={game}
+        objective={getRunObjective(game)}
+        activePanel="workshop"
+        selectedRoute="market_alley_ruins"
+        availableRoutes={["market_alley_ruins"]}
+        routeReturnSummary={null}
+        village={<div>Mock village payoff</div>}
+        onOpenPanel={vi.fn()}
+        onCoreAction={vi.fn()}
+        onActivateObjective={vi.fn()}
+        onSelectRoute={vi.fn()}
+        onStartRoute={vi.fn()}
+        onBuyUpgrade={vi.fn()}
+        onCompleteProject={vi.fn()}
+        onSelectDrop={vi.fn()}
+        onEquipDrop={vi.fn()}
+        onPressureAssistPress={vi.fn()}
+        onUpgradePumphouseValve={vi.fn()}
+        onAcknowledgeDropReveal={vi.fn()}
+        onAcknowledgeAllDropReveals={vi.fn()}
+      />
+    );
+
+    const pumphouse = screen.getByLabelText("The Pumphouse");
+    expect(within(pumphouse).getByRole("button", {
+      name: /Pressure-Assisted Press/
+    })).toBeTruthy();
+    expect(within(pumphouse).getByRole("button", {
+      name: /Save toward valve/
+    })).toBeTruthy();
+    expect(pumphouse.textContent).toContain("Current Steam");
+    expect(pumphouse.textContent).toContain("Cost 5 Steam");
+    expect(pumphouse.textContent).toContain("+1 Steam/route");
+    expect(pumphouse.textContent).toContain("future route returns gain +1 Steam");
   });
 
   it("explains why the recommended route feeds the current project", () => {

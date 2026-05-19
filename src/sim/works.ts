@@ -1,4 +1,8 @@
-import type { WorksState, WorksSurfaceId, WorksSurfaceState } from "./types";
+import type { PumphouseState, WorksState, WorksSurfaceId, WorksSurfaceState } from "./types";
+
+type RawPumphouseState = Partial<PumphouseState> & {
+  totalSteamSpent?: unknown;
+};
 
 export const WORKS_SURFACE_IDS = [
   "gearwell_workshop",
@@ -15,7 +19,7 @@ export function createInitialWorksState(): WorksState {
     pumphouse: {
       unlocked: false,
       pressureValveLevel: 0,
-      totalSteamSpent: 0,
+      lifetimeSteamSpent: 0,
       lastPressureSource: null
     }
   };
@@ -45,9 +49,10 @@ export function normalizeWorksState(
         rawWorks?.pumphouse?.pressureValveLevel,
         fresh.pumphouse.pressureValveLevel
       ),
-      totalSteamSpent: normalizeNonNegativeNumber(
-        rawWorks?.pumphouse?.totalSteamSpent,
-        fresh.pumphouse.totalSteamSpent
+      lifetimeSteamSpent: normalizeNonNegativeNumber(
+        getRawPumphouse(rawWorks)?.lifetimeSteamSpent ??
+          getRawPumphouse(rawWorks)?.totalSteamSpent,
+        fresh.pumphouse.lifetimeSteamSpent
       ),
       lastPressureSource:
         typeof rawWorks?.pumphouse?.lastPressureSource === "string"
@@ -55,6 +60,12 @@ export function normalizeWorksState(
           : null
     }
   };
+}
+
+function getRawPumphouse(
+  rawWorks: Partial<WorksState> | undefined
+): RawPumphouseState | undefined {
+  return rawWorks?.pumphouse as RawPumphouseState | undefined;
 }
 
 function createInitialWorksSurfaces(): Record<WorksSurfaceId, WorksSurfaceState> {

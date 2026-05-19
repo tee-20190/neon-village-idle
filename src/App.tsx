@@ -137,6 +137,10 @@ import {
   type CommandConsolePlaytestProbe,
   isCommandConsoleEnabled
 } from "./ui/CommandConsole";
+import {
+  createInterlockProofSnapshot,
+  type InterlockProofSnapshot
+} from "./ui/interlockProofSnapshot";
 import { CompanionHabitatPanel } from "./ui/CompanionHabitatPanel";
 import { ProjectBoardPanel } from "./ui/ProjectBoardPanel";
 import {
@@ -347,6 +351,13 @@ type MajorExpeditionCeremonyState = {
   readonly kind: "first-launch" | "return";
   readonly routeMemoryReward: number;
 };
+
+declare global {
+  interface Window {
+    __NEON_INTERLOCK_PROOF_SNAPSHOT__?: InterlockProofSnapshot;
+    __NEON_PRINT_INTERLOCK_PROOF__?: () => InterlockProofSnapshot;
+  }
+}
 
 export type CoreLoopActionId = "grow" | "convert" | "pack" | "dispatch";
 
@@ -578,6 +589,12 @@ function isDevFirstRoutePickerOpen(): boolean {
 function isCommandConsolePlaytestProbeEnabled(): boolean {
   if (import.meta.env.MODE === "test") return false;
   return new URLSearchParams(window.location.search).get("playtestProbe") === "1";
+}
+
+function isInterlockProofDebugEnabled(): boolean {
+  if (!import.meta.env.DEV || typeof window === "undefined") return false;
+  const params = new URLSearchParams(window.location.search);
+  return params.get("commandConsole") === "1" && params.get("debug") === "1";
 }
 
 function getRouteArtStyle(routeId: RouteId) {
@@ -892,6 +909,23 @@ function App() {
         : null,
     [commandConsoleEnabled, controller, game, playtestProbeVersion, playtestTelemetryDump]
   );
+  useEffect(() => {
+    if (!commandConsoleEnabled || !isInterlockProofDebugEnabled()) return;
+
+    const printSnapshot = () => {
+      const snapshot = createInterlockProofSnapshot(
+        game,
+        selectedRoute,
+        "command-console-debug"
+      );
+      window.__NEON_INTERLOCK_PROOF_SNAPSHOT__ = snapshot;
+      console.log("[interlock-proof]", JSON.stringify(snapshot, null, 2));
+      return snapshot;
+    };
+
+    window.__NEON_PRINT_INTERLOCK_PROOF__ = printSnapshot;
+    printSnapshot();
+  }, [commandConsoleEnabled, game, selectedRoute]);
   const dismissTitleWithNewVillage = () => {
     controller.newGame();
     setSettingsOpen(false);

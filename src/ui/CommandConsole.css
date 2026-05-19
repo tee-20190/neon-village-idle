@@ -1611,6 +1611,35 @@
   margin-bottom: 0;
 }
 
+.command-gearwell-magnitude-strip {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) auto auto;
+  gap: 8px;
+  align-items: center;
+  min-height: 28px;
+  padding: 5px 7px;
+  border: 1px solid rgba(132, 247, 213, 0.26);
+  border-radius: 3px;
+  background: rgba(132, 247, 213, 0.055);
+}
+
+.command-gearwell-magnitude-strip span,
+.command-gearwell-magnitude-strip small {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--console-muted);
+  font-size: 9px;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.command-gearwell-magnitude-strip strong {
+  color: var(--console-mint);
+  font-size: 14px;
+  line-height: 1;
+}
+
 .command-gearwell-gauges {
   display: grid;
   grid-template-columns: repeat(8, minmax(0, 1fr));
@@ -1769,11 +1798,42 @@
 }
 
 .command-pumphouse-actions strong {
+  display: grid;
+  gap: 1px;
   color: var(--console-amber);
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+}
+
+.command-pumphouse-action-projection {
+  color: var(--console-muted);
+  font-size: 9px;
+  line-height: 1.1;
 }
 
 .command-gearwell-items button.active {
   border-color: rgba(132, 247, 213, 0.62);
+}
+
+.command-gearwell-rate-readout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: center;
+  margin-top: 4px;
+}
+
+.command-gearwell-rate-readout span {
+  color: var(--console-muted);
+  font-size: 9px;
+  line-height: 1.1;
+}
+
+.command-gearwell-rate-readout strong {
+  color: var(--console-mint);
+  font-size: 13px;
+  line-height: 1;
 }
 
 .command-gearwell-proof-copy {

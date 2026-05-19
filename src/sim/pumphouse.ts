@@ -91,7 +91,7 @@ export function upgradePumphouseValve(state: GameState): GameState {
   const next = cloneState(state);
   next.resources.steam -= preview.cost;
   next.works.pumphouse.pressureValveLevel += 1;
-  next.works.pumphouse.totalSteamSpent += preview.cost;
+  next.works.pumphouse.lifetimeSteamSpent += preview.cost;
   next.works.pumphouse.lastPressureSource = "Pressure valve upgrade";
   next.notifications = [
     `Pumphouse valve raised to level ${next.works.pumphouse.pressureValveLevel}; future route returns store +${next.works.pumphouse.pressureValveLevel} Steam.`,

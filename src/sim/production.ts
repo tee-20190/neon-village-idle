@@ -274,7 +274,7 @@ export function pressureAssistBiomassToParts(
   next.resources.biomass -= lightSpend;
   next.resources.steam -= steamSpend;
   next.resources.parts += batchCount;
-  next.works.pumphouse.totalSteamSpent += steamSpend;
+  next.works.pumphouse.lifetimeSteamSpent += steamSpend;
   next.works.pumphouse.lastPressureSource = "Pressure-Assisted Press";
   next.notifications = [
     `Pressure-Assisted Press spent ${formatResourceAmount(

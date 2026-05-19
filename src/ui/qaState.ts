@@ -4,6 +4,7 @@ import {
   completeMajorExpedition,
   completeVillageProject,
   createInitialGameState,
+  equipGearwellItem,
   purchaseSignalArchiveRecord,
   startExpedition
 } from "../sim/core";
@@ -47,6 +48,15 @@ type DevQaStateId =
   | "command-dispatch-ready"
   | "command-route-in-progress"
   | "command-signal-ready"
+  | "interlock-workshop-no-steam"
+  | "interlock-workshop-steam-available"
+  | "interlock-pumphouse-tradeoff"
+  | "interlock-equip-none"
+  | "interlock-equip-mid"
+  | "interlock-equip-max"
+  | "interlock-equip-before"
+  | "interlock-equip-after"
+  | "interlock-gauges"
   | "first-route-return"
   | "first-project-ready"
   | "first-project-ready-board"
@@ -120,6 +130,50 @@ export function getDevQaStateFromLocation(): DevQaStateFixture | null {
       return {
         state: makeCommandSignalReadyState(),
         activePanel: "expedition_gate",
+        selectedRoute: "market_alley_ruins"
+      };
+    case "interlock-workshop-no-steam":
+      return {
+        state: makeInterlockWorkshopNoSteamState(),
+        activePanel: "workshop",
+        selectedRoute: "market_alley_ruins"
+      };
+    case "interlock-workshop-steam-available":
+      return {
+        state: makeInterlockSteamAvailableState(),
+        activePanel: "workshop",
+        selectedRoute: "market_alley_ruins"
+      };
+    case "interlock-pumphouse-tradeoff":
+      return {
+        state: makeInterlockTradeoffState(),
+        activePanel: "workshop",
+        selectedRoute: "market_alley_ruins"
+      };
+    case "interlock-equip-none":
+    case "interlock-equip-before":
+      return {
+        state: makeInterlockTradeoffState(),
+        activePanel: "workshop",
+        selectedRoute: "market_alley_ruins"
+      };
+    case "interlock-equip-mid":
+      return {
+        state: equipGearwellItem(makeInterlockTradeoffState(), 4),
+        activePanel: "workshop",
+        selectedRoute: "market_alley_ruins"
+      };
+    case "interlock-equip-max":
+    case "interlock-equip-after":
+      return {
+        state: equipGearwellItem(makeInterlockTradeoffState(), 6),
+        activePanel: "workshop",
+        selectedRoute: "market_alley_ruins"
+      };
+    case "interlock-gauges":
+      return {
+        state: equipGearwellItem(makeInterlockSteamAvailableState(), 2),
+        activePanel: "workshop",
         selectedRoute: "market_alley_ruins"
       };
     case "first-route-return":
@@ -325,6 +379,64 @@ function makeCommandSignalReadyState(): GameState {
     "market_alley_ruins"
   );
   return advanceGame(dispatched, 8_000);
+}
+
+function makeInterlockWorkshopNoSteamState(): GameState {
+  const base = markOnboardingDone(createInitialGameState(0));
+  return {
+    ...base,
+    resources: withResources(base.resources, {
+      biomass: 120,
+      parts: 0,
+      supplies: 1,
+      steam: 0
+    })
+  };
+}
+
+function makeInterlockSteamAvailableState(): GameState {
+  const base = makeInterlockWorkshopNoSteamState();
+  const start = {
+    ...base,
+    resources: withResources(base.resources, {
+      biomass: 180,
+      supplies: 2
+    })
+  };
+  const dispatched = startExpedition(start, "market_alley_ruins");
+  const returned = advanceGame(dispatched, dispatched.expedition.durationMs);
+  return {
+    ...returned,
+    resources: withResources(returned.resources, {
+      biomass: 180,
+      parts: 0
+    })
+  };
+}
+
+function makeInterlockTradeoffState(): GameState {
+  const base = markOnboardingDone(createInitialGameState(0));
+  return {
+    ...base,
+    resources: withResources(base.resources, {
+      biomass: 240,
+      parts: 0,
+      supplies: 3,
+      steam: 5
+    }),
+    works: {
+      ...base.works,
+      surfaces: {
+        ...base.works.surfaces,
+        pumphouse: { unlocked: true }
+      },
+      pumphouse: {
+        ...base.works.pumphouse,
+        unlocked: true,
+        lastPressureSource: "Route return: market_alley_ruins"
+      }
+    }
+  };
 }
 
 function makeFirstProjectReadyState(): GameState {

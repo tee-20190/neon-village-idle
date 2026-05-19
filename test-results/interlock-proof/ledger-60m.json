@@ -1,0 +1,127 @@
+{
+  "schema": "interlock-proof-v1",
+  "label": "simulated-60m",
+  "selectedRoute": "market_alley_ruins",
+  "resources": {
+    "biomass": {
+      "amount": 24442.25,
+      "formatted": "24.4k",
+      "cap": 50000000,
+      "displayLabel": "Light",
+      "fictionLabel": "Light",
+      "status": "rename"
+    },
+    "parts": {
+      "amount": 21,
+      "formatted": "21",
+      "cap": 1000,
+      "displayLabel": "Salvage",
+      "fictionLabel": "Salvage",
+      "status": "rename"
+    },
+    "scrap": {
+      "amount": 52,
+      "formatted": "52",
+      "cap": 1500000,
+      "displayLabel": "Slag",
+      "fictionLabel": "Slag",
+      "status": "provisional"
+    },
+    "supplies": {
+      "amount": 8,
+      "formatted": "8",
+      "cap": 500,
+      "displayLabel": "Provisions",
+      "fictionLabel": "Provisions",
+      "status": "provisional"
+    },
+    "routeData": {
+      "amount": 1,
+      "formatted": "1",
+      "cap": 80000,
+      "displayLabel": "Intel",
+      "fictionLabel": "Intel",
+      "status": "provisional"
+    },
+    "blueprints": {
+      "amount": 0,
+      "formatted": "0",
+      "cap": 10000,
+      "displayLabel": "Schematics",
+      "fictionLabel": "Schematics",
+      "status": "provisional"
+    },
+    "routeMemory": {
+      "amount": 0,
+      "formatted": "0",
+      "cap": 80000,
+      "displayLabel": "Time",
+      "fictionLabel": "Time",
+      "status": "rename"
+    },
+    "steam": {
+      "amount": 3,
+      "formatted": "3",
+      "cap": 250,
+      "displayLabel": "Steam",
+      "fictionLabel": "Steam",
+      "status": "rename"
+    }
+  },
+  "rates": {
+    "raw": {
+      "biomassPerSecondBeforeWorkshopRig": 5,
+      "biomassPerPart": 120,
+      "expeditionMultiplier": 1,
+      "expeditionSpeedMultiplier": 1
+    },
+    "effective": {
+      "biomassPerSecond": 5.45,
+      "biomassPerPart": 120,
+      "pressureAssistedBiomassCost": 90,
+      "pressureAssistedSavedBiomass": 30
+    }
+  },
+  "steam": {
+    "balance": 3,
+    "formattedBalance": "3",
+    "nextSelectedRouteReturnYield": 3
+  },
+  "pumphouse": {
+    "unlocked": true,
+    "pressureValveLevel": 1,
+    "lifetimeSteamSpent": 6,
+    "lastPressureSource": "Pressure-Assisted Press",
+    "valvePreview": {
+      "currentLevel": 1,
+      "nextLevel": 2,
+      "cost": 10,
+      "canUpgrade": false,
+      "missingSteam": 7,
+      "currentRouteSteamBonus": 1,
+      "nextRouteSteamBonus": 2
+    }
+  },
+  "equippedRig": {
+    "slotLabel": "Workshop rig",
+    "itemName": "Lantern Load Governor",
+    "rolledValue": 9,
+    "biomassMultiplier": 1.09
+  },
+  "conversionPreviews": {
+    "pressureAssistedPress": {
+      "unlocked": true,
+      "canPress": true,
+      "lockReason": null,
+      "steamBalance": 3,
+      "steamCost": 1,
+      "baselineBiomassCost": 120,
+      "effectiveBiomassCost": 90,
+      "savedBiomass": 30
+    },
+    "normalLightToSalvage": {
+      "baselineBiomassCost": 120,
+      "formattedBaselineBiomassCost": "120"
+    }
+  }
+}

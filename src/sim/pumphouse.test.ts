@@ -62,10 +62,41 @@ describe("B2 Pumphouse Steam interlock", () => {
     expect(pressed.resources.parts).toBe(1);
     expect(pressed.resources.biomass).toBe(30);
     expect(pressed.resources.steam).toBe(0);
-    expect(pressed.works.pumphouse.totalSteamSpent).toBe(1);
+    expect(pressed.works.pumphouse.lifetimeSteamSpent).toBe(1);
     expect(pressed.works.pumphouse.lastPressureSource).toBe(
       "Pressure-Assisted Press"
     );
+  });
+
+  it("spends Steam on the discounted Light to Salvage press and increments the lifetime spend counter", () => {
+    const base = createInitialGameState(1_000);
+    const start = {
+      ...base,
+      resources: {
+        ...base.resources,
+        biomass: getRates(base).biomassPerPart,
+        steam: 2
+      },
+      works: {
+        ...base.works,
+        surfaces: {
+          ...base.works.surfaces,
+          pumphouse: { unlocked: true }
+        },
+        pumphouse: {
+          ...base.works.pumphouse,
+          unlocked: true,
+          lifetimeSteamSpent: 4
+        }
+      }
+    };
+
+    const pressed = pressureAssistBiomassToParts(start, 1);
+
+    expect(pressed.resources.parts).toBe(1);
+    expect(pressed.resources.biomass).toBe(30);
+    expect(pressed.resources.steam).toBe(1);
+    expect(pressed.works.pumphouse.lifetimeSteamSpent).toBe(5);
   });
 
   it("lets the player save Steam for a valve that improves future route yield", () => {
@@ -96,6 +127,41 @@ describe("B2 Pumphouse Steam interlock", () => {
     expect(upgraded.works.pumphouse.pressureValveLevel).toBe(1);
     expect(getRouteSteamReward(upgraded, "market_alley_ruins")).toBe(
       beforeReward + 1
+    );
+  });
+
+  it("applies the valve upgrade to the next deterministic route-return Steam yield", () => {
+    const base = createInitialGameState(1_000);
+    const start = {
+      ...base,
+      resources: {
+        ...base.resources,
+        biomass: 500,
+        supplies: 1,
+        steam: 5
+      },
+      works: {
+        ...base.works,
+        surfaces: {
+          ...base.works.surfaces,
+          pumphouse: { unlocked: true }
+        },
+        pumphouse: {
+          ...base.works.pumphouse,
+          unlocked: true
+        }
+      }
+    };
+    const upgraded = upgradePumphouseValve(start);
+    const expectedSteamYield = getRouteSteamReward(upgraded, "market_alley_ruins");
+    const running = startExpedition(upgraded, "market_alley_ruins");
+    const returned = advanceGame(running, running.expedition.durationMs);
+
+    expect(upgraded.works.pumphouse.pressureValveLevel).toBe(1);
+    expect(expectedSteamYield).toBe(3);
+    expect(returned.resources.steam).toBe(expectedSteamYield);
+    expect(returned.works.pumphouse.lastPressureSource).toBe(
+      "Route return: market_alley_ruins"
     );
   });
 

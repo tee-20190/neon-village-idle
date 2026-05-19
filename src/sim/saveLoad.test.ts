@@ -110,6 +110,76 @@ describe("save and migration contracts", () => {
     expect(loaded.works).toEqual(createInitialWorksState());
   });
 
+  it("migrates v24 saves into v25 without losing the pre-Steam resource set", () => {
+    const {
+      works: _works,
+      ...v24State
+    } = createInitialGameState(1_000);
+    const raw = JSON.stringify({
+      version: 24,
+      lastSavedAt: 1_000,
+      state: {
+        ...v24State,
+        version: 24,
+        resources: {
+          ...v24State.resources,
+          biomass: 12_345,
+          parts: 123,
+          supplies: 45,
+          scrap: 6_789,
+          routeData: 321,
+          blueprints: 12,
+          routeMemory: 34,
+          steam: undefined
+        }
+      }
+    });
+
+    const loaded = deserializeGame(raw, 1_000);
+
+    expect(loaded.version).toBe(SAVE_VERSION);
+    expect(loaded.resources).toMatchObject({
+      biomass: 12_345,
+      parts: 123,
+      supplies: 45,
+      scrap: 6_789,
+      routeData: 321,
+      blueprints: 12,
+      routeMemory: 34,
+      steam: 0
+    });
+  });
+
+  it("forward-reads legacy v25 Pumphouse totalSteamSpent as lifetimeSteamSpent", () => {
+    const base = createInitialGameState(1_000);
+    const raw = JSON.stringify({
+      version: 25,
+      lastSavedAt: 1_000,
+      state: {
+        ...base,
+        version: 25,
+        works: {
+          ...base.works,
+          pumphouse: {
+            unlocked: true,
+            pressureValveLevel: 2,
+            totalSteamSpent: 7,
+            lastPressureSource: "legacy fixture"
+          }
+        }
+      }
+    });
+
+    const loaded = deserializeGame(raw, 1_000);
+    const serialized = serializeGame(loaded, 1_000);
+
+    expect(loaded.version).toBe(SAVE_VERSION);
+    expect(loaded.works.pumphouse.lifetimeSteamSpent).toBe(7);
+    expect(loaded.works.pumphouse.pressureValveLevel).toBe(2);
+    expect(serialized).toContain("lifetimeSteamSpent");
+    expect(serialized).not.toContain("totalSteamSpent");
+  });
+
   it("migrates a synthesized v20 save into current companion and evidence defaults", () => {
     const {
       companions: _companions,

@@ -920,6 +920,18 @@ function ConsoleGearwellGreybox({
         <strong>Ugly proof panel</strong>
       </div>
       <div
+        className="command-gearwell-magnitude-strip"
+        aria-label="Workshop rig magnitude readout"
+      >
+        <span>
+          {equipmentView.equippedItem
+            ? equipmentView.equippedItem.instance.name
+            : "No Workshop rig"}
+        </span>
+        <strong>{formatResourceAmount("biomass", currentBiomassRate)}/sec</strong>
+        <small>x{equipmentView.biomassMultiplier.toFixed(2)} Light/sec</small>
+      </div>
+      <div
         className="command-gearwell-gauges"
         aria-label="Gearwell glance gauges"
       >
@@ -1020,8 +1032,11 @@ function ConsoleGearwellGreybox({
             </strong>
             <small>
               Current multiplier x{equipmentView.biomassMultiplier.toFixed(2)}.
-              Current Light/sec {formatResourceAmount("biomass", currentBiomassRate)}.
             </small>
+            <div className="command-gearwell-rate-readout">
+              <span>Current Light/sec</span>
+              <strong>{formatResourceAmount("biomass", currentBiomassRate)}/sec</strong>
+            </div>
           </div>
           <div className="command-gearwell-items" aria-label="Prototype rig items">
             {equipmentView.inventory.map((item) => {
@@ -1124,7 +1139,12 @@ function ConsolePumphouseInterlock({
           disabled={!valvePreview.canUpgrade}
           onClick={onUpgradePumphouseValve}
         >
-          <strong>Save toward valve level {valvePreview.nextLevel}</strong>
+          <strong>
+            Save toward valve level {valvePreview.nextLevel}
+            <span className="command-pumphouse-action-projection">
+              +{valvePreview.nextRouteSteamBonus} Steam/route
+            </span>
+          </strong>
           <small>
             Cost {formatResourceAmount("steam", valvePreview.cost)} Steam; future
             route returns gain +{valvePreview.nextRouteSteamBonus} Steam.

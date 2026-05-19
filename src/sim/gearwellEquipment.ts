@@ -4,6 +4,8 @@ import type {
   GearwellEquipmentState
 } from "./types";
 
+// Research-only magnitude probe rigs. These are deterministic debug-source items
+// for interlock proof review, not ship-balanced economy content or route drops.
 export const GEARWELL_PROTOTYPE_SLOT_LABEL = "Workshop rig";
 
 export const GEARWELL_DEBUG_EQUIPMENT: readonly GearwellEquipmentInstance[] = [
@@ -22,6 +24,42 @@ export const GEARWELL_DEBUG_EQUIPMENT: readonly GearwellEquipmentInstance[] = [
     slot: "workshop_rig",
     stat: "biomass_output",
     rolledValue: 9,
+    acquiredAt: 0,
+    source: "debug"
+  },
+  {
+    instanceId: 3,
+    name: "Pressure Regulator Cog",
+    slot: "workshop_rig",
+    stat: "biomass_output",
+    rolledValue: 50,
+    acquiredAt: 0,
+    source: "debug"
+  },
+  {
+    instanceId: 4,
+    name: "Counterweight Cradle",
+    slot: "workshop_rig",
+    stat: "biomass_output",
+    rolledValue: 250,
+    acquiredAt: 0,
+    source: "debug"
+  },
+  {
+    instanceId: 5,
+    name: "Resonance Coil Array",
+    slot: "workshop_rig",
+    stat: "biomass_output",
+    rolledValue: 900,
+    acquiredAt: 0,
+    source: "debug"
+  },
+  {
+    instanceId: 6,
+    name: "Slag-Lit Conduit Bus",
+    slot: "workshop_rig",
+    stat: "biomass_output",
+    rolledValue: 2400,
     acquiredAt: 0,
     source: "debug"
   }
@@ -164,7 +202,10 @@ function normalizeGearwellEquipmentInstance(
     name: raw.name,
     slot: "workshop_rig",
     stat: "biomass_output",
-    rolledValue: Math.max(0, Math.min(25, Math.round(raw.rolledValue * 100) / 100)),
+    rolledValue: Math.max(
+      0,
+      Math.min(2400, Math.round(raw.rolledValue * 100) / 100)
+    ),
     acquiredAt:
       typeof raw.acquiredAt === "number" && Number.isFinite(raw.acquiredAt)
         ? Math.max(0, Math.floor(raw.acquiredAt))
