@@ -40,5 +40,10 @@ export const RESOURCE_DEFS: Record<ResourceId, ResourceDefinition> = {
     id: "steam",
     displayName: "Steam",
     source: "Stored by The Pumphouse after route returns."
+  },
+  charge: {
+    id: "charge",
+    displayName: "Charge",
+    source: "Minted when excess Light pressure is routed through a Major Expedition."
   }
 };

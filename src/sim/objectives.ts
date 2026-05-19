@@ -57,7 +57,8 @@ const RESOURCE_LABELS: Record<ResourceId, string> = {
   routeData: "route data",
   blueprints: "blueprints",
   routeMemory: "route memory",
-  steam: "steam"
+  steam: "steam",
+  charge: "charge"
 };
 
 export interface ObjectiveRule {

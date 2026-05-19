@@ -33,8 +33,8 @@ import type {
 } from "./types";
 
 describe("save and migration contracts", () => {
-  it("uses save version 26 for the derived Light soft-cap bridge", () => {
-    expect(SAVE_VERSION).toBe(26);
+  it("uses save version 27 for the Charge interlock proof", () => {
+    expect(SAVE_VERSION).toBe(27);
     expect(SUPPORTED_SAVE_VERSIONS).toContain(19);
     expect(SUPPORTED_SAVE_VERSIONS).toContain(20);
     expect(SUPPORTED_SAVE_VERSIONS).toContain(21);
@@ -43,6 +43,14 @@ describe("save and migration contracts", () => {
     expect(SUPPORTED_SAVE_VERSIONS).toContain(24);
     expect(SUPPORTED_SAVE_VERSIONS).toContain(25);
     expect(SUPPORTED_SAVE_VERSIONS).toContain(26);
+    expect(SUPPORTED_SAVE_VERSIONS).toContain(27);
+  });
+
+  it("starts fresh games with zero Charge and a banked Charge plan", () => {
+    const fresh = createInitialGameState(1_000);
+
+    expect(fresh.resources.charge).toBe(0);
+    expect(fresh.chargePlan.spendMode).toBe("bank");
   });
 
   it("creates initial world ascension state", () => {
@@ -181,7 +189,7 @@ describe("save and migration contracts", () => {
     expect(serialized).not.toContain("totalSteamSpent");
   });
 
-  it("migrates v25 saves into v26 without adding soft-cap payload", () => {
+  it("migrates v25 saves through the soft-cap bridge without adding soft-cap payload", () => {
     const base = createInitialGameState(1_000);
     const raw = JSON.stringify({
       version: 25,
@@ -201,7 +209,75 @@ describe("save and migration contracts", () => {
 
     expect(loaded.version).toBe(SAVE_VERSION);
     expect(loaded.resources.biomass).toBe(52_400_000);
+    expect(loaded.resources.charge).toBe(0);
     expect(serialized).not.toContain("softCap");
+  });
+
+  it("migrates v26 saves into v27 with deterministic Charge defaults", () => {
+    const base = createInitialGameState(1_000);
+    const { chargePlan: _chargePlan, ...v26State } = base;
+    const { charge: _charge, ...v26Resources } = base.resources;
+    const raw = JSON.stringify({
+      version: 26,
+      lastSavedAt: 1_000,
+      state: {
+        ...v26State,
+        version: 26,
+        resources: {
+          ...v26Resources,
+          biomass: 200_000_000
+        }
+      }
+    });
+
+    const loaded = deserializeGame(raw, 1_000);
+
+    expect(loaded.version).toBe(SAVE_VERSION);
+    expect(loaded.resources.charge).toBe(0);
+    expect(loaded.chargePlan.spendMode).toBe("bank");
+  });
+
+  it("round-trips positive Charge and the bank-vs-spend plan", () => {
+    const initial = createInitialGameState(1_000);
+    const state = {
+      ...initial,
+      resources: {
+        ...initial.resources,
+        charge: 42
+      },
+      chargePlan: {
+        spendMode: "route_memory_catalyst" as const
+      }
+    };
+
+    const loaded = deserializeGame(serializeGame(state, 2_000), 2_000);
+
+    expect(loaded.resources.charge).toBe(42);
+    expect(loaded.chargePlan.spendMode).toBe("route_memory_catalyst");
+  });
+
+  it("keeps Charge stable across simulated session breaks", () => {
+    const initial = createInitialGameState(1_000);
+    const state = {
+      ...initial,
+      resources: {
+        ...initial.resources,
+        charge: 17
+      },
+      chargePlan: {
+        spendMode: "route_memory_catalyst" as const
+      }
+    };
+
+    const firstLoad = deserializeGame(serializeGame(state, 2_000), 4_000);
+    const secondLoad = deserializeGame(
+      serializeGame(firstLoad, 5_000),
+      9_000
+    );
+
+    expect(firstLoad.resources.charge).toBe(17);
+    expect(secondLoad.resources.charge).toBe(17);
+    expect(secondLoad.chargePlan.spendMode).toBe("route_memory_catalyst");
   });
 
   it("migrates a synthesized v20 save into current companion and evidence defaults", () => {

@@ -9,12 +9,16 @@ import {
 } from "./balance";
 import { getGearwellEquipmentBiomassMultiplier } from "./gearwellEquipment";
 import { isVillageProjectCompleted } from "./projects";
-import type { GameState, RouteMemoryUpgradeId } from "./types";
+import type { ChargeSpendMode, GameState, RouteMemoryUpgradeId } from "./types";
 
 export const LIGHT_SOFT_CAP_THRESHOLD = 50_000_000;
 export const LIGHT_SOFT_STORAGE_LIMIT = LIGHT_SOFT_CAP_THRESHOLD * 10;
 export const LIGHT_SOFT_CAP_EXCESS_FACTOR = 0.375;
 export const LIGHT_PRESTIGE_ESCAPE_PROJECTION_WINDOW_MS = 15 * 60 * 1000;
+export const CHARGE_STORAGE_LIMIT = 1_000;
+export const CHARGE_ROUTE_MEMORY_CATALYST_SPEND_FRACTION = 0.5;
+export const CHARGE_ROUTE_MEMORY_CATALYST_MULTIPLIER_PER_CHARGE = 0.015;
+export const CHARGE_ROUTE_MEMORY_CATALYST_MULTIPLIER_CAP = 0.5;
 
 export interface LightSoftCapPrestigePreview {
   readonly etaMs: number | null;
@@ -31,6 +35,23 @@ export interface LightSoftCapPrestigePreview {
 
 export interface LightSoftCapPrestigePreviewOptions {
   readonly rewardEnabled?: boolean;
+}
+
+export interface ChargeProjectionOptions {
+  readonly mintEnabled?: boolean;
+  readonly spendMode?: ChargeSpendMode;
+}
+
+export interface ChargeProjection {
+  readonly projectedMint: number;
+  readonly spendMode: ChargeSpendMode;
+  readonly catalystChargeSpent: number;
+  readonly retainedChargeAfterReset: number;
+  readonly routeMemoryRewardMultiplier: number;
+  readonly softCapPressure: number;
+  readonly penaltyFraction: number;
+  readonly equipmentMultiplier: number;
+  readonly pumphouseBranchSignal: number;
 }
 
 export interface LightSoftCapView {
@@ -159,6 +180,69 @@ export function getLightSoftCapPressure(rawAmount: number): number {
   );
 }
 
+export function getChargeProjection(
+  state: GameState,
+  options: ChargeProjectionOptions = {}
+): ChargeProjection {
+  const view = getLightSoftCapView({
+    rawAmount: state.resources.biomass,
+    rawPerSecond: 0
+  });
+  const softCapPressure = getLightSoftCapPressure(view.rawAmount);
+  const equipmentMultiplier = getGearwellEquipmentBiomassMultiplier(state);
+  const pumphouseBranchSignal = getPumphouseBranchSignal(state);
+  const mintEnabled = options.mintEnabled ?? true;
+  const spendMode = options.spendMode ?? state.chargePlan.spendMode;
+  const currentCharge = sanitizeLightValue(state.resources.charge);
+  const projectedMint =
+    mintEnabled && view.status === "soft-capped"
+      ? Math.min(
+          Math.max(0, CHARGE_STORAGE_LIMIT - currentCharge),
+          getProjectedChargeMint({
+            softCapPressure,
+            penaltyFraction: view.penaltyFraction,
+            equipmentMultiplier,
+            pumphouseBranchSignal
+          })
+        )
+      : 0;
+  const chargeAvailableAfterMint = currentCharge + projectedMint;
+  const catalystChargeSpent =
+    spendMode === "route_memory_catalyst"
+      ? Math.min(
+          chargeAvailableAfterMint,
+          Math.max(
+            0,
+            Math.floor(
+              chargeAvailableAfterMint *
+                CHARGE_ROUTE_MEMORY_CATALYST_SPEND_FRACTION
+            )
+          )
+        )
+      : 0;
+  const routeMemoryRewardMultiplier =
+    1 +
+    Math.min(
+      CHARGE_ROUTE_MEMORY_CATALYST_MULTIPLIER_CAP,
+      catalystChargeSpent * CHARGE_ROUTE_MEMORY_CATALYST_MULTIPLIER_PER_CHARGE
+    );
+
+  return {
+    projectedMint,
+    spendMode,
+    catalystChargeSpent,
+    retainedChargeAfterReset: Math.max(
+      0,
+      Math.min(CHARGE_STORAGE_LIMIT, chargeAvailableAfterMint - catalystChargeSpent)
+    ),
+    routeMemoryRewardMultiplier,
+    softCapPressure,
+    penaltyFraction: view.penaltyFraction,
+    equipmentMultiplier,
+    pumphouseBranchSignal
+  };
+}
+
 function getLightSoftCapPrestigeEtaMs({
   rawAmount,
   rawPerSecond,
@@ -183,6 +267,31 @@ function getLightSoftCapPrestigeEtaMs({
       (LIGHT_PRESTIGE_ESCAPE_PROJECTION_WINDOW_MS * (1 - pressure)) /
         (rateSignal * branchSignal)
     )
+  );
+}
+
+function getProjectedChargeMint({
+  softCapPressure,
+  penaltyFraction,
+  equipmentMultiplier,
+  pumphouseBranchSignal
+}: {
+  readonly softCapPressure: number;
+  readonly penaltyFraction: number;
+  readonly equipmentMultiplier: number;
+  readonly pumphouseBranchSignal: number;
+}): number {
+  if (softCapPressure <= 0) return 0;
+
+  const pressureMint = 4 + softCapPressure * 36 + penaltyFraction * 16;
+  const equipmentBonus = Math.min(
+    0.5,
+    Math.max(0, equipmentMultiplier - 1) * 0.025
+  );
+  const pumphouseBonus = Math.min(0.25, Math.max(0, pumphouseBranchSignal) * 0.5);
+  return Math.max(
+    1,
+    Math.floor(pressureMint * (1 + equipmentBonus + pumphouseBonus))
   );
 }
 

@@ -14,7 +14,7 @@ export interface GearwellImplementedResourceMapping {
 }
 
 export interface GearwellFutureResourceMapping {
-  readonly resourceId: "charge" | "lore";
+  readonly resourceId: "lore";
   readonly fictionLabel: string;
   readonly displayLabel: string;
   readonly status: "new/not implemented";
@@ -77,17 +77,17 @@ export const GEARWELL_RESOURCE_MAPPINGS: readonly GearwellImplementedResourceMap
     displayLabel: "Steam",
     status: "rename",
     implementation: "current"
-  }
-] as const;
-
-export const GEARWELL_FUTURE_RESOURCE_MAPPINGS: readonly GearwellFutureResourceMapping[] = [
+  },
   {
     resourceId: "charge",
     fictionLabel: "Charge",
     displayLabel: "Charge",
-    status: "new/not implemented",
-    implementation: "future"
-  },
+    status: "rename",
+    implementation: "current"
+  }
+] as const;
+
+export const GEARWELL_FUTURE_RESOURCE_MAPPINGS: readonly GearwellFutureResourceMapping[] = [
   {
     resourceId: "lore",
     fictionLabel: "Lore",

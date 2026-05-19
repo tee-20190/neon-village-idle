@@ -9,7 +9,8 @@ export type ResourceId =
   | "routeData"
   | "blueprints"
   | "routeMemory"
-  | "steam";
+  | "steam"
+  | "charge";
 
 export type BuildingId =
   | "greenhouse"
@@ -307,6 +308,12 @@ export interface GearwellEquipmentState {
   equipped: Record<GearwellPrototypeSlotId, number | null>;
 }
 
+export type ChargeSpendMode = "bank" | "route_memory_catalyst";
+
+export interface ChargePlanState {
+  spendMode: ChargeSpendMode;
+}
+
 export type WorksSurfaceId =
   | "gearwell_workshop"
   | "glowhouse_lightwells"
@@ -452,6 +459,7 @@ export interface GameState {
   drops: DropsState;
   companions: CompanionsState;
   gearwellEquipment: GearwellEquipmentState;
+  chargePlan: ChargePlanState;
   works: WorksState;
   worldEvidence: WorldEvidenceState;
   sisterScenesSeen: SisterSceneId[];

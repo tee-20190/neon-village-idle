@@ -145,7 +145,8 @@ export {
   purchaseWatershedSeal,
   purchaseMemoryPrimerUpgrade,
   purchaseWatershedUpgrade,
-  resetWatershedGeneration
+  resetWatershedGeneration,
+  setChargeSpendMode
 } from "./majorExpedition";
 export {
   canPurchaseSignalArchiveRecord,
@@ -193,6 +194,7 @@ export {
   createInitialAchievementState,
   createInitialAutomationState,
   createInitialBuildingStates,
+  createInitialChargePlanState,
   createInitialCompanionsState,
   createInitialDropsState,
   createInitialExpeditionSignalState,

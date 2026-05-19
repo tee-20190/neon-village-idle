@@ -2,17 +2,21 @@
 
 ## Project identity
 
-This is a browser-based cozy cyberpunk idle/simulation game.
+This is a browser-based NGU-tier endless-ascension idle/simulation game wrapped in a vertical-mystery shell.
+
+The public game title is **What Turns Above**. Neon Village is an internal project codename.
 
 The game combines:
-- a small walkable pixel village
+- a menu-heavy React optimizer surface
+- an ambient Gearwell / The Works backdrop
 - deterministic idle/sim progression
-- React dashboard panels
+- dense ledger and dashboard panels
 - expedition-based progression
 - prestige framed as a major expedition
+- non-combat equipment, automation, and challenge depth through narrow slice specs
 
-The village is for vibe, discovery, NPCs, and attachment.
-The UI panels are for optimization and power-user control.
+The Works / Gearwell visual layer is for atmosphere, progression readability, mystery, and attachment.
+The React ledger panels are for optimization and power-user control.
 
 ## Branching
 
@@ -41,10 +45,10 @@ Keep these layers separate:
 - No DOM access.
 - Responsible for resources, ticks, upgrades, expeditions, prestige, save/load, and offline progress.
 
-2. Village renderer
+2. Ambient backdrop renderer
 - Phaser.
-- Responsible for player movement, village scene, interactables, prompts, and ambient visuals.
-- Should not own core progression math.
+- Responsible for decorative/ambient backdrop presentation, state-reactive atmosphere, and reduced-motion-safe visual feedback behind the React menu surfaces.
+- Should not own player movement, primary navigation, interactables, prompts, or core progression math.
 
 3. UI layer
 - React.

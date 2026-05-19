@@ -1230,6 +1230,7 @@ function App() {
           onEquipGearwellItem={controller.equipGearwellItem}
           onPressureAssistPress={controller.pressureAssistPress}
           onUpgradePumphouseValve={controller.upgradePumphouseValve}
+          onSetChargeSpendMode={controller.setChargeSpendMode}
           onAcknowledgeDropReveal={controller.acknowledgeDropReveal}
           onAcknowledgeAllDropReveals={controller.acknowledgeAllDropReveals}
           village={

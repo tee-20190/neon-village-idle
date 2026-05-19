@@ -23,7 +23,11 @@ import {
   isRainlineConditionRunSatisfied
 } from "./signalArchive";
 import { unlockCompanionsIfEligible } from "./companions";
-import { getLightSoftCapPrestigePreview } from "./lightSoftCap";
+import {
+  getChargeProjection,
+  getLightSoftCapPrestigePreview,
+  type ChargeProjection
+} from "./lightSoftCap";
 import { discoverGreenlineWorldEvidence } from "./worldEvidence";
 import {
   cloneMemoryPrimerState,
@@ -45,6 +49,7 @@ import {
 import { formatResourceAmount } from "../ui/format";
 import type {
   GameState,
+  ChargeSpendMode,
   MajorExpeditionReadiness,
   MemoryPrimerState,
   RouteMemoryUpgradeId,
@@ -444,6 +449,7 @@ export function getMajorExpeditionReadiness(
     (routeDataComplete || blueprintsComplete || oldArcologyDoorComplete) &&
     isRainlineConditionRunSatisfied(state);
   const conditionReward = getActiveRainlineConditionReward(state);
+  const chargeProjection = getChargeProjection(state);
 
   return {
     isReady,
@@ -451,6 +457,10 @@ export function getMajorExpeditionReadiness(
       {
         resource: "routeMemory",
         amount: isReady ? calculateRouteMemoryReward(state) : 0
+      },
+      {
+        resource: "charge",
+        amount: isReady ? chargeProjection.projectedMint : 0
       },
       ...conditionReward
     ],
@@ -534,10 +544,19 @@ export function canCompleteMajorExpedition(state: GameState): boolean {
   );
 }
 
-export function calculateRouteMemoryReward(state: GameState): number {
-  return (
+export function calculateRouteMemoryReward(
+  state: GameState,
+  options: { readonly chargeSpendMode?: ChargeSpendMode } = {}
+): number {
+  const rewardBeforeCharge =
     calculateBaseRouteMemoryReward(state) +
-    getLightSoftCapPrestigePreview(state).projectedReward
+    getLightSoftCapPrestigePreview(state).projectedReward;
+  const chargeProjection = getChargeProjection(state, {
+    spendMode: options.chargeSpendMode
+  });
+  return Math.max(
+    1,
+    Math.floor(rewardBeforeCharge * chargeProjection.routeMemoryRewardMultiplier)
   );
 }
 
@@ -578,8 +597,13 @@ export function completeMajorExpedition(state: GameState): GameState {
   }
 
   const gainedMemory = calculateRouteMemoryReward(state);
+  const chargeProjection = getChargeProjection(state);
   const isFirstMajorExpedition = state.prestige.runs === 0;
-  let next = clearRunScopedStateForMajorExpedition(state, gainedMemory);
+  let next = clearRunScopedStateForMajorExpedition(
+    state,
+    gainedMemory,
+    chargeProjection
+  );
   const completedConditionId = state.prestige.signalArchive.activeConditionId;
   next = completeActiveRainlineCondition(next);
   const watershedReady = canResetWatershedGeneration(next);
@@ -604,6 +628,7 @@ export function completeMajorExpedition(state: GameState): GameState {
             "routeMemory",
             gainedMemory
           )} route memory remembered by Rainline Commons.`,
+          chargeReturnMarkerText(chargeProjection),
           routeMemoryReadyNotification(),
           firstMajorExpeditionSummary(state),
           firstMajorExpeditionReturnMarkerText(gainedMemory)
@@ -613,6 +638,7 @@ export function completeMajorExpedition(state: GameState): GameState {
             "routeMemory",
             gainedMemory
           )} route memory remembered by Rainline Commons.`,
+          chargeReturnMarkerText(chargeProjection),
           routeMemoryReadyNotification(),
           "Rainline Commons folds the new route memory into the gate map.",
           ...(watershedReady
@@ -629,14 +655,16 @@ export function completeMajorExpedition(state: GameState): GameState {
 
 function clearRunScopedStateForMajorExpedition(
   state: GameState,
-  gainedMemory: number
+  gainedMemory: number,
+  chargeProjection: ChargeProjection
 ): GameState {
   const next = cloneState(state);
 
   next.resources = {
     ...createInitialResources(),
     routeMemory: state.resources.routeMemory + gainedMemory,
-    blueprints: state.resources.blueprints
+    blueprints: state.resources.blueprints,
+    charge: chargeProjection.retainedChargeAfterReset
   };
   next.upgrades = createInitialUpgrades();
   next.discoveries = ["market_alley_ruins"];
@@ -660,6 +688,22 @@ function clearRunScopedStateForMajorExpedition(
   };
   applyMemoryPrimerRunStart(next);
   return next;
+}
+
+export function setChargeSpendMode(
+  state: GameState,
+  spendMode: ChargeSpendMode
+): GameState {
+  if (state.chargePlan.spendMode === spendMode) return state;
+  const next = cloneState(state);
+  next.chargePlan = { spendMode };
+  next.notifications = [
+    spendMode === "route_memory_catalyst"
+      ? "Charge plan set: spend departure Charge through the route-memory catalyst."
+      : "Charge plan set: bank departure Charge after the Major Expedition.",
+    ...next.notifications
+  ].slice(0, 8);
+  return roundState(next);
 }
 
 function getMemoryPrimerLockReason(
@@ -743,6 +787,27 @@ function getMemoryPrimerVisibleEffectNotification(
 
 function routeMemoryReadyNotification(): string {
   return "Route memory is ready at the Lantern Gate. Spend it before the next run settles into routine.";
+}
+
+function chargeReturnMarkerText(chargeProjection: ChargeProjection): string {
+  if (chargeProjection.projectedMint <= 0) {
+    return "Charge stayed quiet because Light pressure was below the soft-cap bridge.";
+  }
+
+  const spendCopy =
+    chargeProjection.catalystChargeSpent > 0
+      ? `; ${formatResourceAmount(
+          "charge",
+          chargeProjection.catalystChargeSpent
+        )} routed through the route-memory catalyst`
+      : "";
+  return `Charge minted: +${formatResourceAmount(
+    "charge",
+    chargeProjection.projectedMint
+  )}${spendCopy}. Banked Charge after return: ${formatResourceAmount(
+    "charge",
+    chargeProjection.retainedChargeAfterReset
+  )}.`;
 }
 
 function firstMajorExpeditionSummary(state: GameState): string {

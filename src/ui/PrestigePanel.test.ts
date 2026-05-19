@@ -161,6 +161,8 @@ describe("PrestigePanel", () => {
     expect(text).toContain("Return reward");
     expect(text).toContain("Soft-cap escape adds +");
     expect(text).toContain("route memory through this departure");
+    expect(text).toContain("Light pressure mints +");
+    expect(text).toContain("Charge");
   });
 
   it("uses in-app confirmation for the Watershed ceremony", () => {

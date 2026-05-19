@@ -29,7 +29,10 @@ import {
   getWatershedSealStatuses,
   isVillageProjectCompleted
 } from "../sim/core";
-import { getLightSoftCapPrestigePreview } from "../sim/lightSoftCap";
+import {
+  getChargeProjection,
+  getLightSoftCapPrestigePreview
+} from "../sim/lightSoftCap";
 import type {
   GameState,
   RainlineConditionId,
@@ -272,9 +275,14 @@ export function PrestigePanel({
   const [showWatershedConfirm, setShowWatershedConfirm] = useState(false);
   const majorExpeditionPreview = getMajorExpeditionPreview(game);
   const softCapPrestigePreview = getLightSoftCapPrestigePreview(game);
+  const chargeProjection = getChargeProjection(game);
   const routeMemoryReward =
     majorExpeditionPreview.rewardPreview.find(
       (reward) => reward.resource === "routeMemory"
+    )?.amount ?? 0;
+  const projectedChargeMint =
+    majorExpeditionPreview.rewardPreview.find(
+      (reward) => reward.resource === "charge"
     )?.amount ?? 0;
   const isFirstMajorExpedition = game.prestige.runs === 0;
   const launchStatusCopy = getMajorExpeditionPlanCopy(game);
@@ -808,6 +816,18 @@ export function PrestigePanel({
               softCapPrestigePreview.projectedReward
             )}{" "}
             route memory through this departure.
+          </small>
+        ) : null}
+        {projectedChargeMint > 0 ? (
+          <small>
+            Light pressure mints +
+            {formatResourceAmount("charge", projectedChargeMint)} Charge;{" "}
+            {chargeProjection.catalystChargeSpent > 0
+              ? `${formatResourceAmount(
+                  "charge",
+                  chargeProjection.catalystChargeSpent
+                )} will feed the route-memory catalyst.`
+              : "the Gearwell plan is banking it."}
           </small>
         ) : null}
       </section>

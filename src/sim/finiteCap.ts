@@ -1,5 +1,6 @@
 import type { GameState, ResourceBag, ResourceId } from "./types";
 import {
+  CHARGE_STORAGE_LIMIT,
   LIGHT_SOFT_CAP_THRESHOLD,
   LIGHT_SOFT_STORAGE_LIMIT
 } from "./lightSoftCap";
@@ -12,7 +13,11 @@ export const RESOURCE_HARD_CAPS: Readonly<Record<ResourceId, number>> = {
   routeData: 80_000,
   blueprints: 10_000,
   routeMemory: 80_000,
-  steam: 250
+  steam: 250,
+  // B4b Charge probe mints roughly 30-75 Charge per Major Expedition across
+  // the 200m-500m Light range with the strongest test rig, so 1,000 is a
+  // non-load-bearing overflow wall at more than 10x the per-run storage-wall mint.
+  charge: CHARGE_STORAGE_LIMIT
 };
 
 export const RESOURCE_STORAGE_LIMITS: Readonly<Record<ResourceId, number>> = {
@@ -44,7 +49,8 @@ const RESOURCE_IDS: readonly ResourceId[] = [
   "routeData",
   "blueprints",
   "routeMemory",
-  "steam"
+  "steam",
+  "charge"
 ];
 
 export function clampResourceAmount(
@@ -64,7 +70,8 @@ export function clampResourceBag(bag: ResourceBag): ResourceBag {
     routeData: clampResourceAmount("routeData", bag.routeData),
     blueprints: clampResourceAmount("blueprints", bag.blueprints),
     routeMemory: clampResourceAmount("routeMemory", bag.routeMemory),
-    steam: clampResourceAmount("steam", bag.steam)
+    steam: clampResourceAmount("steam", bag.steam),
+    charge: clampResourceAmount("charge", bag.charge)
   };
 }
 
@@ -133,6 +140,7 @@ function zeroResourceBag(): ResourceBag {
     routeData: 0,
     blueprints: 0,
     routeMemory: 0,
-    steam: 0
+    steam: 0,
+    charge: 0
   };
 }

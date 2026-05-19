@@ -1597,11 +1597,12 @@
 
 .command-gearwell-greybox {
   display: grid;
+  align-content: start;
   gap: 7px;
   min-height: 0;
   margin-top: 8px;
   padding: 7px;
-  overflow: hidden;
+  overflow: visible;
   border: 1px solid rgba(236, 255, 248, 0.2);
   border-radius: 4px;
   background: rgba(7, 11, 18, 0.72);
@@ -1703,9 +1704,11 @@
 .command-gearwell-ledger {
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  grid-auto-rows: max-content;
+  align-content: start;
   gap: 6px;
   min-height: 0;
-  overflow: hidden;
+  overflow: visible;
 }
 
 .command-gearwell-ledger section {
@@ -1714,7 +1717,7 @@
   gap: 4px;
   min-width: 0;
   min-height: 0;
-  overflow: hidden;
+  overflow: visible;
 }
 
 .command-gearwell-ledger h3 {
@@ -1776,6 +1779,15 @@
   border: 1px solid rgba(132, 247, 213, 0.22);
   border-radius: 3px;
   background: rgba(132, 247, 213, 0.035);
+}
+
+.command-gearwell-ledger .command-charge-ledger {
+  grid-column: 1 / -1;
+  box-sizing: border-box;
+  padding: 5px;
+  border: 1px solid rgba(121, 217, 255, 0.22);
+  border-radius: 3px;
+  background: rgba(121, 217, 255, 0.035);
 }
 
 .command-light-softcap-panel .command-gearwell-math {

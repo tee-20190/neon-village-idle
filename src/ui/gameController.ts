@@ -43,6 +43,7 @@ import {
   purchaseWatershedUpgrade,
   pressWorkshopSmartPlan,
   resetWatershedGeneration,
+  setChargeSpendMode,
   signalCrew,
   syncAchievements,
   startRainlineCondition,
@@ -61,6 +62,7 @@ import type {
   RainlineConditionId,
   SignalArchiveRecordId,
   AutomationState,
+  ChargeSpendMode,
   CompanionHabitatId,
   VillageProjectId,
   UpgradeId,
@@ -503,6 +505,8 @@ export function useGameController(callbacks: GameControllerCallbacks = {}) {
       ),
     upgradePumphouseValve: () =>
       mutate((state) => upgradePumphouseValve(state)),
+    setChargeSpendMode: (spendMode: ChargeSpendMode) =>
+      mutate((state) => setChargeSpendMode(state, spendMode)),
     selectCompanionInstance: (instanceId: number | null) =>
       mutate((state) => selectCompanionInstance(state, instanceId)),
     displayCompanionInSlot: (instanceId: number, slotIndex: 0 | 1 | 2) =>

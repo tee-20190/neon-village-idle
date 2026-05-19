@@ -47,6 +47,10 @@ import {
   runB4aSoftCapEscapeProofLadder,
   type B4aEscapeProofReport
 } from "./b4aEscapeProof";
+import {
+  runB4bChargeInterlockLadder,
+  type B4bChargeInterlockReport
+} from "./b4bChargeInterlock";
 import { getActiveDropModifiers } from "./drops";
 import {
   getCompanionBalanceReport,
@@ -199,6 +203,7 @@ export interface BalanceSimulationResult {
   villageVisualState: VillageVisualSimReport;
   postWatershedCycle: PostWatershedCycleComparison;
   b4aEscapeProof: B4aEscapeProofReport;
+  b4bChargeInterlock: B4bChargeInterlockReport;
   repeatedClearStrategicReason: string;
 }
 
@@ -462,6 +467,7 @@ export function runBalanceSimulation(
   );
   const watershed = buildWatershedSimulationReport(main, postWatershedCycle);
   const b4aEscapeProof = runB4aSoftCapEscapeProofLadder();
+  const b4bChargeInterlock = runB4bChargeInterlockLadder();
 
   return {
     snapshots: main.snapshots,
@@ -501,6 +507,7 @@ export function runBalanceSimulation(
     villageVisualState: main.villageVisualState,
     postWatershedCycle,
     b4aEscapeProof,
+    b4bChargeInterlock,
     repeatedClearStrategicReason: describeRepeatedClearStrategy(main)
   };
 }
@@ -556,6 +563,9 @@ export function formatBalanceSimulationReport(
     "",
     "B4a soft-cap escape proof:",
     b4aEscapeProofSummary(result.b4aEscapeProof),
+    "",
+    "B4b Charge interlock proof:",
+    b4bChargeInterlockSummary(result.b4bChargeInterlock),
     "",
     "Finite-cap headroom:",
     finiteCapSummary(result.finiteCapReport),
@@ -2074,6 +2084,32 @@ function b4aEscapeProofSummary(report: B4aEscapeProofReport): string {
     )} projected route memory, run-2 metric ${fmt(run.run2Metric)} vs ${fmt(
       run.counterfactualRun2Metric
     )}, reward delta ${fmt(routeMemoryDelta)} (${run.improved ? "PASS" : "FAIL"}).`;
+  });
+
+  return [
+    `- Metric: ${report.passMetric}.`,
+    `- Counterfactual: ${report.counterfactualName}.`,
+    `- Result: ${report.passes ? "PASS" : "FAIL"}.`,
+    ...rows
+  ].join("\n");
+}
+
+function b4bChargeInterlockSummary(report: B4bChargeInterlockReport): string {
+  const rows = report.runs.map((run) => {
+    const routeMemoryDelta =
+      run.routeMemoryReward - run.counterfactualRouteMemoryReward;
+    return `- Light ${formatResourceAmount(
+      "biomass",
+      run.probeRawLight
+    )}: +${formatResourceAmount(
+      "charge",
+      run.chargeProjection.projectedMint
+    )} projected Charge, spends ${formatResourceAmount(
+      "charge",
+      run.chargeProjection.catalystChargeSpent
+    )}, route-memory reward delta ${fmt(routeMemoryDelta)}, run-2 metric ${fmt(
+      run.run2Metric
+    )} vs ${fmt(run.counterfactualRun2Metric)} (${run.improved ? "PASS" : "FAIL"}).`;
   });
 
   return [

@@ -51,7 +51,8 @@ describe("finite resource caps", () => {
       routeData: RESOURCE_HARD_CAPS.routeData + 10,
       blueprints: Number.POSITIVE_INFINITY,
       routeMemory: -5,
-      steam: RESOURCE_HARD_CAPS.steam + 10
+      steam: RESOURCE_HARD_CAPS.steam + 10,
+      charge: RESOURCE_HARD_CAPS.charge + 10
     };
 
     const clamped = clampResourceBag(input);
@@ -64,6 +65,7 @@ describe("finite resource caps", () => {
     expect(clamped.blueprints).toBe(0);
     expect(clamped.routeMemory).toBe(0);
     expect(clamped.steam).toBe(RESOURCE_HARD_CAPS.steam);
+    expect(clamped.charge).toBe(RESOURCE_HARD_CAPS.charge);
     expect(input.biomass).toBe(RESOURCE_HARD_CAPS.biomass + 10);
   });
 
@@ -98,6 +100,9 @@ describe("finite resource caps", () => {
       RESOURCE_HARD_CAPS.routeMemory
     );
     expect(state.resources.steam).toBeLessThanOrEqual(RESOURCE_HARD_CAPS.steam);
+    expect(state.resources.charge).toBeLessThanOrEqual(
+      RESOURCE_HARD_CAPS.charge
+    );
   });
 
   it("lets production-layer Light output grow above the old cap territory", () => {

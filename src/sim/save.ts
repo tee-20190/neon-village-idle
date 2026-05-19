@@ -32,6 +32,7 @@ import {
   createEmptyRouteCompletions,
   createInitialAutomationState,
   createInitialBuildingStates,
+  createInitialChargePlanState,
   createInitialCompanionsState,
   createInitialDropsState,
   createInitialExpeditionSignalState,
@@ -60,6 +61,7 @@ import type {
   CompanionInstance,
   CompanionUiState,
   CompanionsState,
+  ChargePlanState,
   DropDefId,
   DropInstance,
   DropsState,
@@ -148,6 +150,7 @@ const WORLD_EVIDENCE_SAVE_VERSION = 22;
 const GEARWELL_EQUIPMENT_SAVE_VERSION = 24;
 const PUMPHOUSE_STEAM_SAVE_VERSION = 25;
 const LIGHT_SOFT_CAP_SAVE_VERSION = 26;
+const CHARGE_SAVE_VERSION = 27;
 
 const SAVE_MIGRATIONS: SaveMigration[] = [
   {
@@ -209,6 +212,10 @@ const SAVE_MIGRATIONS: SaveMigration[] = [
   {
     version: LIGHT_SOFT_CAP_SAVE_VERSION,
     migrate: migrateLightSoftCapState
+  },
+  {
+    version: CHARGE_SAVE_VERSION,
+    migrate: migrateChargeState
   }
 ];
 
@@ -435,6 +442,17 @@ function migrateLightSoftCapState(rawState: RawGameState): RawGameState {
   return rawState;
 }
 
+function migrateChargeState(rawState: RawGameState): RawGameState {
+  return {
+    ...rawState,
+    resources: {
+      ...rawState.resources,
+      charge: rawState.resources?.charge ?? 0
+    },
+    chargePlan: rawState.chargePlan ?? createInitialChargePlanState()
+  };
+}
+
 function normalizeGameState(rawState: RawGameState, now: number): GameState {
   const fresh = createInitialGameState(now);
   const legacyResources = rawState.resources as
@@ -482,6 +500,7 @@ function normalizeGameState(rawState: RawGameState, now: number): GameState {
       rawState.gearwellEquipment,
       fresh.gearwellEquipment
     ),
+    chargePlan: normalizeChargePlan(rawState.chargePlan),
     works: normalizeWorks(rawState.works, fresh.works),
     worldEvidence: normalizeWorldEvidenceState(
       rawState.worldEvidence,
@@ -636,8 +655,21 @@ function normalizeResources(
       legacyResources?.routeMemory,
       fresh.routeMemory
     ),
-    steam: normalizeResourceValue(legacyResources?.steam, fresh.steam)
+    steam: normalizeResourceValue(legacyResources?.steam, fresh.steam),
+    charge: normalizeResourceValue(legacyResources?.charge, fresh.charge)
   });
+}
+
+function normalizeChargePlan(
+  rawChargePlan: Partial<ChargePlanState> | undefined
+): ChargePlanState {
+  const fresh = createInitialChargePlanState();
+  return {
+    spendMode:
+      rawChargePlan?.spendMode === "route_memory_catalyst"
+        ? rawChargePlan.spendMode
+        : fresh.spendMode
+  };
 }
 
 function normalizeResourceValue(value: unknown, fallback: number): number {

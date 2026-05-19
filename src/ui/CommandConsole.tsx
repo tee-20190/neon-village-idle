@@ -11,6 +11,7 @@ import {
   canBuyUpgrade,
   canCompleteVillageProject,
   canStartExpedition,
+  calculateRouteMemoryReward,
   getExpeditionSignalStatus,
   getAvailableVillageProjectIds,
   getGearwellEquipmentView,
@@ -36,12 +37,14 @@ import {
 import { RESOURCE_HARD_CAPS } from "../sim/finiteCap";
 import {
   LIGHT_SOFT_STORAGE_LIMIT,
+  getChargeProjection,
   getLightSoftCapPrestigePreview
 } from "../sim/lightSoftCap";
 import { getDispatchLockerView, type DispatchLockerItem } from "../sim/dropLocker";
 import { DROP_SLOT_LABELS } from "../sim/dropPresentation";
 import type {
   GameState,
+  ChargeSpendMode,
   ModifierChannel,
   PanelId,
   ResourceId,
@@ -129,6 +132,7 @@ export function CommandConsole({
   onEquipGearwellItem = () => {},
   onPressureAssistPress = () => {},
   onUpgradePumphouseValve = () => {},
+  onSetChargeSpendMode = () => {},
   onAcknowledgeDropReveal,
   onAcknowledgeAllDropReveals
 }: {
@@ -154,6 +158,7 @@ export function CommandConsole({
   readonly onEquipGearwellItem?: (instanceId: number) => void;
   readonly onPressureAssistPress?: () => void;
   readonly onUpgradePumphouseValve?: () => void;
+  readonly onSetChargeSpendMode?: (spendMode: ChargeSpendMode) => void;
   readonly onAcknowledgeDropReveal: (instanceId: number) => void;
   readonly onAcknowledgeAllDropReveals: () => void;
 }) {
@@ -238,6 +243,7 @@ export function CommandConsole({
         onEquipGearwellItem={onEquipGearwellItem}
         onPressureAssistPress={onPressureAssistPress}
         onUpgradePumphouseValve={onUpgradePumphouseValve}
+        onSetChargeSpendMode={onSetChargeSpendMode}
         onAcknowledgeDropReveal={onAcknowledgeDropReveal}
         onAcknowledgeAllDropReveals={onAcknowledgeAllDropReveals}
       />
@@ -523,6 +529,7 @@ function ConsoleSidePanel({
   onEquipGearwellItem,
   onPressureAssistPress,
   onUpgradePumphouseValve,
+  onSetChargeSpendMode,
   onAcknowledgeDropReveal,
   onAcknowledgeAllDropReveals
 }: {
@@ -549,6 +556,7 @@ function ConsoleSidePanel({
   readonly onEquipGearwellItem: (instanceId: number) => void;
   readonly onPressureAssistPress: () => void;
   readonly onUpgradePumphouseValve: () => void;
+  readonly onSetChargeSpendMode: (spendMode: ChargeSpendMode) => void;
   readonly onAcknowledgeDropReveal: (instanceId: number) => void;
   readonly onAcknowledgeAllDropReveals: () => void;
 }) {
@@ -630,6 +638,7 @@ function ConsoleSidePanel({
           onEquipGearwellItem={onEquipGearwellItem}
           onPressureAssistPress={onPressureAssistPress}
           onUpgradePumphouseValve={onUpgradePumphouseValve}
+          onSetChargeSpendMode={onSetChargeSpendMode}
         />
       )}
       <ConsoleSideShortcuts activeFocus={activeFocus} onOpenPanel={onOpenPanel} />
@@ -774,7 +783,8 @@ function ConsoleCoreLane({
   onBuyUpgrade,
   onEquipGearwellItem,
   onPressureAssistPress,
-  onUpgradePumphouseValve
+  onUpgradePumphouseValve,
+  onSetChargeSpendMode
 }: {
   readonly game: GameState;
   readonly objective: RunObjective;
@@ -786,6 +796,7 @@ function ConsoleCoreLane({
   readonly onEquipGearwellItem: (instanceId: number) => void;
   readonly onPressureAssistPress: () => void;
   readonly onUpgradePumphouseValve: () => void;
+  readonly onSetChargeSpendMode: (spendMode: ChargeSpendMode) => void;
 }) {
   const actions = getConsoleCoreActions(game, objective, selectedRoute);
   const primaryActionId = getPrimaryCoreActionId(actions);
@@ -836,6 +847,7 @@ function ConsoleCoreLane({
           onEquipGearwellItem={onEquipGearwellItem}
           onPressureAssistPress={onPressureAssistPress}
           onUpgradePumphouseValve={onUpgradePumphouseValve}
+          onSetChargeSpendMode={onSetChargeSpendMode}
         />
       )}
       {showObjectiveButton && (
@@ -905,13 +917,15 @@ function ConsoleGearwellGreybox({
   selectedRoute,
   onEquipGearwellItem,
   onPressureAssistPress,
-  onUpgradePumphouseValve
+  onUpgradePumphouseValve,
+  onSetChargeSpendMode
 }: {
   readonly game: GameState;
   readonly selectedRoute: RouteId;
   readonly onEquipGearwellItem: (instanceId: number) => void;
   readonly onPressureAssistPress: () => void;
   readonly onUpgradePumphouseValve: () => void;
+  readonly onSetChargeSpendMode: (spendMode: ChargeSpendMode) => void;
 }) {
   const rates = getRates(game);
   const equipmentView = getGearwellEquipmentView(game);
@@ -922,6 +936,13 @@ function ConsoleGearwellGreybox({
   const rawBiomassRate = rates.rawBiomassPerSecond;
   const lightSoftCap = rates.lightSoftCap;
   const prestigePreview = getLightSoftCapPrestigePreview(game);
+  const chargeProjection = getChargeProjection(game);
+  const bankedRouteMemoryReward = calculateRouteMemoryReward(game, {
+    chargeSpendMode: "bank"
+  });
+  const catalystRouteMemoryReward = calculateRouteMemoryReward(game, {
+    chargeSpendMode: "route_memory_catalyst"
+  });
 
   return (
     <section
@@ -1050,6 +1071,89 @@ function ConsoleGearwellGreybox({
           onPressureAssistPress={onPressureAssistPress}
           onUpgradePumphouseValve={onUpgradePumphouseValve}
         />
+        <section
+          className="command-charge-ledger"
+          aria-label="Charge interlock ledger"
+        >
+          <h3>Charge interlock</h3>
+          <dl className="command-gearwell-math">
+            <div>
+              <dt>Current Charge</dt>
+              <dd>{formatResourceAmount("charge", game.resources.charge)}</dd>
+            </div>
+            <div>
+              <dt>Projected Charge mint</dt>
+              <dd>
+                +{formatResourceAmount("charge", chargeProjection.projectedMint)}
+              </dd>
+            </div>
+            <div>
+              <dt>Charge after departure</dt>
+              <dd>
+                {formatResourceAmount(
+                  "charge",
+                  chargeProjection.retainedChargeAfterReset
+                )}
+              </dd>
+            </div>
+            <div>
+              <dt>Route-memory catalyst</dt>
+              <dd>
+                x{chargeProjection.routeMemoryRewardMultiplier.toFixed(2)} reward
+                {chargeProjection.catalystChargeSpent > 0
+                  ? `; spends ${formatResourceAmount(
+                      "charge",
+                      chargeProjection.catalystChargeSpent
+                    )} Charge`
+                  : ""}
+              </dd>
+            </div>
+            <div>
+              <dt>Bank preview</dt>
+              <dd>
+                +{formatResourceAmount("routeMemory", bankedRouteMemoryReward)} route
+                memory
+              </dd>
+            </div>
+            <div>
+              <dt>Spend preview</dt>
+              <dd>
+                +{formatResourceAmount("routeMemory", catalystRouteMemoryReward)}{" "}
+                route memory
+              </dd>
+            </div>
+          </dl>
+          <div className="command-pumphouse-actions">
+            <button
+              type="button"
+              className={game.chargePlan.spendMode === "bank" ? "active" : ""}
+              disabled={game.chargePlan.spendMode === "bank"}
+              onClick={() => onSetChargeSpendMode("bank")}
+            >
+              <strong>Bank Charge</strong>
+              <small>Reserve departure Charge for a later catalyst run.</small>
+            </button>
+            <button
+              type="button"
+              className={
+                game.chargePlan.spendMode === "route_memory_catalyst"
+                  ? "active"
+                  : ""
+              }
+              disabled={game.chargePlan.spendMode === "route_memory_catalyst"}
+              onClick={() => onSetChargeSpendMode("route_memory_catalyst")}
+            >
+              <strong>Spend Charge on route memory</strong>
+              <small>
+                Route half of the projected mint into this Major Expedition reward.
+              </small>
+            </button>
+          </div>
+          <p className="command-gearwell-proof-copy">
+            B4b proof: Light pressure mints Charge, and the saved plan changes the
+            route-memory reward preview without creating a new reset verb.
+          </p>
+        </section>
         <section>
           <h3>Resource mapping</h3>
           <div className="command-gearwell-table" role="table">

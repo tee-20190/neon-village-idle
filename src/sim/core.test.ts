@@ -66,7 +66,8 @@ describe("simulation core", () => {
       "routeData",
       "blueprints",
       "routeMemory",
-      "steam"
+      "steam",
+      "charge"
     ]);
     expect(start.resources.biomass).toBe(0);
     expect(start.upgrades).toEqual({
@@ -1117,7 +1118,8 @@ describe("simulation core", () => {
         routeData: 10,
         blueprints: 0,
         routeMemory: 0,
-        steam: 0
+        steam: 0,
+        charge: 0
       }
     };
 
@@ -1158,7 +1160,8 @@ describe("simulation core", () => {
         routeData: 0,
         blueprints: 0,
         routeMemory: 0,
-        steam: 0
+        steam: 0,
+        charge: 0
       }
     };
     expect(canStartExpedition(start, "market_alley_ruins")).toBe(true);
@@ -1624,7 +1627,8 @@ describe("simulation core", () => {
           routeData: 0,
           blueprints: 0,
           routeMemory: 0,
-          steam: 0
+          steam: 0,
+          charge: 0
         }
       },
       "flooded_server_farm"
@@ -1784,7 +1788,8 @@ describe("simulation core", () => {
         routeData: 1,
         blueprints: 0,
         routeMemory: 0,
-        steam: 0
+        steam: 0,
+        charge: 0
       },
       discoveries: [
         "market_alley_ruins",
@@ -1818,7 +1823,8 @@ describe("simulation core", () => {
         routeData: PRESTIGE_REQUIREMENTS.routeData,
         blueprints: 0,
         routeMemory: 0,
-        steam: 0
+        steam: 0,
+        charge: 0
       },
       prestige: {
         ...createInitialGameState().prestige,
@@ -1873,7 +1879,8 @@ describe("simulation core", () => {
         routeData: PRESTIGE_REQUIREMENTS.routeData,
         blueprints: PRESTIGE_REQUIREMENTS.blueprints,
         routeMemory: 2,
-        steam: 3
+        steam: 3,
+        charge: 0
       },
       upgrades: {
         better_grow_lights: 2,
@@ -1959,7 +1966,8 @@ describe("simulation core", () => {
         routeData: PRESTIGE_REQUIREMENTS.routeData,
         blueprints: 2,
         routeMemory: 0,
-        steam: 0
+        steam: 0,
+        charge: 0
       },
       prestige: {
         ...createInitialGameState().prestige,

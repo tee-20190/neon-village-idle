@@ -23,6 +23,8 @@ import type {
   AchievementState,
   BuildingId,
   BuildingState,
+  ChargePlanState,
+  ChargeSpendMode,
   CompanionsState,
   DropsState,
   GearwellEquipmentState,
@@ -52,7 +54,8 @@ const RESOURCE_LABELS: Record<ResourceId, string> = {
   routeData: "route data",
   blueprints: "blueprints",
   routeMemory: "route memory",
-  steam: "steam"
+  steam: "steam",
+  charge: "charge"
 };
 
 const emptyResources: ResourceBag = {
@@ -63,7 +66,8 @@ const emptyResources: ResourceBag = {
   routeData: 0,
   blueprints: 0,
   routeMemory: 0,
-  steam: 0
+  steam: 0,
+  charge: 0
 };
 
 export function createInitialResources(): ResourceBag {
@@ -162,6 +166,12 @@ export function createInitialGearwellEquipmentState(): GearwellEquipmentState {
   };
 }
 
+export function createInitialChargePlanState(): ChargePlanState {
+  return {
+    spendMode: "bank"
+  };
+}
+
 export function createInitialAutomationState(): AutomationState {
   return {
     autoPressParts: false,
@@ -191,6 +201,7 @@ export function createInitialGameState(now = Date.now()): GameState {
     drops: createInitialDropsState(),
     companions: createInitialCompanionsState(),
     gearwellEquipment: createInitialGearwellEquipmentState(),
+    chargePlan: createInitialChargePlanState(),
     works: createInitialWorksState(),
     worldEvidence: createInitialWorldEvidenceState(),
     sisterScenesSeen: [],
@@ -317,6 +328,7 @@ export function cloneState<TState extends GameState>(state: TState): TState {
     drops: cloneDropsState(state.drops),
     companions: cloneCompanionsState(state.companions),
     gearwellEquipment: cloneGearwellEquipmentState(state.gearwellEquipment),
+    chargePlan: cloneChargePlanState(state.chargePlan),
     works: cloneWorksState(state.works),
     automation: cloneAutomationState(state.automation),
     achievements: cloneAchievementState(state.achievements),
@@ -347,6 +359,18 @@ export function cloneGearwellEquipmentState(
   gearwellEquipment: Partial<GearwellEquipmentState> | undefined
 ): GearwellEquipmentState {
   return normalizeGearwellEquipmentState(gearwellEquipment);
+}
+
+export function cloneChargePlanState(
+  chargePlan: Partial<ChargePlanState> | undefined
+): ChargePlanState {
+  return {
+    spendMode: normalizeChargeSpendMode(chargePlan?.spendMode)
+  };
+}
+
+function normalizeChargeSpendMode(value: unknown): ChargeSpendMode {
+  return value === "route_memory_catalyst" ? value : "bank";
 }
 
 export function cloneDropsState(drops: DropsState): DropsState {

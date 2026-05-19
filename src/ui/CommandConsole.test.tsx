@@ -383,13 +383,80 @@ describe("CommandConsole", () => {
     expect(greybox.textContent).toContain("provisional");
     expect(greybox.textContent).toContain("Steam");
     expect(greybox.textContent).toContain("rename");
-    expect(screen.getByLabelText("Gearwell glance gauges").children).toHaveLength(8);
+    expect(screen.getByLabelText("Gearwell glance gauges").children).toHaveLength(9);
     expect(greybox.textContent).toContain("new/not implemented");
     expect(screen.getByLabelText("Workshop rig slot").textContent).toContain("Empty");
 
     fireEvent.click(screen.getByRole("button", { name: /Lantern Load Governor/ }));
 
     expect(onEquipGearwellItem).toHaveBeenCalledWith(2);
+  });
+
+  it("renders the Charge ledger row and dispatches the bank-vs-spend choice", () => {
+    const base = makeStarterRoutePrepState();
+    const game: GameState = {
+      ...base,
+      resources: {
+        ...base.resources,
+        biomass: 200_000_000,
+        steam: 10
+      },
+      works: {
+        ...base.works,
+        surfaces: {
+          ...base.works.surfaces,
+          pumphouse: { unlocked: true }
+        },
+        pumphouse: {
+          ...base.works.pumphouse,
+          unlocked: true,
+          pressureValveLevel: 1,
+          lifetimeSteamSpent: 5,
+          lastPressureSource: "B4b test branch"
+        }
+      }
+    };
+    const onSetChargeSpendMode = vi.fn();
+
+    render(
+      <CommandConsole
+        game={game}
+        objective={getRunObjective(game)}
+        activePanel="workshop"
+        selectedRoute="market_alley_ruins"
+        availableRoutes={["market_alley_ruins"]}
+        routeReturnSummary={null}
+        village={<div>Mock village payoff</div>}
+        onOpenPanel={vi.fn()}
+        onCoreAction={vi.fn()}
+        onActivateObjective={vi.fn()}
+        onSelectRoute={vi.fn()}
+        onStartRoute={vi.fn()}
+        onBuyUpgrade={vi.fn()}
+        onCompleteProject={vi.fn()}
+        onSelectDrop={vi.fn()}
+        onEquipDrop={vi.fn()}
+        onSetChargeSpendMode={onSetChargeSpendMode}
+        onAcknowledgeDropReveal={vi.fn()}
+        onAcknowledgeAllDropReveals={vi.fn()}
+      />
+    );
+
+    const chargeLedger = screen.getByLabelText("Charge interlock ledger");
+
+    expect(chargeLedger.textContent).toContain("Current Charge");
+    expect(chargeLedger.textContent).toContain("Projected Charge mint");
+    expect(chargeLedger.textContent).toContain("Bank preview");
+    expect(chargeLedger.textContent).toContain("Spend preview");
+    expect(
+      screen.getByRole("button", { name: /Bank Charge/ })
+    ).toHaveProperty("disabled", true);
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /Spend Charge on route memory/ })
+    );
+
+    expect(onSetChargeSpendMode).toHaveBeenCalledWith("route_memory_catalyst");
   });
 
   it("shows locked Pressure-Assisted Press ledger rows with Steam fields and lock reason", () => {
