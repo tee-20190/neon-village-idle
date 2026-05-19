@@ -2077,6 +2077,8 @@ export function ResourceStrip({
   game: GameState;
   rates: ReturnType<typeof getRates>;
 }) {
+  const growthMetric = getLightRateMetric(rates, "Growth");
+
   return (
     <div
       className="resource-strip"
@@ -2167,7 +2169,11 @@ export function ResourceStrip({
         }
         iconUrl={RESOURCE_ICON_URLS.routeMemory}
       />
-      <Metric label="Growth" value={formatRate(rates.biomassPerSecond, 1)} />
+      <Metric
+        label={growthMetric.label}
+        value={growthMetric.value}
+        hint={growthMetric.hint}
+      />
     </div>
   );
 }
@@ -3022,6 +3028,7 @@ export function GreenhousePanel({
   reducedMotion?: boolean;
 }) {
   const rates = getRates(game);
+  const productionMetric = getLightRateMetric(rates, "Production");
   const isObjectiveTarget = objective.targetPanel === "greenhouse";
   const needsFirstGrow = game.onboarding.firstActionAt.greenhouse === null;
   const skylightsPatched = isVillageProjectCompleted(
@@ -3062,8 +3069,9 @@ export function GreenhousePanel({
           }
         />
         <Metric
-          label="Production"
-          value={formatRate(rates.biomassPerSecond, 1)}
+          label={productionMetric.label}
+          value={productionMetric.value}
+          hint={productionMetric.hint}
         />
       </div>
       {!isObjectiveTarget && growOnceButton}
@@ -3121,6 +3129,20 @@ function noopSelectCompanionHabitat(
 function noopAcknowledgeCompanionReveal(_instanceId: number): void {}
 
 function noopAcknowledgeAllCompanionReveals(): void {}
+
+function getLightRateMetric(
+  rates: ReturnType<typeof getRates>,
+  defaultLabel: string
+): { label: string; value: string; hint: string | null } {
+  const softCapActive = rates.lightSoftCap.status === "soft-capped";
+  return {
+    label: softCapActive ? "Effective Light/sec" : defaultLabel,
+    value: formatRate(rates.biomassPerSecond, 1),
+    hint: softCapActive
+      ? `raw ${formatRate(rates.lightSoftCap.rawPerSecond, 1)}`
+      : null
+  };
+}
 
 export function WorkshopPanel({
   game,

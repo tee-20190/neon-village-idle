@@ -8,7 +8,12 @@ import {
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import App, { getLatestRouteReturnSummary } from "./App";
+import App, {
+  GreenhousePanel,
+  ResourceStrip,
+  getLatestRouteReturnSummary
+} from "./App";
+import { getRates, getRunObjective } from "./sim/core";
 import { finishExpedition } from "./sim/expeditions";
 import { createInitialGameState } from "./sim/state";
 import { serializeGame } from "./sim/save";
@@ -91,6 +96,63 @@ async function continueVillage() {
 }
 
 describe("App atlas wiring", () => {
+  it("keeps Light rate labels compact below the soft-cap threshold", () => {
+    const game = createInitialGameState(0);
+
+    const { container } = render(
+      <ResourceStrip game={game} rates={getRates(game)} />
+    );
+
+    expect(container.textContent).toContain("Growth");
+    expect(container.textContent).toContain("5/s");
+    expect(container.textContent).not.toContain("Effective Light/sec");
+    expect(container.textContent).not.toContain("raw 5/s");
+  });
+
+  it("splits effective and raw Light rates in the top resource strip above the soft-cap threshold", () => {
+    const game = makeSoftCappedRateState();
+
+    const { container } = render(
+      <ResourceStrip game={game} rates={getRates(game)} />
+    );
+
+    expect(container.textContent).toContain("Effective Light/sec");
+    expect(container.textContent).toContain("raw 105/s");
+  });
+
+  it("splits effective and raw Light rates in the Greenhouse panel above the soft-cap threshold", () => {
+    const game = makeSoftCappedRateState();
+
+    const { container } = render(
+      <GreenhousePanel
+        game={game}
+        objective={getRunObjective(game)}
+        onPressGrow={vi.fn()}
+        onBuy={vi.fn()}
+      />
+    );
+
+    expect(container.textContent).toContain("Effective Light/sec");
+    expect(container.textContent).toContain("raw 105/s");
+  });
+
+  it("keeps the Greenhouse panel single-rate below the soft-cap threshold", () => {
+    const game = createInitialGameState(0);
+
+    const { container } = render(
+      <GreenhousePanel
+        game={game}
+        objective={getRunObjective(game)}
+        onPressGrow={vi.fn()}
+        onBuy={vi.fn()}
+      />
+    );
+
+    expect(container.textContent).toContain("Production");
+    expect(container.textContent).not.toContain("Effective Light/sec");
+    expect(container.textContent).not.toContain("raw 5/s");
+  });
+
   it("wires command-console Signal Crew clicks into the controller", async () => {
     window.history.pushState(
       null,
@@ -584,6 +646,21 @@ function makeShellReadyState({
           nextInstanceId: companions.inventory.length + 1
         }
       : state.companions
+  };
+}
+
+function makeSoftCappedRateState(): GameState {
+  const state = createInitialGameState(0);
+  return {
+    ...state,
+    resources: {
+      ...state.resources,
+      biomass: 200_000_000
+    },
+    upgrades: {
+      ...state.upgrades,
+      better_grow_lights: 100
+    }
   };
 }
 

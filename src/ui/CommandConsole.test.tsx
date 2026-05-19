@@ -11,6 +11,7 @@ import {
   createEmptyRouteCompletions,
   createInitialGameState
 } from "../sim/state";
+import { LIGHT_SOFT_STORAGE_LIMIT } from "../sim/lightSoftCap";
 import type { DropInstance, GameState } from "../sim/types";
 
 describe("CommandConsole", () => {
@@ -562,30 +563,7 @@ describe("CommandConsole", () => {
   });
 
   it("shows the B3 Light soft-cap bridge raw/effective math", () => {
-    const base = makeStarterRoutePrepState();
-    const game = equipGearwellItem(
-      {
-        ...base,
-        resources: {
-          ...base.resources,
-          biomass: 52_400_000,
-          steam: 5
-        },
-        works: {
-          ...base.works,
-          surfaces: {
-            ...base.works.surfaces,
-            pumphouse: { unlocked: true }
-          },
-          pumphouse: {
-            ...base.works.pumphouse,
-            unlocked: true,
-            lastPressureSource: "Route return: market_alley_ruins"
-          }
-        }
-      },
-      2
-    );
+    const game = makeB3SoftCapCommandGame(52_400_000);
 
     render(
       <CommandConsole
@@ -623,12 +601,80 @@ describe("CommandConsole", () => {
     expect(bridge.textContent).toContain("5.45/sec");
     expect(bridge.textContent).toContain("Effective Light/sec");
     expect(bridge.textContent).toContain("5.29/sec");
+    expect(bridge.textContent).not.toContain("Raw Light at storage wall");
     expect(bridge.textContent).toContain("Time-to-next-prestige");
     expect(bridge.textContent).toContain("deferred");
 
     const gauges = screen.getByLabelText("Gearwell glance gauges");
     expect(gauges.textContent).toContain("52.4m raw");
     expect(gauges.textContent).toContain("50.9m effective; -3% soft-cap");
+  });
+
+  it("shows the B3 storage-wall indicator only at the raw Light storage wall", () => {
+    const belowWall = makeB3SoftCapCommandGame(LIGHT_SOFT_STORAGE_LIMIT - 1);
+    const atWall = makeB3SoftCapCommandGame(LIGHT_SOFT_STORAGE_LIMIT);
+
+    const { unmount } = render(
+      <CommandConsole
+        game={belowWall}
+        objective={getRunObjective(belowWall)}
+        activePanel="workshop"
+        selectedRoute="market_alley_ruins"
+        availableRoutes={["market_alley_ruins"]}
+        routeReturnSummary={null}
+        village={<div>Mock village payoff</div>}
+        onOpenPanel={vi.fn()}
+        onCoreAction={vi.fn()}
+        onActivateObjective={vi.fn()}
+        onSelectRoute={vi.fn()}
+        onStartRoute={vi.fn()}
+        onBuyUpgrade={vi.fn()}
+        onCompleteProject={vi.fn()}
+        onSelectDrop={vi.fn()}
+        onEquipDrop={vi.fn()}
+        onPressureAssistPress={vi.fn()}
+        onUpgradePumphouseValve={vi.fn()}
+        onAcknowledgeDropReveal={vi.fn()}
+        onAcknowledgeAllDropReveals={vi.fn()}
+      />
+    );
+
+    expect(screen.getByLabelText("Light soft-cap bridge").textContent).not.toContain(
+      "Raw Light at storage wall"
+    );
+
+    unmount();
+
+    render(
+      <CommandConsole
+        game={atWall}
+        objective={getRunObjective(atWall)}
+        activePanel="workshop"
+        selectedRoute="market_alley_ruins"
+        availableRoutes={["market_alley_ruins"]}
+        routeReturnSummary={null}
+        village={<div>Mock village payoff</div>}
+        onOpenPanel={vi.fn()}
+        onCoreAction={vi.fn()}
+        onActivateObjective={vi.fn()}
+        onSelectRoute={vi.fn()}
+        onStartRoute={vi.fn()}
+        onBuyUpgrade={vi.fn()}
+        onCompleteProject={vi.fn()}
+        onSelectDrop={vi.fn()}
+        onEquipDrop={vi.fn()}
+        onPressureAssistPress={vi.fn()}
+        onUpgradePumphouseValve={vi.fn()}
+        onAcknowledgeDropReveal={vi.fn()}
+        onAcknowledgeAllDropReveals={vi.fn()}
+      />
+    );
+
+    const bridge = screen.getByLabelText("Light soft-cap bridge");
+    expect(bridge.textContent).toContain("Storage wall");
+    expect(bridge.textContent).toContain(
+      "Raw Light at storage wall - only prestige unlocks further growth."
+    );
   });
 
   it("explains why the recommended route feeds the current project", () => {
@@ -915,6 +961,33 @@ function makeStarterRoutePrepState(): GameState {
       }
     }
   };
+}
+
+function makeB3SoftCapCommandGame(rawLightAmount: number): GameState {
+  const base = makeStarterRoutePrepState();
+  return equipGearwellItem(
+    {
+      ...base,
+      resources: {
+        ...base.resources,
+        biomass: rawLightAmount,
+        steam: 5
+      },
+      works: {
+        ...base.works,
+        surfaces: {
+          ...base.works.surfaces,
+          pumphouse: { unlocked: true }
+        },
+        pumphouse: {
+          ...base.works.pumphouse,
+          unlocked: true,
+          lastPressureSource: "Route return: market_alley_ruins"
+        }
+      }
+    },
+    2
+  );
 }
 
 function makeRouteProjectCausalityState(): GameState {

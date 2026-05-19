@@ -34,6 +34,7 @@ import {
   GEARWELL_RESOURCE_MAPPINGS
 } from "../sim/gearwellEconomy";
 import { RESOURCE_HARD_CAPS } from "../sim/finiteCap";
+import { LIGHT_SOFT_STORAGE_LIMIT } from "../sim/lightSoftCap";
 import { getDispatchLockerView, type DispatchLockerItem } from "../sim/dropLocker";
 import { DROP_SLOT_LABELS } from "../sim/dropPresentation";
 import type {
@@ -861,6 +862,7 @@ function ConsoleGlowhouseUpgrade({
   const canBuy = canBuyUpgrade(game, upgradeId);
   const preview = getUpgradeEffectPreview(game, upgradeId);
   const missingCosts = getMissingCosts(game.resources, cost);
+  const softCapActive = rates.lightSoftCap.status === "soft-capped";
 
   return (
     <section className="command-grow-upgrade" aria-label="Glowhouse upgrade">
@@ -870,7 +872,11 @@ function ConsoleGlowhouseUpgrade({
       </div>
       <p>
         Biomass {formatResourceAmount("biomass", game.resources.biomass)} at{" "}
-        {formatResourceAmount("biomass", rates.biomassPerSecond)}/sec.
+        {formatLightBridgeRate(rates.biomassPerSecond)}
+        {softCapActive ? " effective" : ""}.
+        {softCapActive ? (
+          <span> Raw {formatLightBridgeRate(rates.rawBiomassPerSecond)} before soft-cap.</span>
+        ) : null}
       </p>
       <p>
         Level {game.upgrades[upgradeId]} | Cost {formatCostList(cost)} | Next{" "}
@@ -1007,6 +1013,12 @@ function ConsoleGearwellGreybox({
               <dt>Effective Light/sec</dt>
               <dd>{formatLightBridgeRate(lightSoftCap.effectivePerSecond)}</dd>
             </div>
+            {lightSoftCap.rawAmount >= LIGHT_SOFT_STORAGE_LIMIT ? (
+              <div>
+                <dt>Storage wall</dt>
+                <dd>Raw Light at storage wall - only prestige unlocks further growth.</dd>
+              </div>
+            ) : null}
             <div>
               <dt>Time-to-next-prestige</dt>
               <dd>{lightSoftCap.timeToNextPrestige}</dd>

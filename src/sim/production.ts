@@ -37,7 +37,7 @@ import {
   roundState,
   spendCosts
 } from "./state";
-import { formatResourceAmount } from "../ui/format";
+import { formatRate, formatResourceAmount } from "../ui/format";
 import type { GameState, UpgradeId } from "./types";
 
 export interface PressureAssistedPressPreview {
@@ -132,11 +132,30 @@ export function getUpgradeEffectPreview(
   const level = state.upgrades[upgradeId];
 
   switch (upgradeId) {
-    case "better_grow_lights":
+    case "better_grow_lights": {
+      const currentRates = getRates(state);
+      if (currentRates.lightSoftCap.status === "soft-capped") {
+        const nextState = {
+          ...state,
+          upgrades: {
+            ...state.upgrades,
+            better_grow_lights: level + 1
+          }
+        };
+        const nextRates = getRates(nextState);
+        return {
+          current: `effective Light ${formatRate(
+            currentRates.biomassPerSecond,
+            1
+          )}`,
+          next: `effective Light ${formatRate(nextRates.biomassPerSecond, 1)}`
+        };
+      }
       return {
         current: `+${level} biomass/sec`,
         next: `+${level + 1} biomass/sec`
       };
+    }
     case "recycled_tooling": {
       const nextBiomassPerPart = Math.max(
         MIN_BIOMASS_PER_PART,

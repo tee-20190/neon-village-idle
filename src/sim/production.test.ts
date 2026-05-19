@@ -4,7 +4,8 @@ import {
   convertPartsToSupplies,
   getMaxBiomassToPartsBatches,
   getMaxPartsToSuppliesBatches,
-  getRates
+  getRates,
+  getUpgradeEffectPreview
 } from "./production";
 import { createInitialGameState } from "./state";
 
@@ -50,5 +51,36 @@ describe("production and conversion helpers", () => {
     expect(converted.notifications[0]).toContain(
       "Workshop packed 6 parts into 2 supplies."
     );
+  });
+
+  it("keeps Glowhouse upgrade preview compact below the Light soft-cap threshold", () => {
+    const start = createInitialGameState();
+
+    const preview = getUpgradeEffectPreview(start, "better_grow_lights");
+
+    expect(preview.current).toBe("+0 biomass/sec");
+    expect(preview.next).toBe("+1 biomass/sec");
+  });
+
+  it("labels Glowhouse upgrade preview as effective once Light is soft-capped", () => {
+    const start = createInitialGameState();
+    const softCapped = {
+      ...start,
+      resources: {
+        ...start.resources,
+        biomass: 200_000_000
+      },
+      upgrades: {
+        ...start.upgrades,
+        better_grow_lights: 100
+      }
+    };
+
+    const preview = getUpgradeEffectPreview(softCapped, "better_grow_lights");
+
+    expect(preview.current).toContain("effective Light");
+    expect(preview.next).toContain("effective Light");
+    expect(preview.current).not.toContain("biomass/sec");
+    expect(preview.next).not.toContain("biomass/sec");
   });
 });

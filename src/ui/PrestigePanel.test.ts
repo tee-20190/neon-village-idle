@@ -86,6 +86,53 @@ describe("PrestigePanel", () => {
     );
   });
 
+  it("keeps Memory Primer Light comparisons compact below the soft-cap threshold", () => {
+    const game = makeMemoryPrimerRateState(25_000_000);
+
+    const { container } = render(
+      React.createElement(PrestigePanel, {
+        game,
+        objective: routeMemoryObjective,
+        onPrestige: vi.fn(),
+        onCompleteWatershed: vi.fn(),
+        onPurchaseMemoryUpgrade: vi.fn(),
+        onPurchaseWatershedSeal: vi.fn(),
+        onPurchaseSignalArchiveRecord: vi.fn(),
+        onStartRainlineCondition: vi.fn()
+      })
+    );
+
+    const text = container.textContent ?? "";
+
+    expect(text).toContain("Remembered Rows");
+    expect(text).toContain("Skylight Seed Cache");
+    expect(text).toContain("Visible value: biomass");
+    expect(text).not.toContain("Visible value: effective Light");
+  });
+
+  it("labels Memory Primer Light comparisons as effective above the soft-cap threshold", () => {
+    const game = makeMemoryPrimerRateState(200_000_000);
+
+    const { container } = render(
+      React.createElement(PrestigePanel, {
+        game,
+        objective: routeMemoryObjective,
+        onPrestige: vi.fn(),
+        onCompleteWatershed: vi.fn(),
+        onPurchaseMemoryUpgrade: vi.fn(),
+        onPurchaseWatershedSeal: vi.fn(),
+        onPurchaseSignalArchiveRecord: vi.fn(),
+        onStartRainlineCondition: vi.fn()
+      })
+    );
+
+    const text = container.textContent ?? "";
+
+    expect(text).toContain("Remembered Rows");
+    expect(text).toContain("Skylight Seed Cache");
+    expect(text).toContain("Visible value: effective Light");
+  });
+
   it("uses in-app confirmation for the Watershed ceremony", () => {
     const game = makeWatershedReadyState();
     const onCompleteWatershed = vi.fn();
@@ -231,6 +278,29 @@ function makePostReturnPrimerState(): GameState {
       runs: 1,
       memoryPrimer: {
         purchasedUpgradeIds: ["remembered_rows"]
+      }
+    }
+  };
+}
+
+function makeMemoryPrimerRateState(rawLightAmount: number): GameState {
+  const start = createInitialGameState();
+  return {
+    ...start,
+    resources: {
+      ...start.resources,
+      biomass: rawLightAmount,
+      routeMemory: 5
+    },
+    upgrades: {
+      ...start.upgrades,
+      better_grow_lights: 100
+    },
+    prestige: {
+      ...start.prestige,
+      runs: 1,
+      memoryPrimer: {
+        purchasedUpgradeIds: []
       }
     }
   };

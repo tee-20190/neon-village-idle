@@ -8,6 +8,7 @@ import {
   purchaseSignalArchiveRecord,
   startExpedition
 } from "../sim/core";
+import { LIGHT_SOFT_STORAGE_LIMIT } from "../sim/lightSoftCap";
 import type {
   CompanionInstance,
   DropInstance,
@@ -58,6 +59,9 @@ type DevQaStateId =
   | "interlock-equip-after"
   | "interlock-gauges"
   | "interlock-soft-cap-bridge"
+  | "interlock-soft-cap-wall"
+  | "b3-followup-greenhouse-softcap"
+  | "b3-followup-memory-primer-softcap"
   | "first-route-return"
   | "first-project-ready"
   | "first-project-ready-board"
@@ -181,6 +185,24 @@ export function getDevQaStateFromLocation(): DevQaStateFixture | null {
       return {
         state: makeInterlockSoftCapBridgeState(),
         activePanel: "workshop",
+        selectedRoute: "market_alley_ruins"
+      };
+    case "interlock-soft-cap-wall":
+      return {
+        state: makeInterlockSoftCapBridgeState(LIGHT_SOFT_STORAGE_LIMIT),
+        activePanel: "workshop",
+        selectedRoute: "market_alley_ruins"
+      };
+    case "b3-followup-greenhouse-softcap":
+      return {
+        state: makeB3FollowupSoftCapRateState(),
+        activePanel: "greenhouse",
+        selectedRoute: "market_alley_ruins"
+      };
+    case "b3-followup-memory-primer-softcap":
+      return {
+        state: makeB3FollowupMemoryPrimerSoftCapState(),
+        activePanel: "prestige",
         selectedRoute: "market_alley_ruins"
       };
     case "first-route-return":
@@ -446,14 +468,48 @@ function makeInterlockTradeoffState(): GameState {
   };
 }
 
-function makeInterlockSoftCapBridgeState(): GameState {
+function makeInterlockSoftCapBridgeState(
+  rawLightAmount = 52_400_000
+): GameState {
   const base = equipGearwellItem(makeInterlockTradeoffState(), 2);
   return {
     ...base,
     resources: withResources(base.resources, {
-      biomass: 52_400_000,
+      biomass: rawLightAmount,
       steam: 5
     })
+  };
+}
+
+function makeB3FollowupMemoryPrimerSoftCapState(): GameState {
+  const base = makeB3FollowupSoftCapRateState(makePostPrestigeState());
+  return {
+    ...base,
+    resources: withResources(base.resources, {
+      routeMemory: 5
+    }),
+    prestige: {
+      ...base.prestige,
+      runs: 1,
+      memoryPrimer: {
+        purchasedUpgradeIds: []
+      }
+    }
+  };
+}
+
+function makeB3FollowupSoftCapRateState(
+  base = markOnboardingDone(createInitialGameState(0))
+): GameState {
+  return {
+    ...base,
+    resources: withResources(base.resources, {
+      biomass: 200_000_000
+    }),
+    upgrades: {
+      ...base.upgrades,
+      better_grow_lights: 100
+    }
   };
 }
 

@@ -126,10 +126,7 @@ function getMemoryPrimerVisibleEffect(
 
   switch (upgradeId) {
     case "remembered_rows":
-      return `Visible value: biomass ${formatRate(
-        getRates(game).biomassPerSecond,
-        1
-      )} -> ${formatRate(getRates(projectedGame).biomassPerSecond, 1)}.`;
+      return formatLightRatePrimerEffect(game, projectedGame);
     case "lantern_recall":
       return `Visible value: Market Alley timer ${formatTimer(
         getRouteDurationMs(game, "market_alley_ruins")
@@ -145,10 +142,7 @@ function getMemoryPrimerVisibleEffect(
         getSalvageHabitsScrapFloor(projectedGame)
       )} scrap.`;
     case "skylight_seed_cache":
-      return `Visible value: biomass ${formatRate(
-        getRates(game).biomassPerSecond,
-        1
-      )} -> ${formatRate(getRates(projectedGame).biomassPerSecond, 1)}.`;
+      return formatLightRatePrimerEffect(game, projectedGame);
     case "dockhand_return_drill":
       return `Visible value: route crew speed +${(
         getDockhandReturnDrillSpeedBonus(projectedGame) * 100
@@ -190,6 +184,24 @@ function getMemoryPrimerVisibleEffect(
         getMudprintSortingRitualRouteMemoryBonus(projectedGame)
       )}.`;
   }
+}
+
+function formatLightRatePrimerEffect(
+  game: GameState,
+  projectedGame: GameState
+): string {
+  const rates = getRates(game);
+  const projectedRates = getRates(projectedGame);
+  const label =
+    rates.lightSoftCap.status === "soft-capped" ||
+    projectedRates.lightSoftCap.status === "soft-capped"
+      ? "effective Light"
+      : "biomass";
+
+  return `Visible value: ${label} ${formatRate(
+    rates.biomassPerSecond,
+    1
+  )} -> ${formatRate(projectedRates.biomassPerSecond, 1)}.`;
 }
 
 function getPrestigeFocus(objective: RunObjective): PrestigeFocus {

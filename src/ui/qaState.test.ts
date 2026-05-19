@@ -4,7 +4,8 @@ import {
   getDevHubScreenshotParamsFromLocation,
   getDevQaStateFromLocation
 } from "./qaState";
-import { getExpeditionSignalStatus } from "../sim/core";
+import { getExpeditionSignalStatus, getRates } from "../sim/core";
+import { LIGHT_SOFT_STORAGE_LIMIT } from "../sim/lightSoftCap";
 
 afterEach(() => {
   window.history.replaceState(null, "", "/");
@@ -92,6 +93,42 @@ describe("dev QA screenshot params", () => {
     );
     expect(fixture?.state.notifications.join("\n")).toContain(
       "Glowhouse skylights patched"
+    );
+  });
+
+  it("provides B3 follow-up soft-cap fixtures for browser proof", () => {
+    window.history.pushState(null, "", "/?qaState=interlock-soft-cap-wall");
+
+    const wall = getDevQaStateFromLocation();
+    expect(wall?.activePanel).toBe("workshop");
+    expect(wall?.state.resources.biomass).toBe(LIGHT_SOFT_STORAGE_LIMIT);
+    expect(wall ? getRates(wall.state).lightSoftCap.rawAmount : 0).toBe(
+      LIGHT_SOFT_STORAGE_LIMIT
+    );
+
+    window.history.pushState(
+      null,
+      "",
+      "/?qaState=b3-followup-greenhouse-softcap"
+    );
+
+    const greenhouse = getDevQaStateFromLocation();
+    expect(greenhouse?.activePanel).toBe("greenhouse");
+    expect(
+      greenhouse ? getRates(greenhouse.state).lightSoftCap.status : null
+    ).toBe("soft-capped");
+
+    window.history.pushState(
+      null,
+      "",
+      "/?qaState=b3-followup-memory-primer-softcap"
+    );
+
+    const primer = getDevQaStateFromLocation();
+    expect(primer?.activePanel).toBe("prestige");
+    expect(primer?.state.resources.routeMemory).toBeGreaterThan(0);
+    expect(primer ? getRates(primer.state).lightSoftCap.status : null).toBe(
+      "soft-capped"
     );
   });
 
