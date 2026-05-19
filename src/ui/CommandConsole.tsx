@@ -34,7 +34,10 @@ import {
   GEARWELL_RESOURCE_MAPPINGS
 } from "../sim/gearwellEconomy";
 import { RESOURCE_HARD_CAPS } from "../sim/finiteCap";
-import { LIGHT_SOFT_STORAGE_LIMIT } from "../sim/lightSoftCap";
+import {
+  LIGHT_SOFT_STORAGE_LIMIT,
+  getLightSoftCapPrestigePreview
+} from "../sim/lightSoftCap";
 import { getDispatchLockerView, type DispatchLockerItem } from "../sim/dropLocker";
 import { DROP_SLOT_LABELS } from "../sim/dropPresentation";
 import type {
@@ -918,6 +921,7 @@ function ConsoleGearwellGreybox({
   const currentBiomassRate = rates.biomassPerSecond;
   const rawBiomassRate = rates.rawBiomassPerSecond;
   const lightSoftCap = rates.lightSoftCap;
+  const prestigePreview = getLightSoftCapPrestigePreview(game);
 
   return (
     <section
@@ -1021,7 +1025,21 @@ function ConsoleGearwellGreybox({
             ) : null}
             <div>
               <dt>Time-to-next-prestige</dt>
-              <dd>{lightSoftCap.timeToNextPrestige}</dd>
+              <dd>{formatLightPrestigeEta(prestigePreview.etaMs)}</dd>
+            </div>
+            <div>
+              <dt>Projected route memory</dt>
+              <dd>
+                +{formatResourceAmount("routeMemory", prestigePreview.projectedReward)}{" "}
+                route memory
+              </dd>
+            </div>
+            <div>
+              <dt>Projection inputs</dt>
+              <dd>
+                Rig x{prestigePreview.equipmentMultiplier.toFixed(2)}; Pumphouse{" "}
+                {prestigePreview.pumphouseBranchSignal.toFixed(3)}
+              </dd>
             </div>
           </dl>
         </section>
@@ -1247,6 +1265,10 @@ function formatLightBridgeNumber(value: number): string {
     .toFixed(value >= 100 ? 0 : 2)
     .replace(/\.00$/, "")
     .replace(/(\.\d)0$/, "$1");
+}
+
+function formatLightPrestigeEta(etaMs: number | null): string {
+  return etaMs === null ? "Below soft-cap threshold" : formatTimer(etaMs);
 }
 
 function formatLightSoftCapPenalty(

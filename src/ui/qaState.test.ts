@@ -97,6 +97,16 @@ describe("dev QA screenshot params", () => {
   });
 
   it("provides B3 follow-up soft-cap fixtures for browser proof", () => {
+    window.history.pushState(
+      null,
+      "",
+      "/?qaState=interlock-soft-cap-bridge&qaLight=480000000"
+    );
+
+    const bridge = getDevQaStateFromLocation();
+    expect(bridge?.activePanel).toBe("workshop");
+    expect(bridge?.state.resources.biomass).toBe(480_000_000);
+
     window.history.pushState(null, "", "/?qaState=interlock-soft-cap-wall");
 
     const wall = getDevQaStateFromLocation();
@@ -104,6 +114,31 @@ describe("dev QA screenshot params", () => {
     expect(wall?.state.resources.biomass).toBe(LIGHT_SOFT_STORAGE_LIMIT);
     expect(wall ? getRates(wall.state).lightSoftCap.rawAmount : 0).toBe(
       LIGHT_SOFT_STORAGE_LIMIT
+    );
+
+    window.history.pushState(
+      null,
+      "",
+      "/?qaState=interlock-soft-cap-bridge&qaLight=200000000&qaRig=6&qaPumphouse=valve"
+    );
+
+    const maxRigValve = getDevQaStateFromLocation();
+    expect(
+      maxRigValve?.state.gearwellEquipment.equipped.workshop_rig
+    ).toBe(6);
+    expect(maxRigValve?.state.works.pumphouse.pressureValveLevel).toBe(1);
+
+    window.history.pushState(
+      null,
+      "",
+      "/?qaState=interlock-soft-cap-bridge&qaLight=200000000&qaRig=none&qaPumphouse=press"
+    );
+
+    const noRigPress = getDevQaStateFromLocation();
+    expect(noRigPress?.state.gearwellEquipment.equipped.workshop_rig).toBeNull();
+    expect(noRigPress?.state.resources.steam).toBe(4);
+    expect(noRigPress?.state.works.pumphouse.lastPressureSource).toBe(
+      "Pressure-Assisted Press"
     );
 
     window.history.pushState(

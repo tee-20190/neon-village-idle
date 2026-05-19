@@ -23,6 +23,7 @@ import {
   isRainlineConditionRunSatisfied
 } from "./signalArchive";
 import { unlockCompanionsIfEligible } from "./companions";
+import { getLightSoftCapPrestigePreview } from "./lightSoftCap";
 import { discoverGreenlineWorldEvidence } from "./worldEvidence";
 import {
   cloneMemoryPrimerState,
@@ -513,6 +514,10 @@ export function getPrestigePreview(state: GameState) {
   };
 }
 
+export function getMajorExpeditionPreview(state: GameState) {
+  return getPrestigePreview(state);
+}
+
 export function canCompleteMajorExpedition(state: GameState): boolean {
   if (state.prestige.runs === 0) {
     return (
@@ -530,6 +535,13 @@ export function canCompleteMajorExpedition(state: GameState): boolean {
 }
 
 export function calculateRouteMemoryReward(state: GameState): number {
+  return (
+    calculateBaseRouteMemoryReward(state) +
+    getLightSoftCapPrestigePreview(state).projectedReward
+  );
+}
+
+export function calculateBaseRouteMemoryReward(state: GameState): number {
   const reward = PRESTIGE_CONFIG.reward;
   const currentRunCompletions = getCurrentRunRouteCompletionCount(state);
   const arcologyDoorCompletions =

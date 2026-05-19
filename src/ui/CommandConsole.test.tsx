@@ -603,7 +603,9 @@ describe("CommandConsole", () => {
     expect(bridge.textContent).toContain("5.29/sec");
     expect(bridge.textContent).not.toContain("Raw Light at storage wall");
     expect(bridge.textContent).toContain("Time-to-next-prestige");
-    expect(bridge.textContent).toContain("deferred");
+    expect(bridge.textContent).not.toContain("deferred");
+    expect(bridge.textContent).toContain("Projected route memory");
+    expect(bridge.textContent).toContain("Projection inputs");
 
     const gauges = screen.getByLabelText("Gearwell glance gauges");
     expect(gauges.textContent).toContain("52.4m raw");

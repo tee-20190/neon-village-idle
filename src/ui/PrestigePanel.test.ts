@@ -133,6 +133,36 @@ describe("PrestigePanel", () => {
     expect(text).toContain("Visible value: effective Light");
   });
 
+  it("surfaces the soft-cap escape reward in the Major Expedition reward preview", () => {
+    const ready = makeReadyFirstDepartureState();
+    const game = {
+      ...ready,
+      resources: {
+        ...ready.resources,
+        biomass: 200_000_000
+      }
+    };
+
+    const { container } = render(
+      React.createElement(PrestigePanel, {
+        game,
+        objective: readyObjective,
+        onPrestige: vi.fn(),
+        onCompleteWatershed: vi.fn(),
+        onPurchaseMemoryUpgrade: vi.fn(),
+        onPurchaseWatershedSeal: vi.fn(),
+        onPurchaseSignalArchiveRecord: vi.fn(),
+        onStartRainlineCondition: vi.fn()
+      })
+    );
+
+    const text = container.textContent ?? "";
+
+    expect(text).toContain("Return reward");
+    expect(text).toContain("Soft-cap escape adds +");
+    expect(text).toContain("route memory through this departure");
+  });
+
   it("uses in-app confirmation for the Watershed ceremony", () => {
     const game = makeWatershedReadyState();
     const onCompleteWatershed = vi.fn();

@@ -43,6 +43,10 @@ import {
   createFiniteCapSimTracker,
   type FiniteCapSimReport
 } from "./finiteCap";
+import {
+  runB4aSoftCapEscapeProofLadder,
+  type B4aEscapeProofReport
+} from "./b4aEscapeProof";
 import { getActiveDropModifiers } from "./drops";
 import {
   getCompanionBalanceReport,
@@ -194,6 +198,7 @@ export interface BalanceSimulationResult {
   companionBalance: CompanionBalanceReport;
   villageVisualState: VillageVisualSimReport;
   postWatershedCycle: PostWatershedCycleComparison;
+  b4aEscapeProof: B4aEscapeProofReport;
   repeatedClearStrategicReason: string;
 }
 
@@ -456,6 +461,7 @@ export function runBalanceSimulation(
     main.firstWatershedMarkSpentState
   );
   const watershed = buildWatershedSimulationReport(main, postWatershedCycle);
+  const b4aEscapeProof = runB4aSoftCapEscapeProofLadder();
 
   return {
     snapshots: main.snapshots,
@@ -494,6 +500,7 @@ export function runBalanceSimulation(
     dropModifierCeiling: getDropModifierCeilingReport(main.state),
     villageVisualState: main.villageVisualState,
     postWatershedCycle,
+    b4aEscapeProof,
     repeatedClearStrategicReason: describeRepeatedClearStrategy(main)
   };
 }
@@ -546,6 +553,9 @@ export function formatBalanceSimulationReport(
     "",
     "Watershed:",
     watershedSummary(result),
+    "",
+    "B4a soft-cap escape proof:",
+    b4aEscapeProofSummary(result.b4aEscapeProof),
     "",
     "Finite-cap headroom:",
     finiteCapSummary(result.finiteCapReport),
@@ -2048,6 +2058,29 @@ function watershedSummary(result: BalanceSimulationResult): string {
     "",
     "Post-Watershed Major Expedition cycle:",
     cycleRows
+  ].join("\n");
+}
+
+function b4aEscapeProofSummary(report: B4aEscapeProofReport): string {
+  const rows = report.runs.map((run) => {
+    const routeMemoryDelta =
+      run.routeMemoryAfterReset - run.counterfactualRouteMemoryAfterReset;
+    return `- Light ${formatResourceAmount(
+      "biomass",
+      run.probeRawLight
+    )}: +${formatResourceAmount(
+      "routeMemory",
+      run.preview.projectedReward
+    )} projected route memory, run-2 metric ${fmt(run.run2Metric)} vs ${fmt(
+      run.counterfactualRun2Metric
+    )}, reward delta ${fmt(routeMemoryDelta)} (${run.improved ? "PASS" : "FAIL"}).`;
+  });
+
+  return [
+    `- Metric: ${report.passMetric}.`,
+    `- Counterfactual: ${report.counterfactualName}.`,
+    `- Result: ${report.passes ? "PASS" : "FAIL"}.`,
+    ...rows
   ].join("\n");
 }
 

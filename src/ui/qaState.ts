@@ -5,8 +5,10 @@ import {
   completeVillageProject,
   createInitialGameState,
   equipGearwellItem,
+  pressureAssistBiomassToParts,
   purchaseSignalArchiveRecord,
-  startExpedition
+  startExpedition,
+  upgradePumphouseValve
 } from "../sim/core";
 import { LIGHT_SOFT_STORAGE_LIMIT } from "../sim/lightSoftCap";
 import type {
@@ -183,7 +185,9 @@ export function getDevQaStateFromLocation(): DevQaStateFixture | null {
       };
     case "interlock-soft-cap-bridge":
       return {
-        state: makeInterlockSoftCapBridgeState(),
+        state: applySoftCapBridgeQaOverrides(
+          makeInterlockSoftCapBridgeState(readQaLightAmount(52_400_000))
+        ),
         activePanel: "workshop",
         selectedRoute: "market_alley_ruins"
       };
@@ -839,6 +843,50 @@ function withRouteCompletions(
   return Object.fromEntries(
     ROUTE_ORDER.map((routeId) => [routeId, patch[routeId] ?? 0])
   ) as RouteCompletionState;
+}
+
+function readQaLightAmount(fallback: number): number {
+  if (typeof window === "undefined") return fallback;
+  const raw = new URLSearchParams(window.location.search).get("qaLight");
+  if (!raw) return fallback;
+  const value = Number(raw);
+  return Number.isFinite(value) && value >= 0
+    ? Math.min(value, LIGHT_SOFT_STORAGE_LIMIT)
+    : fallback;
+}
+
+function applySoftCapBridgeQaOverrides(state: GameState): GameState {
+  return applyQaPumphouseBranchOverride(applyQaRigOverride(state));
+}
+
+function applyQaRigOverride(state: GameState): GameState {
+  if (typeof window === "undefined") return state;
+  const raw = new URLSearchParams(window.location.search).get("qaRig");
+  if (!raw) return state;
+  if (raw === "none") {
+    return {
+      ...state,
+      gearwellEquipment: {
+        ...state.gearwellEquipment,
+        equipped: {
+          ...state.gearwellEquipment.equipped,
+          workshop_rig: null
+        }
+      }
+    };
+  }
+  const instanceId = Number(raw);
+  return Number.isInteger(instanceId) && instanceId > 0
+    ? equipGearwellItem(state, instanceId)
+    : state;
+}
+
+function applyQaPumphouseBranchOverride(state: GameState): GameState {
+  if (typeof window === "undefined") return state;
+  const branch = new URLSearchParams(window.location.search).get("qaPumphouse");
+  if (branch === "valve") return upgradePumphouseValve(state);
+  if (branch === "press") return pressureAssistBiomassToParts(state, 1);
+  return state;
 }
 
 function stripRouteReturnNotifications(notifications: string[]): string[] {

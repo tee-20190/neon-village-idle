@@ -9,7 +9,7 @@ import {
 } from "../sim/balance";
 import {
   getRouteDurationMs,
-  getMajorExpeditionReadiness,
+  getMajorExpeditionPreview,
   getArchiveMarginCodesRouteMemoryBonus,
   getCrewLanternChecklistSuppliesFloor,
   getDockhandReturnDrillSpeedBonus,
@@ -29,6 +29,7 @@ import {
   getWatershedSealStatuses,
   isVillageProjectCompleted
 } from "../sim/core";
+import { getLightSoftCapPrestigePreview } from "../sim/lightSoftCap";
 import type {
   GameState,
   RainlineConditionId,
@@ -269,14 +270,15 @@ export function PrestigePanel({
 }) {
   const [showLaunchConfirm, setShowLaunchConfirm] = useState(false);
   const [showWatershedConfirm, setShowWatershedConfirm] = useState(false);
-  const majorExpeditionReadiness = getMajorExpeditionReadiness(game);
+  const majorExpeditionPreview = getMajorExpeditionPreview(game);
+  const softCapPrestigePreview = getLightSoftCapPrestigePreview(game);
   const routeMemoryReward =
-    majorExpeditionReadiness.rewardPreview.find(
+    majorExpeditionPreview.rewardPreview.find(
       (reward) => reward.resource === "routeMemory"
     )?.amount ?? 0;
   const isFirstMajorExpedition = game.prestige.runs === 0;
   const launchStatusCopy = getMajorExpeditionPlanCopy(game);
-  const checklistItems = majorExpeditionReadiness.checklist;
+  const checklistItems = majorExpeditionPreview.checklist;
   const nextRunImprovementItems = isFirstMajorExpedition
     ? MAJOR_EXPEDITION_COPY.firstRunImprovementItems
     : MAJOR_EXPEDITION_COPY.repeatRunImprovementItems;
@@ -343,7 +345,7 @@ export function PrestigePanel({
     routeMemoryReward,
     isFirstMajorExpedition
   ).split("\n\n");
-  const launchReadyCopy = majorExpeditionReadiness.isReady
+  const launchReadyCopy = majorExpeditionPreview.canPrestige
     ? "Departure path complete"
     : launchStatusCopy;
   const launchPathCopy = isFirstMajorExpedition
@@ -361,7 +363,7 @@ export function PrestigePanel({
           </button>
           <button
             className="primary-action"
-            disabled={!majorExpeditionReadiness.isReady}
+            disabled={!majorExpeditionPreview.canPrestige}
             onClick={() => {
               onPrestige();
               setShowLaunchConfirm(false);
@@ -373,10 +375,10 @@ export function PrestigePanel({
       ) : (
         <button
           className="primary-action"
-          disabled={!majorExpeditionReadiness.isReady}
+          disabled={!majorExpeditionPreview.canPrestige}
           onClick={() => setShowLaunchConfirm(true)}
         >
-          {majorExpeditionReadiness.isReady
+          {majorExpeditionPreview.canPrestige
             ? MAJOR_EXPEDITION_COPY.launchReady
             : MAJOR_EXPEDITION_COPY.launchLocked}
         </button>
@@ -731,7 +733,7 @@ export function PrestigePanel({
       <section className="departure-plan-card" aria-label="Departure plan">
         <span>Departure plan</span>
         <strong>
-          {majorExpeditionReadiness.isReady
+          {majorExpeditionPreview.canPrestige
             ? "One launch path is ready"
             : launchStatusCopy}
         </strong>
@@ -755,7 +757,7 @@ export function PrestigePanel({
           <strong>
             {isFirstMajorExpedition
               ? launchStatusCopy
-              : majorExpeditionReadiness.isReady
+              : majorExpeditionPreview.canPrestige
                 ? "Ready to launch"
                 : launchStatusCopy}
           </strong>
@@ -798,6 +800,16 @@ export function PrestigePanel({
             ? MAJOR_EXPEDITION_COPY.archiveReady
             : MAJOR_EXPEDITION_COPY.archiveMissing}
         </small>
+        {softCapPrestigePreview.projectedReward > 0 ? (
+          <small>
+            Soft-cap escape adds +
+            {formatResourceAmount(
+              "routeMemory",
+              softCapPrestigePreview.projectedReward
+            )}{" "}
+            route memory through this departure.
+          </small>
+        ) : null}
       </section>
       <section
         className="departure-ledger"

@@ -105,6 +105,7 @@ export {
   setAutomationConfig
 } from "./automation";
 export {
+  calculateBaseRouteMemoryReward,
   calculateRouteMemoryReward,
   canCompleteMajorExpedition,
   canPurchaseMemoryPrimerUpgrade,
@@ -119,6 +120,7 @@ export {
   getDockhandReturnDrillSpeedBonus,
   getLanternRecallSpeedBonus,
   getMajorExpeditionReadiness,
+  getMajorExpeditionPreview,
   getMemoryPrimerUpgradeStatus,
   getMudprintSortingRitualRouteDataMultiplier,
   getMudprintSortingRitualRouteMemoryBonus,

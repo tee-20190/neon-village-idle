@@ -62,6 +62,10 @@ describe("balance simulation script", () => {
     expect(formatBalanceSimulationReport(result)).toContain(
       "Village visual state:"
     );
+    expect(result.b4aEscapeProof.passes).toBe(true);
+    expect(formatBalanceSimulationReport(result)).toContain(
+      "B4a soft-cap escape proof"
+    );
     expect(formatBalanceSimulationReport(result)).toContain(
       "firstRunEventsPerHour"
     );
