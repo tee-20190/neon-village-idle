@@ -25,7 +25,7 @@ This slice is the second of two load-bearing B4 proofs. B4a PASS unlocked narrow
 - Add `charge` to the `ResourceId` union in `src/sim/types.ts`.
 - Add `charge` to `ResourceBag` and the default `state.resources` initializer in `src/sim/state.ts`.
 - Add a finite-cap entry for `charge` in `src/sim/finiteCap.ts` mirroring the B2 Steam pattern. Cap value selected by Codex based on the projected per-run mint range; document the choice in the implementation notes or the finite-cap entry comment.
-- Add a formatter label for `charge` in `src/sim/format.ts` and any other formatter surfaces (e.g., the resource ledger).
+- Add a formatter label for `charge` in `src/ui/format.ts` and any other formatter surfaces (e.g., the resource ledger).
 - Move `charge` out of `GEARWELL_FUTURE_RESOURCE_MAPPINGS` in `src/sim/gearwellEconomy.ts` and into the implemented resource mapping alongside Light, Steam, etc.
 
 ### B4b.2 Save Schema v26 → v27 Migration
@@ -51,7 +51,7 @@ This slice is the second of two load-bearing B4 proofs. B4a PASS unlocked narrow
 
 ### B4b.5 Bank-vs-Spend Charge Choice
 
-- Add at least one named non-recursive Charge spend action that observably changes either the prestige preview ETA, the projected reward, or a named post-reset metric. Recommended candidates (Codex picks one and documents the choice): a Charge spend that adjusts the projected `routeMemory` reward multiplier, the equipment-multiplier ceiling read by the projection, or a one-time post-reset Light-floor bonus. All three are single-direction effects that do not directly inflate raw Light/sec in a way that creates a Light ↔ Charge recursive loop.
+- Add at least one named non-recursive Charge spend action that observably changes either the prestige preview ETA, the projected reward, or a named post-reset metric. Recommended candidates (Codex picks one and documents the choice): a Charge spend that adjusts the projected `routeMemory` reward multiplier, or a Charge spend that adjusts the equipment-multiplier ceiling read by the projection. Both are single-direction effects that do not feed into raw or effective Light values used to calculate future Charge mint. **Forbidden candidate (per GPT 5.5 Pro Extended turn 7 amendment):** a Charge-funded post-reset Light-floor bonus, or any spend that alters raw Light amount, effective Light amount, raw Light/sec, or effective Light/sec values feeding the next Charge mint. That spend would close the Light → Charge → Light recursion loop the slice is designed to forbid.
 - The bank-vs-spend choice must be a player-visible binary or scalar surface: at minimum a button or slider in the Workshop/Gearwell ledger that locks in the spend amount before the next Major Expedition.
 - The choice's effect must be observable at preview time — banked Charge shows one ETA/reward; spent Charge shows a different ETA/reward. Equality is a fail.
 - Out of scope: an automatically optimized spend, a script that picks the spend, or any global strategy AI that schedules Charge spend. See §Stop Rules scope-armor sentence.
@@ -109,7 +109,7 @@ This slice is the second of two load-bearing B4 proofs. B4a PASS unlocked narrow
 - Deep challenges. Queued post-automation.
 - BigNumber / Decimal migration. Queued behind the 50–100 hour model.
 - A new station, panel, or page. Charge is a Workshop/Gearwell ledger row.
-- Symmetric Light ↔ Charge recursive loop. Charge spend may affect Light projection through bounded, named outcomes only — not by directly inflating raw Light/sec such that Charge becomes a Light multiplier feedback loop.
+- Symmetric Light ↔ Charge recursive loop. **Charge spend must not alter raw Light amount, effective Light amount, raw Light/sec, or effective Light/sec values that are used to calculate future Charge mint.** Charge may affect `routeMemory` reward projection, Charge spend efficiency, or other bounded non-Light outputs only. The narrower "directly inflating raw Light/sec" framing from earlier drafts is insufficient — any path that feeds Light values into the next Charge mint is forbidden, regardless of whether the immediate effect is on raw Light/sec specifically.
 - Broad strategy AI. Do not teach `applyRunObjectiveAction`, `runStrategy`, `getRunObjective`, or the main balance-sim objective loop to optimize Charge spend timing. See §Stop Rules.
 - Hero art commissioning. The narrow Tier-1 / The Works two-contrasting-variants exploration unlocked by B4a PASS is unchanged by B4b outcome.
 - Steam capsule master, broad "NGU-tier" public marketing claims, tier-4 vista campaign. All gated regardless of B4b outcome.
@@ -119,7 +119,7 @@ This slice is the second of two load-bearing B4 proofs. B4a PASS unlocked narrow
 
 ## Stop Rules
 
-- Stop if the Charge spend creates a symmetric Light ↔ Charge recursive feedback loop — Charge spend directly inflates raw Light/sec, raw Light/sec increases Charge mint, and the next Charge spend increases raw Light/sec again. That is an interlock failure and recreates the tuning-loop vs interlock-proof failure mode.
+- Stop if the Charge spend alters raw Light amount, effective Light amount, raw Light/sec, or effective Light/sec values that are used to calculate future Charge mint. Charge may affect `routeMemory` reward projection, Charge spend efficiency, or other bounded non-Light outputs only. (Per GPT 5.5 Pro Extended turn 7 amendment: the earlier "directly inflates raw Light/sec" wording was narrower than the risk and left a loophole through bounded Light-floor bonuses. The Light → Charge → Light closure must be forbidden at any Light-value entry point feeding the next Charge mint, not only at the raw Light/sec multiplier.)
 - Stop if the bank-vs-spend choice appears in the Workshop/Gearwell ledger but does not observably change the projected ETA, the projected reward, or a named post-reset metric. That is an optimizer-choice fakeout and fails B4b.5.
 - Stop if the simulator counterfactual in B4b.7 is not deterministic (same probe state, same RNG, same conditions modulo the named difference).
 - Stop if no named post-reset improvement metric is defined per B4b.8.
@@ -139,7 +139,7 @@ Files likely touched:
 - `src/sim/types.ts` — add `charge` to `ResourceId` union.
 - `src/sim/state.ts` — add `charge: 0` to default `state.resources` initializer.
 - `src/sim/finiteCap.ts` — add finite-cap entry for `charge`. Cap value chosen by Codex; document the choice.
-- `src/sim/format.ts` — add formatter label for `charge`.
+- `src/ui/format.ts` — add formatter label for `charge`.
 - `src/sim/gearwellEconomy.ts` — remove `charge` from `GEARWELL_FUTURE_RESOURCE_MAPPINGS` and add it to the implemented mapping.
 - `src/sim/saveVersion.ts` — bump `SAVE_VERSION` from 26 to 27. Document the bump as "Charge introduction; deterministic v26 → v27 migration."
 - `src/sim/save.ts` — add v26 → v27 migration. v26 loads with `resources.charge = 0`. v27 round-trips Charge.

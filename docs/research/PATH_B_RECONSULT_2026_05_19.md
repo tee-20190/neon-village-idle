@@ -255,3 +255,91 @@ The turn-5 review skipped for B4a is RESTORED for B4b on GPT 5.5 Pro Extended's 
 Default for B4b: paste the B4b spec at `docs/slices/SLICE_B4B_CHARGE_INTERLOCK_PROOF.md` into GPT 5.5 Pro Extended as turn 7 of this consult, graded against the turn-6 B4b redline table. After PASS, hand to Codex `/goal`. After HOLD, amend the spec and re-grade.
 
 If the user elects to skip turn 7 again, this addendum is the per-slice trade-off surfacing referenced at line 152. Record any override here.
+
+---
+
+## Turn 7 — Claude prompt summary
+
+After turn 6 RESTORED the spec-adversarial review, the B4b draft spec was committed to `main` at `1b5bdac` (`docs/slices/SLICE_B4B_CHARGE_INTERLOCK_PROOF.md`, 171 lines) so GPT's repo-backed connector could read it. First grade attempt 2026-05-19 returned NO-GRADE / ACCESS HOLD because the spec was still in the dirty tree on the prior request and GPT refused to invent file:line citations against an unindexed file. After commit + push, second attempt handed GPT the spec for grading against the turn-6 B4b redline table / seven adapted failure patterns / three B4b-specific risk checks. No new redlines added; same lists.
+
+## Turn 7 — GPT response (verbatim)
+
+## Verdict: **HOLD with named amendments**
+
+The B4b spec is structurally sound and nearly Codex-ready, but **one blocker remains**: the "one-time post-reset Light-floor bonus" candidate leaves a loophole for a bounded but still real **Light → Charge → Light** feedback loop. Also fix the formatter path typo before `/goal`.
+
+---
+
+### Turn-6 B4b redline table grade
+
+| Redline                   | One-line verdict                                                                                                                                                                                                    |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Simulator helper scope    | **PASS** — B4b.7 confines the proof to `src/sim/b4bChargeInterlock.ts` + sibling test, with explicit probe states and counterfactual; the Stop Rules forbid global run-objective strategy optimization.             |
+| Reset action              | **PASS** — B4b.3 and B4b.7 require existing `completeMajorExpedition` / Major Expedition completion only; no new reset verb, ceremony, or parallel path.                                                            |
+| Resource / reward channel | **PASS** — B4b.1 requires `charge` as `ResourceId`, `ResourceBag`, finite-cap entry, formatter label, and Gearwell implemented mapping; B4b.2 requires v27 persistence.                                             |
+| Counterfactual            | **PASS** — B4b.7 names identical probe state / RNG with Charge mint disabled or bank-vs-spend inverted, deterministic and named in tests.                                                                           |
+| Optimizer choices         | **PASS** — B4b.5 requires bank-vs-spend observable preview effect with equality as fail; B4b.6 requires a B4a carryover input to observably affect Charge projection.                                               |
+| Pass metric               | **PASS** — B4b.8 requires exactly one named metric applied consistently across ladder tests; implementation notes recommend time-to-200m as default.                                                                |
+| Out-of-scope firewall     | **PASS** — Lore, reset verbs, multi-slot equipment, automation, challenges, BigNumber, new station/panel, broad strategy AI, hero/capsule claims, Charge art, HUD chip, notifications, and audio are all excluded.  |
+
+---
+
+### Seven adapted failure-pattern checks
+
+| Failure pattern          | One-line verdict                                                                                                             |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| Simulator creep          | **PASS** — B4b.7 adds a focused helper, while Stop Rules forbid "best Charge strategy" / auto-optimization framings.         |
+| Prestige verb creep      | **PASS** — existing Major Expedition completion is the only reset/completion path.                                           |
+| Resource-channel creep   | **PASS** — Charge is specified as first-class `resources.charge`, not `works.*` or transient UI state.                       |
+| Counterfactual weakness  | **PASS** — all three probe states are required, and the counterfactual is deterministic with one named difference.           |
+| Optimizer-choice fakeout | **PASS** — both bank-vs-spend and B4a carryover are equality-fails.                                                          |
+| Metric ambiguity         | **PASS** — implementation must choose exactly one metric and apply it consistently; no multi-metric cherry-pick is allowed.  |
+| Path B vector creep      | **PASS** — the out-of-scope firewall is explicit and broad.                                                                  |
+
+---
+
+### B4b-specific risk checks
+
+| Risk                     | One-line verdict                                                                                                                                                                                                               |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Save-migration leak      | **PASS** — v26→v27 migration, positive Charge round-trip, fresh Charge=0, simulated session breaks, ladder save round-trip, and at least one v26 fixture are all required.                                                     |
+| Hidden-Charge leak       | **PASS** — B4b.4 forces current Charge, projected mint, and bank-vs-spend into the existing Workshop/Gearwell ledger, plus PrestigePanel reward preview.                                                                       |
+| Symmetric recursion leak | **HOLD** — Stop Rules forbid direct raw-Light/sec feedback, but B4b.5 still recommends "a one-time post-reset Light-floor bonus," which can become a Light → Charge → Light loop unless explicitly excluded or constrained.    |
+
+---
+
+### Required amendments before Codex `/goal`
+
+#### Amendment 1 — close the Light-floor recursion loophole
+
+Edit **B4b.5** to remove "one-time post-reset Light-floor bonus" from recommended Charge spend candidates, or constrain it so it cannot affect any raw/effective Light amount or rate used by the next Charge mint calculation. The safer edit is to delete that candidate and leave the recommended spends as routeMemory reward multiplier or projection-only equipment-ceiling influence.
+
+Also tighten **Out of Scope** and **Stop Rules** to forbid Charge spend from changing raw Light amount, effective Light amount, raw Light/sec, or effective Light/sec in any way that feeds the next Charge mint. Current wording only blocks direct raw-Light/sec multiplier feedback, which is narrower than the risk.
+
+Suggested replacement sentence:
+
+> Charge spend must not alter raw Light amount, effective Light amount, raw Light/sec, or effective Light/sec values that are used to calculate future Charge mint. Charge may affect routeMemory reward projection, Charge spend efficiency, or other bounded non-Light outputs only.
+
+#### Amendment 2 — fix the formatter file path typo
+
+The spec names `src/sim/format.ts`, but repo truth uses `src/ui/format.ts` for `RESOURCE_LABELS` and resource formatting. The path appears in B4b.1 and Implementation Notes. The actual formatter file is `src/ui/format.ts`.
+
+Suggested edit: replace both `src/sim/format.ts` references with `src/ui/format.ts`.
+
+---
+
+### Final
+
+**HOLD with named amendments.** After those two edits, this is a **PASS candidate** for Codex `/goal`; no structural rescope is needed.
+
+---
+
+## Turn 7 — Claude amendment application
+
+GPT's two named amendments applied verbatim to `docs/slices/SLICE_B4B_CHARGE_INTERLOCK_PROOF.md`:
+
+1. **Amendment 1 — Light → Charge → Light recursion loophole closed.** The "one-time post-reset Light-floor bonus" candidate in B4b.5 was deleted; the section now lists exactly two allowed Charge spend candidates (`routeMemory` reward multiplier, equipment-multiplier ceiling read by the projection) and explicitly forbids the Light-floor bonus as a forbidden candidate. The Out of Scope recursion line and the Stop Rules recursion entry were both broadened from the narrower "Charge spend directly inflates raw Light/sec" framing to GPT's recommended sentence verbatim: *"Charge spend must not alter raw Light amount, effective Light amount, raw Light/sec, or effective Light/sec values that are used to calculate future Charge mint. Charge may affect `routeMemory` reward projection, Charge spend efficiency, or other bounded non-Light outputs only."* The narrower earlier framing is explicitly called out in §Out of Scope and §Stop Rules as insufficient and is replaced.
+
+2. **Amendment 2 — formatter path typo fixed.** All `src/sim/format.ts` references in B4b.1 and Implementation Notes were replaced with `src/ui/format.ts`. Repo truth verified at amendment time: `src/sim/format.ts` does not exist; `src/ui/format.ts` exports `RESOURCE_LABELS`, `formatResourceAmount`, `formatResourceObject`, and `getMissingCosts`.
+
+No structural rescope; no behavior change to the redline-grade PASS items. Spec status remains DRAFT pending one of: (a) turn-8 GPT confirmation grade on the amended spec, or (b) direct Codex `/goal` hand-off if the user accepts the named-amendment fix without re-grade. The two amendments are sufficiently narrow and verbatim-from-GPT that direct hand-off is defensible; the user decides.
