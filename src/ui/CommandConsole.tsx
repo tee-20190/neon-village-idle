@@ -54,6 +54,7 @@ import {
   formatCostObject,
   formatExpeditionProgress,
   formatMissingCosts,
+  formatNumber,
   formatResourceAmount,
   formatResourceObject,
   formatRewardDefinitions,
@@ -909,6 +910,8 @@ function ConsoleGearwellGreybox({
   const valvePreview = getPumphouseValvePreview(game);
   const selectedRouteDef = ROUTES[selectedRoute];
   const currentBiomassRate = rates.biomassPerSecond;
+  const rawBiomassRate = rates.rawBiomassPerSecond;
+  const lightSoftCap = rates.lightSoftCap;
 
   return (
     <section
@@ -928,8 +931,11 @@ function ConsoleGearwellGreybox({
             ? equipmentView.equippedItem.instance.name
             : "No Workshop rig"}
         </span>
-        <strong>{formatResourceAmount("biomass", currentBiomassRate)}/sec</strong>
-        <small>x{equipmentView.biomassMultiplier.toFixed(2)} Light/sec</small>
+        <strong>{formatLightBridgeRate(currentBiomassRate)}</strong>
+        <small>
+          x{equipmentView.biomassMultiplier.toFixed(2)} raw{" "}
+          {formatLightBridgeRate(rawBiomassRate)}
+        </small>
       </div>
       <div
         className="command-gearwell-gauges"
@@ -938,22 +944,75 @@ function ConsoleGearwellGreybox({
         {GEARWELL_RESOURCE_MAPPINGS.map((mapping) => (
           <div key={mapping.resourceId} data-status={mapping.status}>
             <span>{mapping.displayLabel}</span>
-            <strong>
-              {formatResourceAmount(
-                mapping.resourceId,
-                game.resources[mapping.resourceId]
-              )}
-            </strong>
-            <small>
-              cap {formatResourceAmount(
-                mapping.resourceId,
-                RESOURCE_HARD_CAPS[mapping.resourceId]
-              )}
-            </small>
+            {mapping.resourceId === "biomass" ? (
+              <>
+                <strong>
+                  {formatLightBridgeNumber(lightSoftCap.rawAmount)} raw
+                </strong>
+                <small>
+                  {formatLightBridgeNumber(lightSoftCap.effectiveAmount)}{" "}
+                  effective; {formatLightSoftCapPenalty(lightSoftCap)}
+                </small>
+              </>
+            ) : (
+              <>
+                <strong>
+                  {formatResourceAmount(
+                    mapping.resourceId,
+                    game.resources[mapping.resourceId]
+                  )}
+                </strong>
+                <small>
+                  cap {formatResourceAmount(
+                    mapping.resourceId,
+                    RESOURCE_HARD_CAPS[mapping.resourceId]
+                  )}
+                </small>
+              </>
+            )}
           </div>
         ))}
       </div>
       <div className="command-gearwell-ledger" aria-label="Gearwell optimizer ledger">
+        <section
+          className="command-light-softcap-panel"
+          aria-label="Light soft-cap bridge"
+        >
+          <h3>Light soft-cap bridge</h3>
+          <dl className="command-gearwell-math">
+            <div>
+              <dt>Raw Light amount</dt>
+              <dd>{formatLightBridgeNumber(lightSoftCap.rawAmount)}</dd>
+            </div>
+            <div>
+              <dt>Effective Light amount</dt>
+              <dd>{formatLightBridgeNumber(lightSoftCap.effectiveAmount)}</dd>
+            </div>
+            <div>
+              <dt>Soft-cap threshold</dt>
+              <dd>
+                Soft cap at{" "}
+                {formatLightBridgeNumber(lightSoftCap.threshold)} Light
+              </dd>
+            </div>
+            <div>
+              <dt>Soft-cap penalty</dt>
+              <dd>{formatLightSoftCapPenalty(lightSoftCap)}</dd>
+            </div>
+            <div>
+              <dt>Raw Light/sec</dt>
+              <dd>{formatLightBridgeRate(lightSoftCap.rawPerSecond)}</dd>
+            </div>
+            <div>
+              <dt>Effective Light/sec</dt>
+              <dd>{formatLightBridgeRate(lightSoftCap.effectivePerSecond)}</dd>
+            </div>
+            <div>
+              <dt>Time-to-next-prestige</dt>
+              <dd>{lightSoftCap.timeToNextPrestige}</dd>
+            </div>
+          </dl>
+        </section>
         <ConsolePumphouseInterlock
           game={game}
           pressurePreview={pressurePreview}
@@ -985,7 +1044,11 @@ function ConsoleGearwellGreybox({
           <dl className="command-gearwell-math">
             <div>
               <dt>Light/sec</dt>
-              <dd>{formatResourceAmount("biomass", rates.biomassPerSecond)}</dd>
+              <dd>{formatLightBridgeRate(rates.biomassPerSecond)}</dd>
+            </div>
+            <div>
+              <dt>Raw Light/sec</dt>
+              <dd>{formatLightBridgeRate(rates.rawBiomassPerSecond)}</dd>
             </div>
             <div>
               <dt>Light -&gt; Salvage</dt>
@@ -1035,14 +1098,16 @@ function ConsoleGearwellGreybox({
             </small>
             <div className="command-gearwell-rate-readout">
               <span>Current Light/sec</span>
-              <strong>{formatResourceAmount("biomass", currentBiomassRate)}/sec</strong>
+              <strong>{formatLightBridgeRate(currentBiomassRate)}</strong>
             </div>
           </div>
           <div className="command-gearwell-items" aria-label="Prototype rig items">
             {equipmentView.inventory.map((item) => {
               const previewRate =
-                rates.biomassPerSecond / equipmentView.biomassMultiplier *
+                rates.rawBiomassPerSecond / equipmentView.biomassMultiplier *
                 (1 + item.instance.rolledValue / 100);
+              const effectivePreviewRate =
+                previewRate * lightSoftCap.rawToEffectiveMultiplier;
               return (
                 <button
                   key={item.instance.instanceId}
@@ -1054,7 +1119,7 @@ function ConsoleGearwellGreybox({
                   <strong>{item.instance.name}</strong>
                   <span>{item.effectLabel}</span>
                   <small>
-                    Preview {formatResourceAmount("biomass", previewRate)}/sec
+                    Preview {formatLightBridgeRate(effectivePreviewRate)}
                   </small>
                 </button>
               );
@@ -1157,6 +1222,26 @@ function ConsolePumphouseInterlock({
       </p>
     </section>
   );
+}
+
+function formatLightBridgeRate(value: number): string {
+  return `${formatLightBridgeNumber(value)}/sec`;
+}
+
+function formatLightBridgeNumber(value: number): string {
+  if (!Number.isFinite(value) || value <= 0) return "0";
+  if (value >= 1_000) return formatNumber(value);
+  return value
+    .toFixed(value >= 100 ? 0 : 2)
+    .replace(/\.00$/, "")
+    .replace(/(\.\d)0$/, "$1");
+}
+
+function formatLightSoftCapPenalty(
+  lightSoftCap: ReturnType<typeof getRates>["lightSoftCap"]
+): string {
+  const penalty = `${lightSoftCap.penaltyPercent}% soft-cap`;
+  return lightSoftCap.penaltyPercent > 0 ? `-${penalty}` : penalty;
 }
 
 function ConsoleRouteLane({

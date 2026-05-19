@@ -11,7 +11,7 @@ import type { GameState, ResourceId, RouteId } from "../sim/types";
 import { formatResourceAmount } from "./format";
 
 export interface InterlockProofSnapshot {
-  readonly schema: "interlock-proof-v1";
+  readonly schema: "interlock-proof-v2";
   readonly label: string;
   readonly selectedRoute: RouteId;
   readonly resources: Record<
@@ -27,6 +27,7 @@ export interface InterlockProofSnapshot {
   >;
   readonly rates: {
     readonly raw: {
+      readonly biomassPerSecond: number;
       readonly biomassPerSecondBeforeWorkshopRig: number;
       readonly biomassPerPart: number;
       readonly expeditionMultiplier: number;
@@ -39,6 +40,7 @@ export interface InterlockProofSnapshot {
       readonly pressureAssistedSavedBiomass: number;
     };
   };
+  readonly lightSoftCap: ReturnType<typeof getRates>["lightSoftCap"];
   readonly steam: {
     readonly balance: number;
     readonly formattedBalance: string;
@@ -95,14 +97,15 @@ export function createInterlockProofSnapshot(
   ) as InterlockProofSnapshot["resources"];
 
   return {
-    schema: "interlock-proof-v1",
+    schema: "interlock-proof-v2",
     label,
     selectedRoute,
     resources,
     rates: {
       raw: {
+        biomassPerSecond: rates.rawBiomassPerSecond,
         biomassPerSecondBeforeWorkshopRig:
-          rates.biomassPerSecond / equipmentView.biomassMultiplier,
+          rates.rawBiomassPerSecond / equipmentView.biomassMultiplier,
         biomassPerPart: rates.biomassPerPart,
         expeditionMultiplier: rates.expeditionMultiplier,
         expeditionSpeedMultiplier: rates.expeditionSpeedMultiplier
@@ -114,6 +117,7 @@ export function createInterlockProofSnapshot(
         pressureAssistedSavedBiomass: pressurePreview.savedBiomass
       }
     },
+    lightSoftCap: rates.lightSoftCap,
     steam: {
       balance: game.resources.steam,
       formattedBalance: formatResourceAmount("steam", game.resources.steam),

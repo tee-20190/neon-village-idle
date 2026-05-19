@@ -14,8 +14,8 @@ import type { CompanionInstance, GameState } from "./types";
 const THEORETICAL_AGGREGATE_CEILING = 49;
 
 describe("companion polish cap guardrails", () => {
-  it("allows the later v25 Pumphouse Steam schema after companion polish", () => {
-    expect(SAVE_VERSION).toBe(25);
+  it("allows v25-or-later save schemas after companion polish", () => {
+    expect(SAVE_VERSION).toBeGreaterThanOrEqual(25);
   });
 
   it("caps max displayed companion passives at the active display limit", () => {

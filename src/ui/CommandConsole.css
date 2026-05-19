@@ -1768,6 +1768,33 @@
   border-color: rgba(255, 202, 122, 0.2);
 }
 
+.command-gearwell-ledger .command-light-softcap-panel {
+  grid-column: 1 / -1;
+  box-sizing: border-box;
+  min-height: 132px;
+  padding: 5px;
+  border: 1px solid rgba(132, 247, 213, 0.22);
+  border-radius: 3px;
+  background: rgba(132, 247, 213, 0.035);
+}
+
+.command-light-softcap-panel .command-gearwell-math {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.command-light-softcap-panel .command-gearwell-math div {
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 32px;
+  gap: 2px;
+}
+
+.command-light-softcap-panel .command-gearwell-math dd {
+  overflow: visible;
+  font-size: 9px;
+  text-overflow: clip;
+  white-space: normal;
+}
+
 .command-pumphouse-panel .command-gearwell-math {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   min-height: 88px;

@@ -1,6 +1,6 @@
 # Slice B3 - Soft-Cap Bridge Proof
 
-Status: APPROVED 2026-05-18 — user PASS verdict on the amended interlock packet recorded at `docs/research/INTERLOCK_PROOF_2026_05_18.md` (verdict slot at :105 + status line at :5). Execute narrow per the acceptance criteria below; do not commission hero art or expand to Charge/Lore/BigNumber until this slice proves the curve.
+Status: IMPLEMENTED 2026-05-19 — local B3 proof is green. Human curve/legibility review is still required before hero art, Charge/Lore, BigNumber, or B4 scope.
 
 `/goal` Implement Slice B3 (Soft-Cap Bridge Proof) per `docs/slices/SLICE_B3_SOFT_CAP_BRIDGE_PROOF.md`. Start from repo truth. Preserve unrelated dirty files. Execute only after the interlock proof receives a PASS verdict. Build the narrow Option B soft-cap bridge proof: let Light cross current cap territory through explicit raw/effective/penalty math, keep Steam as the only existing B2 resource, defer Charge and Lore, add simulator assertions, and prove the curve with command-console gauges and ledger rows. Do not commission or mount new art. Run targeted tests, `npm.cmd run test`, `npm.cmd run build`, `npm.cmd run balance:sim`, browser proof for `/?commandConsole=1`, and `git diff --check`.
 
@@ -109,4 +109,10 @@ The exact bridge resource is `biomass`, displayed as Light. No new ResourceIds a
 
 ## Implementation Notes
 
-Empty until executed.
+- `src/sim/lightSoftCap.ts` owns the B3 constants and derived math: Light soft-cap threshold at 50m, bounded raw storage above the old cap territory, effective Light amount, penalty percent, effective Light/sec, and the `Time-to-next-prestige: deferred` placeholder.
+- `src/sim/finiteCap.ts` keeps non-bridge resources on existing hard caps while allowing `biomass` / Light to cross the old threshold up to the B3 storage limit.
+- `src/sim/production.ts` now exposes raw Light/sec plus effective Light/sec; simulation growth uses the effective value so the bridge has real pacing impact instead of being display-only.
+- Save schema is v26 with no new soft-cap payload. `src/sim/save.ts` records the no-op v25-to-v26 migration and tests prove 52.4m raw Light survives while serialized saves do not persist a `softCap` object.
+- `src/ui/CommandConsole.tsx` shows the B3 proof in the Workshop: the Light gauge reports raw/effective/penalty, the magnitude strip shows effective rate plus raw rate, and the ledger rows include raw/effective Light amount, threshold, penalty, raw/effective Light/sec, and `Time-to-next-prestige deferred`.
+- `scripts/capture-interlock-screenshots.ts` adds `interlock-07-soft-cap-bridge` desktop and mobile captures. Desktop proof asserts the full B3 panel is visibly staged; mobile proof asserts the compact effective/raw rate survives without forcing the dense ledger into the narrow viewport.
+- Verification run: targeted B3 tests, full `npm.cmd run test`, `npm.cmd run build`, `npm.cmd run balance:sim`, `npm.cmd run screenshots:interlock`, and `git diff --check`.

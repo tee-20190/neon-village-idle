@@ -57,6 +57,7 @@ type DevQaStateId =
   | "interlock-equip-before"
   | "interlock-equip-after"
   | "interlock-gauges"
+  | "interlock-soft-cap-bridge"
   | "first-route-return"
   | "first-project-ready"
   | "first-project-ready-board"
@@ -173,6 +174,12 @@ export function getDevQaStateFromLocation(): DevQaStateFixture | null {
     case "interlock-gauges":
       return {
         state: equipGearwellItem(makeInterlockSteamAvailableState(), 2),
+        activePanel: "workshop",
+        selectedRoute: "market_alley_ruins"
+      };
+    case "interlock-soft-cap-bridge":
+      return {
+        state: makeInterlockSoftCapBridgeState(),
         activePanel: "workshop",
         selectedRoute: "market_alley_ruins"
       };
@@ -436,6 +443,17 @@ function makeInterlockTradeoffState(): GameState {
         lastPressureSource: "Route return: market_alley_ruins"
       }
     }
+  };
+}
+
+function makeInterlockSoftCapBridgeState(): GameState {
+  const base = equipGearwellItem(makeInterlockTradeoffState(), 2);
+  return {
+    ...base,
+    resources: withResources(base.resources, {
+      biomass: 52_400_000,
+      steam: 5
+    })
   };
 }
 

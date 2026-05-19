@@ -1,5 +1,5 @@
 {
-  "schema": "interlock-proof-v1",
+  "schema": "interlock-proof-v2",
   "label": "simulated-60m",
   "selectedRoute": "market_alley_ruins",
   "resources": {
@@ -70,6 +70,7 @@
   },
   "rates": {
     "raw": {
+      "biomassPerSecond": 5.45,
       "biomassPerSecondBeforeWorkshopRig": 5,
       "biomassPerPart": 120,
       "expeditionMultiplier": 1,
@@ -81,6 +82,18 @@
       "pressureAssistedBiomassCost": 90,
       "pressureAssistedSavedBiomass": 30
     }
+  },
+  "lightSoftCap": {
+    "rawAmount": 24442.25,
+    "effectiveAmount": 24442.25,
+    "threshold": 50000000,
+    "penaltyFraction": 0,
+    "penaltyPercent": 0,
+    "rawPerSecond": 5.45,
+    "effectivePerSecond": 5.45,
+    "rawToEffectiveMultiplier": 1,
+    "status": "below-threshold",
+    "timeToNextPrestige": "deferred"
   },
   "steam": {
     "balance": 3,

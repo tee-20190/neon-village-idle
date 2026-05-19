@@ -147,6 +147,7 @@ const COMPANIONS_SAVE_VERSION = 21;
 const WORLD_EVIDENCE_SAVE_VERSION = 22;
 const GEARWELL_EQUIPMENT_SAVE_VERSION = 24;
 const PUMPHOUSE_STEAM_SAVE_VERSION = 25;
+const LIGHT_SOFT_CAP_SAVE_VERSION = 26;
 
 const SAVE_MIGRATIONS: SaveMigration[] = [
   {
@@ -204,6 +205,10 @@ const SAVE_MIGRATIONS: SaveMigration[] = [
   {
     version: PUMPHOUSE_STEAM_SAVE_VERSION,
     migrate: migratePumphouseSteamState
+  },
+  {
+    version: LIGHT_SOFT_CAP_SAVE_VERSION,
+    migrate: migrateLightSoftCapState
   }
 ];
 
@@ -424,6 +429,10 @@ function migratePumphouseSteamState(rawState: RawGameState): RawGameState {
     },
     works: rawState.works ?? createInitialWorksState()
   };
+}
+
+function migrateLightSoftCapState(rawState: RawGameState): RawGameState {
+  return rawState;
 }
 
 function normalizeGameState(rawState: RawGameState, now: number): GameState {

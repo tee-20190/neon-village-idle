@@ -6,6 +6,7 @@ import {
 } from "./core";
 import {
   RESOURCE_HARD_CAPS,
+  RESOURCE_STORAGE_LIMITS,
   clampResourceAmount,
   clampResourceBag,
   isResourceAtCap
@@ -13,10 +14,19 @@ import {
 import type { ResourceBag } from "./types";
 
 describe("finite resource caps", () => {
-  it("clamps a resource value above cap to exactly cap", () => {
+  it("lets B3 Light cross the old cap territory up to its bridge storage limit", () => {
     expect(
       clampResourceAmount("biomass", RESOURCE_HARD_CAPS.biomass + 1)
-    ).toBe(RESOURCE_HARD_CAPS.biomass);
+    ).toBe(RESOURCE_HARD_CAPS.biomass + 1);
+    expect(
+      clampResourceAmount("biomass", RESOURCE_STORAGE_LIMITS.biomass + 1)
+    ).toBe(RESOURCE_STORAGE_LIMITS.biomass);
+  });
+
+  it("clamps non-bridge resource values above cap to exactly cap", () => {
+    expect(clampResourceAmount("scrap", RESOURCE_HARD_CAPS.scrap + 1)).toBe(
+      RESOURCE_HARD_CAPS.scrap
+    );
   });
 
   it("leaves a resource value below cap unchanged", () => {
@@ -46,7 +56,7 @@ describe("finite resource caps", () => {
 
     const clamped = clampResourceBag(input);
 
-    expect(clamped.biomass).toBe(RESOURCE_HARD_CAPS.biomass);
+    expect(clamped.biomass).toBe(RESOURCE_HARD_CAPS.biomass + 10);
     expect(clamped.parts).toBe(RESOURCE_HARD_CAPS.parts - 10);
     expect(clamped.supplies).toBe(RESOURCE_HARD_CAPS.supplies);
     expect(clamped.scrap).toBe(10);
@@ -90,7 +100,7 @@ describe("finite resource caps", () => {
     expect(state.resources.steam).toBeLessThanOrEqual(RESOURCE_HARD_CAPS.steam);
   });
 
-  it("clamps production-layer output above cap to exactly cap", () => {
+  it("lets production-layer Light output grow above the old cap territory", () => {
     const initial = createInitialGameState(0);
     const start = {
       ...initial,
@@ -102,7 +112,10 @@ describe("finite resource caps", () => {
 
     const after = advanceGame(start, 1_000);
 
-    expect(after.resources.biomass).toBe(RESOURCE_HARD_CAPS.biomass);
+    expect(after.resources.biomass).toBeGreaterThan(RESOURCE_HARD_CAPS.biomass);
+    expect(after.resources.biomass).toBeLessThanOrEqual(
+      RESOURCE_STORAGE_LIMITS.biomass
+    );
   });
 
   it("does not alter production-layer output below cap except for existing production", () => {

@@ -1,7 +1,11 @@
 import type { GameState, ResourceBag, ResourceId } from "./types";
+import {
+  LIGHT_SOFT_CAP_THRESHOLD,
+  LIGHT_SOFT_STORAGE_LIMIT
+} from "./lightSoftCap";
 
 export const RESOURCE_HARD_CAPS: Readonly<Record<ResourceId, number>> = {
-  biomass: 50_000_000,
+  biomass: LIGHT_SOFT_CAP_THRESHOLD,
   parts: 1_000,
   supplies: 500,
   scrap: 1_500_000,
@@ -9,6 +13,11 @@ export const RESOURCE_HARD_CAPS: Readonly<Record<ResourceId, number>> = {
   blueprints: 10_000,
   routeMemory: 80_000,
   steam: 250
+};
+
+export const RESOURCE_STORAGE_LIMITS: Readonly<Record<ResourceId, number>> = {
+  ...RESOURCE_HARD_CAPS,
+  biomass: LIGHT_SOFT_STORAGE_LIMIT
 };
 
 export interface FiniteCapSimReport {
@@ -43,7 +52,7 @@ export function clampResourceAmount(
   value: number
 ): number {
   if (!Number.isFinite(value) || value < 0) return 0;
-  return Math.min(value, RESOURCE_HARD_CAPS[resource]);
+  return Math.min(value, RESOURCE_STORAGE_LIMITS[resource]);
 }
 
 export function clampResourceBag(bag: ResourceBag): ResourceBag {

@@ -13,7 +13,7 @@ import {
   startExpedition
 } from "./core";
 import { PRESTIGE_REQUIREMENTS, SAVE_VERSION, WATERSHED_CONFIG } from "./balance";
-import { RESOURCE_HARD_CAPS } from "./finiteCap";
+import { RESOURCE_HARD_CAPS, RESOURCE_STORAGE_LIMITS } from "./finiteCap";
 import { getRoutineRowDescriptors } from "./automation";
 import { deserializeGame, serializeGame } from "./save";
 import { SUPPORTED_SAVE_VERSIONS } from "./saveVersion";
@@ -33,8 +33,8 @@ import type {
 } from "./types";
 
 describe("save and migration contracts", () => {
-  it("uses save version 25 for Pumphouse Steam state", () => {
-    expect(SAVE_VERSION).toBe(25);
+  it("uses save version 26 for the derived Light soft-cap bridge", () => {
+    expect(SAVE_VERSION).toBe(26);
     expect(SUPPORTED_SAVE_VERSIONS).toContain(19);
     expect(SUPPORTED_SAVE_VERSIONS).toContain(20);
     expect(SUPPORTED_SAVE_VERSIONS).toContain(21);
@@ -42,6 +42,7 @@ describe("save and migration contracts", () => {
     expect(SUPPORTED_SAVE_VERSIONS).toContain(23);
     expect(SUPPORTED_SAVE_VERSIONS).toContain(24);
     expect(SUPPORTED_SAVE_VERSIONS).toContain(25);
+    expect(SUPPORTED_SAVE_VERSIONS).toContain(26);
   });
 
   it("creates initial world ascension state", () => {
@@ -178,6 +179,29 @@ describe("save and migration contracts", () => {
     expect(loaded.works.pumphouse.pressureValveLevel).toBe(2);
     expect(serialized).toContain("lifetimeSteamSpent");
     expect(serialized).not.toContain("totalSteamSpent");
+  });
+
+  it("migrates v25 saves into v26 without adding soft-cap payload", () => {
+    const base = createInitialGameState(1_000);
+    const raw = JSON.stringify({
+      version: 25,
+      lastSavedAt: 1_000,
+      state: {
+        ...base,
+        version: 25,
+        resources: {
+          ...base.resources,
+          biomass: RESOURCE_HARD_CAPS.biomass + 2_400_000
+        }
+      }
+    });
+
+    const loaded = deserializeGame(raw, 1_000);
+    const serialized = serializeGame(loaded, 1_000);
+
+    expect(loaded.version).toBe(SAVE_VERSION);
+    expect(loaded.resources.biomass).toBe(52_400_000);
+    expect(serialized).not.toContain("softCap");
   });
 
   it("migrates a synthesized v20 save into current companion and evidence defaults", () => {
@@ -1196,7 +1220,7 @@ describe("save and migration contracts", () => {
     expect(loaded.resources.scrap).toBe(highButValid);
   });
 
-  it("loads pre-cap saves and clamps values above the new caps without throwing", () => {
+  it("loads pre-cap saves and clamps values above storage limits without throwing", () => {
     const initial = createInitialGameState(1_000);
     const legacyState = {
       ...initial,
@@ -1218,9 +1242,28 @@ describe("save and migration contracts", () => {
 
     const loaded = deserializeGame(raw, 1_000);
 
-    expect(loaded.resources.biomass).toBe(RESOURCE_HARD_CAPS.biomass);
+    expect(loaded.resources.biomass).toBe(RESOURCE_HARD_CAPS.biomass + 123);
     expect(loaded.resources.scrap).toBe(RESOURCE_HARD_CAPS.scrap);
     expect(loaded.resources.routeMemory).toBe(RESOURCE_HARD_CAPS.routeMemory);
+  });
+
+  it("clamps impossible legacy Light values at the B3 storage limit", () => {
+    const initial = createInitialGameState(1_000);
+    const raw = JSON.stringify({
+      version: 10,
+      savedAt: 1_000,
+      state: {
+        ...initial,
+        resources: {
+          ...initial.resources,
+          biomass: RESOURCE_STORAGE_LIMITS.biomass + 1
+        }
+      }
+    });
+
+    const loaded = deserializeGame(raw, 1_000);
+
+    expect(loaded.resources.biomass).toBe(RESOURCE_STORAGE_LIMITS.biomass);
   });
 
   it("loads malformed resource values without a data-loss panic", () => {

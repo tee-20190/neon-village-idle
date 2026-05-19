@@ -20,6 +20,7 @@ import {
   getSkylightSeedCacheBiomassMultiplier
 } from "./majorExpedition";
 import { getGearwellEquipmentBiomassMultiplier } from "./gearwellEquipment";
+import { getLightSoftCapView } from "./lightSoftCap";
 import {
   PRESSURE_ASSISTED_PRESS_DISCOUNT,
   PRESSURE_ASSISTED_PRESS_STEAM_COST
@@ -82,14 +83,22 @@ export function getRates(state: GameState) {
       state.upgrades.recycled_tooling * BIOMASS_PER_PART_DISCOUNT_PER_LEVEL
   );
   const droneMultiplier = 1 + state.upgrades.drone_packing * 0.18;
+  const rawBiomassPerSecond =
+    greenhouseBiomassPerSecond *
+    memoryMultiplier *
+    glowhouseProjectMultiplier *
+    rememberedRowsBiomassMultiplier *
+    skylightSeedCacheBiomassMultiplier *
+    getGearwellEquipmentBiomassMultiplier(state);
+  const lightSoftCap = getLightSoftCapView({
+    rawAmount: state.resources.biomass,
+    rawPerSecond: rawBiomassPerSecond
+  });
+
   return {
-    biomassPerSecond:
-      greenhouseBiomassPerSecond *
-      memoryMultiplier *
-      glowhouseProjectMultiplier *
-      rememberedRowsBiomassMultiplier *
-      skylightSeedCacheBiomassMultiplier *
-      getGearwellEquipmentBiomassMultiplier(state),
+    biomassPerSecond: lightSoftCap.effectivePerSecond,
+    rawBiomassPerSecond,
+    lightSoftCap,
     biomassPerPart,
     partsPerSupply: BASE_PARTS_PER_SUPPLY,
     expeditionMultiplier: droneMultiplier * memoryMultiplier,

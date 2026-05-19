@@ -109,6 +109,24 @@ const STATES: readonly InterlockStateSpec[] = [
     filename: "interlock-06-gauges.png",
     qaState: "interlock-gauges",
     requiredText: ["Light", "Salvage", "Steam", "The Pumphouse"]
+  },
+  {
+    id: "interlock-07-soft-cap-bridge",
+    filename: "interlock-07-soft-cap-bridge.png",
+    qaState: "interlock-soft-cap-bridge",
+    requiredText: [
+      "Light soft-cap bridge",
+      "Raw Light amount",
+      "52.4m",
+      "Effective Light amount",
+      "50.9m",
+      "Soft cap at 50m Light",
+      "-3% soft-cap",
+      "Time-to-next-prestige",
+      "deferred",
+      "5.29/sec"
+    ],
+    expectedDesktopBiomassRate: "5.29/sec"
   }
 ];
 
@@ -269,12 +287,38 @@ async function assertInterlockState(
       );
     }
   }
+  if (state.id === "interlock-07-soft-cap-bridge" && viewport.id === "desktop-720p") {
+    const bridgePanel = await page.evaluate(() => {
+      const element = document.querySelector(".command-light-softcap-panel");
+      const rect = element?.getBoundingClientRect();
+      return {
+        text: element?.textContent ?? "",
+        top: rect?.top ?? null,
+        bottom: rect?.bottom ?? null,
+        height: rect?.height ?? null,
+        viewportHeight: window.innerHeight
+      };
+    });
+    if (
+      !bridgePanel.text.includes("Light soft-cap bridge") ||
+      bridgePanel.top === null ||
+      bridgePanel.bottom === null ||
+      bridgePanel.height === null ||
+      bridgePanel.height < 80 ||
+      bridgePanel.top < 0 ||
+      bridgePanel.bottom > bridgePanel.viewportHeight
+    ) {
+      throw new Error(
+        `${state.id} soft-cap bridge panel is not visibly staged in the desktop viewport: ${JSON.stringify(bridgePanel)}`
+      );
+    }
+  }
 
   const audit = await page.evaluate(() => {
     const gauges = Array.from(
       document.querySelectorAll(".command-gearwell-gauges > div")
     );
-    const firstLedgerFold = document.querySelector(".command-pumphouse-panel");
+    const firstLedgerFold = document.querySelector(".command-light-softcap-panel");
     const rect = firstLedgerFold?.getBoundingClientRect();
     return {
       gaugeCount: gauges.length,
@@ -304,6 +348,9 @@ function getMobileRequiredText(state: InterlockStateSpec): readonly string[] {
   }
   if (state.id === "interlock-02-workshop-steam-available") {
     return ["Steam source", "Current Steam", "Pressure spend", "Steam is ready"];
+  }
+  if (state.id === "interlock-07-soft-cap-bridge") {
+    return ["5.29/sec", "raw 5.45/sec", "The Pumphouse"];
   }
   return ["The Pumphouse", "Current Steam", "Pressure-Assisted Press"];
 }

@@ -132,7 +132,7 @@ describe("Slice 0.11c routes, projects, and save normalization", () => {
     }
   });
 
-  it("normalizes 0.11c ids through save/load without a version bump", () => {
+  it("normalizes 0.11c ids through the current save schema", () => {
     const start = createInitialGameState(1_000);
     const routeCompletions = {
       ...createEmptyRouteCompletions(),
@@ -172,7 +172,7 @@ describe("Slice 0.11c routes, projects, and save normalization", () => {
     } satisfies GameState;
     const loaded = deserializeGame(serializeGame(state, 1_000), 1_000);
 
-    expect(SAVE_VERSION).toBe(25);
+    expect(SAVE_VERSION).toBeGreaterThanOrEqual(25);
     for (const routeId of SLICE_0_11C_ROUTE_IDS) {
       expect(loaded.discoveries).toContain(routeId);
       expect(loaded.prestige.currentRunRouteCompletions[routeId]).toBe(2);

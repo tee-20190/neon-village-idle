@@ -1,7 +1,12 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { CommandConsole } from "./CommandConsole";
-import { advanceGame, getRunObjective, startExpedition } from "../sim/core";
+import {
+  advanceGame,
+  equipGearwellItem,
+  getRunObjective,
+  startExpedition
+} from "../sim/core";
 import {
   createEmptyRouteCompletions,
   createInitialGameState
@@ -554,6 +559,76 @@ describe("CommandConsole", () => {
     expect(pumphouse.textContent).toContain("Cost 5 Steam");
     expect(pumphouse.textContent).toContain("+1 Steam/route");
     expect(pumphouse.textContent).toContain("future route returns gain +1 Steam");
+  });
+
+  it("shows the B3 Light soft-cap bridge raw/effective math", () => {
+    const base = makeStarterRoutePrepState();
+    const game = equipGearwellItem(
+      {
+        ...base,
+        resources: {
+          ...base.resources,
+          biomass: 52_400_000,
+          steam: 5
+        },
+        works: {
+          ...base.works,
+          surfaces: {
+            ...base.works.surfaces,
+            pumphouse: { unlocked: true }
+          },
+          pumphouse: {
+            ...base.works.pumphouse,
+            unlocked: true,
+            lastPressureSource: "Route return: market_alley_ruins"
+          }
+        }
+      },
+      2
+    );
+
+    render(
+      <CommandConsole
+        game={game}
+        objective={getRunObjective(game)}
+        activePanel="workshop"
+        selectedRoute="market_alley_ruins"
+        availableRoutes={["market_alley_ruins"]}
+        routeReturnSummary={null}
+        village={<div>Mock village payoff</div>}
+        onOpenPanel={vi.fn()}
+        onCoreAction={vi.fn()}
+        onActivateObjective={vi.fn()}
+        onSelectRoute={vi.fn()}
+        onStartRoute={vi.fn()}
+        onBuyUpgrade={vi.fn()}
+        onCompleteProject={vi.fn()}
+        onSelectDrop={vi.fn()}
+        onEquipDrop={vi.fn()}
+        onPressureAssistPress={vi.fn()}
+        onUpgradePumphouseValve={vi.fn()}
+        onAcknowledgeDropReveal={vi.fn()}
+        onAcknowledgeAllDropReveals={vi.fn()}
+      />
+    );
+
+    const bridge = screen.getByLabelText("Light soft-cap bridge");
+    expect(bridge.textContent).toContain("Raw Light amount");
+    expect(bridge.textContent).toContain("52.4m");
+    expect(bridge.textContent).toContain("Effective Light amount");
+    expect(bridge.textContent).toContain("50.9m");
+    expect(bridge.textContent).toContain("Soft cap at 50m Light");
+    expect(bridge.textContent).toContain("-3% soft-cap");
+    expect(bridge.textContent).toContain("Raw Light/sec");
+    expect(bridge.textContent).toContain("5.45/sec");
+    expect(bridge.textContent).toContain("Effective Light/sec");
+    expect(bridge.textContent).toContain("5.29/sec");
+    expect(bridge.textContent).toContain("Time-to-next-prestige");
+    expect(bridge.textContent).toContain("deferred");
+
+    const gauges = screen.getByLabelText("Gearwell glance gauges");
+    expect(gauges.textContent).toContain("52.4m raw");
+    expect(gauges.textContent).toContain("50.9m effective; -3% soft-cap");
   });
 
   it("explains why the recommended route feeds the current project", () => {
