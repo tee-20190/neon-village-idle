@@ -150,3 +150,108 @@ GPT's scope-armor sentence lands verbatim in the spec's §Stop Rules per the ori
 **Residual risk:** any scope-leak the turn-5 review would have caught now lands in the Codex diff. The `/postcodex` review on the resulting branch is the backstop. If `/postcodex` flags a scope leak that the seven-redline checklist would have caught pre-execution, that informs whether to re-introduce the GPT turn-5 step on future B-series slices (B4b onward).
 
 Trail of override: this addendum records the user's explicit decision. Future B-series slices should not assume turn-5 review is skipped by default; surface the trade-off once per slice and follow user direction.
+
+---
+
+## Turn 6 — Claude prompt summary
+
+Post-ship continuation after B4a shipped at `30453d6`. Framed as the spec-adversarial review that the skipped turn-5 owed the consult, executed against the actual shipped diff rather than the pre-Codex draft. Asked four questions: (1) grade B4a as shipped against the turn-3 seven-redline table and the turn-4 seven failure patterns with the pass test "does B4a prove a player-facing prestige escape, or did it build a simulator research platform?"; (2) lock the B4b Charge Interlock Proof load-bearing contract mirroring the turn-3 redline structure with sub-questions on save schema, player-facing surface, interlock direction, and simulator floor; (3) confirm the hero-art commissioning gate from turn 2, including minimum brief shape and the highest-risk scope leak; (4) surface the turn-5 trade-off for B4b per the addendum convention. Held deeper Path B vector reranking, BigNumber timing, automation, and multi-slot equipment for a later turn.
+
+## Turn 6 — GPT response (verbatim)
+
+1. **B4a post-ship grade: CLEAN PASS, with one named non-blocking QA tooling follow-up.** B4a proves a player-facing prestige escape rather than merely building a simulator research platform.
+
+2. **B4b contract: lock a minimal B2-style, save-backed Charge interlock in B4b itself.** Charge should enter the save schema in B4b, surface in the existing Workshop/Gearwell ledger, run asymmetric Light → Charge generation, and prove itself with a B4a-style two-run deterministic counterfactual plus save/load proof.
+
+3. **Hero-art gate: confirm, do not expand.** B4a PASS clears two contrasting Tier-1 / The Works hero composition variants; it still does not clear capsule master, broad "NGU-tier" marketing, tier-4 vistas, or Charge/Lore canon art.
+
+4. **Turn-5 trade-off: restore the fast GPT spec-adversarial review for B4b.** `/postcodex` worked as a B4a backstop, but B4b touches ResourceId/save/schema/player-surface risk, so pre-Codex scope armor is load-bearing again.
+
+---
+
+### 1. B4a post-ship grade
+
+**Verdict: CLEAN PASS.** The diff answers the player-facing question: *what reset should I do, what reward do I get, and how does it improve the next run?* It does not merely stage internal research.
+
+| Turn-3 redline         |    Grade | Evidence                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ---------------------- | -------: | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Simulator helper scope | **PASS** | The proof lives in the focused `src/sim/b4aEscapeProof.ts` helper with explicit probe states, branch choices, counterfactual, and metric constants, not a global strategy rewrite (`src/sim/b4aEscapeProof.ts:17-68`). `balanceSimulation.ts` only imports/runs/summarizes the report (`src/sim/balanceSimulation.ts:31-35`, `:480-492`, `:522-550`, `:2062-2089`).                                                                                                       |
+| Reset action           | **PASS** | The ladder invokes the existing `completeMajorExpedition` path (`src/sim/b4aEscapeProof.ts:82-88`). The production completion path still runs through Major Expedition and calls `calculateRouteMemoryReward` before resetting run-scoped state (`src/sim/majorExpedition.ts:576-655`). No new reset verb appears in the B4a spec or code.                                                                                                                                |
+| Reward channel         | **PASS** | Soft-cap reward is added to existing `routeMemory` reward math (`src/sim/majorExpedition.ts:549-555`) and paid by setting `routeMemory: state.resources.routeMemory + gainedMemory` in the existing reset flow (`src/sim/majorExpedition.ts:628-638`). No Charge/Lore/new resource namespace is introduced.                                                                                                                                                               |
+| Counterfactual         | **PASS** | The helper names the counterfactual `"soft-cap routeMemory reward disabled"` and subtracts only the projected soft-cap reward after completing the same Major Expedition path (`src/sim/b4aEscapeProof.ts:22-24`, `:165-181`). Determinism is test-covered by comparing two identical ladder runs (`src/sim/b4aEscapeProof.test.ts:32-38`).                                                                                                                               |
+| Optimizer choices      | **PASS** | Equipment affects the preview through `getGearwellEquipmentBiomassMultiplier` and raw/effective Light rate (`src/sim/lightSoftCap.ts:109-147`, `:215-249`; `src/sim/gearwellEquipment.ts:115-123`). Pumphouse state affects preview through valve level, banked Steam, and lifetime spent Steam (`src/sim/lightSoftCap.ts:250-263`). Tests assert both equipment and valve-vs-press change preview outputs (`src/sim/lightSoftCap.test.ts:86-139`).                       |
+| Pass metric            | **PASS** | The helper names one metric: "effective Light/sec after five simulated post-reset minutes" (`src/sim/b4aEscapeProof.ts:22-31`). Tests require Run 2 to beat the counterfactual at 200m, 480m, and 500m (`src/sim/b4aEscapeProof.test.ts:8-30`).                                                                                                                                                                                                                           |
+| Out-of-scope firewall  | **PASS** | Current `ResourceId` still has only eight resources and no Charge/Lore (`src/sim/types.ts:3-11`). Save remains v26, with v26 described as Light soft-cap bridge "without adding save payload" (`src/sim/saveVersion.ts:1-10`). The B4a spec explicitly gates Charge, Lore, multi-slot equipment, automation, challenges, BigNumber, hero art, capsule master, broad NGU claims, and tier-4 vista out of scope (`docs/slices/SLICE_B4A_SOFT_CAP_ESCAPE_PROOF.md:113-126`). |
+
+**Seven failure-pattern check:** all seven are clear. There is no simulator creep, prestige verb creep, reward-channel creep, counterfactual weakness, optimizer-choice fakeout, metric ambiguity, or Path B vector creep. The player-facing surfaces are real: Workshop shows numerical `Time-to-next-prestige`, projected route memory, and projection inputs (`src/ui/CommandConsole.tsx:914-920`, `:1019-1045`), while the Prestige panel shows the soft-cap reward inside the Major Expedition reward preview (`src/ui/PrestigePanel.tsx:270-278`, `:789-811`; test at `src/ui/PrestigePanel.test.ts:136-165`).
+
+**Named follow-up, not a HOLD:** the React fiber dispatch-hook regression is correctly parked as QA tooling only. The accepted fallback is dev-only URL params `qaLight`, `qaRig`, and `qaPumphouse`, test-covered in `qaState`, and documented as non-blocking (`docs/research/B4A_FIBER_HOOK_REGRESSION_2026_05_19.md:3-15`; `src/ui/qaState.ts:842-887`; `src/ui/qaState.test.ts:112-168`). The docs also record B4a as shipped/pass with F1/F3/S2 resolved and B4b next (`docs/INDEX.md:184-186`, `:230`).
+
+---
+
+### 2. B4b Charge Interlock Proof — load-bearing contract
+
+**Verdict: B4b should be the first real Charge slice, not a Charge-preview slice.** The current repo still lists Charge as future-only (`src/sim/gearwellEconomy.ts:75-91`) and current saved resources have no Charge (`src/sim/types.ts:3-11`; `src/sim/state.ts:38-55`). B4b's job is to move Charge from future vocabulary into repo-truth mechanics.
+
+| Review target             | B4b pass bar                                                                                                                                                                                                                                 | HOLD trigger                                                                                   |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Simulator helper scope    | Add a focused `b4bChargeInterlock.ts` helper, or equivalent, that constructs staged probe states, applies explicit Charge branch choices, completes existing sim actions, and compares outcomes. `balance:sim` may report the helper result. | Rewriting `runStrategy`, `getRunObjective`, or the global objective loop to "optimize Charge." |
+| Reset action              | Existing Major Expedition / prestige loop only if Charge is minted from Light escape. No new "Charge Prestige," ceremony, reset button, or parallel reset path.                                                                              | Any new reset verb or Charge-only prestige layer.                                              |
+| Reward / resource channel | Add `charge` as a first-class `ResourceId`, `ResourceBag` member, finite-cap/storage entry, formatter label, save v27 migration, and save/load normalization. Charge payout goes through `resources.charge`, not a hidden namespace.         | Charge is UI-only, transient-only, hidden in `works.*`, or lacks migration/save/load tests.    |
+| Counterfactual            | Same staged probe, same RNG where relevant, one named difference: Charge disabled/zeroed, or bank-vs-spend branch inverted.                                                                                                                  | "Feels faster" proof, non-identical setup, or no deterministic comparison.                     |
+| Optimizer choices         | At minimum: Light soft-cap pressure changes projected Charge, and a bank-vs-spend Charge choice changes preview/payout/metric. Prefer one existing B4a input — equipment or Pumphouse branch — also influencing Charge projection.           | Charge exists but no player choice changes ETA, reward, or next-run metric.                    |
+| Pass metric               | One named next-run metric improves vs counterfactual: time-to-200m Light, time-to-next-escape, effective Light/sec at fixed timestamp, or routeMemory/min. Also assert Charge persists across save/load.                                     | Only proving "Charge amount > 0."                                                              |
+| Out-of-scope firewall     | Lore, BigNumber, multi-slot equipment, automation scripting, deep challenges, new station/final art, symmetric recursive Light↔Charge loop, broad strategy AI, capsule/public marketing.                                                     | Any of those enter the diff.                                                                   |
+
+Sub-answers:
+
+**(a) Charge enters the save schema in B4b.** That is the point of the slice. B2's template made Steam first-class with a save bump and persistence (`docs/slices/SLICE_B2_PUMPHOUSE_STEAM_INTERLOCK.md:21-27`, `:68-76`); the Path B consult explicitly queued B4b to isolate Charge as the next ResourceId after B4a. B4b should bump v26 → v27 and update `types.ts`, `state.ts`, `finiteCap.ts`, `format.ts`, save migration/normalization, tests, and the balance sim. Deferring save-backed Charge would make B4b another vocabulary slice.
+
+**(b) Player-facing surface: new Workshop/Gearwell ledger row, not a new station and not hidden.** Move Charge from `GEARWELL_FUTURE_RESOURCE_MAPPINGS` into the implemented resource mapping, add it to the greybox glance/ledger, and show source → current Charge → bank/spend choice → effect. A new station is too much surface area; hidden Charge repeats the old "NGU vocabulary without density" failure.
+
+**(c) Charge-Light interlock: single-direction generation, bounded spend.** Let Light soft-cap pressure / escape mint Charge. Charge may then affect one bounded existing outcome, but B4b should forbid a symmetric recursive Light ↔ Charge loop. In practical terms: Light can produce Charge; Charge can be spent or banked for a named non-recursive advantage; Charge should not directly inflate raw Light production in the same slice such that the proof becomes a tuning loop instead of an interlock proof.
+
+**(d) Simulator floor: B4a-style two-run with counterfactual, plus save/load proof.** One-run discovery is insufficient because it only proves resource appearance. Three-plus-run convergence is unnecessary. Use staged probes, likely 200m / 480m / 500m Light again if Charge derives from soft-cap pressure; Run 1 captures projected Charge and branch inputs, reset/action applies Charge, Run 2 measures the named metric, and the counterfactual disables Charge or inverts bank/spend. Add a small save/load assertion that Charge survives migration and round-trip.
+
+---
+
+### 3. Hero-art commissioning gate
+
+**Verdict: confirm the turn-2 gate, but use two contrasting variants.** B4a PASS clears narrow Tier-1 / The Works composition exploration; it does not clear capsule master, broad NGU-tier public claim, or tier-4 vista (`docs/INDEX.md:5`, `:184-186`; `docs/slices/SLICE_B4A_SOFT_CAP_ESCAPE_PROOF.md:21`, `:123-126`).
+
+Minimum brief shape: **two contrasting Tier-1 / The Works variants**.
+
+One variant should emphasize **inside-the-Works mechanical intimacy**: Solder Nook / Gearwell / Pumphouse / Light pressure / route-memory ledger energy. The other should emphasize **the vertical Works premise**: the bottom industrial layer under the larger world, without implying upper-tier vistas are production-ready.
+
+The highest-risk scope leak to exclude is **marketing-grade capsule/key-art language that claims NGU-tier endless depth is fully proven**. Also explicitly exclude Charge/Lore visuals, tier-4 vistas, Steam capsule master, store-page hero lock, and any broad "200-hour NGU-tier" claim. B4a proves the escape-valve honesty gate; it does not prove the full public promise.
+
+---
+
+### 4. Turn-5 trade-off for B4b
+
+**Verdict: restore the fast GPT spec-adversarial review for B4b.** B4a shipping cleanly proves `/postcodex` + Claude self-check can recover, but it does not prove the pre-Codex review is obsolete. The skipped-review addendum explicitly says future B-series slices should surface this trade-off per slice and that `/postcodex` was only the backstop for residual risk (`docs/research/PATH_B_RECONSULT_2026_05_19.md:134-152`).
+
+For B4b, the pre-review is load-bearing because the slice crosses more brittle boundaries than B4a: `ResourceId`, save migration, finite caps, formatter labels, resource mapping, UI ledger, simulator proof, and balance reporting. B4a avoided a save bump; B4b should not. That makes "small spec leak before Codex" more expensive than it was for B4a.
+
+Recommendation: **do one narrow GPT spec-adversarial pass before Codex `/goal`, using the B4b table above as the redline checklist.** Keep it fast; do not reopen Path B reranking, BigNumber, automation, or multi-slot equipment.
+
+---
+
+## Locked Decisions (turn 6 additions)
+
+- **B4a post-ship grade:** CLEAN PASS across all seven redlines and seven failure patterns. Player-facing prestige escape proven, not a simulator research platform. The React fiber dispatch-hook regression is correctly parked as non-blocking QA tooling follow-up.
+- **B4b contract — first real Charge slice, not Charge-preview:** Charge enters the save schema in B4b (v26 → v27) as a first-class `ResourceId`, `ResourceBag` member, finite-cap entry, formatter label, and saved resource. Surface = existing Workshop/Gearwell ledger row, not a new station and not hidden. Generation = single-direction Light → Charge via soft-cap pressure through existing Major Expedition. Spend = at least one named non-recursive Charge spend action with observable preview effect. Optimizer carryover = at least one B4a input (equipment slot recommended) also affects Charge projection. Simulator floor = B4a-style two-run ladder + deterministic counterfactual at 200m / 480m / 500m probe states + save/load round-trip assertion.
+- **B4b out of scope:** Lore, multi-slot equipment, automation scripting, deep challenges, BigNumber, broad strategy AI, new reset action, new station/panel/page, symmetric Light ↔ Charge recursive loop, hero art expansion beyond B4a's two-variant unlock, capsule/marketing claims.
+- **B4b scope-armor sentence:** lands verbatim in `docs/slices/SLICE_B4B_CHARGE_INTERLOCK_PROOF.md` §Stop Rules: *"B4b may add a focused Charge interlock simulator helper that constructs staged probe states, applies explicit Charge branch choices, completes the existing Major Expedition loop, applies save/load round-trips, and compares post-reset outcomes against a counterfactual. It must not teach the global run-objective strategy to optimize Charge spend timing, and it must not introduce a symmetric Light ↔ Charge recursive loop."*
+- **Hero-art gate (confirmed):** B4a PASS unlocks exactly two contrasting Tier-1 / The Works hero composition variants — one emphasizing inside-the-Works mechanical intimacy (Solder Nook / Gearwell / Pumphouse / Light pressure / route-memory ledger), one emphasizing the vertical Works premise (bottom industrial layer under the larger world without upper-tier vistas). Excluded: capsule master, broad "NGU-tier" public marketing, tier-4 vistas, store-page hero lock, "200-hour NGU-tier" claims, Charge/Lore canon art.
+- **Turn-5 spec-adversarial review for B4b:** RESTORED. GPT explicitly recommends a fast pre-Codex spec-adversarial pass using the B4b redline table above, because B4b crosses ResourceId / save migration / finite-cap / formatter / mapping / UI ledger / simulator / balance boundaries that B4a avoided. `/postcodex` is the backstop, not the replacement. Keep the review narrow; do not reopen Path B reranking, BigNumber, automation, or multi-slot equipment.
+
+---
+
+## Addendum 2026-05-19 evening — Turn-5 spec-adversarial review RESTORED for B4b
+
+The turn-5 review skipped for B4a is RESTORED for B4b on GPT 5.5 Pro Extended's turn-6 recommendation. The skipped-review addendum (lines 134-152) committed that future B-series slices would surface this trade-off once per slice and follow user direction. GPT surfaced it explicitly in turn 6 §4 and recommended RESTORE because B4b crosses more brittle boundaries than B4a: `ResourceId` union expansion, save schema v26 → v27 with deterministic migration, finite-cap entry, formatter wiring, resource-mapping move, UI ledger row, simulator helper, and balance-sim coverage.
+
+Default for B4b: paste the B4b spec at `docs/slices/SLICE_B4B_CHARGE_INTERLOCK_PROOF.md` into GPT 5.5 Pro Extended as turn 7 of this consult, graded against the turn-6 B4b redline table. After PASS, hand to Codex `/goal`. After HOLD, amend the spec and re-grade.
+
+If the user elects to skip turn 7 again, this addendum is the per-slice trade-off surfacing referenced at line 152. Record any override here.
