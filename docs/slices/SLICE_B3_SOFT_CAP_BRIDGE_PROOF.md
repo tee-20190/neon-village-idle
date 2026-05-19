@@ -1,6 +1,6 @@
 # Slice B3 - Soft-Cap Bridge Proof
 
-Status: IMPLEMENTED 2026-05-19 — local B3 proof is green. Human curve/legibility review is still required before hero art, Charge/Lore, BigNumber, or B4 scope.
+Status: PASS WITH FOLLOW-UP 2026-05-19 — implemented in `86e0ac6`; curve/legibility review verdict recorded at `docs/research/B3_CURVE_REVIEW_2026_05_19.md`. Three secondary-surface legibility gaps (Greenhouse rate label, storage-wall reached indicator, Memory Primer comparison labels) require a focused B3 follow-up cleanup slice before any B4 scope, BigNumber migration, Charge/Lore ResourceIds, or hero art.
 
 `/goal` Implement Slice B3 (Soft-Cap Bridge Proof) per `docs/slices/SLICE_B3_SOFT_CAP_BRIDGE_PROOF.md`. Start from repo truth. Preserve unrelated dirty files. Execute only after the interlock proof receives a PASS verdict. Build the narrow Option B soft-cap bridge proof: let Light cross current cap territory through explicit raw/effective/penalty math, keep Steam as the only existing B2 resource, defer Charge and Lore, add simulator assertions, and prove the curve with command-console gauges and ledger rows. Do not commission or mount new art. Run targeted tests, `npm.cmd run test`, `npm.cmd run build`, `npm.cmd run balance:sim`, browser proof for `/?commandConsole=1`, and `git diff --check`.
 
