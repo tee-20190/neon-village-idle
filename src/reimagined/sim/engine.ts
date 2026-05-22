@@ -28,8 +28,30 @@ import {
   TOOL_IDS,
   UPGRADES
 } from "./content";
+import {
+  applyWorkbenchMemoryChoice,
+  applyWorkbenchPrestige,
+  atlasFragmentForSession,
+  createInitialWorkbenchState,
+  createRouteCalibration,
+  gradeLabel,
+  makeCalibrationReward,
+  makeWorkbenchLedgerEntry,
+  makeWorkbenchSession,
+  mergeWorkbenchState,
+  puzzleLabel,
+  rewardFieldFor,
+  scoreCalibrationPuzzle,
+  signalForPuzzle,
+  updateAtlasTiers,
+  WORKBENCH_REWARD_CAPS
+} from "./workbench";
+import type { CalibrationInput } from "./workbench";
 import type {
   AscensionTrait,
+  CalibrationGradeId,
+  CalibrationPuzzleType,
+  CalibrationRewardType,
   Equipment,
   EquipmentSeed,
   Fixer,
@@ -45,12 +67,15 @@ import type {
   RigFrameId,
   RigId,
   RouteDef,
+  RouteCalibrationState,
+  RouteCalibrationSummary,
   ToolId,
   TokenId,
-  UpgradeDef
+  UpgradeDef,
+  WorkbenchMemoryChoiceId
 } from "./types";
 
-export const CURRENT_SCHEMA = 2;
+export const CURRENT_SCHEMA = 4;
 
 export interface NextActionTarget {
   text: string;
@@ -152,6 +177,7 @@ export function initialState(): GameState {
     completedRoutes: {},
     activeRoute: null,
     lastRouteReturn: null,
+    workbench: createInitialWorkbenchState(),
     refinery: {
       scrap_to_power: { enabled: false, allocation: 0.5 },
       power_to_light: { enabled: false, allocation: 0.5 }
@@ -881,7 +907,12 @@ export function startRoute(state: GameState, routeId: string): GameState {
       activeRoute: {
         routeId,
         durationMs,
-        msRemaining: durationMs
+        msRemaining: durationMs,
+        calibration: createRouteCalibration(
+          routeId,
+          state.t,
+          state.completedRoutes[routeId] ?? 0
+        )
       }
     },
     "action",
@@ -893,10 +924,10 @@ function advanceRoute(state: GameState, dtMs: number): GameState {
   if (!state.activeRoute) return state;
   const msRemaining = state.activeRoute.msRemaining - dtMs;
   if (msRemaining > 0) {
-    return {
+    return maybeApplyWorkbenchAutomation({
       ...state,
       activeRoute: { ...state.activeRoute, msRemaining }
-    };
+    });
   }
   return completeRoute(state);
 }
@@ -906,7 +937,9 @@ export function completeRoute(state: GameState): GameState {
   const route = ROUTES[state.activeRoute.routeId];
   if (!route) return { ...state, activeRoute: null };
 
-  const reward = scaleRouteReward(state, route.reward);
+  const calibrationState = state.activeRoute.calibration;
+  const calibration = summarizeRouteCalibration(calibrationState);
+  const reward = scaleRouteReward(state, route.reward, calibrationState);
   const firstClear = (state.completedRoutes[route.id] ?? 0) === 0;
   const foundEquipment = firstClear && route.firstDrop
     ? makeSeededEquipment(route.firstDrop, route.id)
@@ -934,7 +967,8 @@ export function completeRoute(state: GameState): GameState {
       completedCount: (state.completedRoutes[route.id] ?? 0) + 1,
       firstClear,
       foundEquipmentLabel: foundEquipment ? equipmentLabel(foundEquipment) : null,
-      foundRigLabel
+      foundRigLabel,
+      calibration
     }
   };
 
@@ -966,7 +1000,166 @@ export function completeRoute(state: GameState): GameState {
   return appendLog(
     next,
     "milestone",
-    `${route.label} returned with ${formatRewardLine(reward)}.`
+    `${route.label} returned with ${formatRewardLine(reward)}${calibration ? `; ${calibration.ledgerText}` : ""}.`
+  );
+}
+
+export function completePressureCalibration(
+  state: GameState,
+  valveSetting: number
+): GameState {
+  return completeWorkbenchCalibration(state, "pressure_stabilizer", { valveSetting });
+}
+
+export function completeWorkbenchCalibration(
+  state: GameState,
+  puzzleType: CalibrationPuzzleType,
+  input: CalibrationInput = {}
+): GameState {
+  if (!state.activeRoute) return state;
+  const route = ROUTES[state.activeRoute.routeId];
+  if (!route) return state;
+  const calibration = state.activeRoute.calibration;
+  if (calibration.slotsUsed >= calibration.slotCapacity) return state;
+  const signal = signalForPuzzle(calibration, puzzleType);
+  if (!signal) return state;
+
+  const scoring = scoreCalibrationPuzzle(signal, puzzleType, input, state.workbench);
+  const rewardType = scoring.rewardType;
+  const rewardField = rewardFieldFor(rewardType);
+  const currentAmount = rewardField ? Number(calibration[rewardField]) : 0;
+  const remainingCap = Math.max(0, WORKBENCH_REWARD_CAPS[rewardType] - currentAmount);
+  const appliedMagnitude = rewardField
+    ? Math.min(remainingCap, scoring.rewardMagnitude)
+    : scoring.rewardMagnitude;
+  const grade = gradeLabel(scoring.grade);
+  const ledgerText =
+    `${grade}: ${puzzleLabel(puzzleType)} scored ${scoring.score}% on ${route.label}; ` +
+    scoring.rewardDescription;
+  const reward = makeCalibrationReward(
+    {
+      runId: calibration.runId,
+      targetSourceId: route.id,
+      score: scoring.score,
+      rewardType,
+      magnitude: appliedMagnitude,
+      ledgerText
+    }
+  );
+  const session = makeWorkbenchSession({
+    runId: calibration.runId,
+    routeId: route.id,
+    t: state.t,
+    puzzleType,
+    score: scoring.score,
+    grade: scoring.grade,
+    selectedTool: selectedWorkbenchTool(state, puzzleType),
+    generatedModifiers: scoring.generatedModifiers,
+    reward,
+    inputHistory: scoring.inputHistory
+  });
+  const previewText = scoring.previewText;
+  const nextBoosts = calibrationBoostsWithReward(calibration, rewardType, appliedMagnitude);
+  const nextCalibration: RouteCalibrationState = {
+    ...calibration,
+    slotsUsed: calibration.slotsUsed + 1,
+    sessions: [...calibration.sessions, session],
+    rewards: [...calibration.rewards, reward],
+    resolvedSignalIds: [...calibration.resolvedSignalIds, signal.id],
+    ...nextBoosts,
+    previewText: previewText ?? calibration.previewText,
+    ledgerEntries: [...calibration.ledgerEntries, ledgerText]
+  };
+  const msRemaining = Math.max(
+    0,
+    rewardType === "speed"
+      ? Math.round(state.activeRoute.msRemaining * (1 - appliedMagnitude))
+      : state.activeRoute.msRemaining
+  );
+  const ledgerEntry = makeWorkbenchLedgerEntry({
+    id: `ledger:${session.sessionId}`,
+    t: state.t,
+    text: ledgerText,
+    sourceId: route.id,
+    grade: scoring.grade
+  });
+  const signalName = `${puzzleLabel(puzzleType)} / ${signal.signalType}`;
+  const knownSignals = state.workbench.operator.knownSignals.includes(signalName)
+    ? state.workbench.operator.knownSignals
+    : [...state.workbench.operator.knownSignals, signalName];
+  const routeHistory = state.workbench.operator.routeHistory.includes(route.id)
+    ? state.workbench.operator.routeHistory
+    : [...state.workbench.operator.routeHistory, route.id];
+  const fragment = atlasFragmentForSession(puzzleType, route.id, scoring.score);
+  const nextFragments = fragment
+    ? {
+        ...state.workbench.atlas.fragments,
+        [fragment]: (state.workbench.atlas.fragments[fragment] ?? 0) + 1
+      }
+    : state.workbench.atlas.fragments;
+  const nextMastery =
+    state.workbench.operator.puzzleMastery[puzzleType] +
+    (scoring.score >= 90 ? 2 : 1);
+  const toolId = selectedWorkbenchTool(state, puzzleType);
+  const nextWorkbench = updateAtlasTiers(mergeWorkbenchState({
+    ...state.workbench,
+    sessions: [...state.workbench.sessions, session].slice(-20),
+    ledgerEntries: [...state.workbench.ledgerEntries, ledgerEntry].slice(-36),
+    operator: {
+      ...state.workbench.operator,
+      handsState: handsStateForGrade(scoring.grade),
+      knownSignals,
+      routeHistory,
+      ledgerEntries: [
+        ...state.workbench.operator.ledgerEntries,
+        ledgerText
+      ].slice(-36),
+      puzzleMastery: {
+        ...state.workbench.operator.puzzleMastery,
+        [puzzleType]: nextMastery
+      },
+      atlasAnnotations: previewText
+        ? Array.from(new Set([
+            ...state.workbench.operator.atlasAnnotations,
+            previewText
+          ]))
+        : state.workbench.operator.atlasAnnotations,
+      toolWear: {
+        ...state.workbench.operator.toolWear,
+        [toolId]: Number(((state.workbench.operator.toolWear[toolId] ?? 0) + 0.03).toFixed(2))
+      }
+    },
+    atlas: {
+      ...state.workbench.atlas,
+      fragments: nextFragments,
+      lastFlicker: previewText ?? state.workbench.atlas.lastFlicker
+    }
+  }));
+  const next: GameState = appendLog(
+    {
+      ...state,
+      activeRoute: {
+        ...state.activeRoute,
+        msRemaining,
+        calibration: nextCalibration
+      },
+      workbench: nextWorkbench
+    },
+    "action",
+    ledgerText
+  );
+
+  return msRemaining <= 0 ? completeRoute(next) : next;
+}
+
+export function abandonWorkbenchCalibration(
+  state: GameState,
+  puzzleType: CalibrationPuzzleType
+): GameState {
+  return appendLog(
+    state,
+    "action",
+    `${puzzleLabel(puzzleType)} abandoned without penalty.`
   );
 }
 
@@ -1071,6 +1264,105 @@ export function routeSpeedMultiplier(state: GameState): number {
   );
 }
 
+function calibrationBoostsWithReward(
+  calibration: RouteCalibrationState,
+  rewardType: CalibrationRewardType,
+  amount: number
+): Pick<
+  RouteCalibrationState,
+  "speedBoost" | "qualityBoost" | "choiceBoost" | "previewBoost" | "stabilityBoost" | "masteryBoost"
+> {
+  return {
+    speedBoost: addCapped(calibration.speedBoost, rewardType === "speed" ? amount : 0, "speed"),
+    qualityBoost: addCapped(calibration.qualityBoost, rewardType === "quality" ? amount : 0, "quality"),
+    choiceBoost: addCapped(calibration.choiceBoost, rewardType === "choice" ? amount : 0, "choice"),
+    previewBoost: addCapped(calibration.previewBoost, rewardType === "preview" ? amount : 0, "preview"),
+    stabilityBoost: addCapped(calibration.stabilityBoost, rewardType === "stability" ? amount : 0, "stability"),
+    masteryBoost: addCapped(calibration.masteryBoost, rewardType === "mastery" ? amount : 0, "mastery")
+  };
+}
+
+function addCapped(
+  current: number,
+  delta: number,
+  rewardType: CalibrationRewardType
+): number {
+  return Math.min(WORKBENCH_REWARD_CAPS[rewardType], current + delta);
+}
+
+function selectedWorkbenchTool(
+  state: GameState,
+  puzzleType: CalibrationPuzzleType
+): string {
+  switch (puzzleType) {
+    case "pressure_stabilizer":
+      return state.workbench.operator.equippedGear.gloves;
+    case "charge_routing":
+      return state.workbench.operator.equippedGear.compass;
+    case "light_charge_balance":
+      return state.workbench.operator.equippedGear.tuningFork;
+    case "route_signal_decode":
+      return state.workbench.operator.equippedGear.lamp;
+    case "kit_packing":
+      return state.workbench.operator.equippedGear.satchel;
+  }
+}
+
+function handsStateForGrade(grade: CalibrationGradeId): string {
+  switch (grade) {
+    case "perfect":
+      return "still enough to hear the bench breathe";
+    case "fine":
+      return "steady, with one fresh brass nick";
+    case "clean":
+      return "warm but controlled";
+    case "functional":
+      return "shaken, no damage done";
+    case "unstable":
+      return "sooty, route still safe";
+  }
+}
+
+function maybeApplyWorkbenchAutomation(state: GameState): GameState {
+  if (!state.activeRoute || !state.workbench.automation.enabled) return state;
+  const calibration = state.activeRoute.calibration;
+  if (calibration.slotsUsed >= calibration.slotCapacity) return state;
+  const rule = state.workbench.automation.rules.find((candidate) => {
+    if (!candidate.enabled) return false;
+    if (state.workbench.operator.puzzleMastery[candidate.puzzleType] < candidate.minMastery) {
+      return false;
+    }
+    return Boolean(signalForPuzzle(calibration, candidate.puzzleType));
+  });
+  if (!rule) return state;
+  const preset = state.workbench.automation.presets.find((item) => item.id === rule.presetId);
+  if (!preset) return state;
+  return completeWorkbenchCalibration(state, rule.puzzleType, preset.input);
+}
+
+function summarizeRouteCalibration(
+  calibration: RouteCalibrationState
+): RouteCalibrationSummary | null {
+  if (calibration.slotsUsed <= 0 || calibration.rewards.length === 0) {
+    return null;
+  }
+  const lastSession = calibration.sessions[calibration.sessions.length - 1];
+  return {
+    speedBoost: calibration.speedBoost,
+    slotsUsed: calibration.slotsUsed,
+    slotCapacity: calibration.slotCapacity,
+    qualityBoost: calibration.qualityBoost,
+    choiceBoost: calibration.choiceBoost,
+    stabilityBoost: calibration.stabilityBoost,
+    masteryBoost: calibration.masteryBoost,
+    gradeLabel: lastSession ? gradeLabel(lastSession.grade) : "Calibration",
+    ledgerText:
+      calibration.ledgerEntries[calibration.ledgerEntries.length - 1] ??
+      `Calibration reduced route time by ${Math.round(calibration.speedBoost * 100)}%.`,
+    previewText: calibration.previewText
+  };
+}
+
 function routeRewardMultiplier(state: GameState): number {
   return (
     1 +
@@ -1081,20 +1373,29 @@ function routeRewardMultiplier(state: GameState): number {
 
 function scaleRouteReward(
   state: GameState,
-  reward: Partial<Resources>
+  reward: Partial<Resources>,
+  calibration?: RouteCalibrationState | null
 ): Partial<Resources> {
   const routeMult = routeRewardMultiplier(state);
+  const quality = calibration
+    ? calibration.qualityBoost + calibration.choiceBoost + calibration.masteryBoost
+    : 0;
+  const persistentQuality = state.workbench.persistentModifiers.qualityBonus;
+  const stability = calibration
+    ? calibration.stabilityBoost + state.workbench.persistentModifiers.stabilityBonus
+    : state.workbench.persistentModifiers.stabilityBonus;
+  const haulMult = 1 + quality + persistentQuality;
   return {
     scrap: reward.scrap
-      ? reward.scrap * (1 + rigBoostFor(state).salvageYield)
+      ? reward.scrap * (1 + rigBoostFor(state).salvageYield) * (1 + quality * 0.5)
       : undefined,
-    power: reward.power,
+    power: reward.power ? reward.power * (1 + quality * 0.5) : undefined,
     light: reward.light,
     charge: reward.charge
-      ? reward.charge * (1 + rigBoostFor(state).chargeYield)
+      ? reward.charge * (1 + rigBoostFor(state).chargeYield + stability)
       : undefined,
-    height: reward.height ? reward.height * routeMult : undefined,
-    insight: reward.insight ? reward.insight * routeMult : undefined,
+    height: reward.height ? reward.height * routeMult * haulMult : undefined,
+    insight: reward.insight ? reward.insight * routeMult * haulMult : undefined,
     cogs: reward.cogs
   };
 }
@@ -1409,6 +1710,56 @@ export function toggleAutoRoutes(state: GameState): GameState {
   return { ...state, automation: { ...state.automation, autoRoutes: !state.automation.autoRoutes } };
 }
 
+export function toggleWorkbenchAutomation(state: GameState): GameState {
+  const hasMasteredRule = state.workbench.automation.rules.some(
+    (rule) => state.workbench.operator.puzzleMastery[rule.puzzleType] >= rule.minMastery
+  );
+  if (!hasMasteredRule) return state;
+  return {
+    ...state,
+    workbench: mergeWorkbenchState({
+      ...state.workbench,
+      automation: {
+        ...state.workbench.automation,
+        enabled: !state.workbench.automation.enabled
+      }
+    })
+  };
+}
+
+export function toggleWorkbenchAutomationRule(
+  state: GameState,
+  ruleId: string
+): GameState {
+  return {
+    ...state,
+    workbench: mergeWorkbenchState({
+      ...state.workbench,
+      automation: {
+        ...state.workbench.automation,
+        rules: state.workbench.automation.rules.map((rule) =>
+          rule.id === ruleId ? { ...rule, enabled: !rule.enabled } : rule
+        )
+      }
+    })
+  };
+}
+
+export function chooseWorkbenchMemory(
+  state: GameState,
+  choice: WorkbenchMemoryChoiceId
+): GameState {
+  if (!state.workbench.pendingMemoryChoice) return state;
+  return appendLog(
+    {
+      ...state,
+      workbench: applyWorkbenchMemoryChoice(state.workbench, choice)
+    },
+    "milestone",
+    `Workbench memory chosen: ${choice}.`
+  );
+}
+
 // ---------- Ascension ----------
 export function canAscend(state: GameState): boolean {
   return (
@@ -1483,6 +1834,11 @@ export function ascend(state: GameState): GameState {
     lastRouteReturn: state.projects.route_memory
       ? state.lastRouteReturn
       : fresh.lastRouteReturn,
+    workbench: applyWorkbenchPrestige(
+      mergeWorkbenchState(state.workbench),
+      state.ascension.count + 1,
+      gainedTurns
+    ),
     rigs: state.rigs,
     settings: state.settings,
     log: trimLog([
@@ -1669,6 +2025,21 @@ export function getNextActionTarget(state: GameState): NextActionTarget {
 
   if (state.activeRoute) {
     const route = ROUTES[state.activeRoute.routeId];
+    const openWorkbenchSlot =
+      state.activeRoute.calibration.slotsUsed <
+      state.activeRoute.calibration.slotCapacity;
+    if (openWorkbenchSlot) {
+      return {
+        text: route
+          ? `${route.label} is out. Workbench calibration can improve the ride while idle still completes the route.`
+          : "A route is active. Workbench calibration can improve the ride while idle still completes the route.",
+        cta: "Open Workbench",
+        panel: "workbench",
+        targetId: "workbench-tune",
+        priority: "wait",
+        tone: "normal"
+      };
+    }
     return {
       text: route
         ? `${route.label} is out. Use the wait on refinery, jobs, and loadouts.`
@@ -1877,18 +2248,45 @@ export function applyQaState(id: string): GameState {
       : routeState;
   }
 
-  if (id === "route-returned") {
-    return completeRoute(
-      startRoute(
-        {
-          ...base,
-          r: { ...base.r, scrap: 120, power: 16 },
-          activePanel: "routes",
-          firstPrompts: { ...base.firstPrompts, routes: true }
-        },
-        "sump_dive"
-      )
+  if (id === "workbench") {
+    const routeState = startRoute(
+      {
+        ...base,
+        r: { ...base.r, scrap: 120, power: 16 },
+        activePanel: "workbench",
+        firstPrompts: { ...base.firstPrompts, routes: true }
+      },
+      "sump_dive"
     );
+    return routeState.activeRoute
+      ? {
+          ...routeState,
+          activeRoute: {
+            ...routeState.activeRoute,
+            msRemaining: Math.round(routeState.activeRoute.durationMs * 0.72)
+          }
+        }
+      : routeState;
+  }
+
+  if (id === "route-returned") {
+    const routeState = startRoute(
+      {
+        ...base,
+        r: { ...base.r, scrap: 120, power: 16, light: 40 },
+        activePanel: "routes",
+        firstPrompts: { ...base.firstPrompts, routes: true }
+      },
+      "sump_dive"
+    );
+    const tuned = completeWorkbenchCalibration(
+      completeWorkbenchCalibration(routeState, "pressure_stabilizer", {
+        valveSetting: 62
+      }),
+      "light_charge_balance",
+      { balanceSetting: 42 }
+    );
+    return completeRoute(tuned);
   }
 
   if (id === "loadout") {

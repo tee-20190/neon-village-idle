@@ -177,10 +177,120 @@ export interface RigState {
   activeFrame: RigFrameId;
 }
 
+export type CalibrationPuzzleType =
+  | "pressure_stabilizer"
+  | "charge_routing"
+  | "light_charge_balance"
+  | "route_signal_decode"
+  | "kit_packing";
+export type CalibrationGradeId =
+  | "unstable"
+  | "functional"
+  | "clean"
+  | "fine"
+  | "perfect";
+export type MachineSignalSourceType = "route" | "timer" | "challenge" | "prestige" | "atlas";
+export type MachineSignalType =
+  | "pressure"
+  | "charge"
+  | "light"
+  | "cogs"
+  | "route"
+  | "kit"
+  | "atlas";
+export type CalibrationRewardType =
+  | "speed"
+  | "quality"
+  | "choice"
+  | "preview"
+  | "stability"
+  | "mastery"
+  | "cosmetic";
+
+export interface MachineSignal {
+  id: string;
+  sourceType: MachineSignalSourceType;
+  sourceId: string;
+  signalType: MachineSignalType;
+  intensity: number;
+  instability: number;
+  tags: string[];
+  expiresAt: number | null;
+}
+
+export interface CalibrationReward {
+  id: string;
+  targetSourceId: string;
+  rewardType: CalibrationRewardType;
+  magnitude: number;
+  duration: "route" | "timer" | "instant" | "persistent";
+  capGroup: string;
+  description: string;
+  ledgerText: string;
+}
+
+export interface WorkbenchSession {
+  sessionId: string;
+  puzzleType: CalibrationPuzzleType;
+  sourceType: MachineSignalSourceType;
+  sourceId: string;
+  startTime: number;
+  endTime: number;
+  score: number;
+  grade: CalibrationGradeId;
+  inputHistory: {
+    valveSetting?: number;
+    target?: number;
+    safeMin?: number;
+    safeMax?: number;
+    chargePath?: string;
+    balanceSetting?: number;
+    decodedSignal?: string;
+    kitItems?: string[];
+    presetId?: string;
+  };
+  selectedTool: string;
+  generatedModifiers: string[];
+  rewardPreview: string;
+  finalReward: CalibrationReward | null;
+}
+
+export interface RouteCalibrationState {
+  runId: string;
+  slotCapacity: number;
+  slotsUsed: number;
+  signals: MachineSignal[];
+  sessions: WorkbenchSession[];
+  rewards: CalibrationReward[];
+  resolvedSignalIds: string[];
+  speedBoost: number;
+  qualityBoost: number;
+  choiceBoost: number;
+  previewBoost: number;
+  stabilityBoost: number;
+  masteryBoost: number;
+  previewText: string | null;
+  ledgerEntries: string[];
+}
+
 export interface ActiveRoute {
   routeId: string;
   durationMs: number;
   msRemaining: number;
+  calibration: RouteCalibrationState;
+}
+
+export interface RouteCalibrationSummary {
+  speedBoost: number;
+  slotsUsed: number;
+  slotCapacity: number;
+  gradeLabel: string;
+  ledgerText: string;
+  previewText: string | null;
+  qualityBoost: number;
+  choiceBoost: number;
+  stabilityBoost: number;
+  masteryBoost: number;
 }
 
 export interface RouteReturnSummary {
@@ -191,6 +301,7 @@ export interface RouteReturnSummary {
   firstClear: boolean;
   foundEquipmentLabel: string | null;
   foundRigLabel: string | null;
+  calibration: RouteCalibrationSummary | null;
 }
 
 export type AscensionTrait =
@@ -275,9 +386,127 @@ export interface SettingsState {
   sound: boolean;
 }
 
+export interface CalibrationPuzzleDefinition {
+  id: CalibrationPuzzleType;
+  name: string;
+  type: MachineSignalType;
+  difficulty: number;
+  durationRange: [number, number];
+  targetRules: string;
+  scoringRules: string[];
+  validRouteTags: string[];
+  rewardCategories: CalibrationRewardType[];
+  unlockRequirements: string[];
+  accessibilitySettings: string[];
+}
+
+export interface GearItem {
+  id: string;
+  slot: "lamp" | "gloves" | "mask" | "satchel" | "compass" | "tuningFork" | "routeCoat";
+  name: string;
+  tier: number;
+  description: string;
+  puzzleModifiers: string[];
+  routeModifiers: string[];
+  prestigePersistence: boolean;
+  visualState: string;
+  unlockSource: string;
+}
+
+export interface OperatorProfile {
+  callsign: string;
+  handsState: string;
+  equippedGear: {
+    lamp: string;
+    gloves: string;
+    compass: string;
+    tuningFork: string;
+    satchel: string;
+    routeCoat: string;
+  };
+  gearInventory: string[];
+  routeHistory: string[];
+  prestigeMarks: string[];
+  ledgerEntries: string[];
+  knownSignals: string[];
+  puzzleMastery: Record<CalibrationPuzzleType, number>;
+  atlasAnnotations: string[];
+  toolWear: Record<string, number>;
+}
+
+export interface WorkbenchLedgerEntry {
+  id: string;
+  t: number;
+  text: string;
+  sourceId: string;
+  grade: CalibrationGradeId;
+}
+
+export interface WorkbenchAtlasTier {
+  tier: number;
+  label: string;
+  signal: string;
+  status: "active" | "silhouette" | "unknown";
+}
+
+export type WorkbenchMemoryChoiceId =
+  | "steady_hands"
+  | "atlas_listener"
+  | "route_tailor";
+
+export interface WorkbenchPersistentModifiers {
+  qualityBonus: number;
+  stabilityBonus: number;
+  previewBonus: number;
+}
+
+export interface WorkbenchAutomationRule {
+  id: string;
+  label: string;
+  condition: string;
+  puzzleType: CalibrationPuzzleType;
+  minMastery: number;
+  presetId: string;
+  enabled: boolean;
+}
+
+export interface WorkbenchPreset {
+  id: string;
+  label: string;
+  puzzleType: CalibrationPuzzleType;
+  input: {
+    valveSetting?: number;
+    chargePath?: string;
+    balanceSetting?: number;
+    decodedSignal?: string;
+    kitItems?: string[];
+    presetId?: string;
+  };
+}
+
+export interface WorkbenchState {
+  operator: OperatorProfile;
+  sessions: WorkbenchSession[];
+  ledgerEntries: WorkbenchLedgerEntry[];
+  atlas: {
+    tiers: WorkbenchAtlasTier[];
+    fragments: Record<string, number>;
+    lastFlicker: string | null;
+  };
+  automation: {
+    enabled: boolean;
+    presets: WorkbenchPreset[];
+    rules: WorkbenchAutomationRule[];
+  };
+  pendingMemoryChoice: boolean;
+  selectedMemory: WorkbenchMemoryChoiceId | null;
+  persistentModifiers: WorkbenchPersistentModifiers;
+}
+
 export type PanelId =
   | "works"
   | "routes"
+  | "workbench"
   | "refinery"
   | "workshop"
   | "light"
@@ -328,6 +557,7 @@ export interface GameState {
   completedRoutes: Record<string, number>;
   activeRoute: ActiveRoute | null;
   lastRouteReturn: RouteReturnSummary | null;
+  workbench: WorkbenchState;
   // Refinery: per-recipe enabled flag and allocation 0..1 of its capacity
   refinery: Record<string, { enabled: boolean; allocation: number }>;
   // Light soft cap stage (recomputed)

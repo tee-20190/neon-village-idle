@@ -6,6 +6,7 @@ import { ResourceBar } from "./ResourceBar";
 import { RoutePanel } from "./RoutePanel";
 import { Stage } from "./Stage";
 import { isWorkshopTabUnlocked, Tabs } from "./Tabs";
+import { WorkbenchPanel } from "./WorkbenchPanel";
 import { completeRoute, dismissTitle, initialState, manualWork, startRoute } from "../sim/engine";
 
 afterEach(() => {
@@ -101,6 +102,28 @@ describe("first-cycle cleanup truthfulness", () => {
     expect(screen.getByText(/New rig recovered:/)).toBeTruthy();
     expect(screen.getByText(/Coil Basket/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Review Gear" })).toBeTruthy();
+  });
+
+  it("mounts the Workbench pressure tune and dispatches a real calibration action", () => {
+    let state = dismissTitle(initialState());
+    state = { ...state, r: { ...state.r, scrap: 100, power: 20 } };
+    state = startRoute(state, "sump_dive");
+    const dispatch = vi.fn();
+
+    render(<WorkbenchPanel state={state} dispatch={dispatch} />);
+
+    expect(screen.getByRole("heading", { name: /Workbench/ })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: /Pressure Stabilizer/ })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: /Charge Routing/ })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: /Kit Packing/ })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Apply Calibration" }));
+    expect(dispatch).toHaveBeenCalledTimes(1);
+
+    const action = dispatch.mock.calls[0][0];
+    const next = action(state);
+    expect(next.activeRoute?.calibration.slotsUsed).toBe(1);
+    expect(next.workbench.ledgerEntries.length).toBe(1);
   });
 
   it("renders route returns as a small dismissible topbar notice", () => {

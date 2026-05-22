@@ -165,6 +165,12 @@ const STATES: readonly StateSpec[] = [
     waitForSelector: ".wta-card.is-route-active"
   },
   {
+    id: "combined-workbench",
+    label: "Combined prototype Workbench",
+    query: { qaState: "workbench" },
+    waitForSelector: ".wta-workbench"
+  },
+  {
     id: "combined-route-returned",
     label: "Combined prototype route returned",
     query: { qaState: "route-returned" },
@@ -741,7 +747,7 @@ function runLayoutChecks(): LayoutReport {
     const tokenChecks: Array<{ readonly id: string; readonly pattern: RegExp }> = [
       {
         id: "debug-token-visible",
-        pattern: /\b(debug|hitbox|wireframe|workbench|todo|fixme)\b/i
+        pattern: /\b(debug|hitbox|wireframe|todo|fixme)\b/i
       },
       { id: "placeholder-token-visible", pattern: /\bplaceholder\b/i },
       { id: "raw-id-token-visible", pattern: /\b[a-z]+_[a-z0-9_]+\b/ }

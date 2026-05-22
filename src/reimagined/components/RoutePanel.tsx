@@ -155,6 +155,20 @@ function LastRouteReturn({
             </span>
           ))}
       </div>
+      {summary.calibration && (
+        <div className="wta-calibration-return">
+          <strong>{summary.calibration.gradeLabel}</strong>
+          <span>
+            Workbench tuning: +{Math.round(summary.calibration.speedBoost * 100)}% route speed.
+          </span>
+          <span>
+            Quality +{Math.round(summary.calibration.qualityBoost * 100)}% / Choice +{Math.round(summary.calibration.choiceBoost * 100)}% / Stability +{Math.round(summary.calibration.stabilityBoost * 100)}%.
+          </span>
+          {summary.calibration.previewText ? (
+            <span>{summary.calibration.previewText}</span>
+          ) : null}
+        </div>
+      )}
       {(summary.foundEquipmentLabel || summary.foundRigLabel) && (
         <div className="wta-stack wta-recovered-stack">
           {summary.foundEquipmentLabel && (
@@ -230,6 +244,24 @@ function ActiveRoute({
         <div style={{ width: `${Math.max(0, Math.min(1, progress)) * 100}%` }} />
       </div>
       <div className="wta-card-meta">Expected haul: {formatRewardLine(route.reward)}</div>
+      {state.activeRoute?.calibration && (
+        <div className="wta-card-meta">
+          Workbench: {state.activeRoute.calibration.slotsUsed}/
+          {state.activeRoute.calibration.slotCapacity} calibration slot
+          {state.activeRoute.calibration.speedBoost > 0
+            ? `, +${Math.round(state.activeRoute.calibration.speedBoost * 100)}% speed`
+            : ""}
+          {state.activeRoute.calibration.qualityBoost > 0
+            ? `, +${Math.round(state.activeRoute.calibration.qualityBoost * 100)}% quality`
+            : ""}
+          {state.activeRoute.calibration.choiceBoost > 0
+            ? `, +${Math.round(state.activeRoute.calibration.choiceBoost * 100)}% choice`
+            : ""}
+          {state.activeRoute.calibration.stabilityBoost > 0
+            ? `, +${Math.round(state.activeRoute.calibration.stabilityBoost * 100)}% stability`
+            : ""}
+        </div>
+      )}
     </div>
   );
 }

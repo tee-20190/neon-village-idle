@@ -1,7 +1,13 @@
 // Save/load to localStorage with versioned migrations.
 
 import { CURRENT_SCHEMA, initialState } from "./engine";
-import type { GameState, RigState } from "./types";
+import { mergeRouteCalibration, mergeWorkbenchState } from "./workbench";
+import type {
+  GameState,
+  RigState,
+  RouteCalibrationSummary,
+  RouteReturnSummary
+} from "./types";
 
 export const STORAGE_KEY = "wta_combined_prototype_v2";
 
@@ -86,9 +92,8 @@ function migrate(raw: unknown): GameState | null {
       ...((data.completedRoutes as GameState["completedRoutes"]) ?? {})
     },
     activeRoute,
-    lastRouteReturn:
-      (data.lastRouteReturn as GameState["lastRouteReturn"] | undefined) ??
-      fresh.lastRouteReturn,
+    lastRouteReturn: migrateLastRouteReturn(data.lastRouteReturn),
+    workbench: mergeWorkbenchState(data.workbench as Partial<GameState["workbench"]>),
     ascension: {
       ...fresh.ascension,
       ...((data.ascension as Partial<GameState["ascension"]>) ?? {}),
@@ -163,10 +168,53 @@ function migrateActiveRoute(raw: unknown): GameState["activeRoute"] {
     return {
       routeId: route.routeId,
       durationMs: route.durationMs,
-      msRemaining: route.msRemaining
+      msRemaining: route.msRemaining,
+      calibration: mergeRouteCalibration(route.calibration, route.routeId)
     };
   }
   return null;
+}
+
+function migrateLastRouteReturn(raw: unknown): GameState["lastRouteReturn"] {
+  if (!raw || typeof raw !== "object") return null;
+  const summary = raw as Partial<RouteReturnSummary>;
+  if (
+    typeof summary.routeId !== "string" ||
+    typeof summary.routeLabel !== "string" ||
+    typeof summary.completedCount !== "number"
+  ) {
+    return null;
+  }
+  return {
+    routeId: summary.routeId,
+    routeLabel: summary.routeLabel,
+    reward: summary.reward ?? {},
+    completedCount: summary.completedCount,
+    firstClear: Boolean(summary.firstClear),
+    foundEquipmentLabel: summary.foundEquipmentLabel ?? null,
+    foundRigLabel: summary.foundRigLabel ?? null,
+    calibration: migrateRouteCalibrationSummary(summary.calibration)
+  };
+}
+
+function migrateRouteCalibrationSummary(raw: unknown): RouteCalibrationSummary | null {
+  if (!raw || typeof raw !== "object") return null;
+  const summary = raw as Partial<RouteCalibrationSummary>;
+  return {
+    speedBoost: typeof summary.speedBoost === "number" ? summary.speedBoost : 0,
+    slotsUsed: typeof summary.slotsUsed === "number" ? summary.slotsUsed : 0,
+    slotCapacity:
+      typeof summary.slotCapacity === "number" && summary.slotCapacity > 0
+        ? summary.slotCapacity
+        : 1,
+    gradeLabel: typeof summary.gradeLabel === "string" ? summary.gradeLabel : "Calibration",
+    ledgerText: typeof summary.ledgerText === "string" ? summary.ledgerText : "Calibration filed.",
+    previewText: typeof summary.previewText === "string" ? summary.previewText : null,
+    qualityBoost: typeof summary.qualityBoost === "number" ? summary.qualityBoost : 0,
+    choiceBoost: typeof summary.choiceBoost === "number" ? summary.choiceBoost : 0,
+    stabilityBoost: typeof summary.stabilityBoost === "number" ? summary.stabilityBoost : 0,
+    masteryBoost: typeof summary.masteryBoost === "number" ? summary.masteryBoost : 0
+  };
 }
 
 function mergeRigs(fresh: RigState, raw: Partial<RigState>): RigState {
@@ -187,6 +235,7 @@ function isValidPanel(panel: unknown): panel is GameState["activePanel"] {
   return (
     panel === "works" ||
     panel === "routes" ||
+    panel === "workbench" ||
     panel === "refinery" ||
     panel === "workshop" ||
     panel === "light" ||

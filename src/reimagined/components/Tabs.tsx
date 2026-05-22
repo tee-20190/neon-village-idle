@@ -29,6 +29,13 @@ const TABS: {
     pulseFlag: "routes"
   },
   {
+    id: "workbench",
+    label: "Workbench",
+    group: "systems",
+    unlock: (s) => Boolean(s.activeRoute) || s.lifetime.routes > 0,
+    hideWhenLocked: true
+  },
+  {
     id: "refinery",
     label: "Refinery",
     group: "core",

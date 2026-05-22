@@ -8,6 +8,7 @@ import {
   canAscend,
   canBuyUpgrade,
   canStartRoute,
+  completePressureCalibration,
   completeRoute,
   defaultRng,
   dismissTitle,
@@ -49,10 +50,11 @@ describe("WTA sim - initial state", () => {
     expect(s.fixers[0].name).toBe("Tib");
     expect(s.r.scrap).toBe(0);
     expect(s.hasSeenTitle).toBe(false);
-    expect(s.v).toBe(2);
+    expect(s.v).toBe(4);
     expect(s.cycle).toBe(1);
     expect(s.settings.reducedMotion).toBe(false);
     expect(s.rigs.inventoryIds).toContain("lanternGovernor");
+    expect(s.workbench.operator.callsign).toBe("Kettle-9");
   });
 });
 
@@ -209,6 +211,33 @@ describe("routes and projects", () => {
     expect(s.lastRouteReturn?.foundRigLabel).toBe("Coil Basket");
   });
 
+  it("lets the Workbench pressure stabilizer apply a capped route-local speed reward", () => {
+    let s = initialState();
+    s = { ...s, r: { ...s.r, scrap: 100, power: 20 } };
+    s = startRoute(s, "sump_dive");
+    const beforeRemaining = s.activeRoute?.msRemaining ?? 0;
+
+    s = completePressureCalibration(s, 62);
+
+    expect(s.activeRoute?.calibration.slotsUsed).toBe(1);
+    expect(s.activeRoute?.calibration.speedBoost).toBeGreaterThan(0);
+    expect(s.activeRoute?.calibration.speedBoost).toBeLessThanOrEqual(0.15);
+    expect(s.activeRoute?.msRemaining ?? 0).toBeLessThan(beforeRemaining);
+    expect(s.workbench.sessions).toHaveLength(1);
+    expect(s.workbench.ledgerEntries[0].text).toContain("Pressure");
+
+    const afterFirstTune = s;
+    s = completePressureCalibration(s, 62);
+    expect(s.activeRoute?.calibration.slotsUsed).toBe(1);
+    expect(s.activeRoute?.calibration.speedBoost).toBe(
+      afterFirstTune.activeRoute?.calibration.speedBoost
+    );
+
+    s = completeRoute(s);
+    expect(s.lastRouteReturn?.calibration?.speedBoost).toBeGreaterThan(0);
+    expect(s.lastRouteReturn?.calibration?.ledgerText).toContain("route speed");
+  });
+
   it("project scripts unlock route automation", () => {
     let s = initialState();
     s = {
@@ -278,7 +307,8 @@ describe("payoff truthfulness", () => {
         completedCount: 3,
         firstClear: false,
         foundEquipmentLabel: null,
-        foundRigLabel: null
+        foundRigLabel: null,
+        calibration: null
       }
     };
 
@@ -364,7 +394,7 @@ describe("save / load", () => {
     clearSave();
   });
 
-  it("migrates the v1 combined prototype key into schema v2", () => {
+  it("migrates the v1 combined prototype key into schema v4", () => {
     clearSave();
     const legacy = {
       ...initialState(),
@@ -376,11 +406,12 @@ describe("save / load", () => {
     localStorage.setItem("wta_combined_prototype_v1", JSON.stringify(legacy));
     const loaded = loadState();
     expect(loaded).not.toBeNull();
-    expect(loaded!.v).toBe(2);
+    expect(loaded!.v).toBe(4);
     expect(loaded!.r.scrap).toBe(77);
     expect(loaded!.settings.sound).toBe(true);
     expect(loaded!.ascension.turns).toBe(0);
     expect(loaded!.projects.pumphouse_clock).toBe(true);
+    expect(loaded!.workbench.operator.equippedGear.gloves).toBe("canvas_gloves");
     clearSave();
   });
 

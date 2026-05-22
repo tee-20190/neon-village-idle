@@ -39,7 +39,10 @@ offline progress, migration from legacy prototype keys, settings/reduced motion,
 Stats, readability cleanup, stabilized next-action guidance, route-return
 summary cards and physical Stage handoff, equipment/rig/project compare previews, reset confirmation,
 early tab simplification, crank anti-spam tuning, a real Turns Above cycle-2
-speed hook, and a state-reactive Gearwell Stage with route spine, reservoirs,
+speed hook, the full optional Workbench / Calibration Layer with five short
+puzzles, capped route-local speed/quality/choice/stability/preview outcomes,
+operator gear identity, prestige memory choices, Atlas fragments, mastery
+automation, and a state-reactive Gearwell Stage with route spine, reservoirs,
 rig sockets, project plates, route-return stamp, ascend-ready charge posture,
 and cycle-memory marks.
 
@@ -207,6 +210,8 @@ Read on demand; never act on alone. Each represents a decision moment whose outc
 | [`research/FIRST_CYCLE_OVERHAUL_2026_05_22.md`](research/FIRST_CYCLE_OVERHAUL_2026_05_22.md) | 2026-05-22 | Codex first-cycle overhaul audit and proof packet. Records ranked blockers, implementation passes, first-cycle milestone timings, browser/visual proof, remaining risks, and the exact next human playtest script. |
 | [`research/GEARWELL_VISUAL_IDENTITY_PROOF_2026_05_22.md`](research/GEARWELL_VISUAL_IDENTITY_PROOF_2026_05_22.md) | 2026-05-22 | Codex visual-system proof for the reimagined Gearwell Stage. Records the derived `StageVisualModel`, route spine, reservoirs, rig sockets, project plates, route-return stamp, ascend-ready state, cycle-memory marks, QA states, screenshots, proof commands, and remaining art/ceremony risks. |
 | [`research/ROUTE_RETURN_VISUAL_PASS_2026_05_22.md`](research/ROUTE_RETURN_VISUAL_PASS_2026_05_22.md) | 2026-05-22 | Codex route-return visual pass. Records the Gemini route-return reference decision, SVG/CSS-only implementation, route spine flash, manifest card, reward handoff, persistent memory mark, reduced-motion still proof, visual QA screenshots, commands run, and remaining risks. |
+| [`research/WORKBENCH_V0_1_2026_05_22.md`](research/WORKBENCH_V0_1_2026_05_22.md) | 2026-05-22 | Workbench v0.1 implementation record. Adds sim-owned pressure calibration, route-local capped speed reward, Workbench panel, operator/gloves/ledger identity, Atlas teaser, route-return calibration impact, save schema v3, tests, visual QA, and browser proof. |
+| [`research/WORKBENCH_FULL_IMPLEMENTATION_2026_05_22.md`](research/WORKBENCH_FULL_IMPLEMENTATION_2026_05_22.md) | 2026-05-22 | Full Workbench / Calibration Layer implementation record. Covers five puzzle types, capped local rewards, operator gear and tool wear, prestige marks and memory choice, Ascension Atlas fragments, mastery automation, proof commands, risks, and the post-implementation human playtest checklist. |
 
 ---
 

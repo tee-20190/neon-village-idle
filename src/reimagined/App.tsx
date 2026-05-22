@@ -16,6 +16,7 @@ import { Ticker } from "./components/Ticker";
 import { TitleOverlay } from "./components/TitleOverlay";
 import { WorkshopPanel } from "./components/WorkshopPanel";
 import { StatsPanel } from "./components/StatsPanel";
+import { WorkbenchPanel } from "./components/WorkbenchPanel";
 import { NextActionBar } from "./components/NextActionBar";
 import { OfflineModal } from "./components/OfflineModal";
 import { SettingsMenu } from "./components/SettingsMenu";
@@ -161,6 +162,15 @@ function renderPanel(
     case "routes":
       return (
         <RoutePanel
+          state={state}
+          dispatch={dispatch}
+          objectiveTargetId={objectiveTargetId}
+          highlightTargetId={highlightTargetId}
+        />
+      );
+    case "workbench":
+      return (
+        <WorkbenchPanel
           state={state}
           dispatch={dispatch}
           objectiveTargetId={objectiveTargetId}
