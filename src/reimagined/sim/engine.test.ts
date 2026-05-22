@@ -18,6 +18,7 @@ import {
   manualWork,
   manualWorkPreview,
   pendingCogs,
+  getNextAction,
   saveRigFrame,
   saveLoadoutFrame,
   applyRigFrame,
@@ -330,5 +331,61 @@ describe("dispatching jobs", () => {
     const b = JOBS.deep_haul;
     expect(b.durationMs).toBeGreaterThan(a.durationMs);
     expect(b.baseScrap).toBeGreaterThan(a.baseScrap);
+  });
+});
+
+describe("next action guidance", () => {
+  it("prioritizes hiring over routine idle-fixer reminders", () => {
+    let s = dismissTitle(initialState());
+    s = {
+      ...s,
+      r: { ...s.r, scrap: 8 },
+      fixers: s.fixers.map((f) => ({
+        ...f,
+        jobId: null,
+        jobProgress: -1,
+        jobMsRemaining: 0
+      }))
+    };
+
+    expect(getNextAction(s)).toBe("Hire another Fixer to parallelize The Works.");
+  });
+
+  it("keeps the early refinery objective stable as fixers cycle", () => {
+    const base = dismissTitle(initialState());
+    const idle = {
+      ...base,
+      r: { ...base.r, scrap: 12 },
+      fixers: [
+        {
+          ...base.fixers[0],
+          jobId: null,
+          jobProgress: -1,
+          jobMsRemaining: 0
+        },
+        {
+          ...base.fixers[0],
+          id: "fx_2",
+          name: "Nix",
+          jobId: null,
+          jobProgress: -1,
+          jobMsRemaining: 0
+        }
+      ]
+    };
+    const busy = {
+      ...idle,
+      fixers: idle.fixers.map((f) => ({
+        ...f,
+        jobId: "pick_scrap",
+        jobProgress: 0.35,
+        jobMsRemaining: 2600
+      }))
+    };
+
+    expect(getNextAction(idle)).toBe(
+      "Bank 25 Scrap for the Refinery; keep fixers dispatched while the crank fills gaps."
+    );
+    expect(getNextAction(busy)).toBe(getNextAction(idle));
   });
 });

@@ -1540,11 +1540,11 @@ export function getNextAction(state: GameState): string {
   if (state.manual.clicks < 3 && state.r.scrap < 8) {
     return "Pull the Hand Crank for immediate Scrap.";
   }
-  if (state.fixers.some((f) => f.jobMsRemaining <= 0) && state.r.scrap < 25) {
-    return "Dispatch idle fixers on the best unlocked job.";
-  }
   if (state.r.scrap >= 8 && state.fixers.length < 2) {
     return "Hire another Fixer to parallelize The Works.";
+  }
+  if (state.r.scrap < 25 && !state.refinery.scrap_to_power.enabled) {
+    return "Bank 25 Scrap for the Refinery; keep fixers dispatched while the crank fills gaps.";
   }
   if (state.r.scrap >= 25 && !state.refinery.scrap_to_power.enabled) {
     return "Open the Refinery and enable Scrap to Power.";
