@@ -14,13 +14,21 @@ import {
 } from "../sim/engine";
 import { fmt, fmtDuration } from "../format";
 import type { GameAction } from "../useGame";
+import { formatMissingLine } from "./resourceText";
 
 interface Props {
   state: GameState;
   dispatch: (action: GameAction) => void;
+  objectiveTargetId?: string;
+  highlightTargetId?: string | null;
 }
 
-export function WorksPanel({ state, dispatch }: Props) {
+export function WorksPanel({
+  state,
+  dispatch,
+  objectiveTargetId,
+  highlightTargetId
+}: Props) {
   const slots = maxFixerSlots(state);
   const idleFixers = state.fixers.filter((f) => f.jobMsRemaining <= 0);
   const manualPreview = manualWorkPreview(state);
@@ -35,7 +43,11 @@ export function WorksPanel({ state, dispatch }: Props) {
           once Power is online, each pull also throws a small spark into the ledger.
           It pays best on a steady beat; frantic pulls lose leverage.
         </p>
-        <div className="wta-clicker-card">
+        <div
+          className={objectiveClass("manual-crank", objectiveTargetId, highlightTargetId, "wta-clicker-card")}
+          data-objective-target="manual-crank"
+          tabIndex={objectiveTargetId === "manual-crank" ? -1 : undefined}
+        >
           <button
             type="button"
             className="wta-clicker-button"
@@ -102,6 +114,8 @@ export function WorksPanel({ state, dispatch }: Props) {
                 unlocked={unlocked}
                 state={state}
                 idleCount={idleFixers.length}
+                objectiveTargetId={objectiveTargetId}
+                highlightTargetId={highlightTargetId}
                 onDispatch={() => {
                   const f = idleFixers[0];
                   if (!f) return;
@@ -128,8 +142,19 @@ export function WorksPanel({ state, dispatch }: Props) {
             const owned = state.upgrades[id] ?? 0;
             const cost = upgradeCost(state, id);
             const canBuy = canBuyUpgrade(state, id);
+            const targetId = `upgrade-${id}`;
             return (
-              <div key={id} className="wta-card is-unlocked">
+              <div
+                key={id}
+                className={objectiveClass(
+                  targetId,
+                  objectiveTargetId,
+                  highlightTargetId,
+                  `wta-card ${canBuy ? "is-buildable" : "is-unaffordable"}`
+                )}
+                data-objective-target={targetId}
+                tabIndex={objectiveTargetId === targetId ? -1 : undefined}
+              >
                 <div className="wta-card-row">
                   <div>
                     <div className="wta-card-title">
@@ -148,7 +173,7 @@ export function WorksPanel({ state, dispatch }: Props) {
                     Cost: {fmt(cost, 0)} {def.costResource}
                   </span>
                   <button
-                    className="wta-card-button"
+                    className={`wta-card-button ${objectiveTargetId === targetId ? "is-primary-action" : ""}`}
                     disabled={!canBuy}
                     onClick={() => dispatch((s) => buyUpgrade(s, id))}
                   >
@@ -235,16 +260,32 @@ function JobCard({
   unlocked,
   state,
   idleCount,
+  objectiveTargetId,
+  highlightTargetId,
   onDispatch
 }: {
   job: JobDef;
   unlocked: boolean;
   state: GameState;
   idleCount: number;
+  objectiveTargetId?: string;
+  highlightTargetId?: string | null;
   onDispatch: () => void;
 }) {
+  const isDefaultJob = job.id === pickDefaultJob(state)?.id;
+  const targetId = isDefaultJob ? "jobs-best" : `job-${job.id}`;
+  const busyTime = nextBusyTime(state);
   return (
-    <div className={`wta-card ${unlocked ? "is-unlocked" : "is-locked"}`}>
+    <div
+      className={objectiveClass(
+        targetId,
+        objectiveTargetId,
+        highlightTargetId,
+        `wta-card ${unlocked ? "is-unlocked" : "is-locked"}`
+      )}
+      data-objective-target={targetId}
+      tabIndex={objectiveTargetId === targetId ? -1 : undefined}
+    >
       <div className="wta-card-row">
         <span className="wta-card-title">{job.label}</span>
         <span className="wta-card-meta">{fmtDuration(job.durationMs)}</span>
@@ -263,17 +304,37 @@ function JobCard({
         >
           {unlocked
             ? idleCount === 0
-              ? "All busy"
+              ? `Busy: ${fmtDuration(busyTime)}`
               : "Dispatch"
             : `Locked - ${job.unlockResource} ${job.unlockAmount}`}
         </button>
       </div>
       {!unlocked && job.unlockResource && (
-        <div className="wta-card-meta">
-          {state.r[job.unlockResource].toFixed(0)} / {job.unlockAmount}{" "}
-          {job.unlockResource}
+        <div className="wta-missing-costs">
+          {formatMissingLine({
+            resource: job.unlockResource,
+            need: job.unlockAmount,
+            have: state.r[job.unlockResource],
+            missing: Math.max(0, job.unlockAmount - state.r[job.unlockResource])
+          })}
         </div>
       )}
     </div>
   );
+}
+
+function nextBusyTime(state: GameState): number {
+  const busy = state.fixers
+    .filter((fixer) => fixer.jobMsRemaining > 0)
+    .map((fixer) => fixer.jobMsRemaining);
+  return busy.length ? Math.min(...busy) : 0;
+}
+
+function objectiveClass(
+  targetId: string,
+  objectiveTargetId: string | undefined,
+  highlightTargetId: string | null | undefined,
+  base: string
+): string {
+  return `${base} ${objectiveTargetId === targetId ? "is-objective-target" : ""} ${highlightTargetId === targetId ? "is-objective-flash" : ""}`;
 }

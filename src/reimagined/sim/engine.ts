@@ -3,6 +3,7 @@
 
 import {
   ASCENSION_PERKS,
+  ASCENSION_PERK_ORDER,
   ASCEND_CHARGE_THRESHOLD,
   ASCEND_HEIGHT_THRESHOLD,
   ASCEND_INSIGHT_THRESHOLD,
@@ -13,6 +14,7 @@ import {
   MOD_IDS,
   PRESSURE,
   PROJECTS,
+  PROJECT_ORDER,
   PROMPT_THRESHOLDS,
   RARITY_WEIGHTS,
   RECIPES,
@@ -49,6 +51,28 @@ import type {
 } from "./types";
 
 export const CURRENT_SCHEMA = 2;
+
+export interface NextActionTarget {
+  text: string;
+  cta: string;
+  panel: GameState["activePanel"];
+  targetId: string;
+  priority:
+    | "enter"
+    | "route-return"
+    | "ascend"
+    | "cogs"
+    | "unlock"
+    | "loadout"
+    | "route"
+    | "workshop"
+    | "hire"
+    | "refinery"
+    | "crank"
+    | "wait"
+    | "optimize";
+  tone: "normal" | "ready" | "urgent" | "reward";
+}
 
 // ---------- RNG ----------
 export type RNG = () => number;
@@ -1606,38 +1630,225 @@ export function toggleSound(state: GameState): GameState {
 }
 
 export function getNextAction(state: GameState): string {
-  if (!state.hasSeenTitle) return "Enter The Works.";
-  if (state.manual.clicks < 3 && state.r.scrap < 8) {
-    return "Pull the Hand Crank for immediate Scrap.";
+  return getNextActionTarget(state).text;
+}
+
+export function getNextActionTarget(state: GameState): NextActionTarget {
+  if (!state.hasSeenTitle) {
+    return {
+      text: "Enter The Works.",
+      cta: "Enter",
+      panel: "works",
+      targetId: "title-enter",
+      priority: "enter",
+      tone: "normal"
+    };
   }
+
+  if (isFreshPostAscension(state)) {
+    return {
+      text: `Turn ${toRoman(state.cycle)} remembered. Spend Cogs, then restart The Works.`,
+      cta: "Spend Cogs",
+      panel: "ascend",
+      targetId: bestAffordablePerkTarget(state) ?? "perk-scrap_bonus",
+      priority: "cogs",
+      tone: "ready"
+    };
+  }
+
+  if (canAscend(state)) {
+    return {
+      text: `Major Expedition ready. Begin the climb for +${pendingCogs(state)} Cog${pendingCogs(state) === 1 ? "" : "s"} and +${pendingTurns(state)} Turns Above.`,
+      cta: "Go to Expedition",
+      panel: "ascend",
+      targetId: "ascend-ready",
+      priority: "ascend",
+      tone: "urgent"
+    };
+  }
+
   if (state.activeRoute) {
     const route = ROUTES[state.activeRoute.routeId];
-    return route
-      ? `${route.label} is out. Tune jobs, refinery, and loadouts while it returns.`
-      : "A route is active.";
+    return {
+      text: route
+        ? `${route.label} is out. Use the wait on refinery, jobs, and loadouts.`
+        : "A route is active. Use the wait on refinery, jobs, and loadouts.",
+      cta: "Watch route",
+      panel: "routes",
+      targetId: state.activeRoute ? `route-active-${state.activeRoute.routeId}` : "routes-active",
+      priority: "wait",
+      tone: "normal"
+    };
   }
-  if (state.lifetime.routes > 0 && state.r.insight < 4) {
-    return "Route proof returned. Equip the new gear, then send another Sump run for Workshop Insight.";
+
+  if (
+    state.lastRouteReturn &&
+    state.activePanel !== "routes" &&
+    !(state.activePanel === "loadout" && state.inventory.length > 0)
+  ) {
+    return {
+      text: "Route returned. Review rewards and inspect any recovered gear.",
+      cta: "Review rewards",
+      panel: "routes",
+      targetId: "route-return",
+      priority: "route-return",
+      tone: "reward"
+    };
   }
+
+  const affordablePerkTarget = bestAffordablePerkTarget(state);
+  if (affordablePerkTarget) {
+    return {
+      text: "Cogs are banked. Buy a permanent perk before rebuilding the cycle.",
+      cta: "Spend Cogs",
+      panel: "ascend",
+      targetId: affordablePerkTarget,
+      priority: "cogs",
+      tone: "ready"
+    };
+  }
+
+  const buildableProject = bestBuildableProjectId(state);
+  if (buildableProject) {
+    const project = PROJECTS[buildableProject];
+    return {
+      text: `${project.label} is buildable. Bring this machinery online now.`,
+      cta: "Open Workshop",
+      panel: "workshop",
+      targetId: `project-${buildableProject}`,
+      priority: "workshop",
+      tone: "ready"
+    };
+  }
+
+  if (state.inventory.length > 0) {
+    const item = state.inventory[0];
+    return {
+      text: `New gear recovered: ${equipmentLabel(item)}. Equip it before the next route.`,
+      cta: "Open Loadout",
+      panel: "loadout",
+      targetId: "loadout-best",
+      priority: "loadout",
+      tone: "reward"
+    };
+  }
+
+  const routeId = bestStartableRouteId(state);
+  if (routeId) {
+    const route = ROUTES[routeId];
+    return {
+      text: `${route.label} is affordable. Dispatch it for Height and Insight.`,
+      cta: "Dispatch route",
+      panel: "routes",
+      targetId: `route-${routeId}`,
+      priority: "route",
+      tone: "ready"
+    };
+  }
+
   if (state.r.scrap >= 8 && state.fixers.length < 2) {
-    return "Hire another Fixer to parallelize The Works.";
+    return {
+      text: "Hire another Fixer to parallelize The Works.",
+      cta: "Hire Fixer",
+      panel: "works",
+      targetId: "upgrade-fixer_slot",
+      priority: "hire",
+      tone: "ready"
+    };
   }
-  if (state.r.scrap < 25 && !state.refinery.scrap_to_power.enabled) {
-    return "Bank 25 Scrap for the Refinery; keep fixers dispatched while the crank fills gaps.";
-  }
+
   if (state.r.scrap >= 25 && !state.refinery.scrap_to_power.enabled) {
-    return "Open the Refinery and enable Scrap to Power.";
+    return {
+      text: "Open the Refinery and enable Scrap to Power.",
+      cta: "Enable refinery",
+      panel: "refinery",
+      targetId: "recipe-scrap_to_power",
+      priority: "refinery",
+      tone: "ready"
+    };
   }
-  if (state.r.power >= 4 && !state.activeRoute && state.lifetime.routes === 0) {
-    return "Send the Sump Salvage Dive route.";
+
+  if (state.manual.clicks < 3 && state.r.scrap < 8) {
+    return {
+      text: "Pull the Hand Crank for immediate Scrap.",
+      cta: "Crank",
+      panel: "works",
+      targetId: "manual-crank",
+      priority: "crank",
+      tone: "normal"
+    };
   }
-  if (canAscend(state)) return "Begin the Major Expedition.";
-  if (state.r.insight >= 4 && !state.projects.coil_ledger) {
-    return state.projects.pumphouse_clock
-      ? "Build Coil Ledger to automate preferred routes."
-      : "Open Workshop and build Pumphouse Clock for real automation.";
+
+  if (state.r.scrap < 25 && !state.refinery.scrap_to_power.enabled) {
+    return {
+      text: "Bank 25 Scrap for the Refinery; keep fixers dispatched while the crank fills gaps.",
+      cta: "Crank",
+      panel: "works",
+      targetId: "manual-crank",
+      priority: "crank",
+      tone: "normal"
+    };
   }
-  return "Optimize jobs, refinery, routes, and loadouts for the next climb.";
+
+  return {
+    text: "Optimize jobs, refinery, routes, and loadouts for the next climb.",
+    cta: "Open Works",
+    panel: "works",
+    targetId: "jobs-best",
+    priority: "optimize",
+    tone: "normal"
+  };
+}
+
+function isFreshPostAscension(state: GameState): boolean {
+  return (
+    state.cycle > 1 &&
+    state.ascension.count > 0 &&
+    state.r.height <= 0 &&
+    state.r.insight <= 0 &&
+    state.r.charge <= 0 &&
+    state.r.cogs > 0
+  );
+}
+
+function bestAffordablePerkTarget(state: GameState): string | null {
+  if (state.r.cogs <= 0) return null;
+  const id = ASCENSION_PERK_ORDER.find((perkId) => {
+    const perk = ASCENSION_PERKS[perkId];
+    return Boolean(perk && state.r.cogs >= perk.cogCost);
+  });
+  return id ? `perk-${id}` : null;
+}
+
+function bestBuildableProjectId(state: GameState): string | null {
+  return PROJECT_ORDER.find((id) => canBuildProject(state, id)) ?? null;
+}
+
+function bestStartableRouteId(state: GameState): string | null {
+  for (let i = ROUTE_ORDER.length - 1; i >= 0; i--) {
+    const id = ROUTE_ORDER[i];
+    if (canStartRoute(state, id)) return id;
+  }
+  return null;
+}
+
+function toRoman(n: number): string {
+  const romans: [number, string][] = [
+    [10, "X"],
+    [9, "IX"],
+    [5, "V"],
+    [4, "IV"],
+    [1, "I"]
+  ];
+  let remaining = Math.max(1, Math.floor(n));
+  let out = "";
+  for (const [value, glyph] of romans) {
+    while (remaining >= value) {
+      out += glyph;
+      remaining -= value;
+    }
+  }
+  return out;
 }
 
 export function applyQaState(id: string): GameState {

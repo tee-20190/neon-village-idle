@@ -1,10 +1,11 @@
 import { ROUTES, ROUTE_ORDER } from "../sim/content";
-import type { GameState, Resources, RouteDef } from "../sim/types";
+import type { GameState, RouteDef } from "../sim/types";
 import {
   canStartRoute,
   formatRewardLine,
   isRouteUnlocked,
   routeDurationMs,
+  setPanel,
   setPreferredRoute,
   startRoute,
   toggleAutoRefinery,
@@ -12,13 +13,21 @@ import {
 } from "../sim/engine";
 import { fmt, fmtDuration } from "../format";
 import type { GameAction } from "../useGame";
+import { formatMissingLine, formatResources, getMissingCosts } from "./resourceText";
 
 interface Props {
   state: GameState;
   dispatch: (action: GameAction) => void;
+  objectiveTargetId?: string;
+  highlightTargetId?: string | null;
 }
 
-export function RoutePanel({ state, dispatch }: Props) {
+export function RoutePanel({
+  state,
+  dispatch,
+  objectiveTargetId,
+  highlightTargetId
+}: Props) {
   const activeRoute = state.activeRoute ? ROUTES[state.activeRoute.routeId] : null;
 
   return (
@@ -30,17 +39,31 @@ export function RoutePanel({ state, dispatch }: Props) {
           Insight, unlock projects, and turn Charge into a real Major Expedition.
         </p>
         {activeRoute ? (
-          <ActiveRoute state={state} route={activeRoute} />
+          <ActiveRoute
+            state={state}
+            route={activeRoute}
+            objectiveTargetId={objectiveTargetId}
+            highlightTargetId={highlightTargetId}
+          />
         ) : (
           <p className="wta-empty">No crew is out. Pick the strongest affordable route.</p>
         )}
-        {state.lastRouteReturn ? <LastRouteReturn state={state} /> : null}
+        {state.lastRouteReturn ? (
+          <LastRouteReturn
+            state={state}
+            dispatch={dispatch}
+            objectiveTargetId={objectiveTargetId}
+            highlightTargetId={highlightTargetId}
+          />
+        ) : null}
         <div className="wta-card-grid">
           {ROUTE_ORDER.map((id) => (
             <RouteCard
               key={id}
               route={ROUTES[id]}
               state={state}
+              objectiveTargetId={objectiveTargetId}
+              highlightTargetId={highlightTargetId}
               onStart={() => dispatch((s) => startRoute(s, id))}
             />
           ))}
@@ -91,41 +114,112 @@ export function RoutePanel({ state, dispatch }: Props) {
   );
 }
 
-function LastRouteReturn({ state }: { state: GameState }) {
+function LastRouteReturn({
+  state,
+  dispatch,
+  objectiveTargetId,
+  highlightTargetId
+}: {
+  state: GameState;
+  dispatch: (action: GameAction) => void;
+  objectiveTargetId?: string;
+  highlightTargetId?: string | null;
+}) {
   const summary = state.lastRouteReturn;
   if (!summary) return null;
+  const targetId = "route-return";
   return (
-    <div className="wta-card is-route-return">
+    <div
+      className={objectiveClass(
+        targetId,
+        objectiveTargetId,
+        highlightTargetId,
+        "wta-card is-route-return is-reward-card"
+      )}
+      data-objective-target={targetId}
+      tabIndex={objectiveTargetId === targetId ? -1 : undefined}
+    >
       <div className="wta-card-row">
-        <span className="wta-card-title">Last return: {summary.routeLabel}</span>
-        <span className="wta-card-meta">{summary.completedCount} return{summary.completedCount === 1 ? "" : "s"}</span>
+        <span className="wta-card-title">Route returned: {summary.routeLabel}</span>
+        <span className="wta-card-badge is-reward">
+          {summary.firstClear ? "First clear" : `${summary.completedCount} returns`}
+        </span>
       </div>
-      <div className="wta-card-desc">
-        Crew returned with {formatRewardLine(summary.reward)}.
-        {summary.firstClear ? " First clear bonus logged." : ""}
+      <div className="wta-reward-grid">
+        {Object.entries(summary.reward)
+          .filter(([, amount]) => (amount ?? 0) > 0)
+          .map(([resource, amount]) => (
+            <span key={resource} className={`wta-reward-chip is-${resource}`}>
+              <strong>+{fmt(amount ?? 0, 0)}</strong>
+              {resource}
+            </span>
+          ))}
       </div>
       {(summary.foundEquipmentLabel || summary.foundRigLabel) && (
-        <div className="wta-stack">
+        <div className="wta-stack wta-recovered-stack">
           {summary.foundEquipmentLabel && (
-            <span className="wta-card-meta">New gear: {summary.foundEquipmentLabel}</span>
+            <span className="wta-card-meta">New gear recovered: {summary.foundEquipmentLabel}</span>
           )}
           {summary.foundRigLabel && (
-            <span className="wta-card-meta">New rig: {summary.foundRigLabel}</span>
+            <span className="wta-card-meta">New rig recovered: {summary.foundRigLabel}</span>
           )}
         </div>
       )}
+      <div className="wta-card-row">
+        <span className="wta-card-desc">Payload landed at The Works. Review it before repeating the route.</span>
+        <div className="wta-row">
+          {summary.foundEquipmentLabel && (
+            <button
+              type="button"
+              className="wta-card-button is-primary-action"
+              onClick={() => dispatch((s) => setPanel(s, "loadout"))}
+            >
+              Review Gear
+            </button>
+          )}
+          {summary.foundRigLabel && (
+            <button
+              type="button"
+              className="wta-card-button"
+              onClick={() => dispatch((s) => setPanel(s, "workshop"))}
+            >
+              Inspect Rigs
+            </button>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
 
-function ActiveRoute({ state, route }: { state: GameState; route: RouteDef }) {
+function ActiveRoute({
+  state,
+  route,
+  objectiveTargetId,
+  highlightTargetId
+}: {
+  state: GameState;
+  route: RouteDef;
+  objectiveTargetId?: string;
+  highlightTargetId?: string | null;
+}) {
   const progress =
     state.activeRoute === null
       ? 0
       : 1 - state.activeRoute.msRemaining / Math.max(1, state.activeRoute.durationMs);
 
+  const targetId = `route-active-${route.id}`;
   return (
-    <div className="wta-card is-route-active">
+    <div
+      className={objectiveClass(
+        targetId,
+        objectiveTargetId,
+        highlightTargetId,
+        "wta-card is-route-active"
+      )}
+      data-objective-target={targetId}
+      tabIndex={objectiveTargetId === targetId ? -1 : undefined}
+    >
       <div className="wta-card-row">
         <span className="wta-card-title">{route.label}</span>
         <span className="wta-card-meta">
@@ -143,18 +237,53 @@ function ActiveRoute({ state, route }: { state: GameState; route: RouteDef }) {
 function RouteCard({
   route,
   state,
+  objectiveTargetId,
+  highlightTargetId,
   onStart
 }: {
   route: RouteDef;
   state: GameState;
+  objectiveTargetId?: string;
+  highlightTargetId?: string | null;
   onStart: () => void;
 }) {
   const unlocked = isRouteUnlocked(state, route);
   const canStart = canStartRoute(state, route.id);
   const returns = state.completedRoutes[route.id] ?? 0;
+  const missing = getMissingCosts(state.r, route.cost);
+  const targetId = `route-${route.id}`;
+  const cardClass = !unlocked
+    ? "is-locked"
+    : canStart
+      ? "is-buildable"
+      : "is-unaffordable";
+
+  const triggerStart = () => {
+    if (canStart) onStart();
+  };
 
   return (
-    <div className={`wta-card ${unlocked ? "is-unlocked" : "is-locked"}`}>
+    <div
+      className={objectiveClass(
+        targetId,
+        objectiveTargetId,
+        highlightTargetId,
+        `wta-card ${cardClass}`
+      )}
+      data-objective-target={targetId}
+      role={canStart ? "button" : undefined}
+      tabIndex={canStart || objectiveTargetId === targetId ? 0 : undefined}
+      onClick={(event) => {
+        if ((event.target as HTMLElement).closest("button")) return;
+        triggerStart();
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          triggerStart();
+        }
+      }}
+    >
       <div className="wta-card-row">
         <span className="wta-card-title">{route.label}</span>
         <span className="wta-card-meta">{returns} returns</span>
@@ -164,9 +293,30 @@ function RouteCard({
       <div className="wta-card-meta">
         Reward: {formatRewardLine(route.reward)}
       </div>
+      {!unlocked && route.unlockResource ? (
+        <div className="wta-missing-costs">
+          {formatMissingLine({
+            resource: route.unlockResource,
+            need: route.unlockAmount,
+            have: state.r[route.unlockResource],
+            missing: Math.max(0, route.unlockAmount - state.r[route.unlockResource])
+          })}
+        </div>
+      ) : null}
+      {unlocked && missing.length > 0 ? (
+        <div className="wta-missing-costs">
+          {missing.map((line) => (
+            <span key={line.resource}>{formatMissingLine(line)}</span>
+          ))}
+        </div>
+      ) : null}
       <div className="wta-card-row">
         <span className="wta-card-meta">{fmtDuration(routeDurationMs(state, route))}</span>
-        <button className="wta-card-button" disabled={!canStart} onClick={onStart}>
+        <button
+          className={`wta-card-button ${objectiveTargetId === targetId ? "is-primary-action" : ""}`}
+          disabled={!canStart}
+          onClick={onStart}
+        >
           {unlocked ? "Dispatch" : `Locked: ${route.unlockResource} ${route.unlockAmount}`}
         </button>
       </div>
@@ -174,9 +324,11 @@ function RouteCard({
   );
 }
 
-function formatResources(cost: Partial<Resources>): string {
-  const parts = Object.entries(cost)
-    .filter(([, amount]) => (amount ?? 0) > 0)
-    .map(([resource, amount]) => `${fmt(amount ?? 0, 0)} ${resource}`);
-  return parts.length ? parts.join(" / ") : "none";
+function objectiveClass(
+  targetId: string,
+  objectiveTargetId: string | undefined,
+  highlightTargetId: string | null | undefined,
+  base: string
+): string {
+  return `${base} ${objectiveTargetId === targetId ? "is-objective-target" : ""} ${highlightTargetId === targetId ? "is-objective-flash" : ""}`;
 }

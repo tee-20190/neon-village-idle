@@ -1,7 +1,7 @@
 import "./style.css";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useGame } from "./useGame";
-import { dismissTitle, manualWork, setPanel } from "./sim/engine";
+import { dismissTitle, getNextActionTarget, manualWork, setPanel } from "./sim/engine";
 import { Stage } from "./components/Stage";
 import { ResourceBar } from "./components/ResourceBar";
 import { Tabs } from "./components/Tabs";
@@ -30,8 +30,10 @@ export default function ReimaginedApp() {
     dismissOfflineReport
   } = useGame();
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [highlightTargetId, setHighlightTargetId] = useState<string | null>(null);
   const [dismissedRouteReturnKey, setDismissedRouteReturnKey] = useState<string | null>(null);
   const [routeReturnNoticeOpen, setRouteReturnNoticeOpen] = useState(false);
+  const objective = useMemo(() => getNextActionTarget(state), [state]);
   const routeReturnKey = state.lastRouteReturn
     ? `${state.lastRouteReturn.routeId}:${state.lastRouteReturn.completedCount}`
     : null;
@@ -74,10 +76,31 @@ export default function ReimaginedApp() {
     if (panel === "routes") dismissRouteReturnNotice();
     dispatch((s) => setPanel(s, panel));
   };
+  const openObjectiveTarget = () => {
+    if (objective.panel === "routes") dismissRouteReturnNotice();
+    setHighlightTargetId(objective.targetId);
+    dispatch((s) => setPanel(s, objective.panel));
+  };
   const openRoutesFromNotice = () => {
     dismissRouteReturnNotice();
     dispatch((s) => setPanel(s, "routes"));
   };
+
+  useEffect(() => {
+    if (!highlightTargetId) return;
+    const frame = window.requestAnimationFrame(() => {
+      const target = Array.from(
+        document.querySelectorAll<HTMLElement>("[data-objective-target]")
+      ).find((element) => element.dataset.objectiveTarget === highlightTargetId);
+      target?.scrollIntoView({ block: "center", inline: "nearest", behavior: "smooth" });
+      target?.focus?.({ preventScroll: true });
+    });
+    const timeout = window.setTimeout(() => setHighlightTargetId(null), 1600);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.clearTimeout(timeout);
+    };
+  }, [highlightTargetId, state.activePanel]);
 
   return (
     <div className="wta-root">
@@ -94,11 +117,13 @@ export default function ReimaginedApp() {
         state={state}
         onManualWork={() => dispatch((s) => manualWork(s))}
         showRouteReturnEvent={routeReturnNoticeOpen}
+        objectiveTargetId={objective.targetId}
+        highlightTargetId={highlightTargetId}
       />
       <div className="wta-panels">
-        <NextActionBar state={state} />
-        <Tabs state={state} onSelect={onSelectPanel} />
-        {renderPanel(state.activePanel, state, dispatch)}
+        <NextActionBar objective={objective} onAction={openObjectiveTarget} />
+        <Tabs state={state} onSelect={onSelectPanel} objective={objective} />
+        {renderPanel(state.activePanel, state, dispatch, objective.targetId, highlightTargetId)}
       </div>
       <Ticker state={state} />
       {!state.hasSeenTitle && <TitleOverlay onEnter={enter} />}
@@ -119,28 +144,79 @@ export default function ReimaginedApp() {
 function renderPanel(
   panel: ReturnType<typeof useGame>["state"]["activePanel"],
   state: ReturnType<typeof useGame>["state"],
-  dispatch: ReturnType<typeof useGame>["dispatch"]
+  dispatch: ReturnType<typeof useGame>["dispatch"],
+  objectiveTargetId: string,
+  highlightTargetId: string | null
 ) {
   switch (panel) {
     case "works":
-      return <WorksPanel state={state} dispatch={dispatch} />;
+      return (
+        <WorksPanel
+          state={state}
+          dispatch={dispatch}
+          objectiveTargetId={objectiveTargetId}
+          highlightTargetId={highlightTargetId}
+        />
+      );
     case "routes":
-      return <RoutePanel state={state} dispatch={dispatch} />;
+      return (
+        <RoutePanel
+          state={state}
+          dispatch={dispatch}
+          objectiveTargetId={objectiveTargetId}
+          highlightTargetId={highlightTargetId}
+        />
+      );
     case "refinery":
-      return <RefineryPanel state={state} dispatch={dispatch} />;
+      return (
+        <RefineryPanel
+          state={state}
+          dispatch={dispatch}
+          objectiveTargetId={objectiveTargetId}
+          highlightTargetId={highlightTargetId}
+        />
+      );
     case "light":
       return <LightPanel state={state} />;
     case "loadout":
-      return <LoadoutPanel state={state} dispatch={dispatch} />;
+      return (
+        <LoadoutPanel
+          state={state}
+          dispatch={dispatch}
+          objectiveTargetId={objectiveTargetId}
+          highlightTargetId={highlightTargetId}
+        />
+      );
     case "workshop":
-      return <WorkshopPanel state={state} dispatch={dispatch} />;
+      return (
+        <WorkshopPanel
+          state={state}
+          dispatch={dispatch}
+          objectiveTargetId={objectiveTargetId}
+          highlightTargetId={highlightTargetId}
+        />
+      );
     case "charge":
       return <ChargePanel state={state} />;
     case "ascend":
-      return <AscendPanel state={state} dispatch={dispatch} />;
+      return (
+        <AscendPanel
+          state={state}
+          dispatch={dispatch}
+          objectiveTargetId={objectiveTargetId}
+          highlightTargetId={highlightTargetId}
+        />
+      );
     case "stats":
       return <StatsPanel state={state} />;
     default:
-      return <WorksPanel state={state} dispatch={dispatch} />;
+      return (
+        <WorksPanel
+          state={state}
+          dispatch={dispatch}
+          objectiveTargetId={objectiveTargetId}
+          highlightTargetId={highlightTargetId}
+        />
+      );
   }
 }

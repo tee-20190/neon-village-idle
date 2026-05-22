@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { GameState } from "../sim/types";
 import {
   ASCEND_CHARGE_THRESHOLD,
@@ -21,52 +22,86 @@ import type { GameAction } from "../useGame";
 interface Props {
   state: GameState;
   dispatch: (action: GameAction) => void;
+  objectiveTargetId?: string;
+  highlightTargetId?: string | null;
 }
 
-export function AscendPanel({ state, dispatch }: Props) {
+export function AscendPanel({
+  state,
+  dispatch,
+  objectiveTargetId,
+  highlightTargetId
+}: Props) {
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const pending = pendingCogs(state);
   const turns = pendingTurns(state);
   const canAsc = canAscend(state);
   return (
     <div className="wta-panel-body">
       <section className="wta-panel-section">
-        <h2>Major Expedition <span className="wta-pill">Lvl {state.ascension.count}</span></h2>
+        <h2>
+          Major Expedition{" "}
+          <span className="wta-pill">
+            {state.ascension.count === 0 ? "First Climb" : `Tier ${state.ascension.count}`}
+          </span>
+        </h2>
         <p>
           Cash in Charge plus route proof to climb. The cycle resets, but Cogs,
           perks, gear, rig frames, Workshop projects, and automation settings
           survive the expedition.
         </p>
-        <div className="wta-card">
+        <div
+          className={objectiveClass(
+            "ascend-ready",
+            objectiveTargetId,
+            highlightTargetId,
+            `wta-card wta-ascend-contract ${canAsc ? "is-buildable" : "is-unaffordable"}`
+          )}
+          data-objective-target="ascend-ready"
+          tabIndex={objectiveTargetId === "ascend-ready" ? -1 : undefined}
+        >
           <div className="wta-card-row">
-            <span className="wta-card-title">Pending Cogs</span>
-            <span className="wta-card-meta">{pending}</span>
+            <span className="wta-card-title">
+              {canAsc ? "Major Expedition Ready" : "Expedition Reward"}
+            </span>
+            <span className={`wta-card-badge ${canAsc ? "is-ready" : ""}`}>
+              {canAsc ? "Ready" : "Charging"}
+            </span>
           </div>
-          <div className="wta-card-meta">
-            Charge {fmt(state.r.charge)} / {ASCEND_CHARGE_THRESHOLD} required
+          <div className="wta-ascend-reward">
+            <span>Reward</span>
+            <strong>
+              {canAsc
+                ? `+${pending} Cog${pending === 1 ? "" : "s"} / +${turns} Turns Above`
+                : "At least +1 Cog / +1 Turn Above"}
+            </strong>
           </div>
-          <div className="wta-card-meta">
-            Height {fmt(state.r.height, 0)} / {ASCEND_HEIGHT_THRESHOLD} and Insight{" "}
-            {fmt(state.r.insight, 0)} / {ASCEND_INSIGHT_THRESHOLD} required
-          </div>
-          <div className="wta-card-meta">
-            Reward: {canAsc ? `+${pending} Cogs and +${turns} Turns Above` : "at least +1 Cog and +1 Turn Above once all requirements are met"}
+          <div className="wta-requirement-list">
+            <Requirement
+              label="Charge"
+              have={state.r.charge}
+              need={ASCEND_CHARGE_THRESHOLD}
+            />
+            <Requirement
+              label="Height"
+              have={state.r.height}
+              need={ASCEND_HEIGHT_THRESHOLD}
+              precision={0}
+            />
+            <Requirement
+              label="Insight"
+              have={state.r.insight}
+              need={ASCEND_INSIGHT_THRESHOLD}
+              precision={0}
+            />
           </div>
           <div className="wta-card-row">
             <button
-              className="wta-card-button"
+              className={`wta-card-button ${canAsc ? "is-primary-action" : ""}`}
               disabled={!canAsc}
-              onClick={() => {
-                if (
-                  canAsc &&
-                  window.confirm(
-                    `Begin the Major Expedition? You will gain ${pending} Cog${pending === 1 ? "" : "s"} and reset this cycle.`
-                  )
-                ) {
-                  dispatch((s) => ascend(s));
-                }
-              }}
+              onClick={() => setConfirmOpen(true)}
             >
-              {canAsc ? "Begin Expedition" : "Not ready"}
+              {canAsc ? "Begin Major Expedition" : "Not ready"}
             </button>
           </div>
         </div>
@@ -138,8 +173,19 @@ export function AscendPanel({ state, dispatch }: Props) {
             const stacks = state.ascension.perks[traitKey] ?? 0;
             const affordable = state.r.cogs >= perk.cogCost;
             const label = labelForTrait(traitKey);
+            const targetId = `perk-${id}`;
             return (
-              <div key={id} className="wta-card is-unlocked">
+              <div
+                key={id}
+                className={objectiveClass(
+                  targetId,
+                  objectiveTargetId,
+                  highlightTargetId,
+                  `wta-card ${affordable ? "is-buildable" : "is-unaffordable"}`
+                )}
+                data-objective-target={targetId}
+                tabIndex={objectiveTargetId === targetId ? -1 : undefined}
+              >
                 <div className="wta-card-row">
                   <span className="wta-card-title">{label}</span>
                   <span className="wta-card-meta">x{stacks}</span>
@@ -148,7 +194,7 @@ export function AscendPanel({ state, dispatch }: Props) {
                 <div className="wta-card-row">
                   <span className="wta-card-meta">{perk.cogCost} Cog{perk.cogCost > 1 ? "s" : ""}</span>
                   <button
-                    className="wta-card-button"
+                    className={`wta-card-button ${objectiveTargetId === targetId ? "is-primary-action" : ""}`}
                     disabled={!affordable}
                     onClick={() => dispatch((s) => buyPerk(s, id))}
                   >
@@ -160,6 +206,63 @@ export function AscendPanel({ state, dispatch }: Props) {
           })}
         </div>
       </section>
+      {confirmOpen && canAsc && (
+        <div className="wta-confirm-overlay" role="dialog" aria-modal="true" aria-labelledby="wta-expedition-confirm-title">
+          <div className="wta-confirm-card">
+            <span className="wta-offline-kicker">Major Expedition</span>
+            <h3 id="wta-expedition-confirm-title">Begin the climb?</h3>
+            <p>
+              This resets Scrap, Power, Light, Charge, Height, Insight, active jobs,
+              active route, and cycle upgrades. You keep Cogs, perks, gear, rigs,
+              Workshop projects, automation settings, and lifetime stats.
+            </p>
+            <div className="wta-ascend-reward">
+              <span>Expedition reward</span>
+              <strong>
+                +{pending} Cog{pending === 1 ? "" : "s"} / +{turns} Turns Above
+              </strong>
+            </div>
+            <div className="wta-row-end">
+              <button className="wta-card-button" onClick={() => setConfirmOpen(false)}>
+                Cancel
+              </button>
+              <button
+                className="wta-card-button is-primary-action"
+                onClick={() => {
+                  setConfirmOpen(false);
+                  dispatch((s) => ascend(s));
+                }}
+              >
+                Begin Major Expedition
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Requirement({
+  label,
+  have,
+  need,
+  precision = 1
+}: {
+  label: string;
+  have: number;
+  need: number;
+  precision?: number;
+}) {
+  const missing = Math.max(0, need - have);
+  const ready = missing <= 0;
+  return (
+    <div className={`wta-requirement ${ready ? "is-ready" : ""}`}>
+      <span>{label}</span>
+      <strong>
+        {fmt(have, precision)} / {fmt(need, precision)}
+      </strong>
+      <small>{ready ? "Ready" : `Missing ${fmt(missing, precision)}`}</small>
     </div>
   );
 }
@@ -186,4 +289,13 @@ function descForTrait(t: string, mag: number): string {
     case "automationTier": return `Reserved for future automation scripting; no current runtime effect.`;
     default: return "";
   }
+}
+
+function objectiveClass(
+  targetId: string,
+  objectiveTargetId: string | undefined,
+  highlightTargetId: string | null | undefined,
+  base: string
+): string {
+  return `${base} ${objectiveTargetId === targetId ? "is-objective-target" : ""} ${highlightTargetId === targetId ? "is-objective-flash" : ""}`;
 }

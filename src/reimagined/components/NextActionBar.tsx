@@ -1,15 +1,22 @@
-import type { GameState } from "../sim/types";
-import { getNextAction } from "../sim/engine";
+import type { NextActionTarget } from "../sim/engine";
 
 interface Props {
-  state: GameState;
+  objective: NextActionTarget;
+  onAction: () => void;
 }
 
-export function NextActionBar({ state }: Props) {
+export function NextActionBar({ objective, onAction }: Props) {
   return (
-    <div className="wta-nextaction" data-region="objective-band">
+    <button
+      type="button"
+      className="wta-nextaction"
+      data-region="objective-band"
+      data-tone={objective.tone}
+      onClick={onAction}
+    >
       <span className="wta-nextaction-kicker">Next action</span>
-      <strong className="wta-nextaction-text">{getNextAction(state)}</strong>
-    </div>
+      <strong className="wta-nextaction-text">{objective.text}</strong>
+      <span className="wta-nextaction-cta">{objective.cta}</span>
+    </button>
   );
 }

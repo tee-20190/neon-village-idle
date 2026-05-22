@@ -13,6 +13,8 @@ interface Props {
   state: GameState;
   onManualWork?: () => void;
   showRouteReturnEvent?: boolean;
+  objectiveTargetId?: string;
+  highlightTargetId?: string | null;
 }
 
 const ROUTE_X = 344;
@@ -23,7 +25,9 @@ const ROUTE_TRAVEL = ROUTE_BASE - ROUTE_TOP;
 export function Stage({
   state,
   onManualWork,
-  showRouteReturnEvent = true
+  showRouteReturnEvent = true,
+  objectiveTargetId,
+  highlightTargetId
 }: Props) {
   const model = useMemo(() => deriveStageVisualModel(state), [state]);
   const showReturnEvent =
@@ -165,7 +169,8 @@ export function Stage({
       {onManualWork ? (
         <button
           type="button"
-          className={`wta-clicker-hotspot ${model.crankIntensity > 0 ? "is-awake" : ""}`}
+          className={`wta-clicker-hotspot ${model.crankIntensity > 0 ? "is-awake" : ""} ${objectiveTargetId === "manual-crank" ? "is-objective-target" : ""} ${highlightTargetId === "manual-crank" ? "is-objective-flash" : ""}`}
+          data-objective-target="manual-crank"
           aria-label="Crank The Works"
           onClick={onManualWork}
         >
@@ -770,18 +775,21 @@ function ProjectPlates({ model }: { model: StageVisualModel }) {
           <circle cx="0" cy="0" r="15" fill="#151d2b" stroke="#f8d97a" />
           <path d="M 0 -9 V 0 L 7 5" stroke="#f8d97a" strokeWidth="1.5" strokeLinecap="round" />
           <circle cx="0" cy="0" r="2" fill="#f8d97a" />
+          <ProjectPlateLabel text="CLOCK" y={27} />
         </g>
       )}
       {has("coil_ledger") && (
         <g transform={`translate(${ROUTE_X - 62}, 496)`} className="wta-project-plate">
           <rect x="-16" y="-14" width="32" height="28" rx="2" fill="#151d2b" stroke="#84f7d5" />
           <path d="M -9 -6 H 8 M -9 1 H 10 M -9 8 H 3" stroke="#84f7d5" strokeWidth="1" />
+          <ProjectPlateLabel text="LEDGER" y={26} />
         </g>
       )}
       {has("gearwell_window") && (
         <g transform={`translate(${ROUTE_X + 36}, 298)`} className="wta-project-plate">
           <rect x="-17" y="-20" width="34" height="40" rx="11" fill="#0a1018" stroke="#79d9ff" />
           <path d="M -9 -9 H 9 V 9 H -9 Z M 0 -9 V 9 M -9 0 H 9" stroke="#79d9ff" strokeWidth="1" opacity="0.8" />
+          <ProjectPlateLabel text="WINDOW" y={32} />
         </g>
       )}
       {has("pressure_throttle") && (
@@ -789,15 +797,42 @@ function ProjectPlates({ model }: { model: StageVisualModel }) {
           <circle cx="-11" cy="-18" r="13" fill="#151d2b" stroke="#ff8c8c" />
           <path d="M -11 -18 L -4 -27" stroke="#ff8c8c" strokeWidth="1.5" strokeLinecap="round" />
           <path d="M -2 10 L -20 -22" stroke="#ff8c8c" strokeWidth="3" strokeLinecap="round" />
+          <ProjectPlateLabel text="THROTTLE" x={-24} y={24} />
         </g>
       )}
       {has("route_memory") && (
         <g transform={`translate(${ROUTE_X + 38}, 534)`} className="wta-project-plate">
           <rect x="-18" y="-10" width="36" height="20" rx="2" fill="#151d2b" stroke="#b9a8ff" />
           <path d="M -12 4 C -4 -7 5 -7 12 4" fill="none" stroke="#b9a8ff" strokeWidth="1.1" />
+          <ProjectPlateLabel text="MEMORY" y={23} />
         </g>
       )}
     </g>
+  );
+}
+
+function ProjectPlateLabel({
+  text,
+  x = 0,
+  y
+}: {
+  text: string;
+  x?: number;
+  y: number;
+}) {
+  return (
+    <text
+      x={x}
+      y={y}
+      textAnchor="middle"
+      fontFamily="Inter, sans-serif"
+      fontSize="6.5"
+      fill="#d7e7df"
+      letterSpacing="0.9"
+      opacity="0.82"
+    >
+      {text}
+    </text>
   );
 }
 
