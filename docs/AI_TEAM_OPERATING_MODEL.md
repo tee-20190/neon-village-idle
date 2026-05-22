@@ -45,7 +45,7 @@ When models disagree, prefer the claim with the strongest evidence:
 - Use GPT 5.5 Pro Extended for broad strategy, idle-loop audits, market/research context, and ranked roadmap critique.
 - Use Claude Opus 4.7 / Claude 5x Max for skeptical review of Codex plans, specs, patches, stale-rule risk, architecture leaks, duplicated state, and UI claims not backed by simulation behavior.
 - Use Claude.ai Design for visual coherence review, generated-asset scoring, and prompt/artifact critique.
-- Use Gemini 3.5 Flash / Antigravity 2.0 for fast first-click/friction scans, screenshot-level readability checks, mobile cramped-layout scouting, and repo-grounded research drafts; use Google AI Studio for asset generation attempts after the need, target paths, and acceptance checks are confirmed from current evidence.
+- Use Gemini 3.5 Flash / Antigravity 2.0 for high-volume first-cycle surrogate playtests, fast first-click/friction scans, screenshot-level readability checks, mobile cramped-layout scouting, and repo-grounded research drafts; use Google AI Studio for asset generation attempts after the need, target paths, and acceptance checks are confirmed from current evidence.
 - Use Codex for repo edits, tests, browser verification, build checks, local scripts, documentation updates, and synthesis when local execution is needed.
 
 ## Current Reset Cadence
@@ -53,18 +53,22 @@ When models disagree, prefer the claim with the strongest evidence:
 The 2026-05-22 GPT 5.5 Pro Extended usage review is logged at
 `docs/research/AI_TEAM_USAGE_REVIEW_2026_05_22.md`.
 
-After the combined What Turns Above prototype reset, use this cadence until a
-human first-cycle playtest changes the evidence:
+After the combined What Turns Above prototype reset, use this cadence until
+surrogate batches or human first-cycle playtests change the evidence:
 
 1. Keep feature scope frozen around the current `src/reimagined/` baseline.
-2. Let Codex remove invalid playtest signal and prove local behavior.
-3. Use human/owner playthrough evidence as the next gate, not another roadmap.
-4. Use Claude to review the first-cycle cleanup patch for fake systems, stale
+2. Use repeated Antigravity / Gemini 3.5 Flash blind browser playthroughs as the
+   immediate friction scout, following
+   `docs/research/ANTIGRAVITY_FIRST_CYCLE_SURROGATE_PROTOCOL_2026_05_22.md`.
+3. Let Codex remove invalid surrogate signal, verify real blockers locally, and
+   patch only the sharpest first-cycle failures.
+4. Use human/owner playthrough evidence as stronger evidence when available, not
+   another roadmap.
+5. Use Claude to review the first-cycle cleanup patch for fake systems, stale
    assumptions, and implementation risk.
-5. Use GPT to rank post-playtest fixes and judge whether proposed patches improve
+6. Use GPT to rank post-playtest fixes and judge whether proposed patches improve
    the game loop.
-6. Use Gemini/Antigravity as a fast friction and visual-readability scout, not as
-   final balance or code authority.
+7. Do not treat Gemini/Antigravity as final balance, fun, or code authority.
 
 ## Guardrails
 

@@ -1,6 +1,7 @@
 # First-Cycle Overhaul Proof - 2026-05-22
 
-Status: **implemented in current working tree; needs human first-cycle playtest.**
+Status: **implemented in current working tree; needs high-volume first-cycle
+surrogate playtests, then real human evidence when available.**
 
 Scope: improve the actual `src/reimagined` game, not make it larger. This pass
 stayed inside crank/fixers/jobs, scrap, power, refinery, routes, project/gear/rig
@@ -119,7 +120,27 @@ desktop Loadout, desktop Ascend, mobile Workshop, and mobile Ascend.
 - The SVG/React Gearwell identity is serviceable for proof, but it is not final
   art and should not trigger an art wave before the playtest.
 
-## Next Human Playtest Script
+## Next Surrogate Batch
+
+Use `docs/research/ANTIGRAVITY_FIRST_CYCLE_SURROGATE_PROTOCOL_2026_05_22.md`
+for repeated Antigravity / Gemini 3.5 Flash blind browser runs before spending
+scarce real human attention.
+
+The surrogate batch should not be treated as human proof. Its job is to find
+recurring first-cycle friction cheaply:
+
+- first action in the first 15 seconds;
+- crank, jobs, refinery, and Scrap to Power comprehension;
+- first route affordance, dispatch, timer, and return payoff;
+- project, gear, and rig payoff;
+- Light, Charge, and Major Expedition kept/reset/cycle-2 contract;
+- first two minutes of cycle 2;
+- mobile Ascend readability and Workbench/automation timing.
+
+Codex should patch only browser-evidenced P0 blockers or repeated P1 blockers,
+then rerun the relevant tests and visual/browser proof.
+
+## Human Playtest Script
 
 1. Start from a fresh save at the current `src/reimagined` runtime.
 2. Do not explain anything for the first 15 seconds. Record whether the player

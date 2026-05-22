@@ -33,9 +33,12 @@ As of 2026-05-22, the official playable state of the game is the combined
 - Older B5, command-console, walking-hub, and live-link docs remain useful
   history/reference, but they are not the active baseline unless the user
   explicitly reopens them.
-- The next gate is human first-cycle playtest against the combined prototype,
-  followed by focused feel, balance, readability, and UX fixes before broad new
-  systems, art waves, or architecture changes.
+- The immediate gate is high-volume Antigravity / Gemini 3.5 Flash surrogate
+  first-cycle playtesting against the combined prototype, using
+  `docs/research/ANTIGRAVITY_FIRST_CYCLE_SURROGATE_PROTOCOL_2026_05_22.md`,
+  followed by Codex-verified focused feel, balance, readability, and UX fixes.
+  Treat this as repeated blind-player friction evidence, not proof of human fun.
+  Real human playtest evidence remains stronger when available.
 
 ## Branching
 

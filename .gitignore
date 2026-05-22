@@ -42,6 +42,7 @@ playtest-artifacts/2026-05-13-route-choice/focused-console-errors.json
 playtest-artifacts/2026-05-13-route-choice/fresh-reset-initial.png
 playtest-artifacts/2026-05-13-route-choice/rooftop-first-reselected-ready-route.txt
 playtest-artifacts/2026-05-13-route-choice/rooftop-first-reselected-ready.png
+playtest-artifacts/gpt55-pro-extended-visual-audit-2026-05-22/*.png
 
 # Raw audio source files staged before encoding (kept locally for re-roll, not shipped)
 audio-staging/
