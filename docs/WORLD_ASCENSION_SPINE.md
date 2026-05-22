@@ -1,5 +1,14 @@
 # World Ascension Spine
 
+## Official baseline update 2026-05-22
+
+The combined **What Turns Above** prototype is now the official current game
+state. This document remains the long-arc worldbuilding reference, not the active
+implementation baseline. Start implementation and playtest work from
+`src/reimagined/` and [`COMBINED_PROTOTYPE_SYNTHESIS_2026_05_21.md`](COMBINED_PROTOTYPE_SYNTHESIS_2026_05_21.md)
+unless the user explicitly reopens the older Rainline Commons / world-tier
+surface.
+
 Created 2026-05-06 as part of the hybrid lane pivot (`docs/STEAM_VISION.md` → Lane lock). Defines the long-arc worldbuilding spine: each major prestige unlocks a new village/world tier, previous villages persist (no hard reset), and the player accumulates a visible cross-world atlas. This document scopes EA *minimally* and parks the ambition list as post-EA roadmap. **Revised 2026-05-06 round 2** after GPT 5.5 Pro Extended adversarial audit — cut to 3 active tiers, postcard illustration locked, Miri voice direction locked, save fields namespaced, first-route mechanism = player-pick.
 
 ## Hybrid pivot 2026-05-07

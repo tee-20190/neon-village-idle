@@ -18,6 +18,25 @@ The game combines:
 The Works / Gearwell visual layer is for atmosphere, progression readability, mystery, and attachment.
 The React ledger panels are for optimization and power-user control.
 
+## Current official build
+
+As of 2026-05-22, the official playable state of the game is the combined
+**What Turns Above** prototype on branch
+`codex/combined-fullgame-synthesis-2026-05-21`, including commits through
+`b909f55 Stabilize next action guidance`.
+
+- The default runtime loads `src/reimagined/App.tsx` from `src/main.tsx`.
+- The previous app shell remains available only as a legacy reference through
+  `?legacy=1`.
+- Treat `docs/COMBINED_PROTOTYPE_SYNTHESIS_2026_05_21.md` as the current-state
+  record for what the game is now.
+- Older B5, command-console, walking-hub, and live-link docs remain useful
+  history/reference, but they are not the active baseline unless the user
+  explicitly reopens them.
+- The next gate is human first-cycle playtest against the combined prototype,
+  followed by focused feel, balance, readability, and UX fixes before broad new
+  systems, art waves, or architecture changes.
+
 ## Branching
 
 Default to `main` for ordinary Codex implementation and for GPT 5.5 Pro Extended review loops, because GPT's repo connector reads `main`.

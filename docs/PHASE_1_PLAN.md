@@ -1,5 +1,16 @@
 # PHASE_1_PLAN.md
 
+## Official baseline update 2026-05-22
+
+The combined **What Turns Above** prototype is now the official game baseline.
+See [`COMBINED_PROTOTYPE_SYNTHESIS_2026_05_21.md`](COMBINED_PROTOTYPE_SYNTHESIS_2026_05_21.md).
+
+Phase 1's older slice ladder remains historical context and source material, but
+future work should start from the current `src/reimagined/` app unless the user
+explicitly reopens a legacy surface. The next Phase 1 gate is not another broad
+slice. It is human first-cycle playtest of the combined prototype, followed by
+targeted feel, balance, readability, and UX fixes.
+
 ## Path B NGU-depth reopen 2026-05-17
 
 [`CREATIVE_DIRECTION_2026_05_17.md`](CREATIVE_DIRECTION_2026_05_17.md) v1.1 is now the governing direction. The user selected Path B: real NGU-tier depth is reopened rather than downgrading the promise. This supersedes the future-facing "BigNumber rejected," "no third family," "uncapped stat inflation out of scope," and "mid-2027 holds" constraints in older Phase 1 planning.

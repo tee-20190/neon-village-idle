@@ -2,17 +2,45 @@
 
 **Single entry point for the Neon Village docs tree.** Read this first; every other doc is reachable from here.
 
-Last updated: 2026-05-19 (CREATIVE DIRECTION v1.2 LOCKED — see `CREATIVE_DIRECTION_2026_05_17.md`. Public game title locked **"What Turns Above"**; 6-tier world gradient locked (The Works → The Gears → Risers/Vents → Horizon/Rainline/Mist → Reaches/Crown/Veil → Beyond); walkable village hub layer KILLED; "cozy" lane positioning dropped as constraint. Older finite-cap, two-family, pure-NGU-rejected, mid-2027 timeline, walkable-hub, and cozy-lane constraints are historical for shipped work, not future limits. B1 Gearwell greybox and B2 Pumphouse Steam interlock passed review 2026-05-18; B3 Light soft-cap bridge PASSED WITH FOLLOW-UP 2026-05-19; B3 follow-up legibility cleanup SHIPPED 2026-05-19; GPT 5.5 Pro Extended reconsult 2026-05-19 ([`research/PATH_B_RECONSULT_2026_05_19.md`](research/PATH_B_RECONSULT_2026_05_19.md)) verdict REVISE / PROVE NEXT — B4 split locked into B4a Soft-cap Escape Proof → B4b Charge Interlock Proof. B4a Soft-cap Escape Proof PASSED 2026-05-19; B4b Charge Interlock Proof SHIPPED / PASS 2026-05-19 as the first real Charge slice: save schema v26 → v27, first-class `charge`, Workshop/Gearwell ledger bank-vs-spend route-memory catalyst, single-direction Light → Charge generation through Major Expedition, equipment carryover into Charge projection, and focused two-run ladder + deterministic counterfactual + save/load proof at 200m / 480m / 500m. GPT 5.5 Pro Extended Deep Research on NGU/FAPI mechanics graded the B4b-era foundation C and locked the next recommendation as B5 Multi-Rig Loadout Proof: make loadout math real before Lore, automation, mandates, deeper Charge, or Decimal migration. Turn-7 amendments remain honored: no Light-floor bonus, no symmetric Light ↔ Charge loop, and formatter wiring at `src/ui/format.ts`. Hero-art gate confirmed: B4a PASS unlocks exactly two contrasting Tier-1 / The Works hero composition variants (inside-the-Works mechanical intimacy + vertical Works premise); capsule master / broad NGU-tier marketing / tier-4 vista / Charge-Lore canon art remain gated. Lore/BigNumber remain deferred.)
+Last updated: 2026-05-22 (**OFFICIAL CURRENT STATE:** the combined **What Turns Above** prototype is now the game baseline. Default runtime enters `src/reimagined/App.tsx` through `src/main.tsx`; the previous app is legacy reference through `?legacy=1`. Current accepted commits: `adfb343` integrated the combined prototype, `1f8b22d` fixed readability, and `b909f55` stabilized next-action guidance. Treat [`COMBINED_PROTOTYPE_SYNTHESIS_2026_05_21.md`](COMBINED_PROTOTYPE_SYNTHESIS_2026_05_21.md) as the current-state record. Older B5, command-console, walking-hub, and live-link docs remain reference/history unless explicitly reopened. The next gate is human first-cycle playtest plus focused feel, balance, readability, and UX fixes.)
 
 ---
 
 ## Read order for any new session
 
-1. **[`STEAM_VISION.md`](STEAM_VISION.md)** — strategy hub. Lane lock, pitch, design north stars, fork resolutions, timeline. *If you read one doc, read this.*
-2. **[`PHASE_1_PLAN.md`](PHASE_1_PLAN.md)** — slice sequencer (0.7 → 0.13). What ships, what's demoted, what's next.
-3. **[`WORLD_ASCENSION_SPINE.md`](WORLD_ASCENSION_SPINE.md)** — long-arc fiction + save schema v18 + zone-unlock structure.
+1. **[`COMBINED_PROTOTYPE_SYNTHESIS_2026_05_21.md`](COMBINED_PROTOTYPE_SYNTHESIS_2026_05_21.md)** — official current-state lock for the playable game.
+2. **[`STEAM_VISION.md`](STEAM_VISION.md)** — strategy hub. Lane lock, pitch, design north stars, fork resolutions, timeline.
+3. **[`PHASE_1_PLAN.md`](PHASE_1_PLAN.md)** — historical slice sequencer plus current baseline update.
+4. **[`WORLD_ASCENSION_SPINE.md`](WORLD_ASCENSION_SPINE.md)** — long-arc fiction + save schema v18 + zone-unlock structure.
 
 That trio plus this index is the load-bearing product surface. For Codex execution work, also read `AGENTS.md`, `AI_TEAM_OPERATING_MODEL.md`, and `CODEX_EXECUTION_CONTRACT.md`.
+
+---
+
+## Current official state (2026-05-22)
+
+The current playable game is the combined What Turns Above prototype on branch
+`codex/combined-fullgame-synthesis-2026-05-21`, commits through `b909f55`.
+
+The code baseline is:
+
+- `src/main.tsx` mounts `src/reimagined/App.tsx` by default.
+- `?legacy=1` mounts the previous app for reference and legacy visual QA.
+- `src/reimagined/sim/` is the current pure TypeScript sim core.
+- `scripts/visual-qa-reimagined.ts` is the current prototype visual QA matrix.
+- `scripts/visual-qa.ts` remains the legacy production matrix through
+  `?legacy=1`.
+
+Current accepted behavior includes the first-session crank loop, fixer jobs,
+upgrades, drops, equipment, loadout frames, routes, Height, Insight, Workshop
+projects, global rigs, Refinery, Light, Charge, Cogs, Major Expedition prestige,
+offline progress, migration from legacy prototype keys, settings/reduced motion,
+Stats, readability cleanup, and stabilized next-action guidance.
+
+The next useful milestone is a human first-cycle playtest. Fix only the sharpest
+feel, balance, readability, and UX issues before adding broad systems, art waves,
+or architecture. Before asking GPT to judge repo state from its GitHub connector,
+merge/push this branch to `main` or explicitly provide the branch diff/context.
 
 ---
 
@@ -50,7 +78,7 @@ docs/
 | [`AI_TEAM_OPERATING_MODEL.md`](AI_TEAM_OPERATING_MODEL.md) | Live peer operating model across Codex, GPT 5.5 Pro Extended, Claude Opus 4.7 / Claude Code, Claude.ai Design, and Gemini / Google AI Studio. |
 | [`CODEX_EXECUTION_CONTRACT.md`](CODEX_EXECUTION_CONTRACT.md) | Live Codex proof contract: repo truth, dirty-tree consolidation, iteration floors, tool gates, verification ladders, and final reporting. |
 | [`VISUAL_QA.md`](VISUAL_QA.md) | Live visual QA harness runbook, failure taxonomy, canonical screenshots/report contract, and limits. |
-| [`COMBINED_PROTOTYPE_SYNTHESIS_2026_05_21.md`](COMBINED_PROTOTYPE_SYNTHESIS_2026_05_21.md) | Point-in-time synthesis notes for the Codex CLI + Claude Opus 4.7 combined playable prototype. |
+| [`COMBINED_PROTOTYPE_SYNTHESIS_2026_05_21.md`](COMBINED_PROTOTYPE_SYNTHESIS_2026_05_21.md) | **OFFICIAL CURRENT-STATE LOCK** for the combined Codex CLI + Claude Opus 4.7 playable prototype. |
 | [`LIVE_LINK_PLAYTEST_GATE.md`](LIVE_LINK_PLAYTEST_GATE.md) | **LOCKED** - first external validation milestone. Defines when a public browser link is safe for Feedback Friday-style testing and when the project is still too early. |
 | [`EA_FIRST_SESSION_PLAYTEST_PACKET_2026_05_12.md`](EA_FIRST_SESSION_PLAYTEST_PACKET_2026_05_12.md) | **LIVE 2026-05-14** - first-session 15/60/120 minute playtest packet, telemetry export instructions, pass/fail gates before more hub-zone art, and corrected 60-minute Companion Habitat expectations. |
 | [`COMMAND_CONSOLE_FIRST_SESSION_PLAYTEST_2026_05_12.md`](COMMAND_CONSOLE_FIRST_SESSION_PLAYTEST_2026_05_12.md) | **LIVE 2026-05-16** - three-session manual gate for `?commandConsole=1`; accepted Claude Design creative-direction pass, Rainline Screen Identity command stage, title/start continuity, station identities, project-effect repair, and Signal Crew trial are committed before the next surrogate/human pass. |
@@ -184,7 +212,19 @@ Read only for "why did we change direction?" archaeology. Do not act on. Each fi
 
 ---
 
-## Current critical path (2026-05-19)
+## Current critical path (2026-05-22)
+
+**OFFICIAL BASELINE:** the combined What Turns Above prototype is the current
+game. Work from `src/reimagined/` first. The near-term critical path is:
+
+1. Human first-cycle playtest against the combined prototype.
+2. Focused feel, balance, readability, and UX fixes surfaced by that playtest.
+3. Merge/push this official baseline to `main` when the user is ready, so GPT's
+   repo connector and GitHub-side review see the actual current game.
+4. Only after that, re-rank deeper systems such as B5-style rig math, automation,
+   audio, visual assets, or public live-link proof.
+
+## Historical critical path (2026-05-19)
 
 **PATH B NGU DEPTH IS NOW REOPENED. THE GEARWELL NGU GREYBOX AND B2 PUMPHOUSE STEAM INTERLOCK PASSED REVIEW 2026-05-18; B3 LIGHT SOFT-CAP BRIDGE PASSED CURVE/LEGIBILITY REVIEW 2026-05-19 WITH FOLLOW-UP; THE B3 LEGIBILITY CLEANUP SHIPPED 2026-05-19; B4a SOFT-CAP ESCAPE PROOF PASSED 2026-05-19; B4b CHARGE INTERLOCK PROOF SHIPPED / PASS 2026-05-19; GPT 5.5 PRO EXTENDED DEEP RESEARCH LOCKS B5 MULTI-RIG LOADOUT PROOF AS THE NEXT RECOMMENDED PATH B SLICE.** Non-visual Codex track remains complete through 0.23 and visual track through V24/V25-era command-console work; those shipped contracts still matter. B4b (Charge Interlock Proof) is shipped at [`slices/SLICE_B4B_CHARGE_INTERLOCK_PROOF.md`](slices/SLICE_B4B_CHARGE_INTERLOCK_PROOF.md): save-backed first-class Charge, v26 → v27 migration, single-direction Light → Charge generation through Major Expedition, Workshop/Gearwell bank-vs-spend route-memory catalyst, equipment carryover into Charge projection, and deterministic two-run ladder proof at 200m / 480m / 500m. Next proof is [`slices/SLICE_B5_MULTI_RIG_LOADOUT_PROOF.md`](slices/SLICE_B5_MULTI_RIG_LOADOUT_PROOF.md): four non-combat rig slots, two saved frames, route-specific manifests, compare UI, and frame-divergence proof. Hero-art gate remains unchanged: B4a PASS unlocks exactly two contrasting Tier-1 / The Works hero composition variants (inside-the-Works mechanical intimacy + vertical Works premise) — capsule master, broad "NGU-tier" marketing claims, tier-4 vista, store-page hero lock, and Charge/Lore canon art remain gated. The old live-link/playtest and Commons art gates still matter but are not the next proof. Older finite-cap, two-family, pure-NGU-rejected, and mid-2027 constraints are historical for shipped work only.
 

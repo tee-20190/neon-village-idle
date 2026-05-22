@@ -2,6 +2,19 @@
 
 The path from current state to a shippable Steam title that sells and retains. Written 2026-05-04. Living document; revise when forks resolve.
 
+## Official baseline update 2026-05-22
+
+The current playable game is now the combined **What Turns Above** prototype
+documented in [`COMBINED_PROTOTYPE_SYNTHESIS_2026_05_21.md`](COMBINED_PROTOTYPE_SYNTHESIS_2026_05_21.md).
+It is the official baseline, not a side prototype.
+
+The default runtime loads `src/reimagined/App.tsx`; the previous app shell is
+legacy reference through `?legacy=1`. Older Rainline Commons walking-hub,
+command-console, and B5 planning language in this document remains historical
+strategy context until explicitly reopened. The immediate Steam-facing question
+is whether the combined first cycle is readable, satisfying, and worth extending:
+human first-cycle playtest, then focused feel, balance, readability, and UX fixes.
+
 ## Path B Gearwell / NGU-depth reopen 2026-05-17
 
 [`CREATIVE_DIRECTION_2026_05_17.md`](CREATIVE_DIRECTION_2026_05_17.md) v1.1 supersedes the finite-cap cozy-only ceiling for future work. The user selected Path B: back the NGU promise with real optimizer depth instead of downgrading the claim. BigNumber-scale investigation, non-combat equipment/loadouts, automation scripting, challenge layers, and additional optimizer resources are reopened behind a greybox proof gate. The EA schedule shifts from the older mid-2027 target to late 2027 at earliest until the greybox proves scope.
