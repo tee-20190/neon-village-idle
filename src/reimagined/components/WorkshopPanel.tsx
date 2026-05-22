@@ -43,7 +43,7 @@ export function WorkshopPanel({
         </h2>
         <p>
           One-time fabrications. Route proof and ingredients buy permanent
-          unlocks like auto-refinery, route scripts, and pressure control.
+          unlocks like Refinery Max Rate, route scripts, and pressure control.
         </p>
         <div className="wta-card-grid">
           {PROJECT_ORDER.map((id) => {
@@ -208,7 +208,7 @@ function projectEffectLine(state: GameState, projectId: string): string {
     projects: { ...state.projects, [projectId]: true }
   };
   if (projectId === "pumphouse_clock") {
-    return `Auto-Refinery unlocks; crank Scrap ${fmt(manualWorkPreview(state).scrap, 1)} -> ${fmt(manualWorkPreview(preview).scrap, 1)}.`;
+    return `Refinery Max Rate unlocks; crank Scrap ${fmt(manualWorkPreview(state).scrap, 1)} -> ${fmt(manualWorkPreview(preview).scrap, 1)}.`;
   }
   if (projectId === "coil_ledger") {
     const route = ROUTES[state.automation.preferredRouteId] ?? ROUTES.sump_dive;

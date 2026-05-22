@@ -34,9 +34,10 @@ export function RefineryPanel({
         {state.ascension.count >= 1 && (
           <button
             className={`wta-toggle ${state.automation.autoRefinery ? "is-on" : ""}`}
+            title="Forces enabled refinery lines to 100% allocation."
             onClick={() => dispatch((s) => toggleAutoRefinery(s))}
           >
-            {state.automation.autoRefinery ? "Auto - ON" : "Auto - OFF"}
+            {state.automation.autoRefinery ? "Max Rate - ON" : "Max Rate - OFF"}
           </button>
         )}
       </section>
@@ -45,10 +46,11 @@ export function RefineryPanel({
         <div className="wta-stack">
           {RECIPE_ORDER.map((id) => {
             const r = RECIPES[id];
+            const cfg = state.refinery[id];
             const unlocked =
               r.unlockResource === null ||
-              state.r[r.unlockResource] >= r.unlockAmount;
-            const cfg = state.refinery[id];
+              state.r[r.unlockResource] >= r.unlockAmount ||
+              cfg.enabled;
             const targetId = `recipe-${id}`;
             if (!unlocked) {
               return (

@@ -43,7 +43,7 @@ export class ErrorBoundary extends Component<
       <main className="app-error-shell" role="alert">
         <section className="app-error-panel">
           <div className="app-error-eyebrow">Recovery</div>
-          <h1>Rainline Commons paused</h1>
+          <h1>What Turns Above paused</h1>
           <ErrorToast
             title="something did not land."
             detail="This screen crashed before it could render. Your local save remains stored on this device."

@@ -1955,6 +1955,11 @@ export function setPanel(state: GameState, panel: GameState["activePanel"]): Gam
   return { ...state, activePanel: panel };
 }
 
+export function clearRouteReturn(state: GameState): GameState {
+  if (!state.lastRouteReturn) return state;
+  return { ...state, lastRouteReturn: null };
+}
+
 export function selectFixer(state: GameState, id: string): GameState {
   return { ...state, selectedFixerId: id };
 }

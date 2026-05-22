@@ -2,6 +2,7 @@ import { ROUTES, ROUTE_ORDER } from "../sim/content";
 import type { GameState, RouteDef } from "../sim/types";
 import {
   canStartRoute,
+  clearRouteReturn,
   formatRewardLine,
   isRouteUnlocked,
   routeDurationMs,
@@ -84,9 +85,10 @@ export function RoutePanel({
           <button
             className={`wta-toggle ${state.automation.autoRefinery ? "is-on" : ""}`}
             disabled={state.ascension.count < 1 && !state.projects.pumphouse_clock}
+            title="Forces enabled refinery lines to 100% allocation."
             onClick={() => dispatch((s) => toggleAutoRefinery(s))}
           >
-            Auto-Refinery {state.automation.autoRefinery ? "ON" : "OFF"}
+            Refinery Max Rate {state.automation.autoRefinery ? "ON" : "OFF"}
           </button>
           <button
             className={`wta-toggle ${state.automation.autoRoutes ? "is-on" : ""}`}
@@ -200,6 +202,13 @@ function LastRouteReturn({
               Inspect Rigs
             </button>
           )}
+          <button
+            type="button"
+            className="wta-card-button"
+            onClick={() => dispatch((s) => clearRouteReturn(s))}
+          >
+            Keep Clear
+          </button>
         </div>
       </div>
     </div>
@@ -283,6 +292,7 @@ function RouteCard({
   const canStart = canStartRoute(state, route.id);
   const returns = state.completedRoutes[route.id] ?? 0;
   const missing = getMissingCosts(state.r, route.cost);
+  const buttonLabel = routeButtonLabel(route, unlocked, missing);
   const targetId = `route-${route.id}`;
   const cardClass = !unlocked
     ? "is-locked"
@@ -349,11 +359,32 @@ function RouteCard({
           disabled={!canStart}
           onClick={onStart}
         >
-          {unlocked ? "Dispatch" : `Locked: ${route.unlockResource} ${route.unlockAmount}`}
+          {buttonLabel}
         </button>
       </div>
     </div>
   );
+}
+
+function routeButtonLabel(
+  route: RouteDef,
+  unlocked: boolean,
+  missing: ReturnType<typeof getMissingCosts>
+): string {
+  if (!unlocked) {
+    return `Locked: ${formatRouteResource(route.unlockResource)} ${route.unlockAmount}`;
+  }
+  if (missing.length > 0) {
+    return `Locked: ${missing
+      .map((line) => `${formatRouteResource(line.resource)} ${fmt(line.missing, 0)}`)
+      .join(" / ")}`;
+  }
+  return "Dispatch";
+}
+
+function formatRouteResource(resource: string | null): string {
+  if (!resource) return "Requirement";
+  return resource.charAt(0).toUpperCase() + resource.slice(1);
 }
 
 function objectiveClass(

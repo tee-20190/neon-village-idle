@@ -122,7 +122,9 @@ export default function ReimaginedApp() {
         highlightTargetId={highlightTargetId}
       />
       <div className="wta-panels">
-        <NextActionBar objective={objective} onAction={openObjectiveTarget} />
+        {state.hasSeenTitle && (
+          <NextActionBar objective={objective} onAction={openObjectiveTarget} />
+        )}
         <Tabs state={state} onSelect={onSelectPanel} objective={objective} />
         {renderPanel(state.activePanel, state, dispatch, objective.targetId, highlightTargetId)}
       </div>

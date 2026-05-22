@@ -319,7 +319,7 @@ export const PROJECTS: Record<string, ProjectDef> = {
   pumphouse_clock: {
     id: "pumphouse_clock",
     label: "Pumphouse Clock",
-    description: "Uses first route proof to unlock Auto-Refinery and strengthen crank yields.",
+    description: "Uses first route proof to unlock Refinery Max Rate and strengthen crank yields.",
     cost: { power: 24, insight: 2 },
     unlockResource: "insight",
     unlockAmount: 2

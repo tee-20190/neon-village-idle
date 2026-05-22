@@ -22,7 +22,7 @@ describe("ErrorBoundary", () => {
       </ErrorBoundary>
     );
 
-    expect(screen.getByText("Rainline Commons paused")).toBeTruthy();
+    expect(screen.getByText("What Turns Above paused")).toBeTruthy();
     expect(screen.getByText(/local save remains stored/i)).toBeTruthy();
 
     rerender(

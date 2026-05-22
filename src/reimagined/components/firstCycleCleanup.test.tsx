@@ -2,12 +2,20 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AscendPanel } from "./AscendPanel";
+import { RefineryPanel } from "./RefineryPanel";
 import { ResourceBar } from "./ResourceBar";
 import { RoutePanel } from "./RoutePanel";
 import { Stage } from "./Stage";
-import { isWorkshopTabUnlocked, Tabs } from "./Tabs";
+import { isRefineryTabUnlocked, isWorkshopTabUnlocked, Tabs } from "./Tabs";
 import { WorkbenchPanel } from "./WorkbenchPanel";
-import { completeRoute, dismissTitle, initialState, manualWork, startRoute } from "../sim/engine";
+import {
+  clearRouteReturn,
+  completeRoute,
+  dismissTitle,
+  initialState,
+  manualWork,
+  startRoute
+} from "../sim/engine";
 
 afterEach(() => {
   cleanup();
@@ -56,6 +64,48 @@ describe("first-cycle cleanup truthfulness", () => {
     expect(screen.queryByRole("tab", { name: "Stats" })).toBeNull();
   });
 
+  it("keeps Refinery reachable while an enabled line can drain its own inputs", () => {
+    const trapped = {
+      ...initialState(),
+      hasSeenTitle: true,
+      r: { ...initialState().r, scrap: 0, power: 0 },
+      refinery: {
+        ...initialState().refinery,
+        power_to_light: { ...initialState().refinery.power_to_light, enabled: true }
+      }
+    };
+
+    expect(isRefineryTabUnlocked(trapped)).toBe(true);
+
+    render(<Tabs state={trapped} onSelect={vi.fn()} />);
+    expect((screen.getByRole("tab", { name: "Refinery" }) as HTMLButtonElement).disabled).toBe(
+      false
+    );
+  });
+
+  it("keeps an enabled drained refinery line controllable", () => {
+    const trapped = {
+      ...initialState(),
+      hasSeenTitle: true,
+      activePanel: "refinery" as const,
+      r: { ...initialState().r, scrap: 0, power: 0 },
+      refinery: {
+        ...initialState().refinery,
+        power_to_light: { ...initialState().refinery.power_to_light, enabled: true }
+      }
+    };
+    const dispatch = vi.fn();
+
+    render(<RefineryPanel state={trapped} dispatch={dispatch} />);
+
+    const running = screen.getByRole("button", { name: "Running" });
+    fireEvent.click(running);
+    expect(dispatch).toHaveBeenCalledTimes(1);
+
+    const action = dispatch.mock.calls[0][0];
+    expect(action(trapped).refinery.power_to_light.enabled).toBe(false);
+  });
+
   it("unlocks Workshop after route proof or project context exists", () => {
     const routeProof = {
       ...initialState(),
@@ -102,6 +152,32 @@ describe("first-cycle cleanup truthfulness", () => {
     expect(screen.getByText(/New rig recovered:/)).toBeTruthy();
     expect(screen.getByText(/Coil Basket/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Review Gear" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Keep Clear" })).toBeTruthy();
+  });
+
+  it("clears a reviewed route-return summary from sim state", () => {
+    let state = dismissTitle(initialState());
+    state = { ...state, r: { ...state.r, scrap: 100, power: 20 } };
+    state = completeRoute(startRoute(state, "sump_dive"));
+
+    expect(state.lastRouteReturn).not.toBeNull();
+    expect(clearRouteReturn(state).lastRouteReturn).toBeNull();
+  });
+
+  it("labels unaffordable unlocked routes as locked with missing resources", () => {
+    const state = {
+      ...initialState(),
+      r: { ...initialState().r, height: 12 },
+      lifetime: { ...initialState().lifetime, routes: 1 },
+      activePanel: "routes" as const
+    };
+
+    render(<RoutePanel state={state} dispatch={vi.fn()} />);
+
+    const button = screen.getByRole("button", {
+      name: "Locked: Scrap 90 / Power 18"
+    }) as HTMLButtonElement;
+    expect(button.disabled).toBe(true);
   });
 
   it("mounts the Workbench pressure tune and dispatches a real calibration action", () => {

@@ -39,7 +39,7 @@ const TABS: {
     id: "refinery",
     label: "Refinery",
     group: "core",
-    unlock: (s) => s.r.scrap >= 25 || s.r.power > 0,
+    unlock: isRefineryTabUnlocked,
     pulseFlag: "refinery"
   },
   {
@@ -104,6 +104,14 @@ export function isWorkshopTabUnlocked(state: GameState): boolean {
     state.r.height > 0 ||
     state.lifetime.routes > 0 ||
     Object.values(state.projects).some(Boolean)
+  );
+}
+
+export function isRefineryTabUnlocked(state: GameState): boolean {
+  return (
+    state.r.scrap >= 25 ||
+    state.r.power > 0 ||
+    Object.values(state.refinery).some((line) => line.enabled)
   );
 }
 
