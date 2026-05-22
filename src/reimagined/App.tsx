@@ -1,5 +1,5 @@
 import "./style.css";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useGame } from "./useGame";
 import { dismissTitle, manualWork, setPanel } from "./sim/engine";
 import { Stage } from "./components/Stage";
@@ -30,13 +30,54 @@ export default function ReimaginedApp() {
     dismissOfflineReport
   } = useGame();
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [dismissedRouteReturnKey, setDismissedRouteReturnKey] = useState<string | null>(null);
+  const [routeReturnNoticeOpen, setRouteReturnNoticeOpen] = useState(false);
+  const routeReturnKey = state.lastRouteReturn
+    ? `${state.lastRouteReturn.routeId}:${state.lastRouteReturn.completedCount}`
+    : null;
 
   useEffect(() => {
     document.title = "What Turns Above";
   }, []);
 
+  const dismissRouteReturnNotice = useCallback(() => {
+    if (routeReturnKey) setDismissedRouteReturnKey(routeReturnKey);
+    setRouteReturnNoticeOpen(false);
+  }, [routeReturnKey]);
+
+  useEffect(() => {
+    if (!routeReturnKey) {
+      setRouteReturnNoticeOpen(false);
+      return;
+    }
+    if (dismissedRouteReturnKey === routeReturnKey) return;
+
+    setRouteReturnNoticeOpen(true);
+    const timeout = window.setTimeout(() => {
+      setDismissedRouteReturnKey(routeReturnKey);
+      setRouteReturnNoticeOpen(false);
+    }, 10_000);
+    return () => window.clearTimeout(timeout);
+  }, [dismissedRouteReturnKey, routeReturnKey]);
+
+  useEffect(() => {
+    if (!routeReturnNoticeOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") dismissRouteReturnNotice();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [dismissRouteReturnNotice, routeReturnNoticeOpen]);
+
   const enter = () => dispatch((s) => dismissTitle(s));
-  const onSelectPanel = (panel: PanelId) => dispatch((s) => setPanel(s, panel));
+  const onSelectPanel = (panel: PanelId) => {
+    if (panel === "routes") dismissRouteReturnNotice();
+    dispatch((s) => setPanel(s, panel));
+  };
+  const openRoutesFromNotice = () => {
+    dismissRouteReturnNotice();
+    dispatch((s) => setPanel(s, "routes"));
+  };
 
   return (
     <div className="wta-root">
@@ -44,8 +85,16 @@ export default function ReimaginedApp() {
         state={state}
         onHardReset={hardReset}
         onToggleSettings={() => setSettingsOpen((v) => !v)}
+        routeReturnNoticeOpen={routeReturnNoticeOpen}
+        routeReturnSummary={state.lastRouteReturn}
+        onDismissRouteReturn={dismissRouteReturnNotice}
+        onOpenRoutes={openRoutesFromNotice}
       />
-      <Stage state={state} onManualWork={() => dispatch((s) => manualWork(s))} />
+      <Stage
+        state={state}
+        onManualWork={() => dispatch((s) => manualWork(s))}
+        showRouteReturnEvent={routeReturnNoticeOpen}
+      />
       <div className="wta-panels">
         <NextActionBar state={state} />
         <Tabs state={state} onSelect={onSelectPanel} />

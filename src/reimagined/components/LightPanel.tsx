@@ -22,7 +22,8 @@ export function LightPanel({ state }: Props) {
         <h2>Light</h2>
         <p>
           Light is a slowly-accumulating reservoir. Each soft-cap threshold scales
-          incoming Light down. Cross all caps to start the Charge bloom.
+          incoming Light down. Any Light above the safety floor slowly blooms into
+          Charge.
         </p>
         <div className="wta-light-stage">
           {[0, 1, 2, 3].map((i) => (

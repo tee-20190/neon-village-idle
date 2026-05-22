@@ -251,7 +251,7 @@ export const RECIPES: Record<string, RefineryRecipe> = {
     inputResource: "power",
     outputResource: "light",
     inputPerSec: 2,
-    outputPerSec: 0.5,
+    outputPerSec: 0.75,
     unlockResource: "power",
     unlockAmount: 40
   }
@@ -283,7 +283,7 @@ export const ROUTES: Record<string, RouteDef> = {
     description: "Map a safe stair through exposed teeth for Height and Charge.",
     durationMs: 24_000,
     cost: { scrap: 90, power: 18 },
-    reward: { scrap: 40, power: 8, charge: 10, height: 34, insight: 5 },
+    reward: { scrap: 40, power: 8, charge: 16, height: 34, insight: 5 },
     unlockResource: "height",
     unlockAmount: 10,
     firstDrop: {
@@ -300,7 +300,7 @@ export const ROUTES: Record<string, RouteDef> = {
     description: "Longer climb into the Risers. The major expedition meter jumps.",
     durationMs: 38_000,
     cost: { power: 55, light: 24 },
-    reward: { scrap: 75, charge: 28, height: 70, insight: 10 },
+    reward: { scrap: 75, charge: 42, height: 70, insight: 10 },
     unlockResource: "insight",
     unlockAmount: 7,
     firstDrop: {
@@ -319,10 +319,10 @@ export const PROJECTS: Record<string, ProjectDef> = {
   pumphouse_clock: {
     id: "pumphouse_clock",
     label: "Pumphouse Clock",
-    description: "Allows Auto-Refinery before the first reset and boosts routing.",
-    cost: { scrap: 120, power: 30 },
-    unlockResource: "power",
-    unlockAmount: 25
+    description: "Uses first route proof to unlock Auto-Refinery and strengthen crank yields.",
+    cost: { power: 24, insight: 2 },
+    unlockResource: "insight",
+    unlockAmount: 2
   },
   coil_ledger: {
     id: "coil_ledger",
@@ -345,16 +345,16 @@ export const PROJECTS: Record<string, ProjectDef> = {
     label: "Pressure Throttle",
     description: "Unlocks Pressure Mode before the first Major Expedition.",
     cost: { power: 80, charge: 20 },
-    unlockResource: "power",
-    unlockAmount: 60
+    unlockResource: "charge",
+    unlockAmount: 80
   },
   route_memory: {
     id: "route_memory",
     label: "Route Memory",
-    description: "Completed route proofs keep their automation value across cycles.",
+    description: "Completed route return counts and the last return summary survive Major Expeditions.",
     cost: { insight: 20, charge: 80 },
-    unlockResource: "insight",
-    unlockAmount: 15
+    unlockResource: "charge",
+    unlockAmount: 360
   }
 };
 
@@ -609,8 +609,7 @@ export const ASCENSION_PERK_ORDER: string[] = [
   "power_bonus",
   "fixer_slots",
   "light_softcap",
-  "charge_rate",
-  "automation_tier"
+  "charge_rate"
 ];
 
 // First-ascension preview threshold (Charge).

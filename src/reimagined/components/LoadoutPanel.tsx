@@ -2,6 +2,7 @@ import type { Equipment, FixerLoadout, GameState } from "../sim/types";
 import {
   discardItem,
   applyLoadoutFrame,
+  effectiveModsForFixer,
   equipItem,
   equipmentDescription,
   equipmentLabel,
@@ -95,6 +96,9 @@ export function LoadoutPanel({ state, dispatch }: Props) {
                     {eq.rarity} {eq.kind} - x{eq.strength.toFixed(2)} strength
                   </span>
                   <span className="wta-card-desc">{equipmentDescription(eq)}</span>
+                  <span className="wta-card-meta">
+                    Equip preview: {equipmentCompareLine(state, fixer.id, eq)}
+                  </span>
                 </div>
                 <div className="wta-inv-actions">
                   <button onClick={() => dispatch((s) => equipItem(s, fixer.id, eq.id))}>
@@ -111,6 +115,45 @@ export function LoadoutPanel({ state, dispatch }: Props) {
       </section>
     </div>
   );
+}
+
+function equipmentCompareLine(
+  state: GameState,
+  fixerId: string,
+  eq: Equipment
+): string {
+  const fixer = state.fixers.find((f) => f.id === fixerId);
+  if (!fixer) return "No fixer selected.";
+  const before = effectiveModsForFixer(state, fixer);
+  const next = equipItem(state, fixerId, eq.id);
+  const afterFixer = next.fixers.find((f) => f.id === fixerId);
+  if (!afterFixer) return "No change.";
+  const after = effectiveModsForFixer(next, afterFixer);
+  const parts = [
+    delta("scrap", before.scrapMult, after.scrapMult, "x"),
+    delta("power", before.powerMult, after.powerMult, "x"),
+    delta("drop", before.dropMult, after.dropMult, "x"),
+    delta("duration", before.durationMult, after.durationMult, "x", true),
+    delta("idle power", before.idlePower, after.idlePower, "+")
+  ].filter(Boolean);
+  return parts.length ? parts.join("; ") : "no immediate stat change";
+}
+
+function delta(
+  label: string,
+  before: number,
+  after: number,
+  prefix: "x" | "+",
+  lowerIsBetter = false
+): string | null {
+  const changed = Math.abs(after - before) >= 0.005;
+  if (!changed) return null;
+  const direction = lowerIsBetter
+    ? after < before ? "better" : "slower"
+    : after > before ? "better" : "lower";
+  const fmtVal = (value: number) =>
+    prefix === "x" ? `x${value.toFixed(2)}` : `+${value.toFixed(2)}`;
+  return `${label} ${fmtVal(before)} -> ${fmtVal(after)} ${direction}`;
 }
 
 function frameSummary(state: GameState, frame: "A" | "B"): string {

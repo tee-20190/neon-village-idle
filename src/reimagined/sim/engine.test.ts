@@ -14,11 +14,15 @@ import {
   dispatchFixer,
   equipRig,
   equipItem,
+  effectiveModsForFixer,
   initialState,
   manualWork,
   manualWorkPreview,
   pendingCogs,
+  pendingTurns,
+  refineryRateMultiplier,
   getNextAction,
+  applyQaState,
   saveRigFrame,
   saveLoadoutFrame,
   applyRigFrame,
@@ -115,6 +119,7 @@ describe("manual clicker", () => {
     expect(s.manual.clicks).toBe(1);
     expect(s.manual.streak).toBe(1);
 
+    s = tick(s, 800, defaultRng(1));
     s = manualWork(s);
     expect(s.manual.clicks).toBe(2);
     expect(s.manual.streak).toBe(2);
@@ -166,6 +171,7 @@ describe("charge & ascend", () => {
     };
     expect(canAscend(s)).toBe(true);
     expect(pendingCogs(s)).toBe(1);
+    expect(pendingTurns(s)).toBeGreaterThan(0);
     const next = ascend(s);
     expect(next.r.cogs).toBe(1);
     expect(next.ascension.count).toBe(1);
@@ -197,6 +203,9 @@ describe("routes and projects", () => {
     expect(s.r.insight).toBeGreaterThan(0);
     expect(s.inventory.some((item) => item.id === "route_sump_dive_salvage")).toBe(true);
     expect(s.rigs.inventoryIds).toContain("coilBasket");
+    expect(s.lastRouteReturn?.routeLabel).toBe("Sump Salvage Dive");
+    expect(s.lastRouteReturn?.foundEquipmentLabel).toBe("Salvage Sense");
+    expect(s.lastRouteReturn?.foundRigLabel).toBe("Coil Basket");
   });
 
   it("project scripts unlock route automation", () => {
@@ -212,10 +221,85 @@ describe("routes and projects", () => {
 
   it("builds a project by spending route rewards", () => {
     let s = initialState();
-    s = { ...s, r: { ...s.r, scrap: 150, power: 40 } };
+    s = { ...s, r: { ...s.r, power: 40, insight: 4 } };
     s = buildProject(s, "pumphouse_clock");
     expect(s.projects.pumphouse_clock).toBe(true);
-    expect(s.r.scrap).toBeLessThan(150);
+    expect(s.r.power).toBeLessThan(40);
+    expect(s.r.insight).toBeLessThan(4);
+  });
+});
+
+describe("payoff truthfulness", () => {
+  it("applies bothMult equipment to scrap, power, manual, and light yields", () => {
+    const token: Equipment = {
+      id: "token",
+      kind: "token",
+      defId: "brassCog",
+      rarity: "common",
+      strength: 1
+    };
+    let s = { ...initialState(), inventory: [token] };
+    const before = effectiveModsForFixer(s, s.fixers[0]);
+    s = equipItem(s, "fx_1", "token");
+    const after = effectiveModsForFixer(s, s.fixers[0]);
+
+    expect(after.scrapMult).toBeGreaterThan(before.scrapMult);
+    expect(after.powerMult).toBeGreaterThan(before.powerMult);
+    expect(after.manualMult).toBeGreaterThan(before.manualMult);
+    expect(after.lightMult).toBeGreaterThan(before.lightMult);
+  });
+
+  it("makes Refinery Throughput change the real refinery rate", () => {
+    let s = initialState();
+    s = { ...s, r: { ...s.r, power: 100 } };
+    const before = refineryRateMultiplier(s);
+    s = buyUpgrade(s, "refinery_rate");
+
+    expect(refineryRateMultiplier(s)).toBeGreaterThan(before);
+  });
+
+  it("lets Route Memory preserve route return counts across a Major Expedition", () => {
+    let s = initialState();
+    s = {
+      ...s,
+      r: {
+        ...s.r,
+        charge: ASCEND_CHARGE_THRESHOLD,
+        height: ASCEND_HEIGHT_THRESHOLD,
+        insight: ASCEND_INSIGHT_THRESHOLD
+      },
+      projects: { route_memory: true },
+      completedRoutes: { sump_dive: 3 },
+      lastRouteReturn: {
+        routeId: "sump_dive",
+        routeLabel: "Sump Salvage Dive",
+        reward: { height: 12, insight: 2 },
+        completedCount: 3,
+        firstClear: false,
+        foundEquipmentLabel: null,
+        foundRigLabel: null
+      }
+    };
+
+    const next = ascend(s);
+
+    expect(next.completedRoutes.sump_dive).toBe(3);
+    expect(next.lastRouteReturn?.routeLabel).toBe("Sump Salvage Dive");
+  });
+
+  it("makes Turns Above a real second-cycle yield hook", () => {
+    const before = initialState();
+    const after = {
+      ...initialState(),
+      ascension: { count: 1, perks: {}, turns: 2 }
+    };
+
+    expect(effectiveModsForFixer(after, after.fixers[0]).scrapMult).toBeGreaterThan(
+      effectiveModsForFixer(before, before.fixers[0]).scrapMult
+    );
+    expect(manualWorkPreview(after).scrap).toBeGreaterThan(
+      manualWorkPreview(before).scrap
+    );
   });
 });
 
@@ -387,5 +471,28 @@ describe("next action guidance", () => {
       "Bank 25 Scrap for the Refinery; keep fixers dispatched while the crank fills gaps."
     );
     expect(getNextAction(busy)).toBe(getNextAction(idle));
+  });
+
+  it("hands off from the first route return to gear and a second Workshop run", () => {
+    let s = initialState();
+    s = { ...s, hasSeenTitle: true, r: { ...s.r, scrap: 100, power: 20 } };
+    s = startRoute(s, "sump_dive");
+    s = completeRoute(s);
+
+    expect(getNextAction(s)).toBe(
+      "Route proof returned. Equip the new gear, then send another Sump run for Workshop Insight."
+    );
+  });
+});
+
+describe("reimagined QA states", () => {
+  it("can boot deterministic title, route-returned, and cycle-2 surfaces", () => {
+    expect(applyQaState("title").hasSeenTitle).toBe(false);
+    expect(applyQaState("route-returned").lastRouteReturn?.routeLabel).toBe(
+      "Sump Salvage Dive"
+    );
+    expect(applyQaState("cycle2").cycle).toBe(2);
+    expect(applyQaState("cycle2").ascension.turns).toBeGreaterThan(0);
+    expect(applyQaState("post-ascension").cycle).toBe(2);
   });
 });

@@ -19,8 +19,9 @@ export function RefineryPanel({ state, dispatch }: Props) {
       <section className="wta-panel-section">
         <h2>Refinery</h2>
         <p>
-          The Refinery converts one resource into another at a fixed exchange.
-          Allocation governs how aggressively each line draws from the supply.
+          The Refinery turns stored Scrap into route Power, then turns surplus
+          Power into Light. Start the first line when it appears; raise allocation
+          when you can spare the input.
         </p>
         {state.ascension.count >= 1 && (
           <button
@@ -62,6 +63,11 @@ export function RefineryPanel({ state, dispatch }: Props) {
                   <span className="wta-card-meta">
                     {r.inputPerSec}/s {r.inputResource} to {r.outputPerSec}/s {r.outputResource}
                   </span>
+                </div>
+                <div className="wta-card-desc">
+                  {recipeHint(id)}Net at current allocation: -
+                  {fmt(r.inputPerSec * cfg.allocation, 1)} {r.inputResource}/s, +
+                  {fmt(r.outputPerSec * cfg.allocation, 1)} {r.outputResource}/s.
                 </div>
                 <div className="wta-card-row">
                   <button
@@ -108,4 +114,14 @@ export function RefineryPanel({ state, dispatch }: Props) {
       </section>
     </div>
   );
+}
+
+function recipeHint(id: string): string {
+  if (id === "scrap_to_power") {
+    return "This is the bridge from crank/fixer Scrap into the first route. ";
+  }
+  if (id === "power_to_light") {
+    return "This feeds Light, and Light slowly blooms into Charge. ";
+  }
+  return "";
 }

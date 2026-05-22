@@ -1,11 +1,8 @@
-import { PROJECTS, PROJECT_ORDER, ROUTES, ROUTE_ORDER } from "../sim/content";
-import type { GameState, ProjectDef, Resources, RouteDef } from "../sim/types";
+import { ROUTES, ROUTE_ORDER } from "../sim/content";
+import type { GameState, Resources, RouteDef } from "../sim/types";
 import {
-  buildProject,
-  canBuildProject,
   canStartRoute,
   formatRewardLine,
-  isProjectVisible,
   isRouteUnlocked,
   routeDurationMs,
   setPreferredRoute,
@@ -37,6 +34,7 @@ export function RoutePanel({ state, dispatch }: Props) {
         ) : (
           <p className="wta-empty">No crew is out. Pick the strongest affordable route.</p>
         )}
+        {state.lastRouteReturn ? <LastRouteReturn state={state} /> : null}
         <div className="wta-card-grid">
           {ROUTE_ORDER.map((id) => (
             <RouteCard
@@ -50,25 +48,11 @@ export function RoutePanel({ state, dispatch }: Props) {
       </section>
 
       <section className="wta-panel-section">
-        <h2>Projects</h2>
+        <h2>Route Proof</h2>
         <p>
-          Projects are cycle infrastructure: scripts, windows, and clocks that
-          make the optimizer less hand-driven.
+          Route returns bring Height and Insight. Workshop projects spend those
+          materials to wire automation and cycle consequences back into The Works.
         </p>
-        <div className="wta-card-grid">
-          {PROJECT_ORDER.map((id) => {
-            const project = PROJECTS[id];
-            if (!isProjectVisible(state, project)) return null;
-            return (
-              <ProjectCard
-                key={id}
-                project={project}
-                state={state}
-                onBuild={() => dispatch((s) => buildProject(s, id))}
-              />
-            );
-          })}
-        </div>
       </section>
 
       <section className="wta-panel-section">
@@ -103,6 +87,33 @@ export function RoutePanel({ state, dispatch }: Props) {
           </label>
         </div>
       </section>
+    </div>
+  );
+}
+
+function LastRouteReturn({ state }: { state: GameState }) {
+  const summary = state.lastRouteReturn;
+  if (!summary) return null;
+  return (
+    <div className="wta-card is-route-return">
+      <div className="wta-card-row">
+        <span className="wta-card-title">Last return: {summary.routeLabel}</span>
+        <span className="wta-card-meta">{summary.completedCount} return{summary.completedCount === 1 ? "" : "s"}</span>
+      </div>
+      <div className="wta-card-desc">
+        Crew returned with {formatRewardLine(summary.reward)}.
+        {summary.firstClear ? " First clear bonus logged." : ""}
+      </div>
+      {(summary.foundEquipmentLabel || summary.foundRigLabel) && (
+        <div className="wta-stack">
+          {summary.foundEquipmentLabel && (
+            <span className="wta-card-meta">New gear: {summary.foundEquipmentLabel}</span>
+          )}
+          {summary.foundRigLabel && (
+            <span className="wta-card-meta">New rig: {summary.foundRigLabel}</span>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -159,34 +170,6 @@ function RouteCard({
           {unlocked ? "Dispatch" : `Locked: ${route.unlockResource} ${route.unlockAmount}`}
         </button>
       </div>
-    </div>
-  );
-}
-
-function ProjectCard({
-  project,
-  state,
-  onBuild
-}: {
-  project: ProjectDef;
-  state: GameState;
-  onBuild: () => void;
-}) {
-  const built = state.projects[project.id];
-  return (
-    <div className={`wta-card ${built ? "is-built" : "is-unlocked"}`}>
-      <div className="wta-card-row">
-        <span className="wta-card-title">{project.label}</span>
-        <span className="wta-card-meta">{built ? "online" : formatResources(project.cost)}</span>
-      </div>
-      <div className="wta-card-desc">{project.description}</div>
-      <button
-        className="wta-card-button"
-        disabled={built || !canBuildProject(state, project.id)}
-        onClick={onBuild}
-      >
-        {built ? "Built" : "Build"}
-      </button>
     </div>
   );
 }

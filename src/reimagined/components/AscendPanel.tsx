@@ -11,9 +11,9 @@ import {
   buyPerk,
   canAscend,
   pendingCogs,
+  pendingTurns,
   toggleAutoPatrol,
-  togglePressure,
-  toggleAutoLoadout
+  togglePressure
 } from "../sim/engine";
 import { fmt } from "../format";
 import type { GameAction } from "../useGame";
@@ -25,6 +25,7 @@ interface Props {
 
 export function AscendPanel({ state, dispatch }: Props) {
   const pending = pendingCogs(state);
+  const turns = pendingTurns(state);
   const canAsc = canAscend(state);
   return (
     <div className="wta-panel-body">
@@ -32,7 +33,8 @@ export function AscendPanel({ state, dispatch }: Props) {
         <h2>Major Expedition <span className="wta-pill">Lvl {state.ascension.count}</span></h2>
         <p>
           Cash in Charge plus route proof to climb. The cycle resets, but Cogs,
-          perks, saved loadout frames, and the locker survive the expedition.
+          perks, gear, rig frames, Workshop projects, and automation settings
+          survive the expedition.
         </p>
         <div className="wta-card">
           <div className="wta-card-row">
@@ -45,6 +47,9 @@ export function AscendPanel({ state, dispatch }: Props) {
           <div className="wta-card-meta">
             Height {fmt(state.r.height, 0)} / {ASCEND_HEIGHT_THRESHOLD} and Insight{" "}
             {fmt(state.r.insight, 0)} / {ASCEND_INSIGHT_THRESHOLD} required
+          </div>
+          <div className="wta-card-meta">
+            Reward: {canAsc ? `+${pending} Cogs and +${turns} Turns Above` : "at least +1 Cog and +1 Turn Above once all requirements are met"}
           </div>
           <div className="wta-card-row">
             <button
@@ -67,13 +72,42 @@ export function AscendPanel({ state, dispatch }: Props) {
         </div>
       </section>
 
+      <section className="wta-panel-section">
+        <h2>Expedition Contract</h2>
+        <div className="wta-card-grid">
+          <div className="wta-card">
+            <div className="wta-card-title">Kept</div>
+            <div className="wta-card-desc">
+              Cogs, bought perks, inventory and equipped gear, saved loadout
+              frames, all rigs, Workshop projects, preferred route, automation
+              toggles, settings, and lifetime stats.
+            </div>
+          </div>
+          <div className="wta-card">
+            <div className="wta-card-title">Reset</div>
+            <div className="wta-card-desc">
+              Scrap, Power, Light, Charge, Height, Insight, job upgrades, active
+              jobs, active route, and temporary cycle pacing.
+            </div>
+          </div>
+          <div className="wta-card">
+            <div className="wta-card-title">Cycle 2 Difference</div>
+            <div className="wta-card-desc">
+              Turns Above now boost fixer yields, Hand Crank leverage, and route
+              speed immediately. Cogs buy permanent perks before the next climb.
+            </div>
+          </div>
+        </div>
+      </section>
+
       {state.ascension.count >= 1 && (
         <section className="wta-panel-section">
           <h2>Automation & Pressure</h2>
-          <p>
-            Stack these on top of your fixers. Pressure Mode taxes Scrap for
-            faster, juicier dispatches - useful for catching up between Ascensions.
-          </p>
+        <p>
+          Stack these on top of your fixers. Auto-Patrol becomes available after
+          the first expedition. Pressure Mode taxes Scrap for faster, richer
+          dispatches once the throttle project is online.
+        </p>
           <div className="wta-row" style={{ flexWrap: "wrap", gap: 8 }}>
             <button
               className={`wta-toggle ${state.automation.autoPatrol ? "is-on" : ""}`}
@@ -87,14 +121,6 @@ export function AscendPanel({ state, dispatch }: Props) {
             >
               Pressure - {state.pressure.active ? "ON" : "OFF"}
             </button>
-            {(state.ascension.perks.automationTier ?? 0) >= 1 && (
-              <button
-                className={`wta-toggle ${state.automation.autoLoadout ? "is-on" : ""}`}
-                onClick={() => dispatch((s) => toggleAutoLoadout(s))}
-              >
-                Auto-Loadout - {state.automation.autoLoadout ? "ON" : "OFF"}
-              </button>
-            )}
           </div>
         </section>
       )}
@@ -157,7 +183,7 @@ function descForTrait(t: string, mag: number): string {
     case "fixerSlots": return `+${mag} fixer slot.`;
     case "lightSoftCap": return `+50% to all soft-cap thresholds per stack (compounded).`;
     case "chargeRate": return `+${(mag * 100).toFixed(0)}% charge rate per stack.`;
-    case "automationTier": return `Unlocks deeper automation (auto-loadout, etc).`;
+    case "automationTier": return `Reserved for future automation scripting; no current runtime effect.`;
     default: return "";
   }
 }

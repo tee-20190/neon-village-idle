@@ -1,15 +1,16 @@
 # AI Team Operating Model
 
-This project uses a peer AI collaboration model for Neon Village Idle.
+This project uses a peer AI collaboration model for What Turns Above, the game
+formerly carried under the Neon Village Idle codename.
 
 ## Standing Participants
 
 - **User**: project owner, final taste/business decision-maker, and manual bridge between external systems.
 - **Codex**: local implementation and verification surface with current filesystem, shell, test, build, browser, and git access.
 - **GPT 5.5 Pro Extended / ChatGPT web**: peer product/game-design strategist for idle-loop critique, roadmap/gameplan review, deep research, and ranked next-slice thinking. It has read-only access to the project's main GitHub repo when the project connector is available.
-- **Claude Opus 4.7 / Claude Code**: peer reviewer/planner for specs, patches, stale assumptions, architecture risk, and whether work actually improves idle-game satisfaction.
+- **Claude Opus 4.7 / Claude 5x Max / Claude Code**: peer reviewer/planner for specs, patches, stale assumptions, architecture risk, fake-system detection, and whether work actually improves idle-game satisfaction.
 - **Claude.ai Design**: peer visual-art-direction reviewer for generated assets, screenshots, styleboards, prompts, and identity-drift checks.
-- **Gemini / Google AI Studio**: production surface for image, video, and audio generation experiments such as Nano Banana, Veo, and Lyria-style workflows.
+- **Gemini 3.5 Flash / Antigravity 2.0 / Google AI Studio**: fast repo-grounded research, browser-surface friction scouting, screenshot-level QA, mobile/readability checks, visual prompt drafting, and production surface for image, video, and audio generation experiments such as Nano Banana, Veo, and Lyria-style workflows.
 
 ## Operating Rules
 
@@ -42,10 +43,28 @@ When models disagree, prefer the claim with the strongest evidence:
 ## Collaboration Defaults
 
 - Use GPT 5.5 Pro Extended for broad strategy, idle-loop audits, market/research context, and ranked roadmap critique.
-- Use Claude Opus 4.7 for skeptical review of Codex plans, specs, patches, and stale-rule risk.
+- Use Claude Opus 4.7 / Claude 5x Max for skeptical review of Codex plans, specs, patches, stale-rule risk, architecture leaks, duplicated state, and UI claims not backed by simulation behavior.
 - Use Claude.ai Design for visual coherence review, generated-asset scoring, and prompt/artifact critique.
-- Use Gemini / Google AI Studio for asset generation attempts after the need, target paths, and acceptance checks are confirmed from current evidence.
+- Use Gemini 3.5 Flash / Antigravity 2.0 for fast first-click/friction scans, screenshot-level readability checks, mobile cramped-layout scouting, and repo-grounded research drafts; use Google AI Studio for asset generation attempts after the need, target paths, and acceptance checks are confirmed from current evidence.
 - Use Codex for repo edits, tests, browser verification, build checks, local scripts, documentation updates, and synthesis when local execution is needed.
+
+## Current Reset Cadence
+
+The 2026-05-22 GPT 5.5 Pro Extended usage review is logged at
+`docs/research/AI_TEAM_USAGE_REVIEW_2026_05_22.md`.
+
+After the combined What Turns Above prototype reset, use this cadence until a
+human first-cycle playtest changes the evidence:
+
+1. Keep feature scope frozen around the current `src/reimagined/` baseline.
+2. Let Codex remove invalid playtest signal and prove local behavior.
+3. Use human/owner playthrough evidence as the next gate, not another roadmap.
+4. Use Claude to review the first-cycle cleanup patch for fake systems, stale
+   assumptions, and implementation risk.
+5. Use GPT to rank post-playtest fixes and judge whether proposed patches improve
+   the game loop.
+6. Use Gemini/Antigravity as a fast friction and visual-readability scout, not as
+   final balance or code authority.
 
 ## Guardrails
 

@@ -165,6 +165,12 @@ const STATES: readonly StateSpec[] = [
     waitForSelector: ".wta-card.is-route-active"
   },
   {
+    id: "combined-route-returned",
+    label: "Combined prototype route returned",
+    query: { qaState: "route-returned" },
+    waitForSelector: '.wta-stage[data-phase="routeReturned"]'
+  },
+  {
     id: "combined-loadout",
     label: "Combined prototype loadout frames",
     query: { qaState: "loadout" },
@@ -187,6 +193,12 @@ const STATES: readonly StateSpec[] = [
     label: "Combined prototype major expedition ready",
     query: { qaState: "ascension-ready" },
     waitForSelector: ".wta-panel-body"
+  },
+  {
+    id: "combined-post-ascension",
+    label: "Combined prototype post-ascension memory",
+    query: { qaState: "post-ascension" },
+    waitForSelector: '.wta-stage[data-phase="cycleMemory"]'
   },
   {
     id: "combined-reduced-motion",

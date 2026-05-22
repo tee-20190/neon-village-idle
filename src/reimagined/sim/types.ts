@@ -183,6 +183,16 @@ export interface ActiveRoute {
   msRemaining: number;
 }
 
+export interface RouteReturnSummary {
+  routeId: string;
+  routeLabel: string;
+  reward: Partial<Resources>;
+  completedCount: number;
+  firstClear: boolean;
+  foundEquipmentLabel: string | null;
+  foundRigLabel: string | null;
+}
+
 export type AscensionTrait =
   | "scrapBonus"
   | "powerBonus"
@@ -317,6 +327,7 @@ export interface GameState {
   rigs: RigState;
   completedRoutes: Record<string, number>;
   activeRoute: ActiveRoute | null;
+  lastRouteReturn: RouteReturnSummary | null;
   // Refinery: per-recipe enabled flag and allocation 0..1 of its capacity
   refinery: Record<string, { enabled: boolean; allocation: number }>;
   // Light soft cap stage (recomputed)

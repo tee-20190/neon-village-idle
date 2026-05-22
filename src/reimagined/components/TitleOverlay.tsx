@@ -15,9 +15,6 @@ export function TitleOverlay({ onEnter }: Props) {
         <button className="wta-title-button" onClick={onEnter}>
           Enter The Works
         </button>
-        <p className="wta-title-meta">
-          Combined Codex CLI + Claude Opus 4.7 prototype
-        </p>
       </div>
     </div>
   );

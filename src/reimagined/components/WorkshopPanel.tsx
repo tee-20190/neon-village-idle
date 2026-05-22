@@ -1,11 +1,14 @@
 import type { GameState, RigFrameId, RigId, Resources } from "../sim/types";
-import { PROJECTS, PROJECT_ORDER, RIGS } from "../sim/content";
+import { PROJECTS, PROJECT_ORDER, RIGS, ROUTES } from "../sim/content";
 import {
   applyRigFrame,
   buildProject,
   canBuildProject,
   equipRig,
   isProjectVisible,
+  manualWorkPreview,
+  pendingCogs,
+  routeDurationMs,
   saveRigFrame
 } from "../sim/engine";
 import { fmt } from "../format";
@@ -47,6 +50,9 @@ export function WorkshopPanel({ state, dispatch }: Props) {
                   </span>
                 </div>
                 <div className="wta-card-desc">{project.description}</div>
+                <div className="wta-card-meta">
+                  Effect: {projectEffectLine(state, id)}
+                </div>
                 <div className="wta-card-row">
                   <span className="wta-card-meta">
                     Visible at: {project.unlockResource ?? "start"}{" "}
@@ -122,6 +128,9 @@ export function WorkshopPanel({ state, dispatch }: Props) {
                 <div className="wta-card-meta">
                   {rig.slot} - {rig.stat} +{Math.round(rig.value * 100)}%
                 </div>
+                <div className="wta-card-meta">
+                  {rigCompareLine(state, id)}
+                </div>
                 <div className="wta-card-row">
                   <button
                     className="wta-card-button"
@@ -165,4 +174,49 @@ function formatResources(cost: Partial<Resources>): string {
     .filter(([, amount]) => (amount ?? 0) > 0)
     .map(([resource, amount]) => `${fmt(amount ?? 0, 0)} ${resource}`);
   return parts.length ? parts.join(" / ") : "none";
+}
+
+function projectEffectLine(state: GameState, projectId: string): string {
+  const preview = {
+    ...state,
+    projects: { ...state.projects, [projectId]: true }
+  };
+  if (projectId === "pumphouse_clock") {
+    return `Auto-Refinery unlocks; crank Scrap ${fmt(manualWorkPreview(state).scrap, 1)} -> ${fmt(manualWorkPreview(preview).scrap, 1)}.`;
+  }
+  if (projectId === "coil_ledger") {
+    const route = ROUTES[state.automation.preferredRouteId] ?? ROUTES.sump_dive;
+    return `Auto-Routes unlock; ${route.label} timer ${formatMs(routeDurationMs(state, route))} -> ${formatMs(routeDurationMs(preview, route))}.`;
+  }
+  if (projectId === "gearwell_window") {
+    const before = pendingCogs(state);
+    const after = pendingCogs(preview);
+    return before > 0
+      ? `Major Expedition Cogs ${before} -> ${after}.`
+      : "+1 Cog when the Major Expedition is ready.";
+  }
+  if (projectId === "pressure_throttle") {
+    return "Pressure Mode unlocks: faster, richer jobs with a Scrap tax.";
+  }
+  if (projectId === "route_memory") {
+    return "Route return counts and the last return card persist into the next cycle.";
+  }
+  return "Permanent cycle infrastructure.";
+}
+
+function rigCompareLine(state: GameState, rigId: RigId): string {
+  const rig = RIGS[rigId];
+  if (!rig) return "";
+  const currentId = state.rigs.equipped[rig.slot];
+  const current = currentId ? RIGS[currentId] : null;
+  if (!current) return `Fills empty ${rig.slot} slot.`;
+  if (current.id === rig.id) return "Currently equipped.";
+  return `Replaces ${current.label} (${current.stat} +${Math.round(current.value * 100)}%) with ${rig.stat} +${Math.round(rig.value * 100)}%.`;
+}
+
+function formatMs(ms: number): string {
+  if (ms < 60_000) return `${(ms / 1000).toFixed(1)}s`;
+  const mins = Math.floor(ms / 60_000);
+  const secs = Math.floor((ms % 60_000) / 1000);
+  return `${mins}m ${secs}s`;
 }

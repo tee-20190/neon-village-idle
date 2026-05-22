@@ -35,7 +35,8 @@ current game baseline:
 - `visual:qa:reimagined` is the visual QA floor for the current game.
 - `visual:qa` remains the legacy production matrix and should not be retargeted
   away from `?legacy=1` without a deliberate migration.
-- The next gate is human first-cycle playtest, not broad new systems or art.
+- The next gate is human first-cycle playtest against the first-cycle-overhaul
+  working tree, not broad new systems or art.
 
 ## Kept From Codex CLI Prototype
 
@@ -73,20 +74,64 @@ current game baseline:
   stage labels readable.
 - Next-action guidance no longer bounces back to routine idle-fixer dispatch
   before the player can read the broader objective.
+- First-cycle overhaul pass on 2026-05-22 removed prototype/meta title copy,
+  added reset confirmation, reduced early tab overload, softened crank spam,
+  exposed route return summaries, showed equipment/rig/project before-after
+  effects, made Light/Charge/Major Expedition copy match engine behavior, and
+  added a real Turns Above cycle-2 speed hook.
+- `scripts/first-cycle-proof.ts` now measures first-cycle milestones across
+  idle-leaning, moderate-active, and spam-active profiles.
+- Gearwell Visual Identity Proof on 2026-05-22 turned the reimagined Stage into
+  a derived state-reactive visual memory surface: route spine ready/active/return
+  states, physical Light/Charge/Height/Insight reservoirs, rig sockets, project
+  plates, route-return stage stamp, ascend-ready charge posture, and cycle-2
+  Cog/Turn memory marks.
+- Route-return visual pass on 2026-05-22 made the return state read as a
+  physical Stage event without mounting Gemini raster art: the route spine
+  flashes, a manifest/stamp card appears, reward bundles cross a handoff rail,
+  and the newest route-memory mark is stamped into the spine. Reduced-motion
+  mode keeps those event parts visible as a still state.
 
 ## Known Risks
 
 - Balance is playable-prototype tuned, not long-run economy tuned.
 - Route automation is intentionally simple: it starts the preferred affordable route when the Coil Ledger is built and Auto-Routes is on.
 - The reimagined prototype has no Phaser ownership yet; the stage is SVG/React. Legacy remains available through `?legacy=1`.
-- Balance is still prototype-tuned; the clicker directly accelerates resource gain and needs playtest tuning.
+- First-cycle proof is now repeatable, but it is still a simulator and browser
+  smoke pass. Human playtest must decide whether the new 8-37 minute first
+  Major Expedition spread feels fair or lopsided.
+- Mobile captures pass the visual harness, but the Major Expedition contract is
+  partly below the first mobile viewport and should be watched in playtest.
+- The Gearwell stage is still SVG/CSS proof art. It proves the visual-state
+  grammar before final generated route postcards, rig icons, or ceremony frames.
+- The route-return manifest is compact on mobile by design to keep the Crank
+  control clear; human playtest should decide whether that payoff needs a
+  larger panel-side celebration later.
+- The first Major Expedition ceremony is currently a lightweight charged-state
+  and post-ascension memory transition, not a fuller timed ceremony layer.
 
 ## Verification
 
-- `npm.cmd run test -- src/reimagined --run`: 25 passed after next-action guidance tests.
-- `npm.cmd run test`: 99 files passed, 733 tests passed after the readability lock.
+- `npm.cmd run test -- src/reimagined --run`: 43 passed after Gearwell visual model tests.
+- `npm.cmd run test`: 101 files passed, 753 tests passed after the Gearwell visual proof.
 - `npm.cmd run build`: passed.
+- `npm.cmd run first-cycle:proof`: idle-leaning, moderate-active, and
+  spam-active profiles reached first hire, refinery, first route
+  afford/dispatch/return, first project, Light, Charge, Major Expedition,
+  and cycle-2 first route return with no missing milestones.
+- `npm.cmd run balance:sim`: passed; existing long-run finite-cap, Watershed,
+  B4a, and B4b proof windows remain inside target.
 - `npm.cmd run visual:qa`: 95 captures, 0 errors, 0 warnings, 0 console errors, 0 page errors.
-- `npm.cmd run visual:qa:reimagined`: 40 captures, 0 errors, 0 warnings, 0 console errors, 0 page errors.
+- `npm.cmd run visual:qa:reimagined`: 50 captures, 0 errors, 0 warnings, 0 console errors, 0 page errors after adding route-returned and post-ascension states.
 - `npm.cmd run visual:qa:reimagined -- --url=http://127.0.0.1:5190/`: 40 captures, 0 errors, 0 warnings, 0 console errors, 0 page errors after next-action guidance stabilization.
-- Browser smoke against `http://127.0.0.1:5190/`: page identity, nonblank app shell, crank interaction, settings reduced-motion toggle, Workshop/Rigs tab, and console health passed.
+- Browser smoke against `http://127.0.0.1:5173/`: title, crank, route active,
+  route returned with Stage stamp, Workshop project/rig preview, Loadout compare
+  preview, Major Expedition contract, cycle-2 memory mark, and console health
+  passed.
+- Route-return visual pass proof: targeted `stageVisualModel` test passed,
+  `npm.cmd run test -- src/reimagined --run` passed, `npm.cmd run build` passed,
+  `npm.cmd run visual:qa:reimagined` passed with 50 captures and 0 errors /
+  warnings / console errors / page errors, browser smoke at
+  `http://127.0.0.1:5173/` passed for fresh, route-active, route-returned,
+  ascension-ready, post-ascension, and reduced-motion route-return still state,
+  and `git diff --check` passed.

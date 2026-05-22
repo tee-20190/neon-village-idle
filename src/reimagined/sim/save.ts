@@ -86,6 +86,9 @@ function migrate(raw: unknown): GameState | null {
       ...((data.completedRoutes as GameState["completedRoutes"]) ?? {})
     },
     activeRoute,
+    lastRouteReturn:
+      (data.lastRouteReturn as GameState["lastRouteReturn"] | undefined) ??
+      fresh.lastRouteReturn,
     ascension: {
       ...fresh.ascension,
       ...((data.ascension as Partial<GameState["ascension"]>) ?? {}),

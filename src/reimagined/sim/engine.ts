@@ -127,6 +127,7 @@ export function initialState(): GameState {
     },
     completedRoutes: {},
     activeRoute: null,
+    lastRouteReturn: null,
     refinery: {
       scrap_to_power: { enabled: false, allocation: 0.5 },
       power_to_light: { enabled: false, allocation: 0.5 }
@@ -231,6 +232,13 @@ function applyEffect(mod: EffectiveMods, effect: string): void {
     if (addMatch) {
       const key = addMatch[1] as keyof EffectiveMods;
       const val = parseFloat(addMatch[2]);
+      if (addMatch[1] === "bothMult") {
+        mod.scrapMult += val;
+        mod.powerMult += val;
+        mod.manualMult += val;
+        mod.lightMult += val;
+        continue;
+      }
       if (key in mod) {
         (mod[key] as number) += val;
       }
@@ -263,6 +271,12 @@ export function effectiveModsForFixer(state: GameState, fixer: Fixer): Effective
     if (perk.trait === "scrapBonus") mod.scrapMult += perk.magnitude * stacks;
     if (perk.trait === "powerBonus") mod.powerMult += perk.magnitude * stacks;
     if (perk.trait === "chargeRate") mod.chargeRateMult += perk.magnitude * stacks;
+  }
+  if (state.ascension.turns > 0) {
+    const turnsYield = state.ascension.turns * 0.06;
+    mod.scrapMult += turnsYield;
+    mod.powerMult += turnsYield;
+    mod.manualMult += state.ascension.turns * 0.04;
   }
   // Loadout effects
   const slots: (Equipment | null)[] = [
@@ -376,7 +390,11 @@ export interface ManualWorkPreview {
   scrap: number;
   power: number;
   streak: number;
+  cadenceMult: number;
 }
+
+const CRANK_RECOVERY_MS = 700;
+const CRANK_FRANTIC_MULT = 0.35;
 
 export function manualWorkPreview(state: GameState): ManualWorkPreview {
   const fixer =
@@ -389,27 +407,37 @@ export function manualWorkPreview(state: GameState): ManualWorkPreview {
   const projectBonus = state.projects.pumphouse_clock ? 0.25 : 0;
   const ascensionBonus = state.ascension.count * 0.06;
   const rigBonus = rigBoostFor(state).salvageYield;
-  const turnsBonus = state.ascension.turns * 0.03;
+  const turnsBonus = state.ascension.turns * 0.04;
   const streak = Math.max(1, state.manual.streak || 1);
   const streakMult = 1 + Math.min(streak - 1, 24) * 0.025;
+  const cadenceMult =
+    state.t - state.manual.lastClickAt < CRANK_RECOVERY_MS
+      ? CRANK_FRANTIC_MULT
+      : 1;
   const scrap =
     (1.2 + state.fixers.length * 0.3) *
     mods.manualMult *
     fixerBonus *
     (1 + routeBonus + projectBonus + ascensionBonus + rigBonus + turnsBonus) *
-    streakMult;
+    streakMult *
+    cadenceMult;
   const power = visiblePower
     ? 0.08 *
       (1 + (state.upgrades.power_yield ?? 0) * 0.2 + projectBonus) *
-      streakMult
+      streakMult *
+      cadenceMult
     : 0;
-  return { scrap, power, streak };
+  return { scrap, power, streak, cadenceMult };
 }
 
 export function manualWork(state: GameState): GameState {
+  const msSinceClick = state.t - state.manual.lastClickAt;
+  const frantic = msSinceClick < CRANK_RECOVERY_MS;
   const streak =
-    state.t - state.manual.lastClickAt <= 1_500
+    !frantic && msSinceClick <= 1_500
       ? Math.min(25, state.manual.streak + 1)
+      : frantic
+        ? Math.max(1, state.manual.streak)
       : 1;
   const workingState: GameState = {
     ...state,
@@ -622,6 +650,7 @@ function trimLog(log: LogEntry[]): LogEntry[] {
 function runRefinery(state: GameState, dtMs: number): GameState {
   const seconds = dtMs / 1000;
   let next = state;
+  const rateMult = refineryRateMultiplier(next);
   for (const [id, cfg] of Object.entries(next.refinery)) {
     if (!cfg.enabled) continue;
     const recipe = RECIPES[id];
@@ -629,7 +658,7 @@ function runRefinery(state: GameState, dtMs: number): GameState {
     if (next.r[recipe.inputResource] <= 0) continue;
     const alloc = next.automation.autoRefinery ? 1 : cfg.allocation;
     // Max input we can use this tick
-    const desiredInput = recipe.inputPerSec * seconds * alloc;
+    const desiredInput = recipe.inputPerSec * rateMult * seconds * alloc;
     const actualInput = Math.min(desiredInput, next.r[recipe.inputResource]);
     if (actualInput <= 0) continue;
     const output =
@@ -712,7 +741,7 @@ function runCharge(state: GameState, dtMs: number): GameState {
   if (!state.charging) return state;
   if (state.r.light <= 1) return { ...state, chargeRate: 0 };
   const seconds = dtMs / 1000;
-  // Base: 0.5 Light/s drained -> 0.05 Charge/s
+  // Base: 0.5 Light/s drained -> 0.09 Charge/s before upgrades/rigs.
   const upgradeMult = 1 + (state.upgrades["charge_rate"] ?? 0) * 0.25;
   const aggMods = state.fixers.reduce(
     (acc, f) => acc * effectiveModsForFixer(state, f).chargeRateMult,
@@ -721,11 +750,11 @@ function runCharge(state: GameState, dtMs: number): GameState {
   const rigMult = 1 + rigBoostFor(state).chargeYield;
   const baseDrain = 0.5 * upgradeMult * aggMods * rigMult;
   const drain = Math.min(state.r.light, baseDrain * seconds);
-  const gained = drain * 0.10;
+  const gained = drain * 0.18;
   return {
     ...state,
     r: { ...state.r, light: state.r.light - drain, charge: state.r.charge + gained },
-    chargeRate: drain * 0.10 / Math.max(0.0001, seconds)
+    chargeRate: drain * 0.18 / Math.max(0.0001, seconds)
   };
 }
 
@@ -749,11 +778,12 @@ function estimateRates(state: GameState): RatesPerSec {
     const r = RECIPES[id];
     if (!r) continue;
     const a = state.automation.autoRefinery ? 1 : cfg.allocation;
+    const rateMult = refineryRateMultiplier(state);
     if (r.outputResource === "power") {
-      powerPs += r.outputPerSec * a;
+      powerPs += r.outputPerSec * rateMult * a;
     }
     if (r.inputResource === "power") {
-      powerPs -= r.inputPerSec * a;
+      powerPs -= r.inputPerSec * rateMult * a;
     }
   }
   // Light input from refinery
@@ -762,11 +792,18 @@ function estimateRates(state: GameState): RatesPerSec {
     if (!cfg.enabled) continue;
     const r = RECIPES[id];
     if (!r || r.outputResource !== "light") continue;
-    lightPs += r.outputPerSec * (state.automation.autoRefinery ? 1 : cfg.allocation);
+    lightPs +=
+      r.outputPerSec *
+      refineryRateMultiplier(state) *
+      (state.automation.autoRefinery ? 1 : cfg.allocation);
   }
   // Charge from light burn
   const chargePs = state.chargeRate;
   return { scrap: scrapPs, power: powerPs, light: lightPs, charge: chargePs };
+}
+
+export function refineryRateMultiplier(state: GameState): number {
+  return 1 + (state.upgrades.refinery_rate ?? 0) * 0.3;
 }
 
 // ---------- Auto-dispatch ----------
@@ -846,6 +883,14 @@ export function completeRoute(state: GameState): GameState {
   if (!route) return { ...state, activeRoute: null };
 
   const reward = scaleRouteReward(state, route.reward);
+  const firstClear = (state.completedRoutes[route.id] ?? 0) === 0;
+  const foundEquipment = firstClear && route.firstDrop
+    ? makeSeededEquipment(route.firstDrop, route.id)
+    : null;
+  const foundRigLabel =
+    firstClear && route.firstRig && !state.rigs.inventoryIds.includes(route.firstRig)
+      ? RIGS[route.firstRig].label
+      : null;
   let next: GameState = {
     ...addResourcePatch({ ...state, activeRoute: null }, reward),
     completedRoutes: {
@@ -857,18 +902,27 @@ export function completeRoute(state: GameState): GameState {
       height: state.lifetime.height + (reward.height ?? 0),
       insight: state.lifetime.insight + (reward.insight ?? 0),
       routes: state.lifetime.routes + 1
+    },
+    lastRouteReturn: {
+      routeId: route.id,
+      routeLabel: route.label,
+      reward,
+      completedCount: (state.completedRoutes[route.id] ?? 0) + 1,
+      firstClear,
+      foundEquipmentLabel: foundEquipment ? equipmentLabel(foundEquipment) : null,
+      foundRigLabel
     }
   };
 
-  if ((state.completedRoutes[route.id] ?? 0) === 0 && route.firstDrop) {
+  if (foundEquipment) {
     next = {
       ...next,
-      inventory: [...next.inventory, makeSeededEquipment(route.firstDrop, route.id)]
+      inventory: [...next.inventory, foundEquipment]
     };
   }
 
   if (
-    (state.completedRoutes[route.id] ?? 0) === 0 &&
+    firstClear &&
     route.firstRig &&
     !next.rigs.inventoryIds.includes(route.firstRig)
   ) {
@@ -989,7 +1043,7 @@ export function routeSpeedMultiplier(state: GameState): number {
     (state.projects.coil_ledger ? 0.15 : 0) +
     (state.ascension.perks.automationTier ?? 0) * 0.04 +
     rigBoostFor(state).routeSpeed +
-    state.ascension.turns * 0.04
+    state.ascension.turns * 0.06
   );
 }
 
@@ -1346,17 +1400,27 @@ export function pendingCogs(state: GameState): number {
   const routeCogs =
     Math.floor(state.r.height / 180) + Math.floor(state.r.insight / 24);
   const windowBonus = state.projects.gearwell_window ? 1 : 0;
-  return Math.max(1, chargeCogs + routeCogs + windowBonus);
+  const base = Math.max(1, chargeCogs + routeCogs + windowBonus);
+  const cogMult = state.fixers.reduce(
+    (total, fixer) => total + Math.max(0, effectiveModsForFixer(state, fixer).cogMult - 1),
+    1
+  );
+  return Math.max(1, Math.floor(base * cogMult));
+}
+
+export function pendingTurns(state: GameState): number {
+  if (!canAscend(state)) return 0;
+  return Math.max(
+    1,
+    Math.floor(state.r.height / ASCEND_HEIGHT_THRESHOLD) +
+      Math.floor(state.r.insight / ASCEND_INSIGHT_THRESHOLD)
+  );
 }
 
 export function ascend(state: GameState): GameState {
   if (!canAscend(state)) return state;
   const gained = pendingCogs(state);
-  const gainedTurns = Math.max(
-    1,
-    Math.floor(state.r.height / ASCEND_HEIGHT_THRESHOLD) +
-      Math.floor(state.r.insight / ASCEND_INSIGHT_THRESHOLD)
-  );
+  const gainedTurns = pendingTurns(state);
   const fresh = initialState();
   const keptEquipment = collectAllEquipment(state);
   return {
@@ -1389,6 +1453,12 @@ export function ascend(state: GameState): GameState {
       timePlayedMs: state.lifetime.timePlayedMs
     },
     projects: { ...state.projects },
+    completedRoutes: state.projects.route_memory
+      ? { ...state.completedRoutes }
+      : fresh.completedRoutes,
+    lastRouteReturn: state.projects.route_memory
+      ? state.lastRouteReturn
+      : fresh.lastRouteReturn,
     rigs: state.rigs,
     settings: state.settings,
     log: trimLog([
@@ -1540,6 +1610,15 @@ export function getNextAction(state: GameState): string {
   if (state.manual.clicks < 3 && state.r.scrap < 8) {
     return "Pull the Hand Crank for immediate Scrap.";
   }
+  if (state.activeRoute) {
+    const route = ROUTES[state.activeRoute.routeId];
+    return route
+      ? `${route.label} is out. Tune jobs, refinery, and loadouts while it returns.`
+      : "A route is active.";
+  }
+  if (state.lifetime.routes > 0 && state.r.insight < 4) {
+    return "Route proof returned. Equip the new gear, then send another Sump run for Workshop Insight.";
+  }
   if (state.r.scrap >= 8 && state.fixers.length < 2) {
     return "Hire another Fixer to parallelize The Works.";
   }
@@ -1552,24 +1631,22 @@ export function getNextAction(state: GameState): string {
   if (state.r.power >= 4 && !state.activeRoute && state.lifetime.routes === 0) {
     return "Send the Sump Salvage Dive route.";
   }
-  if (state.r.insight >= 4 && !state.projects.coil_ledger) {
-    return "Build Workshop projects to automate route scripting.";
-  }
   if (canAscend(state)) return "Begin the Major Expedition.";
-  if (state.activeRoute) {
-    const route = ROUTES[state.activeRoute.routeId];
-    return route
-      ? `${route.label} is out. Tune jobs, refinery, and loadouts while it returns.`
-      : "A route is active.";
+  if (state.r.insight >= 4 && !state.projects.coil_ledger) {
+    return state.projects.pumphouse_clock
+      ? "Build Coil Ledger to automate preferred routes."
+      : "Open Workshop and build Pumphouse Clock for real automation.";
   }
   return "Optimize jobs, refinery, routes, and loadouts for the next climb.";
 }
 
 export function applyQaState(id: string): GameState {
+  if (id === "title") return initialState();
+
   const base = dismissTitle(initialState());
 
   if (id === "route-active") {
-    return startRoute(
+    const routeState = startRoute(
       {
         ...base,
         r: { ...base.r, scrap: 120, power: 16 },
@@ -1577,6 +1654,29 @@ export function applyQaState(id: string): GameState {
         firstPrompts: { ...base.firstPrompts, routes: true }
       },
       "sump_dive"
+    );
+    return routeState.activeRoute
+      ? {
+          ...routeState,
+          activeRoute: {
+            ...routeState.activeRoute,
+            msRemaining: Math.round(routeState.activeRoute.durationMs * 0.34)
+          }
+        }
+      : routeState;
+  }
+
+  if (id === "route-returned") {
+    return completeRoute(
+      startRoute(
+        {
+          ...base,
+          r: { ...base.r, scrap: 120, power: 16 },
+          activePanel: "routes",
+          firstPrompts: { ...base.firstPrompts, routes: true }
+        },
+        "sump_dive"
+      )
     );
   }
 
@@ -1645,6 +1745,21 @@ export function applyQaState(id: string): GameState {
       },
       completedRoutes: { sump_dive: 1, gear_stair: 1 },
       projects: { pumphouse_clock: true },
+      rigs: {
+        ...base.rigs,
+        inventoryIds: [...base.rigs.inventoryIds, "coilBasket"],
+        equipped: {
+          ...base.rigs.equipped,
+          press: "coilBasket"
+        },
+        frames: {
+          ...base.rigs.frames,
+          A: {
+            ...base.rigs.frames.A,
+            press: "coilBasket"
+          }
+        }
+      },
       activePanel: "workshop",
       firstPrompts: { ...base.firstPrompts, routes: true, workshop: true }
     };
@@ -1676,6 +1791,30 @@ export function applyQaState(id: string): GameState {
       ascension: { count: 1, perks: { scrapBonus: 1 }, turns: 2 },
       projects: { pumphouse_clock: true, coil_ledger: true },
       activePanel: "stats"
+    };
+  }
+
+  if (id === "cycle2" || id === "post-ascension") {
+    return {
+      ...base,
+      r: {
+        ...base.r,
+        scrap: 42,
+        power: 12,
+        cogs: 5
+      },
+      lifetime: {
+        ...base.lifetime,
+        routes: 1,
+        ascends: 1,
+        timePlayedMs: 10 * 60_000
+      },
+      completedRoutes: { sump_dive: 1 },
+      projects: { pumphouse_clock: true, coil_ledger: true },
+      ascension: { count: 1, perks: { scrapBonus: 1 }, turns: 2 },
+      cycle: 2,
+      activePanel: "works",
+      firstPrompts: { ...base.firstPrompts, routes: true, workshop: true }
     };
   }
 

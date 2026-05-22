@@ -10,6 +10,7 @@
     "test": "vitest run",
     "visual:qa": "vite-node scripts/visual-qa.ts",
     "visual:qa:reimagined": "vite-node scripts/visual-qa-reimagined.ts",
+    "first-cycle:proof": "vite-node scripts/first-cycle-proof.ts",
     "screenshots:hub": "vite-node scripts/capture-hub-screenshots.ts",
     "screenshots:interlock": "vite-node scripts/capture-interlock-screenshots.ts",
     "balance:sim": "vite-node scripts/balance-sim.ts",

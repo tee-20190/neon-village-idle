@@ -2,7 +2,7 @@
 
 **Single entry point for the Neon Village docs tree.** Read this first; every other doc is reachable from here.
 
-Last updated: 2026-05-22 (**OFFICIAL CURRENT STATE:** the combined **What Turns Above** prototype is now the game baseline. Default runtime enters `src/reimagined/App.tsx` through `src/main.tsx`; the previous app is legacy reference through `?legacy=1`. Current accepted commits: `adfb343` integrated the combined prototype, `1f8b22d` fixed readability, and `b909f55` stabilized next-action guidance. Treat [`COMBINED_PROTOTYPE_SYNTHESIS_2026_05_21.md`](COMBINED_PROTOTYPE_SYNTHESIS_2026_05_21.md) as the current-state record. Older B5, command-console, walking-hub, and live-link docs remain reference/history unless explicitly reopened. The next gate is human first-cycle playtest plus focused feel, balance, readability, and UX fixes.)
+Last updated: 2026-05-22 (**OFFICIAL CURRENT STATE:** the combined **What Turns Above** prototype is now the game baseline. Default runtime enters `src/reimagined/App.tsx` through `src/main.tsx`; the previous app is legacy reference through `?legacy=1`. Current accepted commits: `adfb343` integrated the combined prototype, `1f8b22d` fixed readability, and `b909f55` stabilized next-action guidance. The 2026-05-22 first-cycle overhaul plus Gearwell Visual Identity Proof is the current working-tree proof pass: clearer opening, measured route return payoff, truthful Light/Charge/Ascend copy, real cycle-2 speed hooks, and a Stage that visibly reacts to crank, fixers, refinery, routes, route-return handoffs, rigs, projects, Charge, ascent readiness, and cycle memory. Treat [`COMBINED_PROTOTYPE_SYNTHESIS_2026_05_21.md`](COMBINED_PROTOTYPE_SYNTHESIS_2026_05_21.md) as the current-state record. Older B5, command-console, walking-hub, and live-link docs remain reference/history unless explicitly reopened. The next gate is human first-cycle playtest plus focused feel, balance, readability, and UX fixes.)
 
 ---
 
@@ -27,6 +27,7 @@ The code baseline is:
 - `src/main.tsx` mounts `src/reimagined/App.tsx` by default.
 - `?legacy=1` mounts the previous app for reference and legacy visual QA.
 - `src/reimagined/sim/` is the current pure TypeScript sim core.
+- `scripts/first-cycle-proof.ts` is the current first-cycle milestone harness.
 - `scripts/visual-qa-reimagined.ts` is the current prototype visual QA matrix.
 - `scripts/visual-qa.ts` remains the legacy production matrix through
   `?legacy=1`.
@@ -35,12 +36,20 @@ Current accepted behavior includes the first-session crank loop, fixer jobs,
 upgrades, drops, equipment, loadout frames, routes, Height, Insight, Workshop
 projects, global rigs, Refinery, Light, Charge, Cogs, Major Expedition prestige,
 offline progress, migration from legacy prototype keys, settings/reduced motion,
-Stats, readability cleanup, and stabilized next-action guidance.
+Stats, readability cleanup, stabilized next-action guidance, route-return
+summary cards and physical Stage handoff, equipment/rig/project compare previews, reset confirmation,
+early tab simplification, crank anti-spam tuning, a real Turns Above cycle-2
+speed hook, and a state-reactive Gearwell Stage with route spine, reservoirs,
+rig sockets, project plates, route-return stamp, ascend-ready charge posture,
+and cycle-memory marks.
 
-The next useful milestone is a human first-cycle playtest. Fix only the sharpest
-feel, balance, readability, and UX issues before adding broad systems, art waves,
-or architecture. Before asking GPT to judge repo state from its GitHub connector,
-merge/push this branch to `main` or explicitly provide the branch diff/context.
+The next useful milestone is still a human first-cycle playtest, now against the
+first-cycle-overhaul build and the exact script in
+[`research/FIRST_CYCLE_OVERHAUL_2026_05_22.md`](research/FIRST_CYCLE_OVERHAUL_2026_05_22.md).
+Fix only the sharpest feel, balance, readability, and UX issues before adding
+broad systems, art waves, or architecture. Before asking GPT to judge repo state
+from its GitHub connector, merge/push this branch to `main` or explicitly
+provide the branch diff/context.
 
 ---
 
@@ -194,6 +203,10 @@ Read on demand; never act on alone. Each represents a decision moment whose outc
 | [`research/PATH_B_RECONSULT_2026_05_19.md`](research/PATH_B_RECONSULT_2026_05_19.md) | 2026-05-19 | GPT 5.5 Pro Extended four-turn reconsult on the Path B NGU-depth promise after B1+B2+B3+cleanup ship. Verdict REVISE / PROVE NEXT (8/10). Locks B4 split into B4a Soft-cap Escape Proof → B4b Charge Interlock Proof; defines the B4a contract, simulator floor, seven-redline review checklist, scope-armor handoff sentence, and the narrow hero-art unlock conditional on B4a PASS. |
 | [`research/B4A_FIBER_HOOK_REGRESSION_2026_05_19.md`](research/B4A_FIBER_HOOK_REGRESSION_2026_05_19.md) | 2026-05-19 | Non-blocking B4a browser-proof follow-up. Tracks the unavailable React fiber dispatch hook separately from B4a, with the dev-only `qaLight` / `qaRig` / `qaPumphouse` URL-param fallback accepted for the shipped proof. |
 | [`research/NGU_FAPI_MECHANICS_DECONSTRUCTION_2026_05_19.md`](research/NGU_FAPI_MECHANICS_DECONSTRUCTION_2026_05_19.md) | 2026-05-19 | GPT 5.5 Pro Extended Deep Research synthesis. Verdict: B4b-era foundation is C, make loadout math real next, B5 Multi-Rig Loadout Proof before Lore/automation/mandates/deeper Charge, and prep Decimal seams now while deferring migration until content requires it. |
+| [`research/AI_TEAM_USAGE_REVIEW_2026_05_22.md`](research/AI_TEAM_USAGE_REVIEW_2026_05_22.md) | 2026-05-22 | GPT 5.5 Pro Extended consultation plus Codex review of the current AI/tool setup after the combined-prototype reset. Locks near-term model usage: Codex owns repo proof, GPT ranks product/roadmap choices, Claude reviews specs/diffs for stale or fake systems, Gemini/Antigravity scouts friction and visual readability, and first-cycle playtest evidence outranks new roadmap work. |
+| [`research/FIRST_CYCLE_OVERHAUL_2026_05_22.md`](research/FIRST_CYCLE_OVERHAUL_2026_05_22.md) | 2026-05-22 | Codex first-cycle overhaul audit and proof packet. Records ranked blockers, implementation passes, first-cycle milestone timings, browser/visual proof, remaining risks, and the exact next human playtest script. |
+| [`research/GEARWELL_VISUAL_IDENTITY_PROOF_2026_05_22.md`](research/GEARWELL_VISUAL_IDENTITY_PROOF_2026_05_22.md) | 2026-05-22 | Codex visual-system proof for the reimagined Gearwell Stage. Records the derived `StageVisualModel`, route spine, reservoirs, rig sockets, project plates, route-return stamp, ascend-ready state, cycle-memory marks, QA states, screenshots, proof commands, and remaining art/ceremony risks. |
+| [`research/ROUTE_RETURN_VISUAL_PASS_2026_05_22.md`](research/ROUTE_RETURN_VISUAL_PASS_2026_05_22.md) | 2026-05-22 | Codex route-return visual pass. Records the Gemini route-return reference decision, SVG/CSS-only implementation, route spine flash, manifest card, reward handoff, persistent memory mark, reduced-motion still proof, visual QA screenshots, commands run, and remaining risks. |
 
 ---
 
@@ -217,7 +230,8 @@ Read only for "why did we change direction?" archaeology. Do not act on. Each fi
 **OFFICIAL BASELINE:** the combined What Turns Above prototype is the current
 game. Work from `src/reimagined/` first. The near-term critical path is:
 
-1. Human first-cycle playtest against the combined prototype.
+1. Human first-cycle playtest against the first-cycle-overhaul plus Gearwell
+   Visual Identity Proof build.
 2. Focused feel, balance, readability, and UX fixes surfaced by that playtest.
 3. Merge/push this official baseline to `main` when the user is ready, so GPT's
    repo connector and GitHub-side review see the actual current game.

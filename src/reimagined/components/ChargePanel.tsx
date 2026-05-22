@@ -14,7 +14,8 @@ export function ChargePanel({ state }: Props) {
         <h2>Charge</h2>
         <p>
           Light burns down into Charge - the climbing fuel of the mechanism. When
-          Charge hits {ASCEND_CHARGE_THRESHOLD}, you can Ascend.
+          Charge hits {ASCEND_CHARGE_THRESHOLD}, pair it with enough Height and
+          Insight to begin the Major Expedition.
         </p>
         <div className="wta-ascend-meter">
           <div style={{ width: `${pct}%` }} />
@@ -29,9 +30,9 @@ export function ChargePanel({ state }: Props) {
       <section className="wta-panel-section">
         <h2>Why bother?</h2>
         <p>
-          The first Ascension permanently slots Auto-Patrol and Refinery automation,
-          and unlocks Pressure Mode. Each successive Ascend mints Cogs you can spend on
-          permanent perks.
+          The first Major Expedition unlocks Auto-Patrol, keeps Workshop automation
+          you built, and mints Cogs for permanent perks. Turns Above make the next
+          cycle's jobs, crank, and routes start faster.
         </p>
       </section>
     </div>

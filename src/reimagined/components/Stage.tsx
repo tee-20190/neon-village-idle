@@ -1,287 +1,161 @@
 import { useMemo } from "react";
 import type { CSSProperties } from "react";
-import type { GameState } from "../sim/types";
-import { ROUTES } from "../sim/content";
-import { manualWorkPreview } from "../sim/engine";
+import type { GameState, RigId } from "../sim/types";
+import { formatRewardLine, manualWorkPreview } from "../sim/engine";
 import { fmt, fmtDuration, fmtRate } from "../format";
+import {
+  deriveStageVisualModel,
+  type StageVisualPhase,
+  type StageVisualModel
+} from "../stageVisualModel";
 
 interface Props {
   state: GameState;
   onManualWork?: () => void;
+  showRouteReturnEvent?: boolean;
 }
 
-// Side-on cutaway of The Works. Rotation speeds and glow intensity scale with
-// the player's current state.
-export function Stage({ state, onManualWork }: Props) {
-  const totalRate = state.rates.scrap + state.rates.power * 1.5;
-  const gearSpeed = clamp(totalRate, 0.5, 80);
-  // Faster spin -> shorter duration. 30s baseline at 0.5/s, 3s at 80/s.
-  const gearDuration = mapRange(gearSpeed, 0.5, 80, 30, 3);
-  const refineryOn =
-    state.refinery.scrap_to_power.enabled || state.refinery.power_to_light.enabled;
-  const lightPct = Math.min(100, (state.r.light / lightCapRough(state)) * 100);
-  const chargePct = Math.min(100, (state.r.charge / 300) * 100);
-  const heightPct = Math.min(100, (state.r.height / 160) * 100);
-  const activeRoute = state.activeRoute ? ROUTES[state.activeRoute.routeId] : null;
-  const routePct = state.activeRoute
-    ? Math.max(
-        0,
-        Math.min(
-          100,
-          100 - (state.activeRoute.msRemaining / state.activeRoute.durationMs) * 100
-        )
-      )
-    : 0;
-  const fixerDots = useMemo(() => buildFixerDots(state), [state.fixers]);
+const ROUTE_X = 344;
+const ROUTE_TOP = 104;
+const ROUTE_BASE = 558;
+const ROUTE_TRAVEL = ROUTE_BASE - ROUTE_TOP;
+
+export function Stage({
+  state,
+  onManualWork,
+  showRouteReturnEvent = true
+}: Props) {
+  const model = useMemo(() => deriveStageVisualModel(state), [state]);
+  const showReturnEvent =
+    model.phase === "routeReturned" && showRouteReturnEvent;
+  const visualPhase = showReturnEvent
+    ? model.phase
+    : getNonBlockingVisualPhase(model);
+  const machineSpeed = clamp(
+    0.5 + model.workIntensity * 58 + model.refineryIntensity * 28,
+    0.5,
+    80
+  );
+  const gearDuration = mapRange(machineSpeed, 0.5, 80, 30, 3);
+  const fixerDots = useMemo(() => buildFixerDots(state), [state.fixers, state.t]);
   const manualPreview = manualWorkPreview(state);
+  const activeRouteText = model.activeRouteLabel
+    ? `${model.activeRouteLabel} - ${fmtDuration(state.activeRoute?.msRemaining ?? 0)}`
+    : null;
+  const overlayTitle =
+    activeRouteText ??
+    (showReturnEvent && model.lastReturnLabel
+      ? `${model.lastReturnLabel} returned`
+      : visualPhase === "ascendReady"
+        ? "Major Expedition charged"
+        : visualPhase === "cycleMemory"
+          ? `Turn ${toRoman(Math.max(1, model.turnsAbove))} remembered`
+          : "The Works - Tier 1");
 
   return (
     <div
       className={`wta-stage ${state.settings.reducedMotion ? "reduced-motion" : ""}`}
       aria-label="The Works diorama"
-      data-state={activeRoute ? "route-active" : "idle"}
+      data-state={model.activeRouteLabel ? "route-active" : visualPhase}
+      data-phase={visualPhase}
+      data-route-progress={model.routeProgress.toFixed(2)}
     >
       <svg viewBox="0 0 480 640" preserveAspectRatio="xMidYMid slice">
         <defs>
           <linearGradient id="skyFade" x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0%" stopColor="#06080f" />
-            <stop offset="100%" stopColor="#1a2236" />
+            <stop offset="0%" stopColor="#050711" />
+            <stop offset="42%" stopColor="#0b1120" />
+            <stop offset="100%" stopColor="#182032" />
           </linearGradient>
           <linearGradient id="worksFloor" x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0%" stopColor="#1a2233" />
-            <stop offset="100%" stopColor="#0c1018" />
+            <stop offset="0%" stopColor="#202a3a" />
+            <stop offset="100%" stopColor="#0a0f17" />
           </linearGradient>
-          <radialGradient id="refineryGlow" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#ffca7a" stopOpacity={refineryOn ? 0.45 : 0.10} />
-            <stop offset="100%" stopColor="#ffca7a" stopOpacity="0" />
-          </radialGradient>
           <linearGradient id="lightPillar" x1="0" x2="0" y1="1" y2="0">
-            <stop offset="0%" stopColor="#79d9ff" stopOpacity="0.4" />
-            <stop offset="100%" stopColor="#cfeeff" stopOpacity="0.85" />
+            <stop offset="0%" stopColor="#65f0d2" stopOpacity="0.34" />
+            <stop offset="48%" stopColor="#79d9ff" stopOpacity="0.64" />
+            <stop offset="100%" stopColor="#d9f6ff" stopOpacity="0.92" />
           </linearGradient>
           <linearGradient id="chargeCol" x1="0" x2="0" y1="1" y2="0">
-            <stop offset="0%" stopColor="#f8d97a" stopOpacity="0.3" />
-            <stop offset="100%" stopColor="#fff2c0" stopOpacity="0.9" />
+            <stop offset="0%" stopColor="#c77c38" stopOpacity="0.36" />
+            <stop offset="62%" stopColor="#f8d97a" stopOpacity="0.78" />
+            <stop offset="100%" stopColor="#fff2c0" stopOpacity="0.96" />
           </linearGradient>
+          <linearGradient id="heightCol" x1="0" x2="0" y1="1" y2="0">
+            <stop offset="0%" stopColor="#5d4aaa" stopOpacity="0.35" />
+            <stop offset="100%" stopColor="#d7ccff" stopOpacity="0.85" />
+          </linearGradient>
+          <radialGradient id="refineryGlow" cx="50%" cy="50%" r="50%">
+            <stop
+              offset="0%"
+              stopColor="#ffca7a"
+              stopOpacity={0.12 + model.refineryIntensity * 0.5}
+            />
+            <stop offset="100%" stopColor="#ffca7a" stopOpacity="0" />
+          </radialGradient>
+          <radialGradient id="ascentHalo" cx="50%" cy="78%" r="58%">
+            <stop offset="0%" stopColor="#f8d97a" stopOpacity="0.26" />
+            <stop offset="38%" stopColor="#84f7d5" stopOpacity="0.16" />
+            <stop offset="100%" stopColor="#000000" stopOpacity="0" />
+          </radialGradient>
           <filter id="softblur"><feGaussianBlur stdDeviation="1.6" /></filter>
+          <filter id="hardglow">
+            <feGaussianBlur stdDeviation="2.8" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
           <radialGradient id="vignette" cx="50%" cy="55%" r="75%">
             <stop offset="60%" stopColor="rgba(0,0,0,0)" />
-            <stop offset="100%" stopColor="rgba(0,0,0,0.55)" />
+            <stop offset="100%" stopColor="rgba(0,0,0,0.58)" />
           </radialGradient>
         </defs>
 
-        {/* Sky / Beyond */}
         <rect x="0" y="0" width="480" height="640" fill="url(#skyFade)" />
-        {/* faint stars */}
-        <g opacity="0.4">
-          {Array.from({ length: 30 }).map((_, i) => (
-            <circle
-              key={i}
-              cx={(i * 53) % 480}
-              cy={(i * 37) % 110 + 5}
-              r={i % 7 === 0 ? 1.2 : 0.6}
-              fill="#a0b4d4"
-            />
-          ))}
-        </g>
+        <UpperMystery state={state} />
+        <TierLabels />
 
-        {/* Layer labels */}
-        <TierLabel y={70}  text="The Veil" opacity={0.34} />
-        <TierLabel y={170} text="The Crown" opacity={0.4} />
-        <TierLabel y={250} text="Rainline / Horizon" opacity={0.52} />
-        <TierLabel y={350} text="The Risers" opacity={0.64} />
-        <TierLabel y={440} text="The Gears" opacity={0.78} />
-        <TierLabel y={540} text="The Works" opacity={0.98} highlight />
-
-        {/* Distant towers silhouette (Reaches/Crown) */}
-        <g opacity="0.85">
-          <path d="M 0 220 L 40 200 L 60 220 L 90 180 L 120 220 L 150 195 L 175 220 L 210 175 L 250 220 L 280 200 L 310 220 L 340 185 L 370 220 L 410 200 L 440 220 L 480 200 L 480 320 L 0 320 Z" fill="#0d121c" />
-        </g>
-
-        {/* Rain band (horizon) */}
-        <g opacity="0.35">
-          {Array.from({ length: 14 }).map((_, i) => (
-            <line
-              key={i}
-              x1={i * 35 + (state.t / 60) % 35}
-              x2={i * 35 + (state.t / 60) % 35 - 6}
-              y1={310}
-              y2={345}
-              stroke="#79d9ff"
-              strokeWidth={0.6}
-              opacity={0.5}
-            />
-          ))}
-        </g>
-
-        {activeRoute && (
-          <g opacity="0.9">
-            <line
-              x1="438"
-              x2="438"
-              y1="552"
-              y2={552 - routePct * 3.6}
-              stroke="#f8d97a"
-              strokeWidth="3"
-              strokeLinecap="round"
-            />
-            <circle
-              cx="438"
-              cy={552 - routePct * 3.6}
-              r="7"
-              fill="#f8d97a"
-              opacity="0.78"
-            />
-          </g>
+        {visualPhase === "ascendReady" && (
+          <rect
+            className="wta-stage-ascent-halo"
+            x="0"
+            y="0"
+            width="480"
+            height="640"
+            fill="url(#ascentHalo)"
+          />
         )}
 
-        {/* Risers gear silhouettes */}
-        <g opacity="0.7" transform="translate(0, 380)">
-          <Gear cx={80} cy={0} r={42} teeth={12} duration={gearDuration * 1.8} fill="#0a0f1a" stroke="#1a2536" />
-          <Gear cx={210} cy={20} r={56} teeth={14} duration={gearDuration * 2.2} fill="#0c1220" stroke="#1f2c3e" />
-          <Gear cx={360} cy={-10} r={48} teeth={12} duration={gearDuration * 1.6} fill="#0a0f1a" stroke="#1a2536" reverse />
+        <RouteSpine
+          model={model}
+          phase={visualPhase}
+          showReturnEvent={showReturnEvent}
+        />
+
+        <g opacity="0.72" transform="translate(0, 366)">
+          <Gear cx={74} cy={10} r={38} teeth={12} duration={gearDuration * 1.8} fill="#0a0f1a" stroke="#1c2a3e" />
+          <Gear cx={205} cy={38} r={56} teeth={14} duration={gearDuration * 2.2} fill="#0c1220" stroke="#26364f" />
+          <Gear cx={382} cy={0} r={48} teeth={12} duration={gearDuration * 1.6} fill="#0a0f1a" stroke="#1f3147" reverse />
         </g>
 
-        {/* The Gears - large foreground gears */}
-        <g opacity="0.95" transform="translate(0, 470)">
-          <Gear cx={130} cy={0} r={70} teeth={16} duration={gearDuration} fill="#10182a" stroke="#2a3e5a" />
-          <Gear cx={300} cy={-30} r={90} teeth={18} duration={gearDuration * 1.1} fill="#13192b" stroke="#33476a" reverse />
-          <Gear cx={430} cy={20} r={56} teeth={14} duration={gearDuration * 0.85} fill="#0e1426" stroke="#23344e" />
+        <g opacity="0.96" transform="translate(0, 468)">
+          <Gear cx={130} cy={4} r={70} teeth={16} duration={gearDuration} fill="#11182a" stroke="#40516d" />
+          <Gear cx={304} cy={-30} r={90} teeth={18} duration={gearDuration * 1.1} fill="#141a2b" stroke="#52627f" reverse />
+          <Gear cx={432} cy={18} r={56} teeth={14} duration={gearDuration * 0.85} fill="#0f1525" stroke="#32425d" />
         </g>
 
-        {/* The Works - workshop floor */}
-        <g>
-          <rect x="0" y="540" width="480" height="100" fill="url(#worksFloor)" />
-          {/* Conveyor belt */}
-          <rect x="20" y="582" width="440" height="14" fill="#171f2c" stroke="#283446" strokeWidth="0.8" />
-          {/* Belt rivets, animated by translating with t */}
-          <g>
-            {Array.from({ length: 22 }).map((_, i) => {
-              const offset = ((state.t / 30) + i * 22) % 440;
-              return (
-                <rect
-                  key={i}
-                  x={20 + offset}
-                  y={586}
-                  width={3}
-                  height={6}
-                  fill="#3b4a64"
-                />
-              );
-            })}
-          </g>
+        <WorksFloor model={model} state={state} fixerDots={fixerDots} />
 
-          {/* Light pillar (left) */}
-          <g>
-            <rect x="32" y="554" width="14" height="80" rx="3" fill="#0e1626" stroke="#1f3147" />
-            <rect
-              x="34"
-              y={554 + (80 - 80 * (lightPct / 100))}
-              width="10"
-              height={80 * (lightPct / 100)}
-              fill="url(#lightPillar)"
-              filter="url(#softblur)"
-            />
-          </g>
+        {(visualPhase === "cycleMemory" || model.turnsAbove > 0 || model.cogSeals > 0) && (
+          <CycleMemoryMarks model={model} />
+        )}
 
-          {/* Refinery (right) */}
-          <g transform="translate(380, 540)">
-            <rect x="0" y="0" width="80" height="60" rx="4" fill="#1a1f2c" stroke="#3a4a5e" />
-            <rect x="6" y="8" width="20" height="44" fill={refineryOn ? "#ff9b62" : "#1a2230"} opacity={refineryOn ? 0.85 : 0.4} filter="url(#softblur)" />
-            <rect x="30" y="14" width="20" height="38" fill={refineryOn ? "#ffca7a" : "#1a2230"} opacity={refineryOn ? 0.85 : 0.4} filter="url(#softblur)" />
-            <rect x="54" y="22" width="20" height="30" fill={refineryOn ? "#ff8c5a" : "#1a2230"} opacity={refineryOn ? 0.85 : 0.4} filter="url(#softblur)" />
-            <circle cx="40" cy="-10" r="36" fill="url(#refineryGlow)" />
-            {refineryOn && (
-              <g opacity="0.8">
-                {Array.from({ length: 5 }).map((_, i) => {
-                  const y = (((state.t / 24) + i * 12) % 60);
-                  return (
-                    <circle
-                      key={i}
-                      cx={40 + Math.sin((state.t + i * 100) / 200) * 14}
-                      cy={-y + 4}
-                      r={1.5 + (i % 3) * 0.6}
-                      fill="#ffca7a"
-                      opacity={0.75}
-                    />
-                  );
-                })}
-              </g>
-            )}
-          </g>
-
-          {/* Charge column (center) */}
-          <g>
-            <rect x="220" y="540" width="40" height="60" fill="#0a1018" stroke="#2a3a52" />
-            <rect
-              x="222"
-              y={600 - 60 * (chargePct / 100)}
-              width="36"
-              height={60 * (chargePct / 100)}
-              fill="url(#chargeCol)"
-              opacity="0.85"
-            />
-            {state.charging && state.rates.charge > 0 && (
-              <g>
-                {Array.from({ length: 4 }).map((_, i) => {
-                  const y = ((state.t / 12) + i * 18) % 60;
-                  return (
-                    <circle
-                      key={i}
-                      cx={240 + (i % 2 === 0 ? -6 : 6)}
-                      cy={600 - y}
-                      r="1.4"
-                      fill="#fff2c0"
-                      opacity={1 - y / 60}
-                    />
-                  );
-                })}
-              </g>
-            )}
-          </g>
-
-          {/* Height proof column */}
-          <g>
-            <rect x="62" y="554" width="14" height="80" rx="3" fill="#0e1626" stroke="#1f3147" />
-            <rect
-              x="64"
-              y={554 + (80 - 80 * (heightPct / 100))}
-              width="10"
-              height={80 * (heightPct / 100)}
-              fill="#b9a8ff"
-              opacity="0.75"
-            />
-          </g>
-
-          {/* Fixer dots */}
-          <g>
-            {fixerDots.map((d) => (
-              <g key={d.id} transform={`translate(${d.x}, 580)`}>
-                <circle cx="0" cy="0" r="3.6" fill={d.color} stroke="#070b14" strokeWidth="0.6" />
-                {d.progress >= 0 && (
-                  <rect x="-6" y="-10" width="12" height="2" fill="#202c40" rx="1" />
-                )}
-                {d.progress >= 0 && (
-                  <rect x="-6" y="-10" width={12 * d.progress} height="2" fill="#84f7d5" rx="1" />
-                )}
-              </g>
-            ))}
-          </g>
-
-          {/* Ground line */}
-          <line x1="0" y1="636" x2="480" y2="636" stroke="#1a2433" />
-        </g>
-
-        {/* Foreground vignette */}
         <rect x="0" y="0" width="480" height="640" fill="url(#vignette)" pointerEvents="none" />
       </svg>
 
       <div className="wta-stage-overlay">
-        <span>
-          {activeRoute
-            ? `${activeRoute.label} - ${fmtDuration(state.activeRoute?.msRemaining ?? 0)}`
-            : "The Works - Tier 1"}
-        </span>
+        <span>{overlayTitle}</span>
         <span>
           {fmtRate(state.rates.scrap)} scrap / {fmtRate(state.rates.power)} power /{" "}
           {fmtRate(state.rates.charge)} charge / {fmt(state.r.height, 0)}m /{" "}
@@ -291,7 +165,7 @@ export function Stage({ state, onManualWork }: Props) {
       {onManualWork ? (
         <button
           type="button"
-          className="wta-clicker-hotspot"
+          className={`wta-clicker-hotspot ${model.crankIntensity > 0 ? "is-awake" : ""}`}
           aria-label="Crank The Works"
           onClick={onManualWork}
         >
@@ -304,6 +178,684 @@ export function Stage({ state, onManualWork }: Props) {
   );
 }
 
+function UpperMystery({ state }: { state: GameState }) {
+  return (
+    <>
+      <g opacity="0.4">
+        {Array.from({ length: 30 }).map((_, i) => (
+          <circle
+            key={i}
+            cx={(i * 53) % 480}
+            cy={(i * 37) % 110 + 5}
+            r={i % 7 === 0 ? 1.2 : 0.6}
+            fill="#a0b4d4"
+          />
+        ))}
+      </g>
+      <g opacity="0.88">
+        <path d="M 0 220 L 40 200 L 60 220 L 90 180 L 120 220 L 150 195 L 175 220 L 210 175 L 250 220 L 280 200 L 310 220 L 340 185 L 370 220 L 410 200 L 440 220 L 480 200 L 480 320 L 0 320 Z" fill="#0d121c" />
+      </g>
+      <g opacity="0.34">
+        {Array.from({ length: 14 }).map((_, i) => {
+          const x = i * 35 + (state.t / 60) % 35;
+          return (
+            <line
+              key={i}
+              x1={x}
+              x2={x - 6}
+              y1={310}
+              y2={345}
+              stroke="#79d9ff"
+              strokeWidth={0.6}
+              opacity={0.5}
+            />
+          );
+        })}
+      </g>
+    </>
+  );
+}
+
+function TierLabels() {
+  return (
+    <>
+      <TierLabel y={70} text="The Veil" opacity={0.34} />
+      <TierLabel y={170} text="The Crown" opacity={0.4} />
+      <TierLabel y={250} text="Rainline / Horizon" opacity={0.52} />
+      <TierLabel y={350} text="The Risers" opacity={0.64} />
+      <TierLabel y={440} text="The Gears" opacity={0.78} />
+      <TierLabel y={540} text="The Works" opacity={0.98} highlight />
+    </>
+  );
+}
+
+function RouteSpine({
+  model,
+  phase,
+  showReturnEvent
+}: {
+  model: StageVisualModel;
+  phase: StageVisualPhase;
+  showReturnEvent: boolean;
+}) {
+  const markerY = ROUTE_BASE - model.routeProgress * ROUTE_TRAVEL;
+  const lit =
+    phase === "routeActive" ||
+    phase === "routeReturned" ||
+    phase === "ascendReady" ||
+    phase === "ascending";
+
+  return (
+    <g data-region="route-spine">
+      <path
+        d={`M ${ROUTE_X} ${ROUTE_BASE} C ${ROUTE_X - 20} 474 ${ROUTE_X + 18} 388 ${ROUTE_X} 312 S ${ROUTE_X - 10} 176 ${ROUTE_X} ${ROUTE_TOP}`}
+        fill="none"
+        stroke="#263447"
+        strokeWidth="7"
+        strokeLinecap="round"
+        opacity="0.72"
+      />
+      <path
+        className={lit ? "wta-route-spine-lit" : ""}
+        d={`M ${ROUTE_X} ${ROUTE_BASE} C ${ROUTE_X - 20} 474 ${ROUTE_X + 18} 388 ${ROUTE_X} 312 S ${ROUTE_X - 10} 176 ${ROUTE_X} ${ROUTE_TOP}`}
+        fill="none"
+        stroke={phase === "ascendReady" ? "#fff2c0" : "#f8d97a"}
+        strokeWidth={lit ? 3.5 : 1.5}
+        strokeLinecap="round"
+        strokeDasharray={lit ? "none" : "7 12"}
+        opacity={lit ? 0.9 : model.routeReady ? 0.46 : 0.24}
+      />
+      <RouteMemoryMarks model={model} showReturnEvent={showReturnEvent} />
+      {model.routeReady && !model.activeRouteLabel && (
+        <g className="wta-route-ready-marker">
+          <circle cx={ROUTE_X} cy={ROUTE_BASE} r="9" fill="#f8d97a" opacity="0.28" />
+          <path d={`M ${ROUTE_X - 12} ${ROUTE_BASE + 12} L ${ROUTE_X} ${ROUTE_BASE - 6} L ${ROUTE_X + 12} ${ROUTE_BASE + 12}`} fill="none" stroke="#f8d97a" strokeWidth="1.5" />
+        </g>
+      )}
+      {model.activeRouteLabel && (
+        <g
+          className={`wta-route-marker ${model.routeNearComplete ? "is-near-complete" : ""}`}
+          transform={`translate(${ROUTE_X}, ${markerY})`}
+        >
+          <circle r="12" fill="#f8d97a" opacity="0.22" filter="url(#softblur)" />
+          <circle r="6.5" fill="#f8d97a" stroke="#fff2c0" strokeWidth="1.2" />
+          <path d="M -3 0 L 3 0 M 0 -3 L 0 3" stroke="#1a1305" strokeWidth="1.3" />
+        </g>
+      )}
+      {showReturnEvent && (
+        <g className="wta-route-return-flash" data-region="route-return-flash">
+          <path
+            d={`M ${ROUTE_X} ${ROUTE_TOP + 36} C ${ROUTE_X - 14} 238 ${ROUTE_X + 18} 388 ${ROUTE_X} ${ROUTE_BASE}`}
+            fill="none"
+            stroke="#fff2c0"
+            strokeWidth="4"
+            strokeLinecap="round"
+          />
+          <path
+            d={`M ${ROUTE_X - 18} ${ROUTE_TOP + 78} C ${ROUTE_X - 34} 250 ${ROUTE_X - 5} 412 ${ROUTE_X - 28} ${ROUTE_BASE - 4}`}
+            fill="none"
+            stroke="#84f7d5"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+            opacity="0.62"
+          />
+          <circle cx={ROUTE_X} cy={ROUTE_BASE - 14} r="18" fill="#fff2c0" opacity="0.16" filter="url(#softblur)" />
+        </g>
+      )}
+      <InsightGlyphs model={model} />
+    </g>
+  );
+}
+
+function InsightGlyphs({ model }: { model: StageVisualModel }) {
+  return (
+    <g data-region="insight-marks">
+      {Array.from({ length: 8 }).map((_, i) => {
+        const y = ROUTE_BASE - 38 - i * 45;
+        const filled = i < model.insightMarks;
+        return (
+          <path
+            key={i}
+            d={`M ${ROUTE_X - 35} ${y} l 5 -5 l 5 5 l -5 5 Z`}
+            fill={filled ? "#d7ccff" : "#121a28"}
+            stroke={filled ? "#b9a8ff" : "#344155"}
+            strokeWidth="1"
+            opacity={filled ? 0.95 : 0.62}
+          />
+        );
+      })}
+    </g>
+  );
+}
+
+function RouteMemoryMarks({
+  model,
+  showReturnEvent
+}: {
+  model: StageVisualModel;
+  showReturnEvent: boolean;
+}) {
+  const marks = Math.min(model.routeMemoryMarks, 8);
+  if (marks <= 0) return null;
+  return (
+    <g data-region="route-memory-marks">
+      {Array.from({ length: marks }).map((_, i) => {
+        const y = ROUTE_BASE - 34 - i * 42;
+        const isNew = showReturnEvent && model.returnMemoryMarkIndex === i;
+        return (
+          <g
+            key={i}
+            className={`wta-route-memory-mark ${isNew ? "is-new" : ""}`}
+            transform={`translate(${ROUTE_X + 23}, ${y})`}
+          >
+            <rect x="-7" y="-10" width="14" height="20" rx="2" fill="#111827" stroke={isNew ? "#fff2c0" : "#b9a8ff"} strokeWidth={isNew ? 1.4 : 0.9} />
+            <path d="M -3 -5 H 3 M -3 0 H 3 M -3 5 H 3" stroke={isNew ? "#fff2c0" : "#b9a8ff"} strokeWidth="0.9" opacity="0.86" />
+            <circle cx="0" cy="0" r={isNew ? 9 : 6} fill="none" stroke={isNew ? "#ffca7a" : "#b9a8ff"} strokeWidth="0.8" opacity={isNew ? 0.58 : 0.22} />
+          </g>
+        );
+      })}
+    </g>
+  );
+}
+
+function WorksFloor({
+  model,
+  state,
+  fixerDots
+}: {
+  model: StageVisualModel;
+  state: GameState;
+  fixerDots: FixerDot[];
+}) {
+  return (
+    <g data-region="works-floor">
+      <rect x="0" y="540" width="480" height="100" fill="url(#worksFloor)" />
+      <rect
+        className={model.crankIntensity > 0 ? "wta-floor-pulse" : ""}
+        x="0"
+        y="540"
+        width="480"
+        height="100"
+        fill="#84f7d5"
+        opacity={model.crankIntensity * 0.08}
+      />
+      <rect x="20" y="582" width="440" height="14" fill="#171f2c" stroke="#38475c" strokeWidth="0.8" />
+      <g opacity={0.48 + model.workIntensity * 0.48}>
+        {Array.from({ length: 22 }).map((_, i) => {
+          const offset = ((state.t / Math.max(12, 42 - model.workIntensity * 26)) + i * 22) % 440;
+          return (
+            <rect
+              key={i}
+              x={20 + offset}
+              y={586}
+              width={4}
+              height={6}
+              fill={i % 5 === 0 ? "#f8d97a" : "#3b4a64"}
+            />
+          );
+        })}
+      </g>
+      {model.crankIntensity > 0 && (
+        <g className="wta-crank-wake">
+          <path d="M 122 586 C 170 560 260 560 322 586" fill="none" stroke="#84f7d5" strokeWidth="2" opacity="0.5" />
+          <path d="M 116 596 C 184 616 270 616 332 596" fill="none" stroke="#f8d97a" strokeWidth="1.5" opacity="0.35" />
+        </g>
+      )}
+
+      <Reservoir
+        x={34}
+        y={440}
+        width={18}
+        height={146}
+        fill={model.lightFill}
+        gradientId="lightPillar"
+        label="LIGHT"
+        glowColor="#79d9ff"
+      />
+      <Reservoir
+        x={70}
+        y={446}
+        width={16}
+        height={132}
+        fill={model.heightFill}
+        gradientId="heightCol"
+        label="HEIGHT"
+        glowColor="#b9a8ff"
+      />
+      <ChargeBattery model={model} state={state} />
+      <Refinery model={model} state={state} />
+      <RigSockets model={model} />
+      <ProjectPlates model={model} />
+
+      <g data-region="fixer-dots">
+        {fixerDots.map((d, index) => (
+          <g
+            key={d.id}
+            className={d.progress >= 0 ? "wta-fixer is-working" : "wta-fixer"}
+            transform={`translate(${d.x}, 574)`}
+            style={{ animationDelay: `${index * 140}ms` } as CSSProperties}
+          >
+            <path d="M -8 12 L 8 12 L 5 2 L -5 2 Z" fill="#151d2b" stroke={d.color} strokeWidth="0.8" />
+            <circle cx="0" cy="-2" r="4" fill={d.color} stroke="#070b14" strokeWidth="0.7" />
+            <path d="M -9 4 L -18 9 M 9 4 L 17 8" stroke="#4f6078" strokeWidth="1.2" strokeLinecap="round" />
+            <path d="M -5 15 L -8 22 M 5 15 L 8 22" stroke="#4f6078" strokeWidth="1.2" strokeLinecap="round" />
+            <path d="M 4 -4 L 17 -12" stroke={d.color} strokeWidth="1.2" opacity={d.progress >= 0 ? 0.86 : 0.28} />
+            {d.progress >= 0 && (
+              <>
+                <rect x="-12" y="-14" width="24" height="3" fill="#202c40" rx="1.5" />
+                <rect x="-12" y="-14" width={24 * d.progress} height="3" fill="#84f7d5" rx="1.5" />
+              </>
+            )}
+          </g>
+        ))}
+      </g>
+
+      <line x1="0" y1="636" x2="480" y2="636" stroke="#1a2433" />
+    </g>
+  );
+}
+
+function RouteReturnHandoff({ model }: { model: StageVisualModel }) {
+  const handoffItems = model.returnHandoffItems.slice(0, 5);
+  return (
+    <g className="wta-return-handoff" data-region="route-return-handoff">
+      <path
+        className="wta-return-handoff-rail"
+        d={`M ${ROUTE_X - 4} 430 C 330 404 318 352 302 336 S 274 318 254 308`}
+        fill="none"
+        stroke="#4c5f76"
+        strokeWidth="3"
+        strokeLinecap="round"
+      />
+      <path
+        className="wta-return-handoff-light"
+        d={`M ${ROUTE_X - 4} 430 C 330 404 318 352 302 336 S 274 318 254 308`}
+        fill="none"
+        stroke="#ffca7a"
+        strokeWidth="1"
+        strokeLinecap="round"
+      />
+      <g className="wta-return-bundle" transform="translate(320, 330)">
+        <path d="M -18 8 L 12 8 L 18 -8 L -10 -13 Z" fill="#1a2433" stroke="#ffca7a" strokeWidth="1.1" />
+        <path d="M -10 -13 L 12 -7 L 18 -8 M 12 -7 L 12 8" fill="none" stroke="#6f7f96" strokeWidth="0.8" />
+        <circle cx="-4" cy="-2" r="3" fill="#84f7d5" opacity="0.88" />
+        <circle cx="7" cy="0" r="2.4" fill="#f8d97a" opacity="0.82" />
+      </g>
+      <g transform="translate(312, 306)">
+        {handoffItems.map((item, index) => (
+          <ReturnHandoffToken key={item.id} item={item} index={index} />
+        ))}
+      </g>
+    </g>
+  );
+}
+
+function ReturnHandoffToken({
+  item,
+  index
+}: {
+  item: StageVisualModel["returnHandoffItems"][number];
+  index: number;
+}) {
+  const x = index * 18;
+  const color = handoffColor(item.kind);
+  return (
+    <g
+      className={`wta-handoff-token is-${item.kind}`}
+      transform={`translate(${x}, ${index % 2 === 0 ? 0 : 10})`}
+    >
+      <title>{`${item.label}${item.amountLabel ? ` ${item.amountLabel}` : ""}`}</title>
+      <circle cx="0" cy="0" r="8" fill="#111827" stroke={color} strokeWidth="1.2" />
+      {item.kind === "equipment" || item.kind === "rig" ? (
+        <path d="M -4 -3 H 4 V 3 H -4 Z M 0 -6 V 6" fill="none" stroke={color} strokeWidth="1" />
+      ) : item.kind === "height" ? (
+        <path d="M 0 -5 L 4 4 H -4 Z" fill={color} opacity="0.88" />
+      ) : item.kind === "insight" ? (
+        <path d="M 0 -5 L 5 0 L 0 5 L -5 0 Z" fill={color} opacity="0.88" />
+      ) : (
+        <circle cx="0" cy="0" r="3.6" fill={color} opacity="0.88" />
+      )}
+    </g>
+  );
+}
+
+function handoffColor(kind: StageVisualModel["returnHandoffItems"][number]["kind"]): string {
+  switch (kind) {
+    case "height":
+      return "#b9a8ff";
+    case "insight":
+      return "#d7ccff";
+    case "light":
+      return "#79d9ff";
+    case "charge":
+      return "#fff2c0";
+    case "cogs":
+      return "#ffca7a";
+    case "equipment":
+      return "#84f7d5";
+    case "rig":
+      return "#f8d97a";
+    case "power":
+      return "#ffca7a";
+    case "scrap":
+    default:
+      return "#a8ffb0";
+  }
+}
+
+function Reservoir({
+  x,
+  y,
+  width,
+  height,
+  fill,
+  gradientId,
+  label,
+  glowColor
+}: {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  fill: number;
+  gradientId: string;
+  label: string;
+  glowColor: string;
+}) {
+  const fillHeight = height * fill;
+  return (
+    <g data-region={`${label.toLowerCase()}-reservoir`}>
+      <rect x={x - 3} y={y - 8} width={width + 6} height={height + 16} rx="5" fill="#0d1421" stroke="#2f415a" />
+      <rect
+        x={x}
+        y={y + height - fillHeight}
+        width={width}
+        height={fillHeight}
+        fill={`url(#${gradientId})`}
+        filter="url(#softblur)"
+      />
+      <rect x={x} y={y} width={width} height={height} rx="3" fill="none" stroke="#42546d" opacity="0.78" />
+      <text x={x + width + 6} y={y + height - 6} fontFamily="Inter, sans-serif" fontSize="8" fill={glowColor} opacity="0.82">
+        {label}
+      </text>
+      {Array.from({ length: 4 }).map((_, i) => (
+        <line
+          key={i}
+          x1={x}
+          x2={x + width}
+          y1={y + 28 + i * 26}
+          y2={y + 28 + i * 26}
+          stroke="#263447"
+          strokeWidth="0.8"
+        />
+      ))}
+    </g>
+  );
+}
+
+function ChargeBattery({ model, state }: { model: StageVisualModel; state: GameState }) {
+  const fillHeight = 122 * model.chargeFill;
+  const charged = model.phase === "ascendReady";
+  return (
+    <g data-region="charge-battery">
+      <rect x="215" y="442" width="52" height="150" rx="5" fill="#0a1018" stroke={charged ? "#fff2c0" : "#354862"} strokeWidth={charged ? 1.6 : 1} />
+      <rect
+        x="221"
+        y={562 - fillHeight}
+        width="40"
+        height={fillHeight}
+        fill="url(#chargeCol)"
+        opacity="0.92"
+        filter={charged ? "url(#hardglow)" : "url(#softblur)"}
+      />
+      <text x="224" y="580" fontFamily="Inter, sans-serif" fontSize="8" fill="#f8d97a" opacity="0.86">CHARGE</text>
+      {Array.from({ length: 4 }).map((_, i) => (
+        <ellipse
+          key={i}
+          className={state.charging && state.rates.charge > 0 ? "wta-charge-ring" : ""}
+          cx="241"
+          cy={458 + i * 28}
+          rx={22 - i * 1.2}
+          ry="5"
+          fill="none"
+          stroke={model.rigSockets.press === "coilBasket" ? "#fff2c0" : "#f8d97a"}
+          strokeWidth={model.rigSockets.press === "coilBasket" ? 1.4 : 0.8}
+          opacity={0.28 + model.chargeFill * 0.55}
+        />
+      ))}
+      {(state.charging && state.rates.charge > 0) || charged ? (
+        <g className="wta-charge-particles">
+          {Array.from({ length: 5 }).map((_, i) => {
+            const y = 560 - (((state.t / 12) + i * 21) % 120);
+            return (
+              <circle
+                key={i}
+                cx={241 + (i % 2 === 0 ? -10 : 10)}
+                cy={y}
+                r="1.5"
+                fill="#fff2c0"
+                opacity={charged ? 0.92 : 1 - (560 - y) / 130}
+              />
+            );
+          })}
+        </g>
+      ) : null}
+    </g>
+  );
+}
+
+function Refinery({ model, state }: { model: StageVisualModel; state: GameState }) {
+  const on = model.refineryIntensity > 0.05;
+  return (
+    <g data-region="refinery" transform="translate(384, 526)">
+      <circle cx="40" cy="0" r="48" fill="url(#refineryGlow)" />
+      <rect x="0" y="16" width="78" height="70" rx="4" fill="#1a1f2c" stroke="#4c5f76" />
+      <path d="M 4 20 H 74 L 66 10 H 12 Z" fill="#242f40" stroke="#4c5f76" strokeWidth="0.8" />
+      {[6, 30, 54].map((x, i) => (
+        <rect
+          key={x}
+          x={x}
+          y={28 + i * 7}
+          width="18"
+          height={44 - i * 7}
+          fill={on ? (i === 1 ? "#ffca7a" : "#ff9b62") : "#192231"}
+          opacity={on ? 0.78 + model.refineryIntensity * 0.18 : 0.42}
+          filter="url(#softblur)"
+        />
+      ))}
+      <path d="M -46 54 H 0 M 78 54 H 96" stroke={on ? "#ffca7a" : "#334155"} strokeWidth="3" strokeLinecap="round" />
+      {on && (
+        <g className="wta-refinery-motes" opacity="0.82">
+          {Array.from({ length: 6 }).map((_, i) => {
+            const y = (((state.t / 24) + i * 13) % 72);
+            return (
+              <circle
+                key={i}
+                cx={40 + Math.sin((state.t + i * 100) / 200) * 15}
+                cy={12 - y}
+                r={1.3 + (i % 3) * 0.55}
+                fill="#ffca7a"
+                opacity={0.72}
+              />
+            );
+          })}
+        </g>
+      )}
+    </g>
+  );
+}
+
+function RigSockets({ model }: { model: StageVisualModel }) {
+  return (
+    <g data-region="rig-sockets">
+      <LampRig id={model.rigSockets.lamp} />
+      <PressRig id={model.rigSockets.press} />
+      <CompassRig id={model.rigSockets.compass} />
+    </g>
+  );
+}
+
+function LampRig({ id }: { id: RigId | null }) {
+  const bright = id === "arcLamp";
+  return (
+    <g data-rig-slot="lamp" data-rig-id={id ?? "empty"} transform="translate(116, 548)">
+      <rect x="-24" y="26" width="48" height="16" rx="3" fill="#111827" stroke="#3b4a64" />
+      <path d="M -14 24 L -8 0 H 8 L 14 24 Z" fill="#101825" stroke="#56677f" />
+      <circle cx="0" cy="15" r={bright ? 14 : 9} fill="#79d9ff" opacity={id ? (bright ? 0.35 : 0.22) : 0.05} filter="url(#softblur)" />
+      <path d="M -8 4 H 8 M -10 10 H 10 M -8 16 H 8" stroke={id ? "#84f7d5" : "#334155"} strokeWidth="1" />
+      {id && (
+        <path
+          d={bright ? "M -30 40 C -8 28 8 28 30 40" : "M -18 36 C -6 30 6 30 18 36"}
+          fill="none"
+          stroke={bright ? "#d9f6ff" : "#84f7d5"}
+          strokeWidth={bright ? 2 : 1.2}
+          opacity={bright ? 0.72 : 0.46}
+        />
+      )}
+    </g>
+  );
+}
+
+function PressRig({ id }: { id: RigId | null }) {
+  const coil = id === "coilBasket";
+  return (
+    <g data-rig-slot="press" data-rig-id={id ?? "empty"} transform="translate(250, 552)">
+      <rect x="-36" y="24" width="72" height="14" rx="3" fill="#111827" stroke="#3b4a64" />
+      <path d="M -24 24 V 0 H 24 V 24" fill="none" stroke={id ? "#ffca7a" : "#334155"} strokeWidth="2" />
+      <rect x="-14" y="8" width="28" height="12" fill={id ? "#263447" : "#151d2b"} stroke={id ? "#ffca7a" : "#334155"} />
+      {coil ? (
+        <g>
+          {[0, 1, 2].map((i) => (
+            <ellipse key={i} cx="0" cy={8 + i * 5} rx="18" ry="4" fill="none" stroke="#fff2c0" strokeWidth="1.2" opacity="0.78" />
+          ))}
+        </g>
+      ) : (
+        <path d="M -24 2 L 0 14 L 24 2" fill="none" stroke={id ? "#ffca7a" : "#334155"} strokeWidth="1.5" />
+      )}
+    </g>
+  );
+}
+
+function CompassRig({ id }: { id: RigId | null }) {
+  const stair = id === "stairCompass" || id === "veilGyroscope";
+  return (
+    <g data-rig-slot="compass" data-rig-id={id ?? "empty"} transform="translate(338, 574)">
+      <circle cx="0" cy="0" r="22" fill="#101825" stroke={id ? "#b9a8ff" : "#334155"} strokeWidth="1.6" />
+      <circle cx="0" cy="0" r="14" fill="none" stroke={id ? "#f8d97a" : "#293548"} strokeWidth="1" opacity="0.9" />
+      <path d={stair ? "M 0 -17 L 7 6 L 0 2 L -7 6 Z" : "M 0 -14 L 5 5 L 0 2 L -5 5 Z"} fill={id ? "#f8d97a" : "#334155"} />
+      {Array.from({ length: stair ? 8 : 4 }).map((_, i) => {
+        const angle = (i / (stair ? 8 : 4)) * Math.PI * 2;
+        return (
+          <line
+            key={i}
+            x1={Math.cos(angle) * 18}
+            y1={Math.sin(angle) * 18}
+            x2={Math.cos(angle) * 23}
+            y2={Math.sin(angle) * 23}
+            stroke={id ? "#d7ccff" : "#334155"}
+            strokeWidth="0.8"
+          />
+        );
+      })}
+    </g>
+  );
+}
+
+function ProjectPlates({ model }: { model: StageVisualModel }) {
+  const has = (id: string) => model.projectMarks.includes(id);
+  return (
+    <g data-region="project-plates">
+      {has("pumphouse_clock") && (
+        <g transform="translate(406, 516)" className="wta-project-plate">
+          <circle cx="0" cy="0" r="15" fill="#151d2b" stroke="#f8d97a" />
+          <path d="M 0 -9 V 0 L 7 5" stroke="#f8d97a" strokeWidth="1.5" strokeLinecap="round" />
+          <circle cx="0" cy="0" r="2" fill="#f8d97a" />
+        </g>
+      )}
+      {has("coil_ledger") && (
+        <g transform={`translate(${ROUTE_X - 62}, 496)`} className="wta-project-plate">
+          <rect x="-16" y="-14" width="32" height="28" rx="2" fill="#151d2b" stroke="#84f7d5" />
+          <path d="M -9 -6 H 8 M -9 1 H 10 M -9 8 H 3" stroke="#84f7d5" strokeWidth="1" />
+        </g>
+      )}
+      {has("gearwell_window") && (
+        <g transform={`translate(${ROUTE_X + 36}, 298)`} className="wta-project-plate">
+          <rect x="-17" y="-20" width="34" height="40" rx="11" fill="#0a1018" stroke="#79d9ff" />
+          <path d="M -9 -9 H 9 V 9 H -9 Z M 0 -9 V 9 M -9 0 H 9" stroke="#79d9ff" strokeWidth="1" opacity="0.8" />
+        </g>
+      )}
+      {has("pressure_throttle") && (
+        <g transform="translate(458, 568)" className="wta-project-plate">
+          <circle cx="-11" cy="-18" r="13" fill="#151d2b" stroke="#ff8c8c" />
+          <path d="M -11 -18 L -4 -27" stroke="#ff8c8c" strokeWidth="1.5" strokeLinecap="round" />
+          <path d="M -2 10 L -20 -22" stroke="#ff8c8c" strokeWidth="3" strokeLinecap="round" />
+        </g>
+      )}
+      {has("route_memory") && (
+        <g transform={`translate(${ROUTE_X + 38}, 534)`} className="wta-project-plate">
+          <rect x="-18" y="-10" width="36" height="20" rx="2" fill="#151d2b" stroke="#b9a8ff" />
+          <path d="M -12 4 C -4 -7 5 -7 12 4" fill="none" stroke="#b9a8ff" strokeWidth="1.1" />
+        </g>
+      )}
+    </g>
+  );
+}
+
+function RouteReturnStamp({ model }: { model: StageVisualModel }) {
+  const reward = model.lastReturnReward ? formatRewardLine(model.lastReturnReward) : "haul logged";
+  const found = model.returnHandoffItems.find(
+    (item) => item.kind === "equipment" || item.kind === "rig"
+  );
+  const returnStatus = model.returnFirstClear
+    ? "FIRST CLEAR"
+    : `CLEAR ${Math.max(1, model.returnCompletedCount)}`;
+  return (
+    <g className="wta-return-stamp" data-region="route-return-stamp" transform="translate(202, 280)">
+      <path d="M -92 -46 H 82 L 96 -32 V 48 H -92 Z" fill="rgba(13, 20, 33, 0.94)" stroke="#f8d97a" strokeWidth="1.2" />
+      <path d="M 82 -46 V -32 H 96" fill="none" stroke="#ffca7a" strokeWidth="1" />
+      <path d="M -78 -22 H 78 M -78 9 H 78 M -78 30 H 36" stroke="#3b4a64" strokeWidth="0.8" />
+      <text x="-76" y="-28" fontFamily="Inter, sans-serif" fontSize="9" fill="#f8d97a" letterSpacing="1.2">
+        ROUTE RETURN
+      </text>
+      <text x="14" y="-28" fontFamily="Inter, sans-serif" fontSize="8" fill="#84f7d5" letterSpacing="1">
+        {returnStatus}
+      </text>
+      <text x="-76" y="-4" fontFamily="Inter, sans-serif" fontSize="11" fill="#f2f7fb">
+        {trimText(model.lastReturnLabel ?? "Crew returned", 22)}
+      </text>
+      <text x="-76" y="20" fontFamily="Inter, sans-serif" fontSize="8.5" fill="#b7cad8">
+        {trimText(reward, 33)}
+      </text>
+      <text x="-76" y="40" fontFamily="Inter, sans-serif" fontSize="8" fill="#84f7d5">
+        {found ? trimText(`Recovered ${found.label}`, 30) : "Handoff logged at the Works"}
+      </text>
+      <circle cx="66" cy="25" r="18" fill="none" stroke="#ffca7a" strokeWidth="2" opacity="0.75" />
+      <circle cx="66" cy="25" r="12" fill="none" stroke="#ffca7a" strokeWidth="0.8" opacity="0.52" />
+      <path d="M 56 25 H 76 M 66 15 V 35" stroke="#ffca7a" strokeWidth="1.4" opacity="0.75" />
+    </g>
+  );
+}
+
+function CycleMemoryMarks({ model }: { model: StageVisualModel }) {
+  const sealCount = Math.max(1, model.cogSeals);
+  if (sealCount <= 0) return null;
+  return (
+    <g className="wta-cycle-memory" data-region="cycle-memory">
+      {Array.from({ length: Math.min(sealCount, 5) }).map((_, i) => (
+        <g key={i} transform={`translate(${34 + i * 28}, 612)`}>
+          <circle r="10" fill="#171f2c" stroke="#f8d97a" strokeWidth="1.2" />
+          <path d="M -5 0 H 5 M 0 -5 V 5" stroke="#f8d97a" strokeWidth="1.2" />
+          <circle r="3" fill="#0a0f17" stroke="#f8d97a" strokeWidth="0.8" />
+        </g>
+      ))}
+      <rect x="22" y="592" width="122" height="12" rx="2" fill="rgba(7, 11, 18, 0.72)" stroke="#4d5d75" />
+      <text x="30" y="601" fontFamily="Inter, sans-serif" fontSize="8.5" fill="#f8d97a" letterSpacing="1.1">
+        TURN {toRoman(Math.max(1, model.turnsAbove))}
+      </text>
+    </g>
+  );
+}
+
 interface FixerDot {
   id: string;
   x: number;
@@ -313,12 +865,11 @@ interface FixerDot {
 
 function buildFixerDots(state: GameState): FixerDot[] {
   const pal = ["#84f7d5", "#ffca7a", "#79d9ff", "#b9a8ff", "#ff8c8c", "#a8ffb0"];
-  const margin = 60;
-  const span = 480 - margin * 2;
+  const margin = 106;
+  const span = 208;
   return state.fixers.map((f, i) => {
     const slotX = margin + (span / Math.max(1, state.fixers.length)) * (i + 0.5);
     const progress = f.jobMsRemaining > 0 ? Math.max(0, Math.min(1, f.jobProgress)) : -1;
-    // Walking offset: when active, oscillate
     const idle = f.jobMsRemaining <= 0;
     const wobble = idle ? 0 : Math.sin(state.t / 220 + i) * 18;
     return {
@@ -330,25 +881,25 @@ function buildFixerDots(state: GameState): FixerDot[] {
   });
 }
 
-function clamp(n: number, min: number, max: number): number {
-  return Math.max(min, Math.min(max, n));
+function getNonBlockingVisualPhase(model: StageVisualModel): StageVisualPhase {
+  if (model.phase !== "routeReturned") return model.phase;
+  if (model.routeReady) return "routeReady";
+  if (model.refineryIntensity > 0.12) return "refining";
+  if (model.workIntensity > 0.18) return "working";
+  return "fresh";
 }
 
-function mapRange(n: number, inMin: number, inMax: number, outMin: number, outMax: number): number {
-  const t = (n - inMin) / Math.max(0.0001, inMax - inMin);
-  return outMin + (outMax - outMin) * Math.max(0, Math.min(1, t));
-}
-
-function lightCapRough(state: GameState): number {
-  // Mirror of effectiveLightCaps[0] threshold w/ lift, used for visual fullness.
-  const lift =
-    (state.upgrades["light_softcap"] ?? 0) +
-    (state.ascension.perks.lightSoftCap ?? 0);
-  return 250 * Math.pow(1.5, lift);
-}
-
-// Tier label rendered as soft text glow.
-function TierLabel({ y, text, opacity, highlight = false }: { y: number; text: string; opacity: number; highlight?: boolean }) {
+function TierLabel({
+  y,
+  text,
+  opacity,
+  highlight = false
+}: {
+  y: number;
+  text: string;
+  opacity: number;
+  highlight?: boolean;
+}) {
   return (
     <g opacity={opacity}>
       <text
@@ -365,7 +916,6 @@ function TierLabel({ y, text, opacity, highlight = false }: { y: number; text: s
   );
 }
 
-// Gear SVG with rotating animation.
 function Gear({
   cx,
   cy,
@@ -422,4 +972,36 @@ function buildGearPath(r: number, teeth: number): string {
 
 function pt(rad: number, angle: number): string {
   return `${(Math.cos(angle) * rad).toFixed(2)} ${(Math.sin(angle) * rad).toFixed(2)}`;
+}
+
+function trimText(value: string, max: number): string {
+  return value.length > max ? `${value.slice(0, Math.max(0, max - 1))}...` : value;
+}
+
+function toRoman(value: number): string {
+  const numerals: readonly [number, string][] = [
+    [10, "X"],
+    [9, "IX"],
+    [5, "V"],
+    [4, "IV"],
+    [1, "I"]
+  ];
+  let remaining = clamp(Math.floor(value), 1, 20);
+  let result = "";
+  for (const [amount, symbol] of numerals) {
+    while (remaining >= amount) {
+      result += symbol;
+      remaining -= amount;
+    }
+  }
+  return result;
+}
+
+function mapRange(n: number, inMin: number, inMax: number, outMin: number, outMax: number): number {
+  const t = (n - inMin) / Math.max(0.0001, inMax - inMin);
+  return outMin + (outMax - outMin) * Math.max(0, Math.min(1, t));
+}
+
+function clamp(n: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, n));
 }

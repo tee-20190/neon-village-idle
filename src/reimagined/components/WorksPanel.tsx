@@ -33,6 +33,7 @@ export function WorksPanel({ state, dispatch }: Props) {
         <p>
           Active clicking speeds the first loop. Pull the crank for immediate Scrap;
           once Power is online, each pull also throws a small spark into the ledger.
+          It pays best on a steady beat; frantic pulls lose leverage.
         </p>
         <div className="wta-clicker-card">
           <button
@@ -45,6 +46,9 @@ export function WorksPanel({ state, dispatch }: Props) {
           </button>
           <div className="wta-clicker-stats">
             <span>Streak x{Math.max(1, state.manual.streak)}</span>
+            {manualPreview.cadenceMult < 1 && (
+              <span>Crank recovering - next pull is softened</span>
+            )}
             <span>
               Last +{fmt(state.manual.lastScrap, 1)} scrap
               {state.manual.lastPower > 0

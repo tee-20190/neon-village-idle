@@ -9,6 +9,7 @@ const TABS: {
   id: GameState["activePanel"];
   label: string;
   unlock: (s: GameState) => boolean;
+  hideWhenLocked?: boolean;
   pulseFlag?: keyof GameState["firstPrompts"];
 }[] = [
   {
@@ -31,45 +32,58 @@ const TABS: {
   {
     id: "workshop",
     label: "Workshop",
-    unlock: (s) =>
-      s.r.insight >= 4 ||
-      Object.values(s.projects).some(Boolean) ||
-      s.rigs.inventoryIds.length > 0,
+    unlock: isWorkshopTabUnlocked,
+    hideWhenLocked: true,
     pulseFlag: "workshop"
   },
   {
     id: "light",
     label: "Light",
-    unlock: (s) => s.r.light > 0 || s.r.power >= 30
+    unlock: (s) => s.r.light > 0 || s.r.power >= 30,
+    hideWhenLocked: true
   },
   {
     id: "loadout",
     label: "Loadout",
-    unlock: (s) => s.inventory.length > 0 || s.fixers.some((f) => f.loadout.tool || f.loadout.mod || f.loadout.token)
+    unlock: (s) => s.inventory.length > 0 || s.fixers.some((f) => f.loadout.tool || f.loadout.mod || f.loadout.token),
+    hideWhenLocked: true
   },
   {
     id: "charge",
     label: "Charge",
-    unlock: (s) => s.r.charge > 0 || s.r.light >= 50
+    unlock: (s) => s.r.charge > 0 || s.r.light >= 50,
+    hideWhenLocked: true
   },
   {
     id: "ascend",
     label: "Ascend",
     unlock: (s) => s.r.charge >= 100 || s.ascension.count > 0,
+    hideWhenLocked: true,
     pulseFlag: "ascend"
   },
   {
     id: "stats",
     label: "Stats",
-    unlock: (s) => s.lifetime.timePlayedMs > 30_000 || s.lifetime.routes > 0
+    unlock: (s) => s.lifetime.timePlayedMs > 30_000 || s.lifetime.routes > 0,
+    hideWhenLocked: true
   }
 ];
+
+export function isWorkshopTabUnlocked(state: GameState): boolean {
+  return (
+    state.r.insight >= 4 ||
+    state.r.height > 0 ||
+    state.lifetime.routes > 0 ||
+    Object.values(state.projects).some(Boolean)
+  );
+}
 
 export function Tabs({ state, onSelect }: Props) {
   return (
     <div className="wta-tabs" role="tablist">
       {TABS.map((tab) => {
         const unlocked = tab.unlock(state);
+        if (!unlocked && tab.hideWhenLocked) return null;
         const isActive = state.activePanel === tab.id;
         const pulse =
           tab.pulseFlag &&
