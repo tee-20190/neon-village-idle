@@ -7,13 +7,21 @@ import {
 } from "../sim/engine";
 import { fmt } from "../format";
 import type { GameAction } from "../useGame";
+import { formatMissingLine } from "./resourceText";
 
 interface Props {
   state: GameState;
   dispatch: (action: GameAction) => void;
+  objectiveTargetId?: string;
+  highlightTargetId?: string | null;
 }
 
-export function RefineryPanel({ state, dispatch }: Props) {
+export function RefineryPanel({
+  state,
+  dispatch,
+  objectiveTargetId,
+  highlightTargetId
+}: Props) {
   return (
     <div className="wta-panel-body">
       <section className="wta-panel-section">
@@ -41,23 +49,51 @@ export function RefineryPanel({ state, dispatch }: Props) {
               r.unlockResource === null ||
               state.r[r.unlockResource] >= r.unlockAmount;
             const cfg = state.refinery[id];
+            const targetId = `recipe-${id}`;
             if (!unlocked) {
               return (
-                <div key={id} className="wta-recipe is-locked">
+                <div
+                  key={id}
+                  className={objectiveClass(
+                    targetId,
+                    objectiveTargetId,
+                    highlightTargetId,
+                    "wta-recipe is-locked"
+                  )}
+                  data-objective-target={targetId}
+                  tabIndex={objectiveTargetId === targetId ? -1 : undefined}
+                >
                   <div className="wta-card-row">
                     <span className="wta-card-title">{r.label}</span>
                     <span className="wta-card-meta">
                       Locked - {r.unlockResource} {r.unlockAmount}
                     </span>
                   </div>
-                  <div className="wta-card-desc">
-                    {fmt(state.r[r.unlockResource!] ?? 0, 0)} / {r.unlockAmount} {r.unlockResource}
+                  <div className="wta-missing-costs">
+                    {r.unlockResource
+                      ? formatMissingLine({
+                          resource: r.unlockResource,
+                          need: r.unlockAmount,
+                          have: state.r[r.unlockResource],
+                          missing: Math.max(0, r.unlockAmount - state.r[r.unlockResource])
+                        })
+                      : null}
                   </div>
                 </div>
               );
             }
             return (
-              <div key={id} className="wta-recipe">
+              <div
+                key={id}
+                className={objectiveClass(
+                  targetId,
+                  objectiveTargetId,
+                  highlightTargetId,
+                  `wta-recipe ${cfg.enabled ? "is-built" : "is-buildable"}`
+                )}
+                data-objective-target={targetId}
+                tabIndex={objectiveTargetId === targetId ? -1 : undefined}
+              >
                 <div className="wta-card-row">
                   <span className="wta-card-title">{r.label}</span>
                   <span className="wta-card-meta">
@@ -71,7 +107,7 @@ export function RefineryPanel({ state, dispatch }: Props) {
                 </div>
                 <div className="wta-card-row">
                   <button
-                    className={`wta-toggle ${cfg.enabled ? "is-on" : ""}`}
+                    className={`wta-toggle ${cfg.enabled ? "is-on" : ""} ${objectiveTargetId === targetId ? "is-primary-action" : ""}`}
                     onClick={() => dispatch((s) => toggleRecipe(s, id))}
                   >
                     {cfg.enabled ? "Running" : "Stopped"}
@@ -124,4 +160,13 @@ function recipeHint(id: string): string {
     return "This feeds Light, and Light slowly blooms into Charge. ";
   }
   return "";
+}
+
+function objectiveClass(
+  targetId: string,
+  objectiveTargetId: string | undefined,
+  highlightTargetId: string | null | undefined,
+  base: string
+): string {
+  return `${base} ${objectiveTargetId === targetId ? "is-objective-target" : ""} ${highlightTargetId === targetId ? "is-objective-flash" : ""}`;
 }

@@ -94,10 +94,13 @@ describe("first-cycle cleanup truthfulness", () => {
 
     render(<RoutePanel state={state} dispatch={vi.fn()} />);
 
-    expect(screen.getByText(/Last return: Sump Salvage Dive/)).toBeTruthy();
-    expect(screen.getByText(/Crew returned with/)).toBeTruthy();
-    expect(screen.getByText(/New gear: Salvage Sense/)).toBeTruthy();
-    expect(screen.getByText(/New rig: Coil Basket/)).toBeTruthy();
+    expect(screen.getByText(/Route returned:/)).toBeTruthy();
+    expect(screen.getAllByText(/Sump Salvage Dive/).length).toBeGreaterThan(0);
+    expect(screen.getByText(/New gear recovered:/)).toBeTruthy();
+    expect(screen.getByText(/Salvage Sense/)).toBeTruthy();
+    expect(screen.getByText(/New rig recovered:/)).toBeTruthy();
+    expect(screen.getByText(/Coil Basket/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Review Gear" })).toBeTruthy();
   });
 
   it("renders route returns as a small dismissible topbar notice", () => {

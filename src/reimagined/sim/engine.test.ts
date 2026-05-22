@@ -22,6 +22,7 @@ import {
   pendingTurns,
   refineryRateMultiplier,
   getNextAction,
+  getNextActionTarget,
   applyQaState,
   saveRigFrame,
   saveLoadoutFrame,
@@ -473,15 +474,52 @@ describe("next action guidance", () => {
     expect(getNextAction(busy)).toBe(getNextAction(idle));
   });
 
-  it("hands off from the first route return to gear and a second Workshop run", () => {
+  it("routes a fresh return to reward review before gear inspection", () => {
     let s = initialState();
     s = { ...s, hasSeenTitle: true, r: { ...s.r, scrap: 100, power: 20 } };
     s = startRoute(s, "sump_dive");
     s = completeRoute(s);
 
+    expect(getNextAction(s)).toBe("Route returned. Review rewards and inspect any recovered gear.");
+    expect(getNextActionTarget(s).targetId).toBe("route-return");
+  });
+
+  it("hands off from reviewed route rewards to the recovered gear", () => {
+    let s = initialState();
+    s = { ...s, hasSeenTitle: true, r: { ...s.r, scrap: 100, power: 20 } };
+    s = startRoute(s, "sump_dive");
+    s = { ...completeRoute(s), activePanel: "routes" };
+
     expect(getNextAction(s)).toBe(
-      "Route proof returned. Equip the new gear, then send another Sump run for Workshop Insight."
+      "New gear recovered: Salvage Sense. Equip it before the next route."
     );
+    expect(getNextActionTarget(s).panel).toBe("loadout");
+  });
+
+  it("keeps recovered gear targeted once the objective opens Loadout", () => {
+    let s = initialState();
+    s = { ...s, hasSeenTitle: true, r: { ...s.r, scrap: 100, power: 20 } };
+    s = startRoute(s, "sump_dive");
+    s = { ...completeRoute(s), activePanel: "loadout" };
+
+    expect(getNextAction(s)).toBe(
+      "New gear recovered: Salvage Sense. Equip it before the next route."
+    );
+    expect(getNextActionTarget(s).targetId).toBe("loadout-best");
+  });
+
+  it("promotes Major Expedition readiness above routine economy advice", () => {
+    const s = applyQaState("ascension-ready");
+
+    expect(getNextAction(s)).toContain("Major Expedition ready.");
+    expect(getNextActionTarget(s).targetId).toBe("ascend-ready");
+  });
+
+  it("does not reuse stale route-return guidance after ascension", () => {
+    const s = applyQaState("post-ascension");
+
+    expect(getNextAction(s)).toBe("Turn II remembered. Spend Cogs, then restart The Works.");
+    expect(getNextActionTarget(s).panel).toBe("ascend");
   });
 });
 

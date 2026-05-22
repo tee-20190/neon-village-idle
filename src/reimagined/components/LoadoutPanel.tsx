@@ -15,11 +15,19 @@ import type { GameAction } from "../useGame";
 interface Props {
   state: GameState;
   dispatch: (action: GameAction) => void;
+  objectiveTargetId?: string;
+  highlightTargetId?: string | null;
 }
 
-export function LoadoutPanel({ state, dispatch }: Props) {
+export function LoadoutPanel({
+  state,
+  dispatch,
+  objectiveTargetId,
+  highlightTargetId
+}: Props) {
   const fixer = state.fixers.find((f) => f.id === state.selectedFixerId) ?? state.fixers[0];
   if (!fixer) return null;
+  const bestGear = pickBestEquipment(state, fixer.id);
 
   return (
     <div className="wta-panel-body">
@@ -41,6 +49,39 @@ export function LoadoutPanel({ state, dispatch }: Props) {
             </button>
           ))}
         </div>
+        {bestGear && (
+          <div
+            className={objectiveClass(
+              "loadout-best",
+              objectiveTargetId,
+              highlightTargetId,
+              "wta-card is-buildable wta-recommendation"
+            )}
+            data-objective-target="loadout-best"
+            tabIndex={objectiveTargetId === "loadout-best" ? -1 : undefined}
+          >
+            <div className="wta-card-row">
+              <span className="wta-card-title">
+                Recommended gear: {equipmentLabel(bestGear)}
+              </span>
+              <span className="wta-card-badge is-ready">Best available</span>
+            </div>
+            <div className="wta-card-desc">
+              Equip it on {fixer.name} before the next route. {equipmentCompareLine(state, fixer.id, bestGear)}
+            </div>
+            <div className="wta-card-row">
+              <span className="wta-card-meta">
+                {bestGear.rarity} {bestGear.kind} - x{bestGear.strength.toFixed(2)} strength
+              </span>
+              <button
+                className="wta-card-button is-primary-action"
+                onClick={() => dispatch((s) => equipItem(s, fixer.id, bestGear.id))}
+              >
+                Equip Best Available
+              </button>
+            </div>
+          </div>
+        )}
         <div className="wta-frame-row">
           {(["A", "B"] as const).map((frame) => (
             <div
@@ -89,7 +130,10 @@ export function LoadoutPanel({ state, dispatch }: Props) {
         ) : (
           <div className="wta-inv">
             {state.inventory.map((eq) => (
-              <div className="wta-inv-row" key={eq.id}>
+              <div
+                className={`wta-inv-row ${bestGear?.id === eq.id ? "is-recommended" : ""}`}
+                key={eq.id}
+              >
                 <div className="wta-inv-meta">
                   <strong className={`wta-rarity-${eq.rarity}`}>{equipmentLabel(eq)}</strong>
                   <span className="wta-card-meta">
@@ -101,7 +145,10 @@ export function LoadoutPanel({ state, dispatch }: Props) {
                   </span>
                 </div>
                 <div className="wta-inv-actions">
-                  <button onClick={() => dispatch((s) => equipItem(s, fixer.id, eq.id))}>
+                  <button
+                    className={bestGear?.id === eq.id ? "is-primary-action" : ""}
+                    onClick={() => dispatch((s) => equipItem(s, fixer.id, eq.id))}
+                  >
                     Equip
                   </button>
                   <button onClick={() => dispatch((s) => discardItem(s, eq.id))}>
@@ -114,6 +161,34 @@ export function LoadoutPanel({ state, dispatch }: Props) {
         )}
       </section>
     </div>
+  );
+}
+
+function pickBestEquipment(state: GameState, fixerId: string): Equipment | null {
+  let best: { item: Equipment; score: number } | null = null;
+  for (const item of state.inventory) {
+    const score = equipmentScore(state, fixerId, item);
+    if (!best || score > best.score) best = { item, score };
+  }
+  return best && best.score > 0.005 ? best.item : null;
+}
+
+function equipmentScore(state: GameState, fixerId: string, eq: Equipment): number {
+  const fixer = state.fixers.find((f) => f.id === fixerId);
+  if (!fixer) return 0;
+  const before = effectiveModsForFixer(state, fixer);
+  const next = equipItem(state, fixerId, eq.id);
+  const afterFixer = next.fixers.find((f) => f.id === fixerId);
+  if (!afterFixer) return 0;
+  const after = effectiveModsForFixer(next, afterFixer);
+  return (
+    (after.scrapMult - before.scrapMult) * 2 +
+    (after.powerMult - before.powerMult) * 2 +
+    (after.dropMult - before.dropMult) * 3 +
+    (before.durationMult - after.durationMult) * 2 +
+    (after.bonusMult - before.bonusMult) +
+    (after.idlePower - before.idlePower) * 0.5 +
+    eq.strength * 0.01
   );
 }
 
@@ -196,4 +271,13 @@ function Slot({
       )}
     </div>
   );
+}
+
+function objectiveClass(
+  targetId: string,
+  objectiveTargetId: string | undefined,
+  highlightTargetId: string | null | undefined,
+  base: string
+): string {
+  return `${base} ${objectiveTargetId === targetId ? "is-objective-target" : ""} ${highlightTargetId === targetId ? "is-objective-flash" : ""}`;
 }

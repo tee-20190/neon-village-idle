@@ -35,7 +35,7 @@
   line-height: 1.45;
   display: grid;
   grid-template-columns: minmax(360px, 1fr) minmax(360px, 1.05fr);
-  grid-template-rows: 56px 1fr 32px;
+  grid-template-rows: 56px 1fr 28px;
   grid-template-areas:
     "topbar topbar"
     "stage  panels"
@@ -47,7 +47,7 @@
 @media (max-width: 920px) {
   .wta-root {
     grid-template-columns: 1fr;
-    grid-template-rows: 60px 38vh 1fr 34px;
+    grid-template-rows: 52px clamp(176px, 26vh, 238px) minmax(0, 1fr) 28px;
     grid-template-areas:
       "topbar"
       "stage"
@@ -75,6 +75,7 @@
   .wta-resource-delta { display: none; }
   .wta-options { margin-left: 0; }
   .wta-options button { padding: 5px 8px; font-size: 11px; }
+  .wta-rate-summary { display: none; }
 }
 
 @media (max-width: 480px) {
@@ -90,12 +91,15 @@
   .wta-panel-body { padding: 14px; }
   .wta-card-grid { grid-template-columns: 1fr; }
   .wta-frame-row { grid-template-columns: 1fr; }
+  .wta-stage-overlay { padding: 8px 10px; }
+  .wta-stage-overlay span { font-size: 10px; }
 }
 
 /* ---------- Topbar ---------- */
 
 .wta-topbar {
   grid-area: topbar;
+  position: relative;
   display: flex;
   align-items: center;
   gap: 14px;
@@ -150,6 +154,12 @@
   border-radius: var(--wta-radius);
   min-width: 110px;
 }
+.wta-resource.is-compact {
+  min-width: 0;
+  width: 100%;
+  justify-content: space-between;
+  padding: 6px 8px;
+}
 .wta-resource-label {
   font-size: 11px;
   color: var(--wta-text-dim);
@@ -174,14 +184,54 @@
 .wta-resource.is-insight .wta-resource-val { color: var(--wta-coral); }
 .wta-resource.is-cogs .wta-resource-val { color: var(--wta-cog); }
 
-.wta-route-return-anchor {
+.wta-resource-drawer {
   position: relative;
   flex: 0 0 auto;
+}
+.wta-resource-drawer summary {
+  list-style: none;
+  cursor: pointer;
+  border: 1px solid var(--wta-line);
+  border-radius: var(--wta-radius-sm);
+  padding: 6px 10px;
+  color: var(--wta-text-soft);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: rgba(20, 26, 37, 0.84);
+}
+.wta-resource-drawer summary::-webkit-details-marker { display: none; }
+.wta-resource-drawer[open] summary,
+.wta-resource-drawer summary:hover {
+  color: var(--wta-mint);
+  border-color: var(--wta-line-strong);
+}
+.wta-resource-drawer-list {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 20;
+  width: 220px;
+  display: grid;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid var(--wta-line);
+  border-radius: var(--wta-radius-sm);
+  background: rgba(8, 12, 20, 0.98);
+  box-shadow: var(--wta-shadow);
+}
+.wta-rate-summary {
+  flex: 0 1 auto;
+  color: var(--wta-text-dim);
+  font-size: 11px;
+  font-feature-settings: "tnum";
+  white-space: nowrap;
+  padding: 0 2px;
 }
 .wta-route-return-notice {
   position: absolute;
   top: calc(100% + 8px);
-  right: 72px;
+  right: 84px;
   z-index: 18;
   width: 196px;
   padding: 8px 9px;
@@ -287,13 +337,19 @@
 @media (max-width: 920px) {
   .wta-route-return-notice {
     position: fixed;
-    top: 66px;
+    top: 58px;
     left: 16px;
     right: auto;
     width: min(218px, calc(100vw - 32px));
   }
   .wta-route-return-notice::before {
     display: none;
+  }
+  .wta-resource-drawer-list {
+    position: fixed;
+    top: 58px;
+    right: 12px;
+    width: min(240px, calc(100vw - 24px));
   }
 }
 
@@ -317,6 +373,14 @@
 .wta-options button:hover {
   border-color: var(--wta-line-strong);
   color: var(--wta-text);
+}
+.wta-root button:focus-visible,
+.wta-root a:focus-visible,
+.wta-root input:focus-visible,
+.wta-resource-drawer summary:focus-visible,
+.wta-ticker summary:focus-visible {
+  outline: 2px solid rgba(255, 202, 122, 0.78);
+  outline-offset: 2px;
 }
 
 /* ---------- Stage ---------- */
@@ -570,10 +634,35 @@
 .wta-tabs {
   display: flex;
   flex-wrap: wrap;
+  gap: 0;
   border-bottom: 1px solid var(--wta-line);
   background: rgba(8, 11, 18, 0.8);
   overflow: visible;
   scrollbar-width: thin;
+}
+.wta-tab-group {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+  border-right: 1px solid rgba(132, 247, 213, 0.14);
+}
+.wta-tab-group-label {
+  display: grid;
+  place-items: center;
+  padding: 0 7px;
+  color: var(--wta-text-dim);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  background: rgba(132, 247, 213, 0.035);
+  border-right: 1px solid rgba(132, 247, 213, 0.12);
+}
+.wta-tab-group-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  min-width: 0;
 }
 .wta-tabs button {
   flex: 1 1 88px;
@@ -595,6 +684,10 @@
   color: var(--wta-mint);
   background: rgba(132, 247, 213, 0.06);
 }
+.wta-tabs button.is-objective-tab:not(.is-active) {
+  color: var(--wta-amber);
+  background: rgba(248, 217, 122, 0.055);
+}
 .wta-tabs button.is-active::after {
   content: "";
   position: absolute;
@@ -603,14 +696,20 @@
   background: var(--wta-mint);
 }
 .wta-tabs button.is-locked { opacity: 0.68; cursor: not-allowed; }
-.wta-tabs .wta-tab-pulse {
+.wta-tabs .wta-tab-badge {
   position: absolute;
   top: 6px;
   right: 8px;
-  width: 8px;
-  height: 8px;
+  min-width: 14px;
+  height: 14px;
+  display: grid;
+  place-items: center;
   border-radius: 50%;
   background: var(--wta-amber);
+  color: #10131b;
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 1;
   box-shadow: 0 0 6px var(--wta-amber);
   animation: wta-pulse 1.4s ease-in-out infinite;
 }
@@ -618,6 +717,19 @@
 @keyframes wta-pulse {
   0%, 100% { opacity: 0.55; transform: scale(1); }
   50% { opacity: 1; transform: scale(1.15); }
+}
+
+@keyframes wta-objective-flash {
+  0% {
+    box-shadow:
+      0 0 0 1px rgba(255, 202, 122, 0.78),
+      0 0 30px rgba(255, 202, 122, 0.34);
+  }
+  100% {
+    box-shadow:
+      0 0 0 1px rgba(255, 202, 122, 0.24),
+      0 0 12px rgba(255, 202, 122, 0.08);
+  }
 }
 
 @keyframes wta-spin {
@@ -671,6 +783,34 @@
 .wta-card.is-locked {
   opacity: 0.72;
 }
+.wta-card.is-buildable,
+.wta-recipe.is-buildable {
+  border-color: rgba(255, 202, 122, 0.56);
+  background:
+    linear-gradient(135deg, rgba(255, 202, 122, 0.075), rgba(132, 247, 213, 0.035)),
+    var(--wta-bg-panel);
+}
+.wta-card.is-unaffordable,
+.wta-recipe.is-unaffordable {
+  border-color: rgba(132, 247, 213, 0.18);
+  background: rgba(20, 26, 37, 0.78);
+}
+.wta-card.is-built,
+.wta-recipe.is-built {
+  border-color: rgba(248, 217, 122, 0.42);
+  background: rgba(248, 217, 122, 0.06);
+}
+.is-objective-target {
+  box-shadow:
+    0 0 0 1px rgba(255, 202, 122, 0.52),
+    0 0 20px rgba(255, 202, 122, 0.13);
+}
+.is-objective-flash {
+  animation: wta-objective-flash 1.2s ease-out 1;
+}
+.wta-clicker-hotspot.is-objective-target {
+  filter: drop-shadow(0 0 14px rgba(255, 202, 122, 0.38));
+}
 .wta-card-row {
   display: flex;
   align-items: center;
@@ -690,6 +830,28 @@
   font-size: 12px;
   color: var(--wta-text-dim);
   font-feature-settings: "tnum";
+}
+.wta-card-badge {
+  flex: 0 0 auto;
+  border: 1px solid rgba(132, 247, 213, 0.22);
+  border-radius: 999px;
+  padding: 2px 7px;
+  color: var(--wta-text-dim);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.wta-card-badge.is-ready,
+.wta-card-badge.is-reward {
+  color: var(--wta-amber);
+  border-color: rgba(255, 202, 122, 0.46);
+  background: rgba(255, 202, 122, 0.07);
+}
+.wta-card-badge.is-online {
+  color: var(--wta-mint);
+  border-color: rgba(132, 247, 213, 0.44);
+  background: rgba(132, 247, 213, 0.07);
 }
 .wta-card-button {
   background: transparent;
@@ -711,11 +873,90 @@
 .wta-card-button:not(:disabled):hover {
   background: rgba(132, 247, 213, 0.10);
 }
+.wta-card-button.is-primary-action,
+.wta-toggle.is-primary-action,
+.wta-inv-actions button.is-primary-action {
+  border-color: var(--wta-amber);
+  color: var(--wta-amber);
+  background: rgba(255, 202, 122, 0.08);
+  box-shadow: 0 0 14px rgba(255, 202, 122, 0.12);
+}
+.wta-card-button.is-primary-action:not(:disabled):hover,
+.wta-toggle.is-primary-action:hover,
+.wta-inv-actions button.is-primary-action:hover {
+  background: rgba(255, 202, 122, 0.15);
+}
+.wta-missing-costs {
+  display: grid;
+  gap: 3px;
+  padding: 7px 8px;
+  border: 1px solid rgba(255, 140, 140, 0.22);
+  border-radius: var(--wta-radius-sm);
+  background: rgba(255, 140, 140, 0.045);
+  color: var(--wta-coral);
+  font-size: 12px;
+  line-height: 1.35;
+}
 
 .wta-card-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   gap: 10px;
+}
+.wta-panel-subnav {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  gap: 8px;
+  padding: 0 0 10px;
+  background: linear-gradient(180deg, var(--wta-bg) 70%, rgba(10, 13, 24, 0));
+}
+.wta-panel-subnav a {
+  border: 1px solid var(--wta-line);
+  border-radius: var(--wta-radius-sm);
+  color: var(--wta-text-soft);
+  text-decoration: none;
+  padding: 5px 9px;
+  font-size: 11px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+.wta-panel-subnav a:hover,
+.wta-panel-subnav a:focus-visible {
+  color: var(--wta-mint);
+  border-color: var(--wta-line-strong);
+}
+.wta-reward-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(78px, 1fr));
+  gap: 6px;
+}
+.wta-reward-chip {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 7px 8px;
+  border: 1px solid rgba(255, 202, 122, 0.22);
+  border-radius: var(--wta-radius-sm);
+  background: rgba(255, 202, 122, 0.055);
+  color: var(--wta-text-soft);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.wta-reward-chip strong {
+  color: var(--wta-amber);
+  font-size: 15px;
+  letter-spacing: 0;
+}
+.wta-recovered-stack {
+  border-left: 2px solid rgba(255, 202, 122, 0.45);
+  padding-left: 9px;
+}
+.wta-recommendation {
+  margin-bottom: 12px;
 }
 
 /* Job progress bar inside card */
@@ -883,6 +1124,10 @@
   border-radius: var(--wta-radius-sm);
   gap: 8px;
 }
+.wta-inv-row.is-recommended {
+  border-color: rgba(255, 202, 122, 0.52);
+  background: rgba(255, 202, 122, 0.055);
+}
 .wta-inv-meta {
   font-size: 13px;
   display: flex;
@@ -930,6 +1175,81 @@
   width: 0%;
   transition: width 0.2s ease;
 }
+.wta-ascend-contract {
+  gap: 10px;
+}
+.wta-ascend-reward {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 202, 122, 0.34);
+  border-radius: var(--wta-radius-sm);
+  background: rgba(255, 202, 122, 0.07);
+}
+.wta-ascend-reward span {
+  color: var(--wta-text-dim);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.wta-ascend-reward strong {
+  color: var(--wta-amber);
+  font-size: 18px;
+}
+.wta-requirement-list {
+  display: grid;
+  gap: 6px;
+}
+.wta-requirement {
+  display: grid;
+  grid-template-columns: 82px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px;
+  border: 1px solid rgba(132, 247, 213, 0.16);
+  border-radius: var(--wta-radius-sm);
+  color: var(--wta-text-soft);
+  font-size: 12px;
+}
+.wta-requirement strong {
+  color: var(--wta-text);
+  font-feature-settings: "tnum";
+}
+.wta-requirement small {
+  color: var(--wta-coral);
+}
+.wta-requirement.is-ready small {
+  color: var(--wta-mint);
+}
+.wta-confirm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 32;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(4, 6, 12, 0.76);
+}
+.wta-confirm-card {
+  width: min(100%, 520px);
+  display: grid;
+  gap: 12px;
+  border: 1px solid var(--wta-line-strong);
+  border-radius: var(--wta-radius);
+  background: var(--wta-bg);
+  padding: 22px;
+  box-shadow: var(--wta-shadow);
+}
+.wta-confirm-card h3 {
+  margin: 0;
+  color: var(--wta-mint);
+  font-size: 20px;
+}
+.wta-confirm-card p {
+  margin: 0;
+  color: var(--wta-text-soft);
+  line-height: 1.5;
+}
 
 /* Ticker */
 .wta-ticker {
@@ -938,20 +1258,60 @@
   background: rgba(6, 8, 16, 0.95);
   font-size: 13px;
   color: var(--wta-text-soft);
-  padding: 6px 18px;
+  padding: 0 18px;
   white-space: nowrap;
-  overflow: hidden;
+  overflow: visible;
   display: flex;
   align-items: center;
-  gap: 18px;
+  min-width: 0;
+}
+.wta-ticker details {
+  width: 100%;
+  min-width: 0;
+  position: relative;
+}
+.wta-ticker summary {
+  min-height: 27px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  list-style: none;
+  overflow: hidden;
+}
+.wta-ticker summary::-webkit-details-marker { display: none; }
+.wta-ticker-label {
+  flex: 0 0 auto;
+  color: var(--wta-text-dim);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
 }
 .wta-ticker-item {
   font-feature-settings: "tnum";
   opacity: 0.85;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .wta-ticker-item.is-drop { color: var(--wta-violet); }
 .wta-ticker-item.is-milestone { color: var(--wta-mint); }
 .wta-ticker-item.is-ascend { color: var(--wta-amber); }
+.wta-ticker-log {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 6px);
+  z-index: 12;
+  display: grid;
+  gap: 5px;
+  max-height: 180px;
+  overflow: auto;
+  padding: 10px 12px;
+  border: 1px solid var(--wta-line);
+  border-radius: var(--wta-radius-sm);
+  background: rgba(8, 12, 20, 0.98);
+  box-shadow: var(--wta-shadow);
+}
 
 /* Title overlay */
 .wta-title-overlay {
@@ -966,12 +1326,36 @@
   place-items: center;
   text-align: center;
   padding: 24px;
+  overflow: hidden;
 }
 .wta-title-overlay-inner {
+  position: relative;
+  z-index: 1;
   display: grid;
   gap: 18px;
   max-width: 580px;
 }
+.wta-title-gearwell-trace {
+  position: absolute;
+  inset: 6% 0 auto;
+  height: 76%;
+  pointer-events: none;
+  opacity: 0.28;
+  background:
+    linear-gradient(90deg, transparent 0 42%, rgba(132, 247, 213, 0.18) 42.2% 42.4%, transparent 42.6% 57%, rgba(185, 168, 255, 0.16) 57.2% 57.4%, transparent 57.6% 100%),
+    radial-gradient(ellipse at 50% 84%, rgba(255, 202, 122, 0.12), transparent 42%);
+}
+.wta-title-gearwell-trace span {
+  position: absolute;
+  left: 50%;
+  width: min(360px, 74vw);
+  height: 1px;
+  transform: translateX(-50%);
+  background: linear-gradient(90deg, transparent, rgba(132, 247, 213, 0.52), transparent);
+}
+.wta-title-gearwell-trace span:nth-child(1) { top: 28%; }
+.wta-title-gearwell-trace span:nth-child(2) { top: 52%; opacity: 0.8; }
+.wta-title-gearwell-trace span:nth-child(3) { top: 76%; opacity: 0.6; }
 .wta-title-mark {
   font-size: clamp(34px, 7vw, 60px);
   letter-spacing: 0.32em;
@@ -991,7 +1375,7 @@
 }
 .wta-title-flavor {
   font-size: 14px;
-  color: var(--wta-text-dim);
+  color: var(--wta-text-soft);
   margin: 12px 0 0 0;
   font-style: italic;
 }
@@ -1116,10 +1500,28 @@
   display: flex;
   align-items: baseline;
   gap: 12px;
+  width: 100%;
+  text-align: left;
   padding: 8px 18px;
   background: rgba(132, 247, 213, 0.04);
   border-bottom: 1px solid var(--wta-line);
+  border-top: 0;
+  border-left: 0;
+  border-right: 0;
   font-size: 14px;
+  color: inherit;
+  cursor: pointer;
+}
+.wta-nextaction:hover,
+.wta-nextaction:focus-visible {
+  background: rgba(132, 247, 213, 0.075);
+  outline: none;
+}
+.wta-nextaction[data-tone="urgent"] {
+  background: rgba(248, 217, 122, 0.075);
+}
+.wta-nextaction[data-tone="reward"] {
+  background: rgba(185, 168, 255, 0.065);
 }
 .wta-nextaction-kicker {
   font-size: 11px;
@@ -1130,6 +1532,22 @@
 .wta-nextaction-text {
   color: var(--wta-mint);
   font-weight: 600;
+  flex: 1;
+  min-width: 0;
+}
+.wta-nextaction[data-tone="urgent"] .wta-nextaction-text,
+.wta-nextaction[data-tone="reward"] .wta-nextaction-text {
+  color: var(--wta-amber);
+}
+.wta-nextaction-cta {
+  flex: 0 0 auto;
+  border: 1px solid var(--wta-line-strong);
+  border-radius: var(--wta-radius-sm);
+  padding: 3px 8px;
+  color: var(--wta-mint);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .wta-frame.is-active {
@@ -1311,10 +1729,47 @@
   .wta-nextaction {
     padding: 6px 12px;
     gap: 8px;
+    align-items: center;
+  }
+  .wta-nextaction-text {
+    font-size: 12px;
+    line-height: 1.25;
+  }
+  .wta-nextaction-cta {
+    padding: 3px 6px;
+    font-size: 10px;
+  }
+  .wta-tabs {
+    flex-wrap: wrap;
+    max-height: 72px;
+    overflow: hidden;
+  }
+  .wta-tab-group {
+    display: contents;
+  }
+  .wta-tab-group-label {
+    display: none;
+  }
+  .wta-tab-group-buttons {
+    display: contents;
+  }
+  .wta-tabs button {
+    flex: 1 1 68px;
+    padding: 8px 5px;
+    font-size: 10px;
+    letter-spacing: 0.03em;
   }
   .wta-stat-grid,
   .wta-frame-row {
     grid-template-columns: 1fr;
+  }
+  .wta-requirement {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+  .wta-card-row {
+    align-items: flex-start;
+    flex-wrap: wrap;
   }
 }
 

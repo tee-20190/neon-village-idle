@@ -1,4 +1,4 @@
-import type { GameState, RigFrameId, RigId, Resources } from "../sim/types";
+import type { GameState, RigFrameId, RigId } from "../sim/types";
 import { PROJECTS, PROJECT_ORDER, RIGS, ROUTES } from "../sim/content";
 import {
   applyRigFrame,
@@ -13,18 +13,31 @@ import {
 } from "../sim/engine";
 import { fmt } from "../format";
 import type { GameAction } from "../useGame";
+import { formatMissingLine, formatResources, getMissingCosts } from "./resourceText";
 
 interface Props {
   state: GameState;
   dispatch: (action: GameAction) => void;
+  objectiveTargetId?: string;
+  highlightTargetId?: string | null;
 }
 
-export function WorkshopPanel({ state, dispatch }: Props) {
+export function WorkshopPanel({
+  state,
+  dispatch,
+  objectiveTargetId,
+  highlightTargetId
+}: Props) {
   const builtCount = Object.values(state.projects).filter(Boolean).length;
 
   return (
     <div className="wta-panel-body">
-      <section className="wta-panel-section">
+      <nav className="wta-panel-subnav" aria-label="Workshop sections">
+        <a href="#wta-workshop-projects">Projects</a>
+        <a href="#wta-workshop-rigs">Rigs</a>
+      </nav>
+
+      <section className="wta-panel-section" id="wta-workshop-projects">
         <h2>
           Workshop Projects <span className="wta-pill">{builtCount} built</span>
         </h2>
@@ -37,30 +50,50 @@ export function WorkshopPanel({ state, dispatch }: Props) {
             const project = PROJECTS[id];
             const built = Boolean(state.projects[id]);
             const visible = isProjectVisible(state, project);
+            const canBuild = canBuildProject(state, id);
+            const missing = getMissingCosts(state.r, project.cost);
+            const targetId = `project-${id}`;
             if (!visible) return null;
             return (
               <div
                 key={id}
-                className={`wta-card ${built ? "is-built" : "is-unlocked"}`}
+                className={objectiveClass(
+                  targetId,
+                  objectiveTargetId,
+                  highlightTargetId,
+                  `wta-card ${
+                    built ? "is-built" : canBuild ? "is-buildable" : "is-unaffordable"
+                  }`
+                )}
+                data-objective-target={targetId}
+                tabIndex={objectiveTargetId === targetId ? -1 : undefined}
               >
                 <div className="wta-card-row">
                   <span className="wta-card-title">{project.label}</span>
-                  <span className="wta-card-meta">
-                    {built ? "online" : formatResources(project.cost)}
+                  <span className={`wta-card-badge ${built ? "is-online" : canBuild ? "is-ready" : ""}`}>
+                    {built ? "Online" : canBuild ? "Ready" : "Blocked"}
                   </span>
                 </div>
                 <div className="wta-card-desc">{project.description}</div>
+                <div className="wta-card-meta">Cost: {formatResources(project.cost)}</div>
                 <div className="wta-card-meta">
                   Effect: {projectEffectLine(state, id)}
                 </div>
+                {!built && missing.length > 0 && (
+                  <div className="wta-missing-costs">
+                    {missing.map((line) => (
+                      <span key={line.resource}>{formatMissingLine(line)}</span>
+                    ))}
+                  </div>
+                )}
                 <div className="wta-card-row">
                   <span className="wta-card-meta">
                     Visible at: {project.unlockResource ?? "start"}{" "}
                     {project.unlockResource ? fmt(project.unlockAmount, 0) : ""}
                   </span>
                   <button
-                    className="wta-card-button"
-                    disabled={built || !canBuildProject(state, id)}
+                    className={`wta-card-button ${objectiveTargetId === targetId ? "is-primary-action" : ""}`}
+                    disabled={built || !canBuild}
                     onClick={() => dispatch((s) => buildProject(s, id))}
                   >
                     {built ? "Built" : "Build"}
@@ -72,7 +105,7 @@ export function WorkshopPanel({ state, dispatch }: Props) {
         </div>
       </section>
 
-      <section className="wta-panel-section">
+      <section className="wta-panel-section" id="wta-workshop-rigs">
         <h2>
           Rigs <span className="wta-pill">{state.rigs.inventoryIds.length}</span>
         </h2>
@@ -118,7 +151,7 @@ export function WorkshopPanel({ state, dispatch }: Props) {
             return (
               <div
                 key={id}
-                className={`wta-card is-unlocked ${equipped ? "is-equipped" : ""}`}
+                className={`wta-card ${equipped ? "is-equipped is-built" : "is-buildable"}`}
               >
                 <div className="wta-card-row">
                   <span className="wta-card-title">{rig.label}</span>
@@ -169,13 +202,6 @@ function FrameSlots({ state, frame }: { state: GameState; frame: RigFrameId }) {
   );
 }
 
-function formatResources(cost: Partial<Resources>): string {
-  const parts = Object.entries(cost)
-    .filter(([, amount]) => (amount ?? 0) > 0)
-    .map(([resource, amount]) => `${fmt(amount ?? 0, 0)} ${resource}`);
-  return parts.length ? parts.join(" / ") : "none";
-}
-
 function projectEffectLine(state: GameState, projectId: string): string {
   const preview = {
     ...state,
@@ -202,6 +228,15 @@ function projectEffectLine(state: GameState, projectId: string): string {
     return "Route return counts and the last return card persist into the next cycle.";
   }
   return "Permanent cycle infrastructure.";
+}
+
+function objectiveClass(
+  targetId: string,
+  objectiveTargetId: string | undefined,
+  highlightTargetId: string | null | undefined,
+  base: string
+): string {
+  return `${base} ${objectiveTargetId === targetId ? "is-objective-target" : ""} ${highlightTargetId === targetId ? "is-objective-flash" : ""}`;
 }
 
 function rigCompareLine(state: GameState, rigId: RigId): string {
