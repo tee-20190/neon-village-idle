@@ -1320,7 +1320,7 @@ button:not(:disabled):focus-visible {
   top: 96px;
   left: 12px;
   width: min(430px, calc(100% - 24px));
-  max-height: calc(100% - var(--bottom-ui-height) - 170px);
+  max-height: calc(100% - var(--bottom-ui-height) - 236px);
   overflow: auto;
   padding: 0;
   border-radius: 8px;
@@ -3619,7 +3619,7 @@ button:not(:disabled):focus-visible {
   .panel {
     top: 96px;
     right: 12px;
-    bottom: calc(var(--bottom-ui-height) + 88px);
+    bottom: calc(var(--bottom-ui-height) + 100px);
     left: auto;
     width: min(500px, 40vw);
     max-height: none;

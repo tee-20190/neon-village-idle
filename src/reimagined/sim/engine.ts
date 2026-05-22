@@ -1,0 +1,1685 @@
+// What Turns Above - sim engine.
+// Pure functions on GameState. Mutation done locally; callers replace state.
+
+import {
+  ASCENSION_PERKS,
+  ASCEND_CHARGE_THRESHOLD,
+  ASCEND_HEIGHT_THRESHOLD,
+  ASCEND_INSIGHT_THRESHOLD,
+  JOBS,
+  JOB_ORDER,
+  LIGHT_SOFTCAPS,
+  MODS,
+  MOD_IDS,
+  PRESSURE,
+  PROJECTS,
+  PROMPT_THRESHOLDS,
+  RARITY_WEIGHTS,
+  RECIPES,
+  RIGS,
+  ROUTES,
+  ROUTE_ORDER,
+  STARTER_RIG_IDS,
+  TOKENS,
+  TOKEN_IDS,
+  TOOLS,
+  TOOL_IDS,
+  UPGRADES
+} from "./content";
+import type {
+  AscensionTrait,
+  Equipment,
+  EquipmentSeed,
+  Fixer,
+  FixerLoadout,
+  GameState,
+  JobDef,
+  LogEntry,
+  ProjectDef,
+  ModId,
+  RatesPerSec,
+  Resources,
+  ResourceId,
+  RigFrameId,
+  RigId,
+  RouteDef,
+  ToolId,
+  TokenId,
+  UpgradeDef
+} from "./types";
+
+export const CURRENT_SCHEMA = 2;
+
+// ---------- RNG ----------
+export type RNG = () => number;
+export function defaultRng(seed = Date.now()): RNG {
+  // Mulberry32
+  let s = seed >>> 0;
+  return () => {
+    s = (s + 0x6d2b79f5) >>> 0;
+    let t = s;
+    t = Math.imul(t ^ (t >>> 15), 1 | t);
+    t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// ---------- Init ----------
+export function initialState(): GameState {
+  const firstFixer: Fixer = {
+    id: "fx_1",
+    name: "Tib",
+    loadout: { tool: null, mod: null, token: null },
+    jobProgress: -1,
+    jobMsRemaining: 0,
+    jobId: null
+  };
+  const now = Date.now();
+  return {
+    v: CURRENT_SCHEMA,
+    t: 0,
+    lastTickWall: now,
+    r: {
+      scrap: 0,
+      power: 0,
+      light: 0,
+      charge: 0,
+      height: 0,
+      insight: 0,
+      cogs: 0
+    },
+    lifetime: {
+      scrap: 0,
+      power: 0,
+      height: 0,
+      insight: 0,
+      routes: 0,
+      ascends: 0,
+      timePlayedMs: 0
+    },
+    rates: { scrap: 0, power: 0, light: 0, charge: 0 },
+    fixers: [firstFixer],
+    fixerSlotsBase: 1,
+    inventory: [],
+    loadoutFrames: {
+      A: { tool: null, mod: null, token: null },
+      B: { tool: null, mod: null, token: null }
+    },
+    activeLoadoutFrame: "A",
+    upgrades: {},
+    projects: {},
+    rigs: {
+      inventoryIds: [...STARTER_RIG_IDS],
+      equipped: {
+        lamp: "lanternGovernor",
+        press: "salvageYoke",
+        compass: "routeNeedle"
+      },
+      frames: {
+        A: {
+          lamp: "lanternGovernor",
+          press: "salvageYoke",
+          compass: "routeNeedle"
+        },
+        B: { lamp: null, press: null, compass: null }
+      },
+      activeFrame: "A"
+    },
+    completedRoutes: {},
+    activeRoute: null,
+    refinery: {
+      scrap_to_power: { enabled: false, allocation: 0.5 },
+      power_to_light: { enabled: false, allocation: 0.5 }
+    },
+    lightCapStage: 0,
+    charging: true,
+    chargeRate: 0,
+    ascension: { count: 0, perks: {}, turns: 0 },
+    automation: {
+      autoPatrol: false,
+      autoLoadout: false,
+      autoRefinery: false,
+      autoRoutes: false,
+      preferredRouteId: "sump_dive"
+    },
+    pressure: {
+      active: false,
+      yieldMult: PRESSURE.yieldMult,
+      durationMult: PRESSURE.durationMult,
+      costMult: PRESSURE.costMult
+    },
+    manual: {
+      clicks: 0,
+      streak: 0,
+      lastClickAt: -100_000,
+      lastScrap: 0,
+      lastPower: 0
+    },
+    selectedFixerId: "fx_1",
+    log: [
+      makeLog("system", "Welcome to The Works. The mechanism turns above you.", 0)
+    ],
+    hasSeenTitle: false,
+    activePanel: "works",
+    firstPrompts: {
+      hireFixer: false,
+      routes: false,
+      refinery: false,
+      workshop: false,
+      ascend: false
+    },
+    settings: { reducedMotion: false, sound: true },
+    cycle: 1
+  };
+}
+
+function makeLog(kind: LogEntry["kind"], text: string, t: number): LogEntry {
+  return {
+    id: Math.random().toString(36).slice(2, 9),
+    kind,
+    text,
+    t
+  };
+}
+
+// ---------- Modifiers ----------
+export interface EffectiveMods {
+  scrapMult: number;
+  powerMult: number;
+  durationMult: number;
+  dropMult: number;
+  bonusMult: number;
+  lightMult: number;
+  chargeRateMult: number;
+  manualMult: number;
+  idlePower: number;
+  chargeOnDrop: number;
+  rebound: number;
+  cogMult: number;
+}
+
+export interface RigBoost {
+  lightRate: number;
+  salvageYield: number;
+  routeSpeed: number;
+  chargeYield: number;
+}
+
+function baseMods(): EffectiveMods {
+  return {
+    scrapMult: 1,
+    powerMult: 1,
+    durationMult: 1,
+    dropMult: 1,
+    bonusMult: 1,
+    lightMult: 1,
+    chargeRateMult: 1,
+    manualMult: 1,
+    idlePower: 0,
+    chargeOnDrop: 0,
+    rebound: 0,
+    cogMult: 1
+  };
+}
+
+function applyEffect(mod: EffectiveMods, effect: string): void {
+  for (const part of effect.split(",")) {
+    const trimmed = part.trim();
+    if (!trimmed) continue;
+    // Two grammars: "key+0.10" (additive) and "key*0.85" (multiplicative)
+    const addMatch = /^([a-zA-Z]+)\+(-?\d+(?:\.\d+)?)$/.exec(trimmed);
+    if (addMatch) {
+      const key = addMatch[1] as keyof EffectiveMods;
+      const val = parseFloat(addMatch[2]);
+      if (key in mod) {
+        (mod[key] as number) += val;
+      }
+      continue;
+    }
+    const mulMatch = /^([a-zA-Z]+)\*(-?\d+(?:\.\d+)?)$/.exec(trimmed);
+    if (mulMatch) {
+      const key = mulMatch[1] as keyof EffectiveMods;
+      const val = parseFloat(mulMatch[2]);
+      if (key in mod) {
+        (mod[key] as number) *= val;
+      }
+      continue;
+    }
+  }
+}
+
+export function effectiveModsForFixer(state: GameState, fixer: Fixer): EffectiveMods {
+  const mod = baseMods();
+  // Global upgrades
+  for (const [id, count] of Object.entries(state.upgrades)) {
+    const def: UpgradeDef | undefined = UPGRADES[id];
+    if (!def || count <= 0) continue;
+    for (let i = 0; i < count; i++) applyEffect(mod, def.effect);
+  }
+  // Ascension perks (global)
+  for (const [perkId, stacks] of Object.entries(state.ascension.perks)) {
+    const perk = ASCENSION_PERKS[trait_to_perk_id(perkId as AscensionTrait)];
+    if (!perk || !stacks) continue;
+    if (perk.trait === "scrapBonus") mod.scrapMult += perk.magnitude * stacks;
+    if (perk.trait === "powerBonus") mod.powerMult += perk.magnitude * stacks;
+    if (perk.trait === "chargeRate") mod.chargeRateMult += perk.magnitude * stacks;
+  }
+  // Loadout effects
+  const slots: (Equipment | null)[] = [
+    fixer.loadout.tool,
+    fixer.loadout.mod,
+    fixer.loadout.token
+  ];
+  for (const slot of slots) {
+    if (!slot) continue;
+    const def = getEquipmentDef(slot);
+    if (!def) continue;
+    // Strength scales additive effects but not multiplicative
+    const scaledEffect = scaleEffect(def.effect, slot.strength);
+    applyEffect(mod, scaledEffect);
+  }
+  // Pressure
+  if (state.pressure.active) {
+    mod.scrapMult *= state.pressure.yieldMult;
+    mod.powerMult *= state.pressure.yieldMult;
+    mod.durationMult *= state.pressure.durationMult;
+  }
+  const rigs = rigBoostFor(state);
+  mod.scrapMult += rigs.salvageYield;
+  mod.lightMult += rigs.lightRate;
+  return mod;
+}
+
+export function rigBoostFor(state: GameState): RigBoost {
+  const boost: RigBoost = {
+    lightRate: 0,
+    salvageYield: 0,
+    routeSpeed: 0,
+    chargeYield: 0
+  };
+  for (const slot of ["lamp", "press", "compass"] as const) {
+    const id = state.rigs.equipped[slot];
+    if (!id) continue;
+    const rig = RIGS[id];
+    if (!rig) continue;
+    boost[rig.stat] += rig.value;
+  }
+  return boost;
+}
+
+function trait_to_perk_id(t: AscensionTrait): string {
+  switch (t) {
+    case "scrapBonus":
+      return "scrap_bonus";
+    case "powerBonus":
+      return "power_bonus";
+    case "fixerSlots":
+      return "fixer_slots";
+    case "lightSoftCap":
+      return "light_softcap";
+    case "chargeRate":
+      return "charge_rate";
+    case "automationTier":
+      return "automation_tier";
+  }
+}
+
+function getEquipmentDef(eq: Equipment): { effect: string } | null {
+  if (eq.kind === "tool") {
+    return require_tools(eq.defId as ToolId);
+  }
+  if (eq.kind === "mod") {
+    return require_mods(eq.defId as ModId);
+  }
+  if (eq.kind === "token") {
+    return require_tokens(eq.defId as TokenId);
+  }
+  return null;
+}
+
+function require_tools(id: ToolId) {
+  return TOOLS[id];
+}
+function require_mods(id: ModId) {
+  return MODS[id];
+}
+function require_tokens(id: TokenId) {
+  return TOKENS[id];
+}
+
+function scaleEffect(effect: string, strength: number): string {
+  // Scale additive effects (key+x) by strength; leave multiplicative alone.
+  return effect
+    .split(",")
+    .map((part) => {
+      const m = /^([a-zA-Z]+)\+(-?\d+(?:\.\d+)?)$/.exec(part.trim());
+      if (!m) return part;
+      const key = m[1];
+      const val = parseFloat(m[2]) * strength;
+      return `${key}+${val.toFixed(4)}`;
+    })
+    .join(",");
+}
+
+// ---------- Fixer slots ----------
+export function maxFixerSlots(state: GameState): number {
+  let n = state.fixerSlotsBase;
+  const hired = state.upgrades["fixer_slot"] ?? 0;
+  n += hired;
+  const slotsPerk = state.ascension.perks.fixerSlots ?? 0;
+  n += slotsPerk;
+  return n;
+}
+
+// ---------- Manual clicker ----------
+export interface ManualWorkPreview {
+  scrap: number;
+  power: number;
+  streak: number;
+}
+
+export function manualWorkPreview(state: GameState): ManualWorkPreview {
+  const fixer =
+    state.fixers.find((f) => f.id === state.selectedFixerId) ?? state.fixers[0];
+  const mods = fixer ? effectiveModsForFixer(state, fixer) : baseMods();
+  const visiblePower =
+    state.r.power > 0 || state.lifetime.power > 0 || state.r.scrap >= 20;
+  const fixerBonus = 1 + Math.max(0, state.fixers.length - 1) * 0.22;
+  const routeBonus = state.lifetime.routes > 0 ? 0.18 : 0;
+  const projectBonus = state.projects.pumphouse_clock ? 0.25 : 0;
+  const ascensionBonus = state.ascension.count * 0.06;
+  const rigBonus = rigBoostFor(state).salvageYield;
+  const turnsBonus = state.ascension.turns * 0.03;
+  const streak = Math.max(1, state.manual.streak || 1);
+  const streakMult = 1 + Math.min(streak - 1, 24) * 0.025;
+  const scrap =
+    (1.2 + state.fixers.length * 0.3) *
+    mods.manualMult *
+    fixerBonus *
+    (1 + routeBonus + projectBonus + ascensionBonus + rigBonus + turnsBonus) *
+    streakMult;
+  const power = visiblePower
+    ? 0.08 *
+      (1 + (state.upgrades.power_yield ?? 0) * 0.2 + projectBonus) *
+      streakMult
+    : 0;
+  return { scrap, power, streak };
+}
+
+export function manualWork(state: GameState): GameState {
+  const streak =
+    state.t - state.manual.lastClickAt <= 1_500
+      ? Math.min(25, state.manual.streak + 1)
+      : 1;
+  const workingState: GameState = {
+    ...state,
+    manual: { ...state.manual, streak }
+  };
+  const preview = manualWorkPreview(workingState);
+  const nextClicks = state.manual.clicks + 1;
+  const next: GameState = {
+    ...state,
+    r: {
+      ...state.r,
+      scrap: state.r.scrap + preview.scrap,
+      power: state.r.power + preview.power
+    },
+    lifetime: {
+      ...state.lifetime,
+      scrap: state.lifetime.scrap + preview.scrap,
+      power: state.lifetime.power + preview.power
+    },
+    manual: {
+      clicks: nextClicks,
+      streak,
+      lastClickAt: state.t,
+      lastScrap: preview.scrap,
+      lastPower: preview.power
+    }
+  };
+  const prompted = updatePrompts(next);
+  if (nextClicks === 1 || nextClicks % 25 === 0) {
+    return appendLog(
+      prompted,
+      "action",
+      `Hand Crank pulled ${nextClicks} time${nextClicks === 1 ? "" : "s"}.`
+    );
+  }
+  return prompted;
+}
+
+// ---------- Job control ----------
+export function dispatchFixer(
+  state: GameState,
+  fixerId: string,
+  jobId: string
+): GameState {
+  const job = JOBS[jobId];
+  if (!job) return state;
+  if (!isJobUnlocked(state, job)) return state;
+
+  // Pressure cost
+  const cost = state.pressure.active
+    ? Math.ceil(job.baseScrap * 0.25 * state.pressure.costMult)
+    : 0;
+  if (cost > 0 && state.r.scrap < cost) return state;
+
+  return {
+    ...state,
+    r: { ...state.r, scrap: state.r.scrap - cost },
+    fixers: state.fixers.map((f) => {
+      if (f.id !== fixerId) return f;
+      if (f.jobMsRemaining > 0) return f;
+      const mods = effectiveModsForFixer(state, f);
+      const duration = Math.max(500, job.durationMs * mods.durationMult);
+      return { ...f, jobId, jobMsRemaining: duration, jobProgress: 0 };
+    })
+  };
+}
+
+export function isJobUnlocked(state: GameState, job: JobDef): boolean {
+  if (job.unlockResource === null) return true;
+  return state.r[job.unlockResource] >= job.unlockAmount;
+}
+
+// ---------- Tick ----------
+export function tick(state: GameState, dtMs: number, rng: RNG = Math.random): GameState {
+  if (dtMs <= 0) return state;
+  let next: GameState = {
+    ...state,
+    t: state.t + dtMs,
+    lastTickWall: state.lastTickWall + dtMs,
+    lifetime: {
+      ...state.lifetime,
+      timePlayedMs: state.lifetime.timePlayedMs + dtMs
+    }
+  };
+
+  // Idle Power trickle from tool effects
+  let idlePowerPerSec = 0;
+  for (const f of next.fixers) {
+    const m = effectiveModsForFixer(next, f);
+    idlePowerPerSec += m.idlePower;
+  }
+
+  // Advance fixer jobs
+  let completedScrap = 0;
+  let completedPower = 0;
+  let completedRebounds: { fixerId: string; jobId: string }[] = [];
+  let newDrops: Equipment[] = [];
+  let newLogs: LogEntry[] = [];
+
+  next = {
+    ...next,
+    fixers: next.fixers.map((f) => {
+      if (f.jobMsRemaining <= 0 || !f.jobId) return f;
+      const remaining = f.jobMsRemaining - dtMs;
+      if (remaining > 0) {
+        const job = JOBS[f.jobId];
+        const duration = job?.durationMs ?? 1000;
+        // Update progress against active duration (durationMs * durationMult is what we
+        // started with; we recompute against the current remaining/initial ratio).
+        const baseDuration =
+          job && duration
+            ? duration * effectiveModsForFixer(state, f).durationMult
+            : f.jobMsRemaining;
+        const progress = 1 - remaining / Math.max(1, baseDuration);
+        return { ...f, jobMsRemaining: remaining, jobProgress: clamp01(progress) };
+      }
+      // Complete job
+      const job = JOBS[f.jobId];
+      if (!job) return { ...f, jobMsRemaining: 0, jobProgress: -1, jobId: null };
+      const mods = effectiveModsForFixer(next, f);
+      let scrap = job.baseScrap * mods.scrapMult;
+      let power = job.basePower * mods.powerMult;
+      // Bonus payout
+      if (rng() < clamp01(job.bonusChance * mods.bonusMult)) {
+        scrap *= 1.75;
+        power *= 1.75;
+        newLogs.push(makeLog("action", `${f.name} hit a bonus payout on ${job.label}.`, next.t));
+      }
+      completedScrap += scrap;
+      completedPower += power;
+      // Drop chance
+      if (rng() < clamp01(job.dropChance * mods.dropMult)) {
+        const drop = rollEquipment(rng);
+        newDrops.push(drop);
+        newLogs.push(makeLog("drop", `${f.name} found ${drop.rarity} ${equipmentLabel(drop)}.`, next.t));
+        if (mods.chargeOnDrop > 0) {
+          next = { ...next, r: { ...next.r, charge: next.r.charge + mods.chargeOnDrop } };
+        }
+      }
+      // Rebound
+      if (rng() < clamp01(mods.rebound)) {
+        completedRebounds.push({ fixerId: f.id, jobId: f.jobId });
+      }
+      return { ...f, jobMsRemaining: 0, jobProgress: -1, jobId: null };
+    })
+  };
+
+  // Apply scrap/power deposits
+  next = {
+    ...next,
+    r: {
+      ...next.r,
+      scrap: next.r.scrap + completedScrap,
+      power: next.r.power + completedPower + (idlePowerPerSec * dtMs) / 1000
+    },
+    lifetime: {
+      ...next.lifetime,
+      scrap: next.lifetime.scrap + completedScrap,
+      power: next.lifetime.power + completedPower
+    },
+    inventory: [...next.inventory, ...newDrops],
+    log: trimLog([...next.log, ...newLogs])
+  };
+
+  // Auto-patrol: redispatch idle fixers
+  if (next.automation.autoPatrol) {
+    next = autoDispatchIdle(next);
+  }
+  // Rebounds (treated as immediate redispatch)
+  for (const r of completedRebounds) {
+    next = dispatchFixer(next, r.fixerId, r.jobId);
+  }
+
+  next = advanceRoute(next, dtMs);
+
+  // Refinery conversion
+  next = runRefinery(next, dtMs);
+
+  // Light -> Charge channel
+  next = runCharge(next, dtMs);
+
+  if (next.automation.autoRoutes && next.projects.coil_ledger && !next.activeRoute) {
+    next = startRoute(next, next.automation.preferredRouteId);
+  }
+
+  // Recompute Light soft-cap stage (informational)
+  next = { ...next, lightCapStage: currentLightStage(next) };
+
+  // Update rates snapshot
+  next = { ...next, rates: estimateRates(next) };
+
+  // First-session prompts
+  next = updatePrompts(next);
+
+  return next;
+}
+
+function clamp01(x: number): number {
+  if (x < 0) return 0;
+  if (x > 1) return 1;
+  return x;
+}
+
+function trimLog(log: LogEntry[]): LogEntry[] {
+  if (log.length <= 80) return log;
+  return log.slice(log.length - 80);
+}
+
+// ---------- Refinery ----------
+function runRefinery(state: GameState, dtMs: number): GameState {
+  const seconds = dtMs / 1000;
+  let next = state;
+  for (const [id, cfg] of Object.entries(next.refinery)) {
+    if (!cfg.enabled) continue;
+    const recipe = RECIPES[id];
+    if (!recipe) continue;
+    if (next.r[recipe.inputResource] <= 0) continue;
+    const alloc = next.automation.autoRefinery ? 1 : cfg.allocation;
+    // Max input we can use this tick
+    const desiredInput = recipe.inputPerSec * seconds * alloc;
+    const actualInput = Math.min(desiredInput, next.r[recipe.inputResource]);
+    if (actualInput <= 0) continue;
+    const output =
+      (actualInput / Math.max(0.0001, recipe.inputPerSec)) * recipe.outputPerSec;
+    // Apply light multiplier mod (from all fixers' kindle)
+    let extraOutputMult = 1;
+    if (recipe.outputResource === "light") {
+      const lm = aggregateLightMult(next);
+      extraOutputMult *= lm;
+    }
+    let outAmount = output * extraOutputMult;
+    // Soft cap for light
+    if (recipe.outputResource === "light") {
+      outAmount = applyLightSoftCap(next, outAmount);
+    }
+    next = {
+      ...next,
+      r: {
+        ...next.r,
+        [recipe.inputResource]: next.r[recipe.inputResource] - actualInput,
+        [recipe.outputResource]: next.r[recipe.outputResource] + outAmount
+      } as Resources
+    };
+  }
+  return next;
+}
+
+function aggregateLightMult(state: GameState): number {
+  let mult = 1;
+  for (const f of state.fixers) {
+    const m = effectiveModsForFixer(state, f);
+    mult *= 1 + (m.lightMult - 1) / Math.max(1, state.fixers.length);
+  }
+  return mult;
+}
+
+function applyLightSoftCap(state: GameState, incoming: number): number {
+  let remaining = incoming;
+  let kept = 0;
+  let current = state.r.light;
+  const caps = effectiveLightCaps(state);
+  for (const { threshold, retain } of caps) {
+    if (current >= threshold) {
+      remaining = remaining * retain;
+      continue;
+    }
+    const room = threshold - current;
+    if (remaining <= room) {
+      kept += remaining;
+      remaining = 0;
+      break;
+    }
+    kept += room;
+    remaining -= room;
+    current = threshold;
+  }
+  kept += remaining * 0.02; // hard floor for very-high light
+  return kept;
+}
+
+function effectiveLightCaps(state: GameState): { threshold: number; retain: number }[] {
+  const lift =
+    (state.upgrades["light_softcap"] ?? 0) +
+    (state.ascension.perks.lightSoftCap ?? 0);
+  const factor = Math.pow(1.5, lift);
+  return LIGHT_SOFTCAPS.map((c) => ({ ...c, threshold: c.threshold * factor }));
+}
+
+export function currentLightStage(state: GameState): 0 | 1 | 2 | 3 {
+  const caps = effectiveLightCaps(state);
+  const l = state.r.light;
+  if (l >= caps[2].threshold) return 3;
+  if (l >= caps[1].threshold) return 2;
+  if (l >= caps[0].threshold) return 1;
+  return 0;
+}
+
+// ---------- Charge ----------
+function runCharge(state: GameState, dtMs: number): GameState {
+  if (!state.charging) return state;
+  if (state.r.light <= 1) return { ...state, chargeRate: 0 };
+  const seconds = dtMs / 1000;
+  // Base: 0.5 Light/s drained -> 0.05 Charge/s
+  const upgradeMult = 1 + (state.upgrades["charge_rate"] ?? 0) * 0.25;
+  const aggMods = state.fixers.reduce(
+    (acc, f) => acc * effectiveModsForFixer(state, f).chargeRateMult,
+    1
+  );
+  const rigMult = 1 + rigBoostFor(state).chargeYield;
+  const baseDrain = 0.5 * upgradeMult * aggMods * rigMult;
+  const drain = Math.min(state.r.light, baseDrain * seconds);
+  const gained = drain * 0.10;
+  return {
+    ...state,
+    r: { ...state.r, light: state.r.light - drain, charge: state.r.charge + gained },
+    chargeRate: drain * 0.10 / Math.max(0.0001, seconds)
+  };
+}
+
+// ---------- Rates estimate (for UI) ----------
+function estimateRates(state: GameState): RatesPerSec {
+  // For each active fixer, rate ~= expected yield / current job duration.
+  let scrapPs = 0;
+  let powerPs = 0;
+  for (const f of state.fixers) {
+    if (!f.jobId || f.jobMsRemaining <= 0) continue;
+    const job = JOBS[f.jobId];
+    if (!job) continue;
+    const m = effectiveModsForFixer(state, f);
+    const dur = Math.max(0.5, (job.durationMs * m.durationMult) / 1000);
+    scrapPs += (job.baseScrap * m.scrapMult) / dur;
+    powerPs += (job.basePower * m.powerMult) / dur;
+  }
+  // Add refinery effect on power supply (input source for power -> light removes power)
+  for (const [id, cfg] of Object.entries(state.refinery)) {
+    if (!cfg.enabled) continue;
+    const r = RECIPES[id];
+    if (!r) continue;
+    const a = state.automation.autoRefinery ? 1 : cfg.allocation;
+    if (r.outputResource === "power") {
+      powerPs += r.outputPerSec * a;
+    }
+    if (r.inputResource === "power") {
+      powerPs -= r.inputPerSec * a;
+    }
+  }
+  // Light input from refinery
+  let lightPs = 0;
+  for (const [id, cfg] of Object.entries(state.refinery)) {
+    if (!cfg.enabled) continue;
+    const r = RECIPES[id];
+    if (!r || r.outputResource !== "light") continue;
+    lightPs += r.outputPerSec * (state.automation.autoRefinery ? 1 : cfg.allocation);
+  }
+  // Charge from light burn
+  const chargePs = state.chargeRate;
+  return { scrap: scrapPs, power: powerPs, light: lightPs, charge: chargePs };
+}
+
+// ---------- Auto-dispatch ----------
+function autoDispatchIdle(state: GameState): GameState {
+  let next = state;
+  for (const f of next.fixers) {
+    if (f.jobMsRemaining > 0) continue;
+    const job = bestAffordableJob(next);
+    if (!job) continue;
+    next = dispatchFixer(next, f.id, job.id);
+  }
+  return next;
+}
+
+function bestAffordableJob(state: GameState): JobDef | null {
+  for (let i = JOB_ORDER.length - 1; i >= 0; i--) {
+    const job = JOBS[JOB_ORDER[i]];
+    if (!job) continue;
+    if (!isJobUnlocked(state, job)) continue;
+    const cost = state.pressure.active ? job.baseScrap * 0.25 * state.pressure.costMult : 0;
+    if (state.r.scrap < cost) continue;
+    return job;
+  }
+  return null;
+}
+
+// ---------- Routes / projects ----------
+export function canStartRoute(state: GameState, routeId: string): boolean {
+  const route = ROUTES[routeId];
+  if (!route || state.activeRoute) return false;
+  if (!isRouteUnlocked(state, route)) return false;
+  return canAffordCost(state.r, route.cost);
+}
+
+export function isRouteUnlocked(state: GameState, route: RouteDef): boolean {
+  if (route.unlockResource === null) return true;
+  return state.r[route.unlockResource] >= route.unlockAmount;
+}
+
+export function routeDurationMs(state: GameState, route: RouteDef): number {
+  return Math.max(4_000, Math.round(route.durationMs / routeSpeedMultiplier(state)));
+}
+
+export function startRoute(state: GameState, routeId: string): GameState {
+  const route = ROUTES[routeId];
+  if (!route || !canStartRoute(state, routeId)) return state;
+  const durationMs = routeDurationMs(state, route);
+  return appendLog(
+    {
+      ...payCost(state, route.cost),
+      activeRoute: {
+        routeId,
+        durationMs,
+        msRemaining: durationMs
+      }
+    },
+    "action",
+    `${route.label} departed.`
+  );
+}
+
+function advanceRoute(state: GameState, dtMs: number): GameState {
+  if (!state.activeRoute) return state;
+  const msRemaining = state.activeRoute.msRemaining - dtMs;
+  if (msRemaining > 0) {
+    return {
+      ...state,
+      activeRoute: { ...state.activeRoute, msRemaining }
+    };
+  }
+  return completeRoute(state);
+}
+
+export function completeRoute(state: GameState): GameState {
+  if (!state.activeRoute) return state;
+  const route = ROUTES[state.activeRoute.routeId];
+  if (!route) return { ...state, activeRoute: null };
+
+  const reward = scaleRouteReward(state, route.reward);
+  let next: GameState = {
+    ...addResourcePatch({ ...state, activeRoute: null }, reward),
+    completedRoutes: {
+      ...state.completedRoutes,
+      [route.id]: (state.completedRoutes[route.id] ?? 0) + 1
+    },
+    lifetime: {
+      ...state.lifetime,
+      height: state.lifetime.height + (reward.height ?? 0),
+      insight: state.lifetime.insight + (reward.insight ?? 0),
+      routes: state.lifetime.routes + 1
+    }
+  };
+
+  if ((state.completedRoutes[route.id] ?? 0) === 0 && route.firstDrop) {
+    next = {
+      ...next,
+      inventory: [...next.inventory, makeSeededEquipment(route.firstDrop, route.id)]
+    };
+  }
+
+  if (
+    (state.completedRoutes[route.id] ?? 0) === 0 &&
+    route.firstRig &&
+    !next.rigs.inventoryIds.includes(route.firstRig)
+  ) {
+    next = {
+      ...next,
+      rigs: {
+        ...next.rigs,
+        inventoryIds: [...next.rigs.inventoryIds, route.firstRig]
+      },
+      log: trimLog([
+        ...next.log,
+        makeLog("drop", `Recovered rig: ${RIGS[route.firstRig].label}.`, next.t)
+      ])
+    };
+  }
+
+  return appendLog(
+    next,
+    "milestone",
+    `${route.label} returned with ${formatRewardLine(reward)}.`
+  );
+}
+
+export function canBuildProject(state: GameState, projectId: string): boolean {
+  const project = PROJECTS[projectId];
+  if (!project || state.projects[projectId]) return false;
+  if (project.unlockResource && state.r[project.unlockResource] < project.unlockAmount) {
+    return false;
+  }
+  return canAffordCost(state.r, project.cost);
+}
+
+export function isProjectVisible(state: GameState, project: ProjectDef): boolean {
+  return (
+    state.projects[project.id] ||
+    project.unlockResource === null ||
+    state.r[project.unlockResource] >= project.unlockAmount
+  );
+}
+
+export function buildProject(state: GameState, projectId: string): GameState {
+  const project = PROJECTS[projectId];
+  if (!project || !canBuildProject(state, projectId)) return state;
+  return appendLog(
+    {
+      ...payCost(state, project.cost),
+      projects: { ...state.projects, [projectId]: true }
+    },
+    "milestone",
+    `${project.label} came online.`
+  );
+}
+
+export function equipRig(state: GameState, rigId: RigId): GameState {
+  const rig = RIGS[rigId];
+  if (!rig || !state.rigs.inventoryIds.includes(rigId)) return state;
+  return {
+    ...state,
+    rigs: {
+      ...state.rigs,
+      equipped: { ...state.rigs.equipped, [rig.slot]: rigId }
+    }
+  };
+}
+
+export function saveRigFrame(state: GameState, frame: RigFrameId): GameState {
+  return {
+    ...state,
+    rigs: {
+      ...state.rigs,
+      activeFrame: frame,
+      frames: {
+        ...state.rigs.frames,
+        [frame]: { ...state.rigs.equipped }
+      }
+    }
+  };
+}
+
+export function applyRigFrame(state: GameState, frame: RigFrameId): GameState {
+  const saved = state.rigs.frames[frame];
+  if (!saved) return state;
+  return {
+    ...state,
+    rigs: {
+      ...state.rigs,
+      activeFrame: frame,
+      equipped: {
+        lamp:
+          saved.lamp && state.rigs.inventoryIds.includes(saved.lamp)
+            ? saved.lamp
+            : state.rigs.equipped.lamp,
+        press:
+          saved.press && state.rigs.inventoryIds.includes(saved.press)
+            ? saved.press
+            : state.rigs.equipped.press,
+        compass:
+          saved.compass && state.rigs.inventoryIds.includes(saved.compass)
+            ? saved.compass
+            : state.rigs.equipped.compass
+      }
+    }
+  };
+}
+
+export function setPreferredRoute(state: GameState, routeId: string): GameState {
+  if (!ROUTES[routeId]) return state;
+  return {
+    ...state,
+    automation: { ...state.automation, preferredRouteId: routeId }
+  };
+}
+
+export function routeSpeedMultiplier(state: GameState): number {
+  return (
+    1 +
+    (state.upgrades.route_speed ?? 0) * 0.1 +
+    (state.projects.coil_ledger ? 0.15 : 0) +
+    (state.ascension.perks.automationTier ?? 0) * 0.04 +
+    rigBoostFor(state).routeSpeed +
+    state.ascension.turns * 0.04
+  );
+}
+
+function routeRewardMultiplier(state: GameState): number {
+  return (
+    1 +
+    (state.upgrades.route_payload ?? 0) * 0.15 +
+    state.ascension.count * 0.03
+  );
+}
+
+function scaleRouteReward(
+  state: GameState,
+  reward: Partial<Resources>
+): Partial<Resources> {
+  const routeMult = routeRewardMultiplier(state);
+  return {
+    scrap: reward.scrap
+      ? reward.scrap * (1 + rigBoostFor(state).salvageYield)
+      : undefined,
+    power: reward.power,
+    light: reward.light,
+    charge: reward.charge
+      ? reward.charge * (1 + rigBoostFor(state).chargeYield)
+      : undefined,
+    height: reward.height ? reward.height * routeMult : undefined,
+    insight: reward.insight ? reward.insight * routeMult : undefined,
+    cogs: reward.cogs
+  };
+}
+
+function makeSeededEquipment(seed: EquipmentSeed, routeId: string): Equipment {
+  return {
+    id: `route_${routeId}_${seed.defId}`,
+    kind: seed.kind,
+    defId: seed.defId,
+    rarity: seed.rarity,
+    strength: seed.strength
+  };
+}
+
+function canAffordCost(resources: Resources, cost: Partial<Resources>): boolean {
+  return Object.entries(cost).every(
+    ([resource, amount]) => resources[resource as ResourceId] >= (amount ?? 0)
+  );
+}
+
+function payCost(state: GameState, cost: Partial<Resources>): GameState {
+  const next = { ...state.r };
+  for (const [resource, amount] of Object.entries(cost)) {
+    const id = resource as ResourceId;
+    next[id] = Math.max(0, next[id] - (amount ?? 0));
+  }
+  return { ...state, r: next };
+}
+
+function addResourcePatch(state: GameState, reward: Partial<Resources>): GameState {
+  const next = { ...state.r };
+  for (const [resource, amount] of Object.entries(reward)) {
+    const id = resource as ResourceId;
+    next[id] = Math.max(0, next[id] + (amount ?? 0));
+  }
+  return { ...state, r: next };
+}
+
+export function formatRewardLine(reward: Partial<Resources>): string {
+  const parts = Object.entries(reward)
+    .filter(([, amount]) => (amount ?? 0) > 0)
+    .map(([resource, amount]) => `${Math.floor(amount ?? 0)} ${resource}`);
+  return parts.length ? parts.join(", ") : "no measurable haul";
+}
+
+// ---------- Equipment rolling ----------
+function rollEquipment(rng: RNG): Equipment {
+  const r = rng();
+  // Kind weights: 50% tool, 35% mod, 15% token
+  let kind: Equipment["kind"];
+  if (r < 0.50) kind = "tool";
+  else if (r < 0.85) kind = "mod";
+  else kind = "token";
+
+  let defId: ToolId | ModId | TokenId;
+  if (kind === "tool") defId = TOOL_IDS[Math.floor(rng() * TOOL_IDS.length)];
+  else if (kind === "mod") defId = MOD_IDS[Math.floor(rng() * MOD_IDS.length)];
+  else defId = TOKEN_IDS[Math.floor(rng() * TOKEN_IDS.length)];
+
+  // Rarity weighted
+  const totalWeight = RARITY_WEIGHTS.reduce((a, c) => a + c.weight, 0);
+  let pick = rng() * totalWeight;
+  let rarityIdx = 0;
+  for (let i = 0; i < RARITY_WEIGHTS.length; i++) {
+    pick -= RARITY_WEIGHTS[i].weight;
+    if (pick <= 0) {
+      rarityIdx = i;
+      break;
+    }
+  }
+  const r2 = RARITY_WEIGHTS[rarityIdx];
+
+  return {
+    id: "eq_" + Math.random().toString(36).slice(2, 10),
+    kind,
+    defId,
+    rarity: r2.rarity,
+    strength: r2.strength
+  };
+}
+
+export function equipmentLabel(eq: Equipment): string {
+  if (eq.kind === "tool") return TOOLS[eq.defId as ToolId].label;
+  if (eq.kind === "mod") return MODS[eq.defId as ModId].label;
+  return TOKENS[eq.defId as TokenId].label;
+}
+
+export function equipmentDescription(eq: Equipment): string {
+  if (eq.kind === "tool") return TOOLS[eq.defId as ToolId].description;
+  if (eq.kind === "mod") return MODS[eq.defId as ModId].description;
+  return TOKENS[eq.defId as TokenId].description;
+}
+
+// ---------- Upgrades ----------
+export function upgradeCost(state: GameState, id: string): number {
+  const def = UPGRADES[id];
+  if (!def) return Infinity;
+  const owned = state.upgrades[id] ?? 0;
+  return Math.ceil(def.baseCost * Math.pow(def.costGrowth, owned));
+}
+
+export function canBuyUpgrade(state: GameState, id: string): boolean {
+  const def = UPGRADES[id];
+  if (!def) return false;
+  const owned = state.upgrades[id] ?? 0;
+  if (def.maxPurchases > 0 && owned >= def.maxPurchases) return false;
+  if (def.unlockResource && state.r[def.unlockResource] < def.unlockAmount) return false;
+  return state.r[def.costResource] >= upgradeCost(state, id);
+}
+
+export function buyUpgrade(state: GameState, id: string): GameState {
+  if (!canBuyUpgrade(state, id)) return state;
+  const def = UPGRADES[id];
+  const cost = upgradeCost(state, id);
+  let next: GameState = {
+    ...state,
+    r: { ...state.r, [def.costResource]: state.r[def.costResource] - cost } as Resources,
+    upgrades: { ...state.upgrades, [id]: (state.upgrades[id] ?? 0) + 1 }
+  };
+  if (id === "fixer_slot") {
+    next = hireNewFixer(next);
+  }
+  next = appendLog(next, "action", `Bought ${def.label}.`);
+  return next;
+}
+
+function hireNewFixer(state: GameState): GameState {
+  const id = "fx_" + (state.fixers.length + 1);
+  const names = [
+    "Tib",
+    "Renn",
+    "Mira",
+    "Osk",
+    "Jule",
+    "Pell",
+    "Sora",
+    "Klin",
+    "Voss",
+    "Yara"
+  ];
+  const name = names[state.fixers.length % names.length];
+  return {
+    ...state,
+    fixers: [
+      ...state.fixers,
+      {
+        id,
+        name,
+        loadout: { tool: null, mod: null, token: null },
+        jobProgress: -1,
+        jobMsRemaining: 0,
+        jobId: null
+      }
+    ]
+  };
+}
+
+// ---------- Equipment management ----------
+export function equipItem(
+  state: GameState,
+  fixerId: string,
+  equipmentId: string
+): GameState {
+  const eq = state.inventory.find((e) => e.id === equipmentId);
+  if (!eq) return state;
+  const fixer = state.fixers.find((f) => f.id === fixerId);
+  if (!fixer) return state;
+  const slot: keyof FixerLoadout = eq.kind === "token" ? "token" : eq.kind === "mod" ? "mod" : "tool";
+  const currentlyEquipped = fixer.loadout[slot];
+  const newInventory = state.inventory.filter((e) => e.id !== equipmentId);
+  if (currentlyEquipped) newInventory.push(currentlyEquipped);
+  return {
+    ...state,
+    inventory: newInventory,
+    fixers: state.fixers.map((f) =>
+      f.id === fixerId ? { ...f, loadout: { ...f.loadout, [slot]: eq } } : f
+    )
+  };
+}
+
+export function unequipItem(
+  state: GameState,
+  fixerId: string,
+  slot: keyof FixerLoadout
+): GameState {
+  const fixer = state.fixers.find((f) => f.id === fixerId);
+  if (!fixer) return state;
+  const eq = fixer.loadout[slot];
+  if (!eq) return state;
+  return {
+    ...state,
+    inventory: [...state.inventory, eq],
+    fixers: state.fixers.map((f) =>
+      f.id === fixerId ? { ...f, loadout: { ...f.loadout, [slot]: null } } : f
+    )
+  };
+}
+
+export function discardItem(state: GameState, equipmentId: string): GameState {
+  return {
+    ...state,
+    inventory: state.inventory.filter((e) => e.id !== equipmentId)
+  };
+}
+
+export function saveLoadoutFrame(
+  state: GameState,
+  frame: "A" | "B",
+  fixerId: string
+): GameState {
+  const fixer = state.fixers.find((f) => f.id === fixerId);
+  if (!fixer) return state;
+  return {
+    ...state,
+    activeLoadoutFrame: frame,
+    loadoutFrames: {
+      ...state.loadoutFrames,
+      [frame]: {
+        tool: fixer.loadout.tool?.id ?? null,
+        mod: fixer.loadout.mod?.id ?? null,
+        token: fixer.loadout.token?.id ?? null
+      }
+    }
+  };
+}
+
+export function applyLoadoutFrame(
+  state: GameState,
+  frame: "A" | "B",
+  fixerId: string
+): GameState {
+  const fixer = state.fixers.find((f) => f.id === fixerId);
+  const saved = state.loadoutFrames[frame];
+  if (!fixer || !saved) return state;
+
+  let inventory = [...state.inventory];
+  let loadout: FixerLoadout = { ...fixer.loadout };
+
+  (["tool", "mod", "token"] as const).forEach((slot) => {
+    const targetId = saved[slot];
+    if (loadout[slot]?.id === targetId) return;
+    if (!targetId) {
+      if (loadout[slot]) inventory.push(loadout[slot]!);
+      loadout = { ...loadout, [slot]: null };
+      return;
+    }
+
+    const target = inventory.find((item) => item.id === targetId);
+    if (!target) return;
+    inventory = inventory.filter((item) => item.id !== targetId);
+    if (loadout[slot]) inventory.push(loadout[slot]!);
+    loadout = { ...loadout, [slot]: target };
+  });
+
+  return {
+    ...state,
+    inventory,
+    activeLoadoutFrame: frame,
+    fixers: state.fixers.map((f) =>
+      f.id === fixerId ? { ...f, loadout } : f
+    )
+  };
+}
+
+// ---------- Refinery toggles ----------
+export function toggleRecipe(state: GameState, id: string): GameState {
+  const cfg = state.refinery[id];
+  if (!cfg) return state;
+  return {
+    ...state,
+    refinery: { ...state.refinery, [id]: { ...cfg, enabled: !cfg.enabled } }
+  };
+}
+
+export function setRecipeAllocation(
+  state: GameState,
+  id: string,
+  alloc: number
+): GameState {
+  const cfg = state.refinery[id];
+  if (!cfg) return state;
+  return {
+    ...state,
+    refinery: {
+      ...state.refinery,
+      [id]: { ...cfg, allocation: Math.max(0, Math.min(1, alloc)) }
+    }
+  };
+}
+
+// ---------- Pressure ----------
+export function togglePressure(state: GameState): GameState {
+  if (state.ascension.count === 0 && !state.projects.pressure_throttle) return state;
+  return { ...state, pressure: { ...state.pressure, active: !state.pressure.active } };
+}
+
+// ---------- Automation ----------
+export function toggleAutoPatrol(state: GameState): GameState {
+  if (state.ascension.count < 1) return state;
+  return { ...state, automation: { ...state.automation, autoPatrol: !state.automation.autoPatrol } };
+}
+export function toggleAutoRefinery(state: GameState): GameState {
+  if (state.ascension.count < 1 && !state.projects.pumphouse_clock) return state;
+  return { ...state, automation: { ...state.automation, autoRefinery: !state.automation.autoRefinery } };
+}
+export function toggleAutoLoadout(state: GameState): GameState {
+  if ((state.ascension.perks.automationTier ?? 0) < 1) return state;
+  return { ...state, automation: { ...state.automation, autoLoadout: !state.automation.autoLoadout } };
+}
+export function toggleAutoRoutes(state: GameState): GameState {
+  if (!state.projects.coil_ledger) return state;
+  return { ...state, automation: { ...state.automation, autoRoutes: !state.automation.autoRoutes } };
+}
+
+// ---------- Ascension ----------
+export function canAscend(state: GameState): boolean {
+  return (
+    state.r.charge >= ASCEND_CHARGE_THRESHOLD &&
+    state.r.height >= ASCEND_HEIGHT_THRESHOLD &&
+    state.r.insight >= ASCEND_INSIGHT_THRESHOLD
+  );
+}
+
+export function pendingCogs(state: GameState): number {
+  if (!canAscend(state)) return 0;
+  const chargeCogs = Math.floor(state.r.charge / ASCEND_CHARGE_THRESHOLD);
+  const routeCogs =
+    Math.floor(state.r.height / 180) + Math.floor(state.r.insight / 24);
+  const windowBonus = state.projects.gearwell_window ? 1 : 0;
+  return Math.max(1, chargeCogs + routeCogs + windowBonus);
+}
+
+export function ascend(state: GameState): GameState {
+  if (!canAscend(state)) return state;
+  const gained = pendingCogs(state);
+  const gainedTurns = Math.max(
+    1,
+    Math.floor(state.r.height / ASCEND_HEIGHT_THRESHOLD) +
+      Math.floor(state.r.insight / ASCEND_INSIGHT_THRESHOLD)
+  );
+  const fresh = initialState();
+  const keptEquipment = collectAllEquipment(state);
+  return {
+    ...fresh,
+    v: state.v,
+    r: { ...fresh.r, cogs: state.r.cogs + gained },
+    inventory: keptEquipment,
+    loadoutFrames: { ...state.loadoutFrames },
+    activeLoadoutFrame: state.activeLoadoutFrame,
+    automation: {
+      ...fresh.automation,
+      preferredRouteId: state.automation.preferredRouteId,
+      autoPatrol: state.automation.autoPatrol,
+      autoRefinery: state.automation.autoRefinery,
+      autoLoadout: state.automation.autoLoadout,
+      autoRoutes: state.automation.autoRoutes
+    },
+    ascension: {
+      count: state.ascension.count + 1,
+      perks: { ...state.ascension.perks },
+      turns: state.ascension.turns + gainedTurns
+    },
+    lifetime: {
+      scrap: state.lifetime.scrap,
+      power: state.lifetime.power,
+      height: state.lifetime.height,
+      insight: state.lifetime.insight,
+      routes: state.lifetime.routes,
+      ascends: state.lifetime.ascends + 1,
+      timePlayedMs: state.lifetime.timePlayedMs
+    },
+    projects: { ...state.projects },
+    rigs: state.rigs,
+    settings: state.settings,
+    log: trimLog([
+      ...state.log,
+      makeLog(
+        "ascend",
+        `Major Expedition complete. +${gained} Cogs, +${gainedTurns} Turns Above.`,
+        state.t
+      )
+    ]),
+    hasSeenTitle: true,
+    activePanel: state.activePanel,
+    cycle: state.cycle + 1
+  };
+}
+
+function collectAllEquipment(state: GameState): Equipment[] {
+  const seen = new Set<string>();
+  const items: Equipment[] = [];
+  const add = (item: Equipment | null) => {
+    if (!item || seen.has(item.id)) return;
+    seen.add(item.id);
+    items.push(item);
+  };
+  state.inventory.forEach(add);
+  state.fixers.forEach((fixer) => {
+    add(fixer.loadout.tool);
+    add(fixer.loadout.mod);
+    add(fixer.loadout.token);
+  });
+  return items;
+}
+
+export function buyPerk(state: GameState, perkId: string): GameState {
+  const perk = ASCENSION_PERKS[perkId];
+  if (!perk) return state;
+  if (state.r.cogs < perk.cogCost) return state;
+  return {
+    ...state,
+    r: { ...state.r, cogs: state.r.cogs - perk.cogCost },
+    ascension: {
+      ...state.ascension,
+      perks: {
+        ...state.ascension.perks,
+        [perk.trait]: (state.ascension.perks[perk.trait] ?? 0) + 1
+      }
+    },
+    log: appendLog(state, "milestone", `Locked perk ${perkId}.`).log
+  };
+}
+
+// ---------- Logs / prompts ----------
+function appendLog(state: GameState, kind: LogEntry["kind"], text: string): GameState {
+  return { ...state, log: trimLog([...state.log, makeLog(kind, text, state.t)]) };
+}
+
+function updatePrompts(state: GameState): GameState {
+  let s = state;
+  if (!s.firstPrompts.hireFixer && s.r.scrap >= PROMPT_THRESHOLDS.hireFixer.amount) {
+    s = {
+      ...s,
+      firstPrompts: { ...s.firstPrompts, hireFixer: true },
+      log: trimLog([
+        ...s.log,
+        makeLog("milestone", "You have enough Scrap to hire another Fixer.", s.t)
+      ])
+    };
+  }
+  if (!s.firstPrompts.routes && s.r.power >= PROMPT_THRESHOLDS.routes.amount) {
+    s = {
+      ...s,
+      firstPrompts: { ...s.firstPrompts, routes: true },
+      log: trimLog([
+        ...s.log,
+        makeLog("milestone", "Route desk unlocked. Send a crew below the conveyor.", s.t)
+      ])
+    };
+  }
+  if (!s.firstPrompts.refinery && s.r.scrap >= PROMPT_THRESHOLDS.refinery.amount) {
+    s = {
+      ...s,
+      firstPrompts: { ...s.firstPrompts, refinery: true },
+      log: trimLog([
+        ...s.log,
+        makeLog("milestone", "Refinery unlocked. Convert Scrap to Power.", s.t)
+      ])
+    };
+  }
+  if (!s.firstPrompts.workshop && s.r.insight >= 4) {
+    s = {
+      ...s,
+      firstPrompts: { ...s.firstPrompts, workshop: true },
+      log: trimLog([
+        ...s.log,
+        makeLog("milestone", "Workshop visible. Insight can shape permanent machinery.", s.t)
+      ])
+    };
+  }
+  if (!s.firstPrompts.ascend && canAscend(s)) {
+    s = {
+      ...s,
+      firstPrompts: { ...s.firstPrompts, ascend: true },
+      log: trimLog([
+        ...s.log,
+        makeLog("milestone", "Major Expedition ready. Cash in the cycle.", s.t)
+      ])
+    };
+  }
+  return s;
+}
+
+// ---------- Panel ----------
+export function setPanel(state: GameState, panel: GameState["activePanel"]): GameState {
+  return { ...state, activePanel: panel };
+}
+
+export function selectFixer(state: GameState, id: string): GameState {
+  return { ...state, selectedFixerId: id };
+}
+
+// ---------- Title ----------
+export function dismissTitle(state: GameState): GameState {
+  if (state.hasSeenTitle) return state;
+  // Auto-start first job for the starter fixer
+  let next: GameState = { ...state, hasSeenTitle: true };
+  next = dispatchFixer(next, "fx_1", "pick_scrap");
+  return next;
+}
+
+export function toggleReducedMotion(state: GameState): GameState {
+  return {
+    ...state,
+    settings: {
+      ...state.settings,
+      reducedMotion: !state.settings.reducedMotion
+    }
+  };
+}
+
+export function toggleSound(state: GameState): GameState {
+  return {
+    ...state,
+    settings: { ...state.settings, sound: !state.settings.sound }
+  };
+}
+
+export function getNextAction(state: GameState): string {
+  if (!state.hasSeenTitle) return "Enter The Works.";
+  if (state.manual.clicks < 3 && state.r.scrap < 8) {
+    return "Pull the Hand Crank for immediate Scrap.";
+  }
+  if (state.fixers.some((f) => f.jobMsRemaining <= 0) && state.r.scrap < 25) {
+    return "Dispatch idle fixers on the best unlocked job.";
+  }
+  if (state.r.scrap >= 8 && state.fixers.length < 2) {
+    return "Hire another Fixer to parallelize The Works.";
+  }
+  if (state.r.scrap >= 25 && !state.refinery.scrap_to_power.enabled) {
+    return "Open the Refinery and enable Scrap to Power.";
+  }
+  if (state.r.power >= 4 && !state.activeRoute && state.lifetime.routes === 0) {
+    return "Send the Sump Salvage Dive route.";
+  }
+  if (state.r.insight >= 4 && !state.projects.coil_ledger) {
+    return "Build Workshop projects to automate route scripting.";
+  }
+  if (canAscend(state)) return "Begin the Major Expedition.";
+  if (state.activeRoute) {
+    const route = ROUTES[state.activeRoute.routeId];
+    return route
+      ? `${route.label} is out. Tune jobs, refinery, and loadouts while it returns.`
+      : "A route is active.";
+  }
+  return "Optimize jobs, refinery, routes, and loadouts for the next climb.";
+}
+
+export function applyQaState(id: string): GameState {
+  const base = dismissTitle(initialState());
+
+  if (id === "route-active") {
+    return startRoute(
+      {
+        ...base,
+        r: { ...base.r, scrap: 120, power: 16 },
+        activePanel: "routes",
+        firstPrompts: { ...base.firstPrompts, routes: true }
+      },
+      "sump_dive"
+    );
+  }
+
+  if (id === "loadout") {
+    const tool: Equipment = {
+      id: "qa_tool_wrench",
+      kind: "tool",
+      defId: "wrench",
+      rarity: "rare",
+      strength: 1.85
+    };
+    const mod: Equipment = {
+      id: "qa_mod_salvage",
+      kind: "mod",
+      defId: "salvage",
+      rarity: "uncommon",
+      strength: 1.35
+    };
+    return {
+      ...base,
+      r: { ...base.r, scrap: 160, power: 22, height: 12, insight: 2 },
+      activePanel: "loadout",
+      inventory: [tool, mod],
+      loadoutFrames: {
+        A: { tool: tool.id, mod: mod.id, token: null },
+        B: { tool: null, mod: null, token: null }
+      },
+      firstPrompts: { ...base.firstPrompts, routes: true }
+    };
+  }
+
+  if (id === "ascension-ready") {
+    return {
+      ...base,
+      r: {
+        ...base.r,
+        scrap: 600,
+        power: 180,
+        light: 80,
+        charge: ASCEND_CHARGE_THRESHOLD,
+        height: ASCEND_HEIGHT_THRESHOLD,
+        insight: ASCEND_INSIGHT_THRESHOLD
+      },
+      completedRoutes: { sump_dive: 3, gear_stair: 1 },
+      projects: { pumphouse_clock: true, coil_ledger: true },
+      activePanel: "ascend",
+      firstPrompts: {
+        ...base.firstPrompts,
+        routes: true,
+        refinery: true,
+        ascend: true
+      }
+    };
+  }
+
+  if (id === "workshop") {
+    return {
+      ...base,
+      r: {
+        ...base.r,
+        scrap: 220,
+        power: 90,
+        charge: 90,
+        height: 80,
+        insight: 18
+      },
+      completedRoutes: { sump_dive: 1, gear_stair: 1 },
+      projects: { pumphouse_clock: true },
+      activePanel: "workshop",
+      firstPrompts: { ...base.firstPrompts, routes: true, workshop: true }
+    };
+  }
+
+  if (id === "stats") {
+    return {
+      ...base,
+      r: {
+        ...base.r,
+        scrap: 420,
+        power: 120,
+        light: 75,
+        charge: 140,
+        height: 110,
+        insight: 22,
+        cogs: 2
+      },
+      lifetime: {
+        ...base.lifetime,
+        scrap: 2600,
+        power: 680,
+        height: 180,
+        insight: 34,
+        routes: 4,
+        ascends: 1,
+        timePlayedMs: 12 * 60_000
+      },
+      ascension: { count: 1, perks: { scrapBonus: 1 }, turns: 2 },
+      projects: { pumphouse_clock: true, coil_ledger: true },
+      activePanel: "stats"
+    };
+  }
+
+  if (id === "works") return base;
+
+  return base;
+}

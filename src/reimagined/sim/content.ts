@@ -1,0 +1,673 @@
+// Static content definitions: jobs, upgrades, recipes, equipment defs, ascension perks.
+
+import type {
+  AscensionPerk,
+  JobDef,
+  ModId,
+  ProjectDef,
+  RefineryRecipe,
+  RigId,
+  RigItem,
+  RouteDef,
+  ToolId,
+  TokenId,
+  UpgradeDef
+} from "./types";
+
+export const JOBS: Record<string, JobDef> = {
+  pick_scrap: {
+    id: "pick_scrap",
+    label: "Pick Scrap",
+    description: "Scour the conveyor for usable scrap.",
+    durationMs: 4000,
+    baseScrap: 6,
+    basePower: 0,
+    dropChance: 0.08,
+    bonusChance: 0.05,
+    unlockResource: null,
+    unlockAmount: 0
+  },
+  hot_salvage: {
+    id: "hot_salvage",
+    label: "Hot Salvage",
+    description: "Pull metal from the slag pits. Slower, richer.",
+    durationMs: 9000,
+    baseScrap: 22,
+    basePower: 2,
+    dropChance: 0.18,
+    bonusChance: 0.10,
+    unlockResource: "scrap",
+    unlockAmount: 30
+  },
+  vent_run: {
+    id: "vent_run",
+    label: "Vent Run",
+    description: "Chase the steam line. Risk gets you Power.",
+    durationMs: 14000,
+    baseScrap: 14,
+    basePower: 10,
+    dropChance: 0.22,
+    bonusChance: 0.12,
+    unlockResource: "power",
+    unlockAmount: 15
+  },
+  deep_haul: {
+    id: "deep_haul",
+    label: "Deep Haul",
+    description: "All the way down. Best for late-tier scrap.",
+    durationMs: 22000,
+    baseScrap: 60,
+    basePower: 8,
+    dropChance: 0.30,
+    bonusChance: 0.15,
+    unlockResource: "scrap",
+    unlockAmount: 250
+  },
+  cathedral_route: {
+    id: "cathedral_route",
+    label: "Cathedral Route",
+    description: "Through the great gears. High light yield via Power haul.",
+    durationMs: 35000,
+    baseScrap: 80,
+    basePower: 36,
+    dropChance: 0.40,
+    bonusChance: 0.20,
+    unlockResource: "light",
+    unlockAmount: 50
+  }
+};
+
+export const JOB_ORDER: string[] = [
+  "pick_scrap",
+  "hot_salvage",
+  "vent_run",
+  "deep_haul",
+  "cathedral_route"
+];
+
+export const UPGRADES: Record<string, UpgradeDef> = {
+  fixer_slot: {
+    id: "fixer_slot",
+    label: "Hire Fixer",
+    description: "+1 Fixer slot. They take jobs in parallel.",
+    costResource: "scrap",
+    baseCost: 8,
+    costGrowth: 1.65,
+    maxPurchases: 8,
+    effect: "fixerSlot+1",
+    unlockResource: null,
+    unlockAmount: 0
+  },
+  hand_crank: {
+    id: "hand_crank",
+    label: "Crank Grip",
+    description: "+35% Scrap from manual Hand Crank clicks.",
+    costResource: "scrap",
+    baseCost: 18,
+    costGrowth: 2.05,
+    maxPurchases: 10,
+    effect: "manualMult+0.35",
+    unlockResource: null,
+    unlockAmount: 0
+  },
+  scrap_mult: {
+    id: "scrap_mult",
+    label: "Tempered Picks",
+    description: "+15% Scrap from all jobs.",
+    costResource: "scrap",
+    baseCost: 50,
+    costGrowth: 2.25,
+    maxPurchases: 12,
+    effect: "scrapMult+0.15",
+    unlockResource: "scrap",
+    unlockAmount: 25
+  },
+  duration_cut: {
+    id: "duration_cut",
+    label: "Quicker Hands",
+    description: "-7% job duration. Stacks multiplicatively.",
+    costResource: "scrap",
+    baseCost: 120,
+    costGrowth: 2.6,
+    maxPurchases: 8,
+    effect: "durationMult*0.93",
+    unlockResource: "scrap",
+    unlockAmount: 80
+  },
+  drop_rate: {
+    id: "drop_rate",
+    label: "Salvager's Eye",
+    description: "+25% equipment drop chance.",
+    costResource: "scrap",
+    baseCost: 200,
+    costGrowth: 2.8,
+    maxPurchases: 6,
+    effect: "dropMult+0.25",
+    unlockResource: "scrap",
+    unlockAmount: 120
+  },
+  power_yield: {
+    id: "power_yield",
+    label: "Brass Manifold",
+    description: "+20% Power from all jobs.",
+    costResource: "power",
+    baseCost: 25,
+    costGrowth: 2.1,
+    maxPurchases: 10,
+    effect: "powerMult+0.20",
+    unlockResource: "power",
+    unlockAmount: 10
+  },
+  refinery_rate: {
+    id: "refinery_rate",
+    label: "Refinery Throughput",
+    description: "+30% Refinery conversion rate.",
+    costResource: "power",
+    baseCost: 60,
+    costGrowth: 2.2,
+    maxPurchases: 10,
+    effect: "refineryRate+0.30",
+    unlockResource: "power",
+    unlockAmount: 25
+  },
+  light_softcap: {
+    id: "light_softcap",
+    label: "Raise the Lattice",
+    description: "Push the Light soft-cap ceiling higher.",
+    costResource: "power",
+    baseCost: 180,
+    costGrowth: 3.0,
+    maxPurchases: 5,
+    effect: "lightCap+1",
+    unlockResource: "light",
+    unlockAmount: 80
+  },
+  charge_rate: {
+    id: "charge_rate",
+    label: "Charge Conduit",
+    description: "+25% Light -> Charge conversion rate.",
+    costResource: "light",
+    baseCost: 120,
+    costGrowth: 2.4,
+    maxPurchases: 8,
+    effect: "chargeRate+0.25",
+    unlockResource: "light",
+    unlockAmount: 60
+  },
+  route_speed: {
+    id: "route_speed",
+    label: "Route Clockwork",
+    description: "-10% route duration and cleaner expedition handoffs.",
+    costResource: "power",
+    baseCost: 90,
+    costGrowth: 2.35,
+    maxPurchases: 8,
+    effect: "routeSpeed+0.10",
+    unlockResource: "power",
+    unlockAmount: 35
+  },
+  route_payload: {
+    id: "route_payload",
+    label: "Lift Harness",
+    description: "+15% Height and Insight from routes.",
+    costResource: "light",
+    baseCost: 90,
+    costGrowth: 2.55,
+    maxPurchases: 8,
+    effect: "routePayload+0.15",
+    unlockResource: "height",
+    unlockAmount: 20
+  }
+};
+
+export const UPGRADE_ORDER: string[] = [
+  "fixer_slot",
+  "hand_crank",
+  "scrap_mult",
+  "duration_cut",
+  "drop_rate",
+  "power_yield",
+  "refinery_rate",
+  "route_speed",
+  "light_softcap",
+  "charge_rate",
+  "route_payload"
+];
+
+export const RECIPES: Record<string, RefineryRecipe> = {
+  scrap_to_power: {
+    id: "scrap_to_power",
+    label: "Scrap -> Power",
+    inputResource: "scrap",
+    outputResource: "power",
+    inputPerSec: 4,
+    outputPerSec: 1,
+    unlockResource: "scrap",
+    unlockAmount: 25
+  },
+  power_to_light: {
+    id: "power_to_light",
+    label: "Power -> Light",
+    inputResource: "power",
+    outputResource: "light",
+    inputPerSec: 2,
+    outputPerSec: 0.5,
+    unlockResource: "power",
+    unlockAmount: 40
+  }
+};
+
+export const RECIPE_ORDER: string[] = ["scrap_to_power", "power_to_light"];
+
+export const ROUTES: Record<string, RouteDef> = {
+  sump_dive: {
+    id: "sump_dive",
+    label: "Sump Salvage Dive",
+    description: "A short crew run below the conveyor. Good first route proof.",
+    durationMs: 14_000,
+    cost: { scrap: 35, power: 4 },
+    reward: { scrap: 18, power: 5, height: 12, insight: 2 },
+    unlockResource: "power",
+    unlockAmount: 4,
+    firstDrop: {
+      kind: "mod",
+      defId: "salvage",
+      rarity: "uncommon",
+      strength: 1.35
+    },
+    firstRig: "coilBasket"
+  },
+  gear_stair: {
+    id: "gear_stair",
+    label: "Gear Stair Survey",
+    description: "Map a safe stair through exposed teeth for Height and Charge.",
+    durationMs: 24_000,
+    cost: { scrap: 90, power: 18 },
+    reward: { scrap: 40, power: 8, charge: 10, height: 34, insight: 5 },
+    unlockResource: "height",
+    unlockAmount: 10,
+    firstDrop: {
+      kind: "tool",
+      defId: "coil",
+      rarity: "rare",
+      strength: 1.85
+    },
+    firstRig: "stairCompass"
+  },
+  riser_echo: {
+    id: "riser_echo",
+    label: "Riser Echo Run",
+    description: "Longer climb into the Risers. The major expedition meter jumps.",
+    durationMs: 38_000,
+    cost: { power: 55, light: 24 },
+    reward: { scrap: 75, charge: 28, height: 70, insight: 10 },
+    unlockResource: "insight",
+    unlockAmount: 7,
+    firstDrop: {
+      kind: "token",
+      defId: "ironCog",
+      rarity: "rare",
+      strength: 1.85
+    },
+    firstRig: "arcLamp"
+  }
+};
+
+export const ROUTE_ORDER: string[] = ["sump_dive", "gear_stair", "riser_echo"];
+
+export const PROJECTS: Record<string, ProjectDef> = {
+  pumphouse_clock: {
+    id: "pumphouse_clock",
+    label: "Pumphouse Clock",
+    description: "Allows Auto-Refinery before the first reset and boosts routing.",
+    cost: { scrap: 120, power: 30 },
+    unlockResource: "power",
+    unlockAmount: 25
+  },
+  coil_ledger: {
+    id: "coil_ledger",
+    label: "Coil Ledger",
+    description: "Unlocks Auto-Routes and preferred route scripting.",
+    cost: { charge: 24, insight: 6 },
+    unlockResource: "insight",
+    unlockAmount: 4
+  },
+  gearwell_window: {
+    id: "gearwell_window",
+    label: "Gearwell Window",
+    description: "Major Expeditions award one extra Cog from route proofs.",
+    cost: { height: 95, insight: 12, charge: 35 },
+    unlockResource: "height",
+    unlockAmount: 60
+  },
+  pressure_throttle: {
+    id: "pressure_throttle",
+    label: "Pressure Throttle",
+    description: "Unlocks Pressure Mode before the first Major Expedition.",
+    cost: { power: 80, charge: 20 },
+    unlockResource: "power",
+    unlockAmount: 60
+  },
+  route_memory: {
+    id: "route_memory",
+    label: "Route Memory",
+    description: "Completed route proofs keep their automation value across cycles.",
+    cost: { insight: 20, charge: 80 },
+    unlockResource: "insight",
+    unlockAmount: 15
+  }
+};
+
+export const PROJECT_ORDER: string[] = [
+  "pumphouse_clock",
+  "coil_ledger",
+  "gearwell_window",
+  "pressure_throttle",
+  "route_memory"
+];
+
+export const RIGS: Record<RigId, RigItem> = {
+  lanternGovernor: {
+    id: "lanternGovernor",
+    label: "Lantern Governor",
+    slot: "lamp",
+    stat: "lightRate",
+    value: 0.28,
+    tier: 1,
+    source: "Starting crate"
+  },
+  salvageYoke: {
+    id: "salvageYoke",
+    label: "Salvage Yoke",
+    slot: "press",
+    stat: "salvageYield",
+    value: 0.22,
+    tier: 1,
+    source: "Starting crate"
+  },
+  routeNeedle: {
+    id: "routeNeedle",
+    label: "Route Needle",
+    slot: "compass",
+    stat: "routeSpeed",
+    value: 0.18,
+    tier: 1,
+    source: "Starting crate"
+  },
+  coilBasket: {
+    id: "coilBasket",
+    label: "Coil Basket",
+    slot: "press",
+    stat: "chargeYield",
+    value: 0.30,
+    tier: 1,
+    source: "Sump Salvage Dive"
+  },
+  stairCompass: {
+    id: "stairCompass",
+    label: "Stair Compass",
+    slot: "compass",
+    stat: "routeSpeed",
+    value: 0.32,
+    tier: 2,
+    source: "Gear Stair Survey"
+  },
+  arcLamp: {
+    id: "arcLamp",
+    label: "Arc Lamp Cage",
+    slot: "lamp",
+    stat: "lightRate",
+    value: 0.55,
+    tier: 2,
+    source: "Riser Echo Run"
+  },
+  veilGyroscope: {
+    id: "veilGyroscope",
+    label: "Veil Gyroscope",
+    slot: "compass",
+    stat: "routeSpeed",
+    value: 0.62,
+    tier: 3,
+    source: "Rainline Traverse"
+  },
+  crownSextant: {
+    id: "crownSextant",
+    label: "Crown Sextant",
+    slot: "lamp",
+    stat: "lightRate",
+    value: 0.85,
+    tier: 3,
+    source: "Major Expedition reward"
+  }
+};
+
+export const STARTER_RIG_IDS: RigId[] = [
+  "lanternGovernor",
+  "salvageYoke",
+  "routeNeedle"
+];
+
+// Tool defs: name, lore, multiplier descriptor
+export const TOOLS: Record<
+  ToolId,
+  { label: string; description: string; effect: string }
+> = {
+  wrench: {
+    label: "Hex Wrench",
+    description: "+20% Scrap from this Fixer.",
+    effect: "scrapMult+0.20"
+  },
+  coil: {
+    label: "Brass Coil",
+    description: "+25% Power conversion from this Fixer.",
+    effect: "powerMult+0.25"
+  },
+  torch: {
+    label: "Cutting Torch",
+    description: "-15% job duration for this Fixer.",
+    effect: "durationMult*0.85"
+  },
+  lens: {
+    label: "Reading Lens",
+    description: "+30% drop rate from this Fixer.",
+    effect: "dropMult+0.30"
+  },
+  battery: {
+    label: "Spent Battery",
+    description: "Trickles +0.5 Power/s while idle.",
+    effect: "idlePower+0.5"
+  },
+  harness: {
+    label: "Worker Harness",
+    description: "+10% to both Scrap and Power.",
+    effect: "bothMult+0.10"
+  },
+  drill: {
+    label: "Pneumatic Drill",
+    description: "+50% Scrap, +20% job duration.",
+    effect: "scrapMult+0.50,durationMult*1.20"
+  },
+  ledger: {
+    label: "Fixer's Ledger",
+    description: "+1% Cog yield per ascension.",
+    effect: "cogMult+0.01"
+  }
+};
+
+export const MODS: Record<
+  ModId,
+  { label: string; description: string; effect: string }
+> = {
+  steady: {
+    label: "Steady Hands",
+    description: "-10% job duration.",
+    effect: "durationMult*0.90"
+  },
+  salvage: {
+    label: "Salvage Sense",
+    description: "+15% drop rate.",
+    effect: "dropMult+0.15"
+  },
+  thrift: {
+    label: "Thrift Pin",
+    description: "+5% to all yields.",
+    effect: "bothMult+0.05"
+  },
+  spark: {
+    label: "Sparkstone",
+    description: "+12% bonus payout chance.",
+    effect: "bonusMult+0.12"
+  },
+  stride: {
+    label: "Far Stride",
+    description: "-6% duration, +6% scrap.",
+    effect: "durationMult*0.94,scrapMult+0.06"
+  },
+  primer: {
+    label: "Charge Primer",
+    description: "Adds 0.3 base charge gain when this fixer triggers a drop.",
+    effect: "chargeOnDrop+0.30"
+  },
+  kindle: {
+    label: "Lattice Kindle",
+    description: "+10% Light yield (when feeding refinery).",
+    effect: "lightMult+0.10"
+  },
+  rebound: {
+    label: "Rebound Spring",
+    description: "Job completion grants 1% chance of instant redispatch.",
+    effect: "rebound+0.01"
+  }
+};
+
+export const TOKENS: Record<
+  TokenId,
+  { label: string; description: string; effect: string }
+> = {
+  tinCog: {
+    label: "Tin Cog",
+    description: "+3% all yields.",
+    effect: "bothMult+0.03"
+  },
+  brassCog: {
+    label: "Brass Cog",
+    description: "+8% all yields.",
+    effect: "bothMult+0.08"
+  },
+  ironCog: {
+    label: "Iron Cog",
+    description: "+15% all yields, +5% drop rate.",
+    effect: "bothMult+0.15,dropMult+0.05"
+  },
+  amberCog: {
+    label: "Amber Cog",
+    description: "+25% all yields, -5% job duration.",
+    effect: "bothMult+0.25,durationMult*0.95"
+  },
+  veilCog: {
+    label: "Veil Cog",
+    description: "+50% all yields, +10% drop rate.",
+    effect: "bothMult+0.50,dropMult+0.10"
+  }
+};
+
+export const ASCENSION_PERKS: Record<string, AscensionPerk> = {
+  scrap_bonus: {
+    trait: "scrapBonus",
+    cogCost: 1,
+    magnitude: 0.25
+  },
+  power_bonus: {
+    trait: "powerBonus",
+    cogCost: 1,
+    magnitude: 0.25
+  },
+  fixer_slots: {
+    trait: "fixerSlots",
+    cogCost: 2,
+    magnitude: 1
+  },
+  light_softcap: {
+    trait: "lightSoftCap",
+    cogCost: 3,
+    magnitude: 1
+  },
+  charge_rate: {
+    trait: "chargeRate",
+    cogCost: 3,
+    magnitude: 0.5
+  },
+  automation_tier: {
+    trait: "automationTier",
+    cogCost: 5,
+    magnitude: 1
+  }
+};
+
+export const ASCENSION_PERK_ORDER: string[] = [
+  "scrap_bonus",
+  "power_bonus",
+  "fixer_slots",
+  "light_softcap",
+  "charge_rate",
+  "automation_tier"
+];
+
+// First-ascension preview threshold (Charge).
+export const ASCEND_CHARGE_THRESHOLD = 300;
+export const ASCEND_HEIGHT_THRESHOLD = 120;
+export const ASCEND_INSIGHT_THRESHOLD = 14;
+
+// Light soft-cap stages: thresholds and ratio of incoming Light retained.
+export const LIGHT_SOFTCAPS: { threshold: number; retain: number }[] = [
+  { threshold: 250, retain: 0.5 },
+  { threshold: 1000, retain: 0.2 },
+  { threshold: 5000, retain: 0.05 }
+];
+
+// Pressure tuning
+export const PRESSURE = {
+  yieldMult: 1.6,
+  durationMult: 0.85,
+  costMult: 1.4
+} as const;
+
+// Equipment rarity weights and strength multipliers
+export const RARITY_WEIGHTS: { rarity: "common" | "uncommon" | "rare" | "exotic"; weight: number; strength: number }[] = [
+  { rarity: "common", weight: 60, strength: 1.0 },
+  { rarity: "uncommon", weight: 28, strength: 1.35 },
+  { rarity: "rare", weight: 10, strength: 1.85 },
+  { rarity: "exotic", weight: 2, strength: 2.5 }
+];
+
+export const TOOL_IDS: ToolId[] = [
+  "wrench",
+  "coil",
+  "torch",
+  "lens",
+  "battery",
+  "harness",
+  "drill",
+  "ledger"
+];
+
+export const MOD_IDS: ModId[] = [
+  "steady",
+  "salvage",
+  "thrift",
+  "spark",
+  "stride",
+  "primer",
+  "kindle",
+  "rebound"
+];
+
+export const TOKEN_IDS: TokenId[] = ["tinCog", "brassCog", "ironCog", "amberCog", "veilCog"];
+
+// First-session prompt thresholds (for the subtle "do this next" pulse)
+export const PROMPT_THRESHOLDS = {
+  hireFixer: { resource: "scrap" as const, amount: 8 },
+  routes: { resource: "power" as const, amount: 4 },
+  refinery: { resource: "scrap" as const, amount: 25 },
+  ascend: { resource: "charge" as const, amount: ASCEND_CHARGE_THRESHOLD }
+};

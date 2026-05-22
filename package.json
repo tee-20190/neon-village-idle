@@ -9,6 +9,7 @@
     "preview": "vite preview --host 127.0.0.1",
     "test": "vitest run",
     "visual:qa": "vite-node scripts/visual-qa.ts",
+    "visual:qa:reimagined": "vite-node scripts/visual-qa-reimagined.ts",
     "screenshots:hub": "vite-node scripts/capture-hub-screenshots.ts",
     "screenshots:interlock": "vite-node scripts/capture-interlock-screenshots.ts",
     "balance:sim": "vite-node scripts/balance-sim.ts",

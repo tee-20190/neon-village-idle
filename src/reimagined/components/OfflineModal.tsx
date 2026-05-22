@@ -1,0 +1,44 @@
+import { fmt } from "../format";
+import { formatOfflineDuration, type OfflineReport } from "../sim/offline";
+
+interface Props {
+  report: OfflineReport;
+  onDismiss: () => void;
+}
+
+export function OfflineModal({ report, onDismiss }: Props) {
+  return (
+    <div className="wta-offline-overlay" role="dialog" aria-label="Offline progress">
+      <div className="wta-offline-card">
+        <div className="wta-offline-kicker">The Works kept turning</div>
+        <h2 className="wta-offline-title">
+          Away for {formatOfflineDuration(report.elapsedMs)}
+        </h2>
+        <div className="wta-offline-grid">
+          {report.scrapGained > 0 && <Stat label="Scrap" val={fmt(report.scrapGained)} />}
+          {report.powerGained > 0 && <Stat label="Power" val={fmt(report.powerGained)} />}
+          {report.lightGained > 0 && <Stat label="Light" val={fmt(report.lightGained)} />}
+          {report.chargeGained > 0 && <Stat label="Charge" val={fmt(report.chargeGained)} />}
+          {report.routesCompleted > 0 && (
+            <Stat label="Routes" val={String(report.routesCompleted)} />
+          )}
+        </div>
+        <p className="wta-offline-flavor">
+          Offline progress runs at 80% efficiency, capped at 8 hours.
+        </p>
+        <button className="wta-title-button" onClick={onDismiss}>
+          Resume
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function Stat({ label, val }: { label: string; val: string }) {
+  return (
+    <div className="wta-offline-stat">
+      <span className="wta-offline-stat-label">{label}</span>
+      <strong className="wta-offline-stat-val">{val}</strong>
+    </div>
+  );
+}

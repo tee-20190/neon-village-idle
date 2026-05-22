@@ -1,0 +1,119 @@
+// React hook wrapping the sim engine. Drives the requestAnimationFrame loop,
+// handles autosave, and exposes typed actions.
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { applyQaState, initialState, tick } from "./sim/engine";
+import { simulateOffline, type OfflineReport } from "./sim/offline";
+import { loadState, saveState, clearSave } from "./sim/save";
+import type { GameState } from "./sim/types";
+
+const SAVE_INTERVAL_MS = 5_000;
+const MAX_TICK_MS = 200;
+
+export type GameAction<S extends GameState = GameState> = (state: S) => S;
+
+export interface UseGameApi {
+  state: GameState;
+  dispatch: (action: GameAction) => void;
+  hardReset: () => void;
+  offlineReport: OfflineReport | null;
+  dismissOfflineReport: () => void;
+}
+
+export function useGame(): UseGameApi {
+  const [boot] = useState(initialBootState);
+  const [state, setState] = useState<GameState>(boot.state);
+  const [offlineReport, setOfflineReport] = useState<OfflineReport | null>(
+    boot.offline
+  );
+  const stateRef = useRef(state);
+  stateRef.current = state;
+
+  const lastTimeRef = useRef<number>(0);
+  const lastSaveRef = useRef<number>(0);
+
+  // RAF loop
+  useEffect(() => {
+    let raf = 0;
+    const loop = (now: number) => {
+      if (!lastTimeRef.current) lastTimeRef.current = now;
+      let dt = now - lastTimeRef.current;
+      lastTimeRef.current = now;
+      // Cap dt to avoid huge jumps when tab regains focus; we run multiple steps
+      // up to a budget so background-tab catch-up doesn't explode.
+      let remaining = Math.min(5_000, dt);
+      let nextState = stateRef.current;
+      while (remaining > 0) {
+        const step = Math.min(MAX_TICK_MS, remaining);
+        nextState = tick(nextState, step);
+        remaining -= step;
+      }
+      if (nextState !== stateRef.current) {
+        stateRef.current = nextState;
+        setState(nextState);
+      }
+      // Autosave
+      if (now - lastSaveRef.current > SAVE_INTERVAL_MS) {
+        lastSaveRef.current = now;
+        saveState(stateRef.current);
+      }
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+
+  // Save on tab hide
+  useEffect(() => {
+    const onHide = () => saveState(stateRef.current);
+    document.addEventListener("visibilitychange", onHide);
+    window.addEventListener("beforeunload", onHide);
+    return () => {
+      document.removeEventListener("visibilitychange", onHide);
+      window.removeEventListener("beforeunload", onHide);
+    };
+  }, []);
+
+  const dispatch = useCallback((action: GameAction) => {
+    setState((prev) => {
+      const next = action(prev);
+      stateRef.current = next;
+      return next;
+    });
+  }, []);
+
+  const hardReset = useCallback(() => {
+    clearSave();
+    const fresh = initialState();
+    stateRef.current = fresh;
+    setState(fresh);
+    setOfflineReport(null);
+  }, []);
+
+  const dismissOfflineReport = useCallback(() => setOfflineReport(null), []);
+
+  return useMemo(
+    () => ({
+      state,
+      dispatch,
+      hardReset,
+      offlineReport,
+      dismissOfflineReport
+    }),
+    [state, dispatch, hardReset, offlineReport, dismissOfflineReport]
+  );
+}
+
+function initialBootState(): { state: GameState; offline: OfflineReport | null } {
+  if (typeof window !== "undefined") {
+    const qaState = new URLSearchParams(window.location.search).get("qaState");
+    if (qaState) return { state: applyQaState(qaState), offline: null };
+  }
+  const loaded = loadState();
+  if (!loaded) return { state: initialState(), offline: null };
+  const report = simulateOffline(loaded);
+  return {
+    state: report.state,
+    offline: report.elapsedMs >= 10_000 ? report : null
+  };
+}

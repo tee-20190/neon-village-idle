@@ -1,0 +1,334 @@
+import { describe, expect, it } from "vitest";
+import {
+  applyLoadoutFrame,
+  ascend,
+  buildProject,
+  buyPerk,
+  buyUpgrade,
+  canAscend,
+  canBuyUpgrade,
+  canStartRoute,
+  completeRoute,
+  defaultRng,
+  dismissTitle,
+  dispatchFixer,
+  equipRig,
+  equipItem,
+  initialState,
+  manualWork,
+  manualWorkPreview,
+  pendingCogs,
+  saveRigFrame,
+  saveLoadoutFrame,
+  applyRigFrame,
+  startRoute,
+  tick,
+  toggleAutoRoutes,
+  upgradeCost
+} from "./engine";
+import { saveState, loadState, clearSave } from "./save";
+import { simulateOffline } from "./offline";
+import {
+  ASCEND_CHARGE_THRESHOLD,
+  ASCEND_HEIGHT_THRESHOLD,
+  ASCEND_INSIGHT_THRESHOLD,
+  JOBS
+} from "./content";
+import type { Equipment } from "./types";
+
+describe("WTA sim - initial state", () => {
+  it("has one fixer named Tib, zero resources, title not yet seen", () => {
+    const s = initialState();
+    expect(s.fixers.length).toBe(1);
+    expect(s.fixers[0].name).toBe("Tib");
+    expect(s.r.scrap).toBe(0);
+    expect(s.hasSeenTitle).toBe(false);
+    expect(s.v).toBe(2);
+    expect(s.cycle).toBe(1);
+    expect(s.settings.reducedMotion).toBe(false);
+    expect(s.rigs.inventoryIds).toContain("lanternGovernor");
+  });
+});
+
+describe("dismissTitle", () => {
+  it("auto-dispatches the starter fixer on first entry", () => {
+    const s = dismissTitle(initialState());
+    expect(s.hasSeenTitle).toBe(true);
+    expect(s.fixers[0].jobId).toBe("pick_scrap");
+    expect(s.fixers[0].jobMsRemaining).toBeGreaterThan(0);
+  });
+});
+
+describe("tick - fixer completion", () => {
+  it("delivers scrap when a fixer finishes a pick_scrap job", () => {
+    let s = dismissTitle(initialState());
+    const seed = defaultRng(42);
+    // Tick well past the duration
+    for (let i = 0; i < 60; i++) s = tick(s, 100, seed);
+    expect(s.r.scrap).toBeGreaterThan(0);
+  });
+
+  it("increments lifetime scrap on completion", () => {
+    let s = dismissTitle(initialState());
+    const seed = defaultRng(7);
+    for (let i = 0; i < 60; i++) s = tick(s, 100, seed);
+    expect(s.lifetime.scrap).toBeGreaterThan(0);
+  });
+
+  it("tracks wall-clock and time-played counters", () => {
+    const before = initialState();
+    const after = tick(before, 1000, defaultRng(3));
+    expect(after.t).toBe(1000);
+    expect(after.lastTickWall).toBe(before.lastTickWall + 1000);
+    expect(after.lifetime.timePlayedMs).toBe(1000);
+  });
+});
+
+describe("upgrades", () => {
+  it("buys fixer_slot, hiring a second fixer", () => {
+    let s = initialState();
+    s = { ...s, r: { ...s.r, scrap: 100 } };
+    expect(canBuyUpgrade(s, "fixer_slot")).toBe(true);
+    const before = s.fixers.length;
+    s = buyUpgrade(s, "fixer_slot");
+    expect(s.fixers.length).toBe(before + 1);
+    expect(s.r.scrap).toBeLessThan(100);
+  });
+
+  it("upgrade cost scales", () => {
+    let s = initialState();
+    s = { ...s, r: { ...s.r, scrap: 100_000 } };
+    const c0 = upgradeCost(s, "fixer_slot");
+    s = buyUpgrade(s, "fixer_slot");
+    const c1 = upgradeCost(s, "fixer_slot");
+    expect(c1).toBeGreaterThan(c0);
+  });
+});
+
+describe("manual clicker", () => {
+  it("adds immediate scrap and tracks click streaks", () => {
+    let s = dismissTitle(initialState());
+    s = manualWork(s);
+    expect(s.r.scrap).toBeGreaterThan(0);
+    expect(s.lifetime.scrap).toBe(s.r.scrap);
+    expect(s.manual.clicks).toBe(1);
+    expect(s.manual.streak).toBe(1);
+
+    s = manualWork(s);
+    expect(s.manual.clicks).toBe(2);
+    expect(s.manual.streak).toBe(2);
+
+    s = tick(s, 1600, defaultRng(1));
+    s = manualWork(s);
+    expect(s.manual.streak).toBe(1);
+  });
+
+  it("Crank Grip increases manual click yield", () => {
+    let s = initialState();
+    s = { ...s, r: { ...s.r, scrap: 20 } };
+    const before = manualWorkPreview(s).scrap;
+    s = buyUpgrade(s, "hand_crank");
+    const after = manualWorkPreview(s).scrap;
+    expect(after).toBeGreaterThan(before);
+  });
+});
+
+describe("refinery", () => {
+  it("scrap -> power conversion drains scrap and produces power when enabled", () => {
+    let s = initialState();
+    s = { ...s, r: { ...s.r, scrap: 100 } };
+    s = {
+      ...s,
+      refinery: {
+        ...s.refinery,
+        scrap_to_power: { enabled: true, allocation: 1 }
+      }
+    };
+    const before = { scrap: s.r.scrap, power: s.r.power };
+    s = tick(s, 1000, defaultRng(1));
+    expect(s.r.scrap).toBeLessThan(before.scrap);
+    expect(s.r.power).toBeGreaterThan(before.power);
+  });
+});
+
+describe("charge & ascend", () => {
+  it("ascend mints cogs from charge and route proof", () => {
+    let s = initialState();
+    s = {
+      ...s,
+      r: {
+        ...s.r,
+        charge: ASCEND_CHARGE_THRESHOLD,
+        height: ASCEND_HEIGHT_THRESHOLD,
+        insight: ASCEND_INSIGHT_THRESHOLD
+      }
+    };
+    expect(canAscend(s)).toBe(true);
+    expect(pendingCogs(s)).toBe(1);
+    const next = ascend(s);
+    expect(next.r.cogs).toBe(1);
+    expect(next.ascension.count).toBe(1);
+    expect(next.r.charge).toBe(0);
+    expect(next.lifetime.ascends).toBe(1);
+  });
+
+  it("buying a perk costs cogs and adds a stack", () => {
+    let s = initialState();
+    s = { ...s, r: { ...s.r, cogs: 5 } };
+    s = buyPerk(s, "scrap_bonus");
+    expect(s.r.cogs).toBe(4);
+    expect(s.ascension.perks.scrapBonus).toBe(1);
+  });
+});
+
+describe("routes and projects", () => {
+  it("starts and completes a timed route with height, insight, and a first drop", () => {
+    let s = initialState();
+    s = { ...s, r: { ...s.r, scrap: 100, power: 20 } };
+    expect(canStartRoute(s, "sump_dive")).toBe(true);
+
+    s = startRoute(s, "sump_dive");
+    expect(s.activeRoute?.routeId).toBe("sump_dive");
+
+    s = completeRoute(s);
+    expect(s.activeRoute).toBeNull();
+    expect(s.r.height).toBeGreaterThan(0);
+    expect(s.r.insight).toBeGreaterThan(0);
+    expect(s.inventory.some((item) => item.id === "route_sump_dive_salvage")).toBe(true);
+    expect(s.rigs.inventoryIds).toContain("coilBasket");
+  });
+
+  it("project scripts unlock route automation", () => {
+    let s = initialState();
+    s = {
+      ...s,
+      r: { ...s.r, charge: 50, insight: 10 },
+      projects: { ...s.projects, coil_ledger: true }
+    };
+    s = toggleAutoRoutes(s);
+    expect(s.automation.autoRoutes).toBe(true);
+  });
+
+  it("builds a project by spending route rewards", () => {
+    let s = initialState();
+    s = { ...s, r: { ...s.r, scrap: 150, power: 40 } };
+    s = buildProject(s, "pumphouse_clock");
+    expect(s.projects.pumphouse_clock).toBe(true);
+    expect(s.r.scrap).toBeLessThan(150);
+  });
+});
+
+describe("workshop rigs", () => {
+  it("equips rigs and saves/applies rig frames", () => {
+    let s = initialState();
+    s = {
+      ...s,
+      rigs: { ...s.rigs, inventoryIds: [...s.rigs.inventoryIds, "coilBasket"] }
+    };
+    s = equipRig(s, "coilBasket");
+    expect(s.rigs.equipped.press).toBe("coilBasket");
+
+    s = saveRigFrame(s, "B");
+    s = equipRig(s, "salvageYoke");
+    expect(s.rigs.equipped.press).toBe("salvageYoke");
+
+    s = applyRigFrame(s, "B");
+    expect(s.rigs.equipped.press).toBe("coilBasket");
+  });
+});
+
+describe("loadout frames", () => {
+  it("saves and reapplies a selected fixer's loadout frame without duplicating gear", () => {
+    const eq: Equipment = {
+      id: "test_tool",
+      kind: "tool",
+      defId: "wrench",
+      rarity: "common",
+      strength: 1
+    };
+    let s = { ...initialState(), inventory: [eq] };
+    s = equipItem(s, "fx_1", "test_tool");
+    s = saveLoadoutFrame(s, "A", "fx_1");
+    s = {
+      ...s,
+      fixers: s.fixers.map((f) =>
+        f.id === "fx_1" ? { ...f, loadout: { ...f.loadout, tool: null } } : f
+      ),
+      inventory: [eq]
+    };
+
+    s = applyLoadoutFrame(s, "A", "fx_1");
+
+    expect(s.fixers[0].loadout.tool?.id).toBe("test_tool");
+    expect(s.inventory.filter((item) => item.id === "test_tool")).toHaveLength(0);
+  });
+});
+
+describe("save / load", () => {
+  it("round-trips state via localStorage", () => {
+    clearSave();
+    let s = dismissTitle(initialState());
+    s = { ...s, r: { ...s.r, scrap: 123, power: 45 } };
+    saveState(s);
+    const loaded = loadState();
+    expect(loaded).not.toBeNull();
+    expect(loaded!.r.scrap).toBe(123);
+    expect(loaded!.r.power).toBe(45);
+    expect(loaded!.hasSeenTitle).toBe(true);
+    clearSave();
+  });
+
+  it("migrates the v1 combined prototype key into schema v2", () => {
+    clearSave();
+    const legacy = {
+      ...initialState(),
+      v: 1,
+      r: { ...initialState().r, scrap: 77 },
+      ascension: { count: 0, perks: {} },
+      projects: { pumphouse_clock: true }
+    };
+    localStorage.setItem("wta_combined_prototype_v1", JSON.stringify(legacy));
+    const loaded = loadState();
+    expect(loaded).not.toBeNull();
+    expect(loaded!.v).toBe(2);
+    expect(loaded!.r.scrap).toBe(77);
+    expect(loaded!.settings.sound).toBe(true);
+    expect(loaded!.ascension.turns).toBe(0);
+    expect(loaded!.projects.pumphouse_clock).toBe(true);
+    clearSave();
+  });
+
+  it("simulates capped offline progress from wall-clock gaps", () => {
+    let s = dismissTitle(initialState());
+    s = { ...s, lastTickWall: 10_000 };
+    const report = simulateOffline(s, 40_000);
+    expect(report.elapsedMs).toBe(30_000);
+    expect(report.state.lastTickWall).toBe(40_000);
+    expect(report.state.lifetime.timePlayedMs).toBeGreaterThan(0);
+  });
+});
+
+describe("dispatching jobs", () => {
+  it("returns same state if fixer is already busy", () => {
+    let s = dismissTitle(initialState());
+    const before = s.fixers[0].jobMsRemaining;
+    s = dispatchFixer(s, "fx_1", "pick_scrap");
+    // already busy from auto-dispatch, so jobMsRemaining unchanged
+    expect(s.fixers[0].jobMsRemaining).toBe(before);
+  });
+
+  it("respects unlock thresholds", () => {
+    const s = initialState();
+    expect(s.r.scrap).toBe(0);
+    const next = dispatchFixer(s, "fx_1", "deep_haul");
+    // deep_haul requires 250 scrap - should not dispatch
+    expect(next.fixers[0].jobMsRemaining).toBe(0);
+  });
+
+  it("longer jobs have higher yields", () => {
+    const a = JOBS.pick_scrap;
+    const b = JOBS.deep_haul;
+    expect(b.durationMs).toBeGreaterThan(a.durationMs);
+    expect(b.baseScrap).toBeGreaterThan(a.baseScrap);
+  });
+});

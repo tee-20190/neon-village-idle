@@ -1091,6 +1091,7 @@ function runLayoutChecks(): LayoutReport {
 
 function makeStateUrl(baseUrl: string, state: StateSpec): string {
   const url = new URL(baseUrl);
+  url.searchParams.set("legacy", "1");
   for (const [key, value] of Object.entries(state.query ?? {})) {
     url.searchParams.set(key, value);
   }
