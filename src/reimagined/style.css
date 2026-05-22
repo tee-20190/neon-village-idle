@@ -3,13 +3,13 @@
 :root {
   --wta-bg-deep: #060810;
   --wta-bg: #0a0d18;
-  --wta-bg-panel: #11151e;
-  --wta-bg-soft: rgba(20, 26, 36, 0.85);
-  --wta-line: rgba(132, 247, 213, 0.18);
-  --wta-line-strong: rgba(132, 247, 213, 0.55);
-  --wta-text: #d9efe7;
-  --wta-text-soft: #9bb5ad;
-  --wta-text-dim: #6c7e7a;
+  --wta-bg-panel: #141a25;
+  --wta-bg-soft: rgba(20, 26, 36, 0.96);
+  --wta-line: rgba(132, 247, 213, 0.26);
+  --wta-line-strong: rgba(132, 247, 213, 0.66);
+  --wta-text: #f1fff9;
+  --wta-text-soft: #c6ddd5;
+  --wta-text-dim: #9fb3ad;
   --wta-mint: #84f7d5;
   --wta-amber: #ffca7a;
   --wta-coral: #ff8c8c;
@@ -31,6 +31,8 @@
     linear-gradient(180deg, var(--wta-bg-deep) 0%, var(--wta-bg) 100%);
   color: var(--wta-text);
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 14px;
+  line-height: 1.45;
   display: grid;
   grid-template-columns: minmax(360px, 1fr) minmax(360px, 1.05fr);
   grid-template-rows: 56px 1fr 32px;
@@ -45,7 +47,7 @@
 @media (max-width: 920px) {
   .wta-root {
     grid-template-columns: 1fr;
-    grid-template-rows: 56px 38vh 1fr 28px;
+    grid-template-rows: 60px 38vh 1fr 34px;
     grid-template-areas:
       "topbar"
       "stage"
@@ -60,7 +62,7 @@
     padding: 0 12px;
     gap: 8px;
   }
-  .wta-title { font-size: 11px; letter-spacing: 0.12em; }
+  .wta-title { font-size: 12px; letter-spacing: 0.10em; }
   .wta-subtitle { display: none; }
   .wta-resources {
     gap: 6px;
@@ -69,23 +71,23 @@
     margin-left: 0;
   }
   .wta-resource { min-width: 84px; padding: 4px 8px; }
-  .wta-resource-val { font-size: 14px; }
+  .wta-resource-val { font-size: 15px; }
   .wta-resource-delta { display: none; }
   .wta-options { margin-left: 0; }
-  .wta-options button { padding: 4px 8px; font-size: 10px; }
+  .wta-options button { padding: 5px 8px; font-size: 11px; }
 }
 
 @media (max-width: 480px) {
-  .wta-title { font-size: 10px; letter-spacing: 0.08em; }
+  .wta-title { font-size: 11px; letter-spacing: 0.06em; }
   .wta-resource { min-width: 72px; padding: 3px 6px; }
-  .wta-resource-val { font-size: 12px; }
+  .wta-resource-val { font-size: 14px; }
   .wta-tabs button {
     flex-basis: 84px;
     padding: 8px 6px;
-    font-size: 9px;
-    letter-spacing: 0.06em;
+    font-size: 11px;
+    letter-spacing: 0.04em;
   }
-  .wta-panel-body { padding: 12px; }
+  .wta-panel-body { padding: 14px; }
   .wta-card-grid { grid-template-columns: 1fr; }
   .wta-frame-row { grid-template-columns: 1fr; }
 }
@@ -108,15 +110,15 @@
   font-weight: 700;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--wta-mint);
   margin-right: 8px;
 }
 .wta-subtitle {
   flex: 0 0 auto;
   color: var(--wta-text-dim);
-  font-size: 11px;
-  letter-spacing: 0.08em;
+  font-size: 12px;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
@@ -143,7 +145,7 @@
   min-width: 110px;
 }
 .wta-resource-label {
-  font-size: 9px;
+  font-size: 11px;
   color: var(--wta-text-dim);
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -151,10 +153,10 @@
 .wta-resource-val {
   font-weight: 700;
   font-feature-settings: "tnum";
-  font-size: 16px;
+  font-size: 18px;
 }
 .wta-resource-delta {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--wta-text-soft);
   font-feature-settings: "tnum";
 }
@@ -179,8 +181,8 @@
   padding: 6px 10px;
   border-radius: var(--wta-radius-sm);
   cursor: pointer;
-  font-size: 11px;
-  letter-spacing: 0.08em;
+  font-size: 12px;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 .wta-options button:hover {
@@ -214,12 +216,17 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  font-size: 10px;
-  letter-spacing: 0.08em;
-  color: var(--wta-text-dim);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  color: var(--wta-text-soft);
   text-transform: uppercase;
 }
-.wta-stage-overlay span { background: rgba(0,0,0,0.35); padding: 2px 6px; border-radius: 4px; }
+.wta-stage-overlay span {
+  background: rgba(6, 8, 16, 0.72);
+  border: 1px solid rgba(132, 247, 213, 0.16);
+  padding: 4px 8px;
+  border-radius: 4px;
+}
 
 .wta-clicker-hotspot {
   position: absolute;
@@ -256,7 +263,7 @@
   border-radius: 999px;
   background: rgba(7, 11, 18, 0.74);
   color: var(--wta-mint);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -265,7 +272,7 @@
   position: absolute;
   bottom: 2px;
   color: var(--wta-text-soft);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.72);
 }
@@ -309,8 +316,8 @@
   border-right: 1px solid var(--wta-line);
   padding: 10px 10px;
   cursor: pointer;
-  font-size: 11px;
-  letter-spacing: 0.08em;
+  font-size: 12px;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   position: relative;
   white-space: nowrap;
@@ -327,7 +334,7 @@
   height: 2px;
   background: var(--wta-mint);
 }
-.wta-tabs button.is-locked { opacity: 0.4; cursor: not-allowed; }
+.wta-tabs button.is-locked { opacity: 0.68; cursor: not-allowed; }
 .wta-tabs .wta-tab-pulse {
   position: absolute;
   top: 6px;
@@ -364,7 +371,7 @@
   margin-bottom: 24px;
 }
 .wta-panel-section h2 {
-  font-size: 12px;
+  font-size: 14px;
   text-transform: uppercase;
   letter-spacing: 0.16em;
   color: var(--wta-mint);
@@ -372,7 +379,7 @@
   font-weight: 600;
 }
 .wta-panel-section p {
-  font-size: 12px;
+  font-size: 14px;
   color: var(--wta-text-soft);
   margin: 0 0 10px 0;
   line-height: 1.5;
@@ -394,7 +401,7 @@
   border-color: var(--wta-line-strong);
 }
 .wta-card.is-locked {
-  opacity: 0.5;
+  opacity: 0.72;
 }
 .wta-card-row {
   display: flex;
@@ -404,15 +411,15 @@
 }
 .wta-card-title {
   font-weight: 600;
-  font-size: 13px;
+  font-size: 15px;
 }
 .wta-card-desc {
-  font-size: 11px;
+  font-size: 13px;
   color: var(--wta-text-soft);
   line-height: 1.45;
 }
 .wta-card-meta {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--wta-text-dim);
   font-feature-settings: "tnum";
 }
@@ -422,7 +429,7 @@
   color: var(--wta-mint);
   padding: 6px 12px;
   border-radius: var(--wta-radius-sm);
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   cursor: pointer;
@@ -486,13 +493,13 @@
 }
 .wta-clicker-button span {
   color: var(--wta-mint);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 800;
   letter-spacing: 0.12em;
 }
 .wta-clicker-button strong {
   color: var(--wta-amber);
-  font-size: 18px;
+  font-size: 20px;
   font-feature-settings: "tnum";
 }
 .wta-clicker-button:hover {
@@ -504,7 +511,7 @@
   align-content: center;
   gap: 6px;
   color: var(--wta-text-soft);
-  font-size: 11px;
+  font-size: 13px;
 }
 .wta-clicker-stats span {
   padding: 6px 8px;
@@ -525,9 +532,9 @@
   cursor: pointer;
 }
 .wta-fixer.is-selected { border-color: var(--wta-mint); }
-.wta-fixer-name { font-weight: 600; font-size: 12px; width: 60px; }
+.wta-fixer-name { font-weight: 600; font-size: 14px; width: 70px; }
 .wta-fixer-progress { flex: 1; }
-.wta-fixer-job { font-size: 10px; color: var(--wta-text-dim); width: 110px; text-align: right; }
+.wta-fixer-job { font-size: 12px; color: var(--wta-text-dim); width: 126px; text-align: right; }
 
 /* Loadout grid */
 .wta-loadout {
@@ -551,14 +558,14 @@
   border-color: var(--wta-line-strong);
 }
 .wta-slot-kind {
-  font-size: 9px;
+  font-size: 11px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--wta-text-dim);
 }
-.wta-slot-name { font-size: 12px; font-weight: 600; }
-.wta-slot-desc { font-size: 10px; color: var(--wta-text-soft); }
-.wta-slot-meta { font-size: 9px; color: var(--wta-text-dim); }
+.wta-slot-name { font-size: 14px; font-weight: 600; }
+.wta-slot-desc { font-size: 12px; color: var(--wta-text-soft); }
+.wta-slot-meta { font-size: 11px; color: var(--wta-text-dim); }
 
 .wta-frame-row {
   display: grid;
@@ -579,13 +586,13 @@
 }
 .wta-frame strong {
   color: var(--wta-mint);
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 .wta-frame span {
   color: var(--wta-text-dim);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .wta-rarity-common { color: var(--wta-text); }
@@ -609,7 +616,7 @@
   gap: 8px;
 }
 .wta-inv-meta {
-  font-size: 11px;
+  font-size: 13px;
   display: flex;
   flex-direction: column;
 }
@@ -620,7 +627,7 @@
   color: var(--wta-text-soft);
   padding: 4px 10px;
   border-radius: 4px;
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   cursor: pointer;
@@ -637,7 +644,7 @@
   border: 1px solid var(--wta-line);
   border-radius: var(--wta-radius);
 }
-.wta-recipe-bar { display: flex; align-items: center; gap: 10px; font-size: 11px; }
+.wta-recipe-bar { display: flex; align-items: center; gap: 10px; font-size: 13px; }
 .wta-recipe-bar input { flex: 1; accent-color: var(--wta-mint); }
 
 /* Charge / Ascend */
@@ -661,7 +668,7 @@
   grid-area: ticker;
   border-top: 1px solid var(--wta-line);
   background: rgba(6, 8, 16, 0.95);
-  font-size: 11px;
+  font-size: 13px;
   color: var(--wta-text-soft);
   padding: 6px 18px;
   white-space: nowrap;
@@ -708,14 +715,14 @@
   text-shadow: 0 0 24px rgba(132, 247, 213, 0.20);
 }
 .wta-title-tag {
-  font-size: 13px;
+  font-size: 14px;
   letter-spacing: 0.2em;
   text-transform: uppercase;
   color: var(--wta-text-soft);
   margin: 0;
 }
 .wta-title-flavor {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--wta-text-dim);
   margin: 12px 0 0 0;
   font-style: italic;
@@ -740,7 +747,7 @@
 }
 .wta-title-meta {
   margin-top: 26px;
-  font-size: 10px;
+  font-size: 11px;
   color: var(--wta-text-dim);
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -753,7 +760,7 @@
   border-radius: 99px;
   background: rgba(132, 247, 213, 0.10);
   color: var(--wta-mint);
-  font-size: 9px;
+  font-size: 11px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   vertical-align: middle;
@@ -763,7 +770,7 @@
 .wta-row-end { display: flex; align-items: center; gap: 8px; justify-content: flex-end; }
 .wta-grow { flex: 1; }
 .wta-empty {
-  font-size: 11px;
+  font-size: 13px;
   color: var(--wta-text-dim);
   font-style: italic;
 }
@@ -777,7 +784,7 @@
   border: 1px solid var(--wta-line);
   border-radius: var(--wta-radius-sm);
   cursor: pointer;
-  font-size: 11px;
+  font-size: 13px;
   color: var(--wta-text-soft);
 }
 .wta-toggle.is-on {
@@ -790,7 +797,7 @@
   align-items: center;
   gap: 8px;
   color: var(--wta-text-soft);
-  font-size: 11px;
+  font-size: 13px;
 }
 .wta-select select {
   background: var(--wta-bg-panel);
@@ -819,7 +826,7 @@
 .wta-light-stage > div.is-on { background: var(--wta-sky); box-shadow: 0 0 8px var(--wta-sky); }
 
 .wta-soft-cap-label {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--wta-text-dim);
 }
 
@@ -843,10 +850,10 @@
   padding: 8px 18px;
   background: rgba(132, 247, 213, 0.04);
   border-bottom: 1px solid var(--wta-line);
-  font-size: 12px;
+  font-size: 14px;
 }
 .wta-nextaction-kicker {
-  font-size: 9px;
+  font-size: 11px;
   color: var(--wta-text-dim);
   text-transform: uppercase;
   letter-spacing: 0.16em;
@@ -862,7 +869,7 @@
 }
 .wta-frame-label {
   color: var(--wta-mint);
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   font-weight: 700;
@@ -875,12 +882,12 @@
   display: flex;
   justify-content: space-between;
   gap: 8px;
-  font-size: 11px;
+  font-size: 13px;
 }
 .wta-frame-slot-label {
   color: var(--wta-text-dim);
   text-transform: uppercase;
-  font-size: 9px;
+  font-size: 11px;
   letter-spacing: 0.1em;
 }
 .wta-frame-slot-name { color: var(--wta-text); }
@@ -888,7 +895,7 @@
 .wta-card.is-equipped { border-color: var(--wta-mint); }
 
 .wta-subhead {
-  font-size: 11px;
+  font-size: 13px;
   text-transform: uppercase;
   letter-spacing: 0.14em;
   color: var(--wta-text-soft);
@@ -910,20 +917,24 @@
   border-radius: var(--wta-radius-sm);
 }
 .wta-stat-label {
-  font-size: 9px;
+  font-size: 11px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--wta-text-dim);
 }
+
+.wta-recipe.is-locked {
+  opacity: 0.72;
+}
 .wta-stat-val {
   font-feature-settings: "tnum";
-  font-size: 18px;
+  font-size: 20px;
   color: var(--wta-text);
 }
 .wta-project-list {
   margin: 0;
   padding-left: 18px;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--wta-text-soft);
 }
 .wta-project-list li { margin-bottom: 4px; }
@@ -951,13 +962,13 @@
 }
 .wta-offline-card { text-align: center; }
 .wta-offline-kicker {
-  font-size: 10px;
+  font-size: 12px;
   text-transform: uppercase;
   letter-spacing: 0.18em;
   color: var(--wta-text-dim);
 }
 .wta-offline-title {
-  font-size: 22px;
+  font-size: 24px;
   color: var(--wta-mint);
   margin: 0;
 }
@@ -975,18 +986,18 @@
 }
 .wta-offline-stat-label,
 .wta-settings-meta {
-  font-size: 9px;
+  font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.1em;
   color: var(--wta-text-dim);
 }
 .wta-offline-stat-val {
-  font-size: 16px;
+  font-size: 18px;
   font-feature-settings: "tnum";
   color: var(--wta-text);
 }
 .wta-offline-flavor {
-  font-size: 11px;
+  font-size: 13px;
   color: var(--wta-text-dim);
   margin: 0;
 }
@@ -994,7 +1005,7 @@
 .wta-settings-title {
   margin: 0 0 4px;
   color: var(--wta-mint);
-  font-size: 14px;
+  font-size: 16px;
   text-transform: uppercase;
   letter-spacing: 0.16em;
 }
@@ -1003,7 +1014,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  font-size: 12px;
+  font-size: 14px;
 }
 .wta-settings-hr {
   border: 0;
@@ -1017,7 +1028,7 @@
   padding: 8px 12px;
   border-radius: var(--wta-radius-sm);
   cursor: pointer;
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }

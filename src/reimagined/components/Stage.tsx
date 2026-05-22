@@ -85,13 +85,13 @@ export function Stage({ state, onManualWork }: Props) {
           ))}
         </g>
 
-        {/* Layer labels (very faint) */}
-        <TierLabel y={70}  text="The Veil" opacity={0.18} />
-        <TierLabel y={170} text="The Crown" opacity={0.22} />
-        <TierLabel y={250} text="Rainline / Horizon" opacity={0.32} />
-        <TierLabel y={350} text="The Risers" opacity={0.45} />
-        <TierLabel y={440} text="The Gears" opacity={0.62} />
-        <TierLabel y={540} text="The Works" opacity={0.9} highlight />
+        {/* Layer labels */}
+        <TierLabel y={70}  text="The Veil" opacity={0.34} />
+        <TierLabel y={170} text="The Crown" opacity={0.4} />
+        <TierLabel y={250} text="Rainline / Horizon" opacity={0.52} />
+        <TierLabel y={350} text="The Risers" opacity={0.64} />
+        <TierLabel y={440} text="The Gears" opacity={0.78} />
+        <TierLabel y={540} text="The Works" opacity={0.98} highlight />
 
         {/* Distant towers silhouette (Reaches/Crown) */}
         <g opacity="0.85">
@@ -355,9 +355,9 @@ function TierLabel({ y, text, opacity, highlight = false }: { y: number; text: s
         x="20"
         y={y}
         fontFamily="Inter, sans-serif"
-        fontSize={highlight ? 11 : 10}
-        letterSpacing="3"
-        fill={highlight ? "#84f7d5" : "#7d9aae"}
+        fontSize={highlight ? 13 : 12}
+        letterSpacing="2.4"
+        fill={highlight ? "#84f7d5" : "#b7cad8"}
       >
         {text.toUpperCase()}
       </text>

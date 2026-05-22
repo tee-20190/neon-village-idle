@@ -42,7 +42,7 @@ export function RefineryPanel({ state, dispatch }: Props) {
             const cfg = state.refinery[id];
             if (!unlocked) {
               return (
-                <div key={id} className="wta-recipe is-locked" style={{ opacity: 0.5 }}>
+                <div key={id} className="wta-recipe is-locked">
                   <div className="wta-card-row">
                     <span className="wta-card-title">{r.label}</span>
                     <span className="wta-card-meta">
