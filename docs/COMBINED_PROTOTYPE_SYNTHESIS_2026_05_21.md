@@ -94,6 +94,9 @@ current game baseline:
 - First-look correction on 2026-05-23 moved upgrades into the first Works
   viewport, delayed Refinery/allocation until route proof, and lowered the
   starting Scrap-to-Power allocation so upgrades remain the early priority.
+- Route Loop repair on 2026-05-23 made default automation climb to the strongest
+  affordable route instead of trapping on Sump Salvage Dive, and made Max Rate
+  refinery preserve route launch reserves before consuming Power into Light.
 
 ## Known Risks
 
@@ -121,7 +124,10 @@ current game baseline:
 - `npm.cmd run first-cycle:proof`: idle-leaning, moderate-active, and
   spam-active profiles reached first hire, refinery, first route
   afford/dispatch/return, first project, Light, Charge, Major Expedition,
-  and cycle-2 first route return with no missing milestones.
+  and cycle-2 first route return with no missing milestones. After the Route
+  Loop repair, Major Expedition readiness is `9:04` idle-leaning, `5:44`
+  moderate-active, and `5:29` spam-active, removing the previous active-player
+  slowdown.
 - `npm.cmd run balance:sim`: passed; existing long-run finite-cap, Watershed,
   B4a, and B4b proof windows remain inside target.
 - `npm.cmd run visual:qa`: 95 captures, 0 errors, 0 warnings, 0 console errors, 0 page errors.

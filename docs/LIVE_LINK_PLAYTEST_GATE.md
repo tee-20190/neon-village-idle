@@ -61,6 +61,11 @@ reference and is not the live-link target unless explicitly reopened.
 - `scripts/first-cycle-proof.ts` measures first hire, refinery, route afford/dispatch/return, first project, Light, Charge, Major Expedition, and cycle-2 route return across idle-leaning, moderate-active, and spam-active profiles.
 - Recorded local proof says `npm.cmd run test`, `npm.cmd run build`, `npm.cmd run balance:sim`, and `npm.cmd run visual:qa:reimagined` passed for the current reimagined baseline.
 - Fresh consolidation proof on 2026-05-22: `npm.cmd run first-cycle:proof` passed across idle-leaning, moderate-active, and spam-active profiles with no missing milestones.
+- Fresh Route Loop repair proof on 2026-05-23: `npm.cmd run first-cycle:proof`
+  passed across idle-leaning, moderate-active, and spam-active profiles with no
+  missing milestones; active profiles now reach Major Expedition before the
+  idle-leaning profile instead of being trapped by default Sump Dive looping and
+  Max Rate refinery Power starvation.
 - The remaining product risk is not missing simulator proof; it is blind-play evidence, especially active-vs-idle prestige feel, mobile Ascend readability, route-return payoff visibility, and whether Workbench/automation surfaces arrive too early.
 
 Remaining blockers before Feedback Friday: repeated valid Antigravity / Gemini 3.5 Flash surrogate first-cycle batches against the current reimagined build, any focused first-cycle cleanup those batches expose and Codex verifies, a deployed public no-login link, and a clean fresh-profile deployed-link smoke. Real human evidence remains stronger when available.

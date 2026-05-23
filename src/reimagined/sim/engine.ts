@@ -671,7 +671,10 @@ export function tick(state: GameState, dtMs: number, rng: RNG = Math.random): Ga
   next = runCharge(next, dtMs);
 
   if (next.automation.autoRoutes && next.projects.coil_ledger && !next.activeRoute) {
-    next = startRoute(next, next.automation.preferredRouteId);
+    const route = selectAutomatedRoute(next, true);
+    if (route) {
+      next = startRoute(next, route.id);
+    }
   }
 
   // Recompute Light soft-cap stage (informational)
@@ -702,15 +705,20 @@ function runRefinery(state: GameState, dtMs: number): GameState {
   const seconds = dtMs / 1000;
   let next = state;
   const rateMult = refineryRateMultiplier(next);
+  const reserve = routeReserveForAutomation(next);
   for (const [id, cfg] of Object.entries(next.refinery)) {
     if (!cfg.enabled) continue;
     const recipe = RECIPES[id];
     if (!recipe) continue;
-    if (next.r[recipe.inputResource] <= 0) continue;
+    const availableInput = Math.max(
+      0,
+      next.r[recipe.inputResource] - (reserve[recipe.inputResource] ?? 0)
+    );
+    if (availableInput <= 0) continue;
     const alloc = next.automation.autoRefinery ? 1 : cfg.allocation;
     // Max input we can use this tick
     const desiredInput = recipe.inputPerSec * rateMult * seconds * alloc;
-    const actualInput = Math.min(desiredInput, next.r[recipe.inputResource]);
+    const actualInput = Math.min(desiredInput, availableInput);
     if (actualInput <= 0) continue;
     const output =
       (actualInput / Math.max(0.0001, recipe.inputPerSec)) * recipe.outputPerSec;
@@ -735,6 +743,13 @@ function runRefinery(state: GameState, dtMs: number): GameState {
     };
   }
   return next;
+}
+
+function routeReserveForAutomation(state: GameState): Partial<Resources> {
+  if (!state.automation.autoRoutes || !state.projects.coil_ledger || state.activeRoute) {
+    return {};
+  }
+  return selectAutomatedRoute(state, false)?.cost ?? {};
 }
 
 function aggregateLightMult(state: GameState): number {
@@ -1252,6 +1267,34 @@ export function setPreferredRoute(state: GameState, routeId: string): GameState 
     ...state,
     automation: { ...state.automation, preferredRouteId: routeId }
   };
+}
+
+function selectAutomatedRoute(
+  state: GameState,
+  requireAffordable: boolean
+): RouteDef | null {
+  const preferred = ROUTES[state.automation.preferredRouteId];
+  if (preferred && preferred.id !== "sump_dive") {
+    const usable = requireAffordable
+      ? canStartRoute(state, preferred.id)
+      : isRouteUnlocked(state, preferred);
+    if (usable) return preferred;
+  }
+
+  for (let i = ROUTE_ORDER.length - 1; i >= 0; i -= 1) {
+    const route = ROUTES[ROUTE_ORDER[i]];
+    if (!route) continue;
+    const usable = requireAffordable
+      ? canStartRoute(state, route.id)
+      : isRouteUnlocked(state, route);
+    if (usable) return route;
+  }
+
+  if (!preferred) return null;
+  const usable = requireAffordable
+    ? canStartRoute(state, preferred.id)
+    : isRouteUnlocked(state, preferred);
+  return usable ? preferred : null;
 }
 
 export function routeSpeedMultiplier(state: GameState): number {

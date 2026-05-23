@@ -250,6 +250,46 @@ describe("routes and projects", () => {
     expect(s.automation.autoRoutes).toBe(true);
   });
 
+  it("route loop promotes the default route to the strongest affordable route", () => {
+    let s = initialState();
+    s = {
+      ...s,
+      r: { ...s.r, scrap: 200, power: 80, light: 30, height: 50, insight: 10 },
+      projects: { ...s.projects, coil_ledger: true },
+      automation: { ...s.automation, autoRoutes: true, preferredRouteId: "sump_dive" }
+    };
+
+    s = tick(s, 1000, defaultRng(1));
+
+    expect(s.activeRoute?.routeId).toBe("riser_echo");
+  });
+
+  it("max-rate refinery preserves launch resources for route loop", () => {
+    let s = initialState();
+    s = {
+      ...s,
+      r: { ...s.r, scrap: 200, power: 18, height: 12, insight: 6 },
+      projects: { ...s.projects, pumphouse_clock: true, coil_ledger: true },
+      automation: {
+        ...s.automation,
+        autoRefinery: true,
+        autoRoutes: true,
+        preferredRouteId: "gear_stair"
+      },
+      refinery: {
+        ...s.refinery,
+        power_to_light: {
+          ...s.refinery.power_to_light,
+          enabled: true
+        }
+      }
+    };
+
+    s = tick(s, 1000, defaultRng(1));
+
+    expect(s.activeRoute?.routeId).toBe("gear_stair");
+  });
+
   it("builds a project by spending route rewards", () => {
     let s = initialState();
     s = { ...s, r: { ...s.r, power: 40, insight: 4 } };

@@ -2,7 +2,7 @@
 
 **Single entry point for the Neon Village docs tree.** Read this first; every other doc is reachable from here.
 
-Last updated: 2026-05-23 (**OFFICIAL CURRENT STATE:** the combined **What Turns Above** prototype is now the game baseline. Default runtime enters `src/reimagined/App.tsx` through `src/main.tsx`; the previous app is legacy reference through `?legacy=1`. Current accepted commits run through `b1c4034`: `adfb343` integrated the combined prototype, `1f8b22d` fixed readability, `b909f55` stabilized next-action guidance, `865c48d` fixed first-cycle playtest blockers, and `b1c4034` promoted the current Gearwell first-cycle state. The 2026-05-22/23 first-cycle overhaul plus Gearwell Visual Identity Proof is the current working-tree proof pass: clearer opening, above-the-fold upgrades, post-route low-allocation Refinery, measured route return payoff, truthful Light/Charge/Ascend copy, Charge-route Next Action steering, real cycle-2 speed hooks, runtime mounts for the title art, Pumphouse panel plate, and route-return raster backplate, and a Stage that visibly reacts to crank, fixers, refinery, routes, route-return handoffs, rigs, projects, Charge, ascent readiness, and cycle memory. Treat [`COMBINED_PROTOTYPE_SYNTHESIS_2026_05_21.md`](COMBINED_PROTOTYPE_SYNTHESIS_2026_05_21.md) as the current-state record. Older B5, command-console, walking-hub, and live-link docs remain reference/history unless explicitly reopened. The immediate gate is high-volume Antigravity / Gemini 3.5 Flash first-cycle surrogate playtesting plus Codex-verified focused feel, balance, readability, and UX fixes; real human evidence remains stronger when available.)
+Last updated: 2026-05-23 (**OFFICIAL CURRENT STATE:** the combined **What Turns Above** prototype is now the game baseline. Default runtime enters `src/reimagined/App.tsx` through `src/main.tsx`; the previous app is legacy reference through `?legacy=1`. Current accepted commits run through `937068a`: `adfb343` integrated the combined prototype, `1f8b22d` fixed readability, `b909f55` stabilized next-action guidance, `865c48d` fixed first-cycle playtest blockers, `b1c4034` promoted the current Gearwell first-cycle state, and `937068a` fixed first-cycle upgrade and Refinery pacing. The 2026-05-22/23 first-cycle overhaul plus Gearwell Visual Identity Proof is the current working-tree proof pass: clearer opening, above-the-fold upgrades, post-route low-allocation Refinery, Route Loop escalation to stronger affordable routes, Max Rate refinery route-resource reserves, measured route return payoff, truthful Light/Charge/Ascend copy, Charge-route Next Action steering, real cycle-2 speed hooks, runtime mounts for the title art, Pumphouse panel plate, and route-return raster backplate, and a Stage that visibly reacts to crank, fixers, refinery, routes, route-return handoffs, rigs, projects, Charge, ascent readiness, and cycle memory. Treat [`COMBINED_PROTOTYPE_SYNTHESIS_2026_05_21.md`](COMBINED_PROTOTYPE_SYNTHESIS_2026_05_21.md) as the current-state record. Older B5, command-console, walking-hub, and live-link docs remain reference/history unless explicitly reopened. The immediate gate is high-volume Antigravity / Gemini 3.5 Flash first-cycle surrogate playtesting plus Codex-verified focused feel, balance, readability, and UX fixes; real human evidence remains stronger when available.)
 
 ---
 
@@ -20,9 +20,8 @@ That trio plus this index is the load-bearing product surface. For Codex executi
 ## Current official state (2026-05-23)
 
 The current playable game is the combined What Turns Above prototype on `main`,
-accepted through `b1c4034`, with the current working tree carrying the
-2026-05-23 owner first-look correction for upgrade visibility and Refinery
-timing.
+accepted through `937068a`, with the current working tree carrying the
+2026-05-23 Route Loop / Max Rate refinery repair.
 
 The code baseline is:
 
@@ -41,7 +40,8 @@ Light, Charge, Cogs, Major Expedition prestige,
 offline progress, migration from legacy prototype keys, settings/reduced motion,
 Stats, readability cleanup, stabilized next-action guidance, route-return
 summary cards and physical Stage handoff, Charge-route Next Action steering,
-equipment/rig/project compare previews, reset confirmation,
+Route Loop escalation to stronger affordable routes, Max Rate refinery reserves
+for route launch costs, equipment/rig/project compare previews, reset confirmation,
 early tab simplification, crank anti-spam tuning, a real Turns Above cycle-2
 speed hook, the full optional Workbench / Calibration Layer with five short
 puzzles, capped route-local speed/quality/choice/stability/preview outcomes,
