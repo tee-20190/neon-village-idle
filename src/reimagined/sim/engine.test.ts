@@ -546,6 +546,49 @@ describe("next action guidance", () => {
     expect(getNextActionTarget(s).targetId).toBe("ascend-ready");
   });
 
+  it("points first Charge guidance at Gear Stair Survey instead of passive waiting", () => {
+    const s = {
+      ...dismissTitle(initialState()),
+      r: {
+        ...initialState().r,
+        scrap: 35,
+        power: 10,
+        height: 12,
+        insight: 2,
+        charge: 1
+      },
+      projects: { ...initialState().projects, pumphouse_clock: true }
+    };
+    const objective = getNextActionTarget(s);
+
+    expect(objective.panel).toBe("routes");
+    expect(objective.targetId).toBe("route-gear_stair");
+    expect(objective.text).toContain("Gear Stair Survey is the next Charge route.");
+    expect(objective.text).toContain("passive Light is only supplemental");
+  });
+
+  it("points later Charge guidance at the highest unlocked Charge route", () => {
+    const s = {
+      ...dismissTitle(initialState()),
+      r: {
+        ...initialState().r,
+        scrap: 140,
+        power: 60,
+        light: 24,
+        height: 46,
+        insight: 7,
+        charge: 20
+      },
+      projects: { ...initialState().projects, pumphouse_clock: true }
+    };
+    const objective = getNextActionTarget(s);
+
+    expect(objective.panel).toBe("routes");
+    expect(objective.targetId).toBe("route-riser_echo");
+    expect(objective.text).toContain("Riser Echo Run is the higher Charge route.");
+    expect(objective.text).toContain("+42 Charge");
+  });
+
   it("does not reuse stale route-return guidance after ascension", () => {
     const s = applyQaState("post-ascension");
 
@@ -557,6 +600,12 @@ describe("next action guidance", () => {
 describe("reimagined QA states", () => {
   it("can boot deterministic title, route-returned, and cycle-2 surfaces", () => {
     expect(applyQaState("title").hasSeenTitle).toBe(false);
+    expect(getNextActionTarget(applyQaState("charge-guidance")).targetId).toBe(
+      "route-gear_stair"
+    );
+    expect(getNextActionTarget(applyQaState("hire-ready")).targetId).toBe(
+      "upgrade-fixer_slot"
+    );
     expect(applyQaState("route-returned").lastRouteReturn?.routeLabel).toBe(
       "Sump Salvage Dive"
     );

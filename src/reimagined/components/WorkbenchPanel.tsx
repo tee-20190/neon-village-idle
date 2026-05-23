@@ -29,6 +29,11 @@ import type {
 import { fmtDuration } from "../format";
 import type { GameAction } from "../useGame";
 
+const GEARWELL_PUMPHOUSE_PANEL_URL = new URL(
+  "../../../visuals/generated/runtime/gearwell_pumphouse_panel_1280.webp",
+  import.meta.url
+).href;
+
 interface Props {
   state: GameState;
   dispatch: (action: GameAction) => void;
@@ -85,6 +90,8 @@ export function WorkbenchPanel({
             </div>
             <RouteStatus state={state} />
           </div>
+
+          <PumphouseVisualPlate />
 
           <PuzzleTabs
             calibration={calibration}
@@ -196,6 +203,23 @@ export function WorkbenchPanel({
           <WorkbenchLedger state={state} />
         </aside>
       </section>
+    </div>
+  );
+}
+
+function PumphouseVisualPlate() {
+  return (
+    <div
+      className="wta-pumphouse-plate"
+      data-region="pumphouse-visual-plate"
+      role="img"
+      aria-label="Pumphouse interior visual plate"
+    >
+      <img src={GEARWELL_PUMPHOUSE_PANEL_URL} alt="" aria-hidden="true" loading="lazy" />
+      <div className="wta-pumphouse-plate-label" aria-hidden="true">
+        <span>Pumphouse</span>
+        <strong>Pressure bench under The Works</strong>
+      </div>
     </div>
   );
 }

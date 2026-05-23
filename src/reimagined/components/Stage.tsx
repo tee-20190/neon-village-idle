@@ -21,6 +21,10 @@ const ROUTE_X = 344;
 const ROUTE_TOP = 104;
 const ROUTE_BASE = 558;
 const ROUTE_TRAVEL = ROUTE_BASE - ROUTE_TOP;
+const GEARWELL_ROUTE_RETURN_BACKPLATE_URL = new URL(
+  "../../../visuals/generated/runtime/gearwell_route_return_backplate_1280.webp",
+  import.meta.url
+).href;
 
 export function Stage({
   state,
@@ -114,10 +118,14 @@ export function Stage({
             <stop offset="60%" stopColor="rgba(0,0,0,0)" />
             <stop offset="100%" stopColor="rgba(0,0,0,0.58)" />
           </radialGradient>
+          <clipPath id="routeReturnBackplateClip">
+            <rect x="34" y="80" width="368" height="236" rx="10" />
+          </clipPath>
         </defs>
 
         <rect x="0" y="0" width="480" height="640" fill="url(#skyFade)" />
         <UpperMystery state={state} />
+        {showReturnEvent && <RouteReturnBackplate />}
         <TierLabels />
 
         {visualPhase === "ascendReady" && (
@@ -151,6 +159,13 @@ export function Stage({
 
         <WorksFloor model={model} state={state} fixerDots={fixerDots} />
 
+        {showReturnEvent && (
+          <>
+            <RouteReturnHandoff model={model} />
+            <RouteReturnStamp model={model} />
+          </>
+        )}
+
         {(visualPhase === "cycleMemory" || model.turnsAbove > 0 || model.cogSeals > 0) && (
           <CycleMemoryMarks model={model} />
         )}
@@ -180,6 +195,34 @@ export function Stage({
         </button>
       ) : null}
     </div>
+  );
+}
+
+function RouteReturnBackplate() {
+  return (
+    <g
+      className="wta-route-return-backplate"
+      data-region="route-return-backplate"
+      aria-hidden="true"
+      clipPath="url(#routeReturnBackplateClip)"
+    >
+      <image
+        href={GEARWELL_ROUTE_RETURN_BACKPLATE_URL}
+        x="34"
+        y="80"
+        width="368"
+        height="236"
+        preserveAspectRatio="xMidYMid slice"
+      />
+      <rect x="34" y="80" width="368" height="236" fill="rgba(4, 8, 14, 0.38)" />
+      <path
+        d="M 54 300 C 138 276 235 286 384 102"
+        fill="none"
+        stroke="#84f7d5"
+        strokeWidth="1"
+        opacity="0.24"
+      />
+    </g>
   );
 }
 

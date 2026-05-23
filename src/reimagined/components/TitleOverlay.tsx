@@ -2,9 +2,19 @@ interface Props {
   onEnter: () => void;
 }
 
+const GEARWELL_WORKS_TITLE_URL = new URL(
+  "../../../visuals/generated/runtime/gearwell_works_title_1280.webp",
+  import.meta.url
+).href;
+
 export function TitleOverlay({ onEnter }: Props) {
   return (
     <div className="wta-title-overlay">
+      <div
+        className="wta-title-art"
+        aria-hidden="true"
+        style={{ backgroundImage: `url(${GEARWELL_WORKS_TITLE_URL})` }}
+      />
       <div className="wta-title-gearwell-trace" aria-hidden="true">
         <span />
         <span />

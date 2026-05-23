@@ -17,6 +17,11 @@ export function ChargePanel({ state }: Props) {
           Charge hits {ASCEND_CHARGE_THRESHOLD}, pair it with enough Height and
           Insight to begin the Major Expedition.
         </p>
+        <p>
+          Routes are the main way to fill this meter: Gear Stair Survey and
+          higher routes bring direct Charge, Height, and Insight. Passive Light
+          pressure is supplemental.
+        </p>
         <div className="wta-ascend-meter">
           <div style={{ width: `${pct}%` }} />
         </div>

@@ -1,7 +1,9 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import ReimaginedApp from "../App";
 import { AscendPanel } from "./AscendPanel";
+import { ChargePanel } from "./ChargePanel";
 import { RefineryPanel } from "./RefineryPanel";
 import { ResourceBar } from "./ResourceBar";
 import { RoutePanel } from "./RoutePanel";
@@ -16,9 +18,11 @@ import {
   manualWork,
   startRoute
 } from "../sim/engine";
+import { clearSave, saveState } from "../sim/save";
 
 afterEach(() => {
   cleanup();
+  clearSave();
 });
 
 describe("first-cycle cleanup truthfulness", () => {
@@ -180,6 +184,44 @@ describe("first-cycle cleanup truthfulness", () => {
     expect(button.disabled).toBe(true);
   });
 
+  it("explains that routes are the main Major Expedition Charge path", () => {
+    render(
+      <ChargePanel
+        state={{
+          ...initialState(),
+          r: { ...initialState().r, charge: 12, light: 1 },
+          rates: { ...initialState().rates, charge: 0.09 }
+        }}
+      />
+    );
+
+    expect(screen.getByText(/Routes are the main way to fill this meter/)).toBeTruthy();
+    expect(screen.getByText(/Passive Light pressure is supplemental/)).toBeTruthy();
+  });
+
+  it("scrolls the Next Action target's primary control into view", async () => {
+    const scrollIntoView = vi.fn();
+    Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
+      configurable: true,
+      value: scrollIntoView
+    });
+    saveState({
+      ...dismissTitle(initialState()),
+      r: { ...initialState().r, scrap: 8 },
+      activePanel: "works"
+    });
+
+    render(<ReimaginedApp />);
+    fireEvent.click(screen.getByRole("button", { name: /Hire another Fixer/ }));
+
+    await waitFor(() => expect(scrollIntoView).toHaveBeenCalled());
+    const target = document.querySelector<HTMLElement>(
+      '[data-objective-target="upgrade-fixer_slot"] .is-primary-action'
+    );
+    expect(target).toBeTruthy();
+    expect(scrollIntoView.mock.contexts[0]).toBe(target);
+  });
+
   it("mounts the Workbench pressure tune and dispatches a real calibration action", () => {
     let state = dismissTitle(initialState());
     state = { ...state, r: { ...state.r, scrap: 100, power: 20 } };
@@ -245,15 +287,19 @@ describe("first-cycle cleanup truthfulness", () => {
     expect(container.querySelector(".wta-stage")?.getAttribute("data-phase")).toBe("routeReady");
   });
 
-  it("keeps route-return copy in the topbar notice instead of a Stage card", () => {
+  it("keeps the route-return backplate, stamp, and handoff behind the notice while open", () => {
     let state = dismissTitle(initialState());
     state = { ...state, r: { ...state.r, scrap: 100, power: 20 } };
     state = completeRoute(startRoute(state, "sump_dive"));
 
     const { container } = render(<Stage state={state} showRouteReturnEvent />);
 
-    expect(container.querySelector('[data-region="route-return-stamp"]')).toBeNull();
-    expect(container.querySelector('[data-region="route-return-handoff"]')).toBeNull();
+    const backplate = container.querySelector('[data-region="route-return-backplate"] image');
+    expect(backplate?.getAttribute("href")).toContain(
+      "gearwell_route_return_backplate_1280.webp"
+    );
+    expect(container.querySelector('[data-region="route-return-stamp"]')).not.toBeNull();
+    expect(container.querySelector('[data-region="route-return-handoff"]')).not.toBeNull();
     expect(container.querySelector('[data-region="route-return-flash"]')).not.toBeNull();
     expect(container.querySelector(".wta-stage")?.getAttribute("data-phase")).toBe("routeReturned");
   });

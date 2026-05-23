@@ -2109,11 +2109,16 @@ export function getNextActionTarget(state: GameState): NextActionTarget {
     };
   }
 
+  const chargeRouteObjective = bestChargeRouteObjective(state);
+  if (chargeRouteObjective) return chargeRouteObjective;
+
   const routeId = bestStartableRouteId(state);
   if (routeId) {
     const route = ROUTES[routeId];
     return {
-      text: `${route.label} is affordable. Dispatch it for Height and Insight.`,
+      text: route.reward.charge
+        ? `${route.label} is affordable. Dispatch it for Charge, Height, and Insight.`
+        : `${route.label} is affordable. Dispatch it for Height and Insight.`,
       cta: "Dispatch route",
       panel: "routes",
       targetId: `route-${routeId}`,
@@ -2208,6 +2213,82 @@ function bestStartableRouteId(state: GameState): string | null {
   return null;
 }
 
+function bestChargeRouteObjective(state: GameState): NextActionTarget | null {
+  if (state.r.charge <= 0 || canAscend(state)) return null;
+  const routeId = bestChargeRouteId(state);
+  if (!routeId) return null;
+  const route = ROUTES[routeId];
+  if (!route) return null;
+
+  const chargeLabel =
+    routeId === "gear_stair" ? "next Charge route" : "higher Charge route";
+  const targetId = `route-${routeId}`;
+  const rewardCharge = Math.floor(route.reward.charge ?? 0);
+
+  if (canStartRoute(state, routeId)) {
+    return {
+      text: `${route.label} is the ${chargeLabel}. Dispatch it for +${rewardCharge} Charge plus Height and Insight.`,
+      cta: "Dispatch route",
+      panel: "routes",
+      targetId,
+      priority: "route",
+      tone: "ready"
+    };
+  }
+
+  if (!isRouteUnlocked(state, route)) {
+    const resource = route.unlockResource;
+    const missing =
+      resource === null
+        ? ""
+        : ` Build ${resource} to ${route.unlockAmount} first.`;
+    return {
+      text: `${route.label} is the ${chargeLabel}.${missing} Routes, not passive Light, fill the Major Expedition meter.`,
+      cta: "Open Routes",
+      panel: "routes",
+      targetId,
+      priority: "route",
+      tone: "normal"
+    };
+  }
+
+  return {
+    text: `${route.label} is the ${chargeLabel}. Bank ${missingCostText(state, route.cost)}, then dispatch it; passive Light is only supplemental.`,
+    cta: "Open Routes",
+    panel: "routes",
+    targetId,
+    priority: "route",
+    tone: "normal"
+  };
+}
+
+function bestChargeRouteId(state: GameState): string | null {
+  const chargeRoutes = ROUTE_ORDER.filter(
+    (id) => (ROUTES[id]?.reward.charge ?? 0) > 0
+  );
+  for (let i = chargeRoutes.length - 1; i >= 0; i--) {
+    const id = chargeRoutes[i];
+    const route = ROUTES[id];
+    if (route && isRouteUnlocked(state, route)) return id;
+  }
+  return chargeRoutes[0] ?? null;
+}
+
+function missingCostText(state: GameState, cost: Partial<Resources>): string {
+  const missing = Object.entries(cost)
+    .map(([resource, amount]) => {
+      const need = amount ?? 0;
+      const have = state.r[resource as ResourceId] ?? 0;
+      return { resource, missing: Math.max(0, need - have) };
+    })
+    .filter((line) => line.missing > 0);
+
+  if (missing.length === 0) return "the route cost";
+  return missing
+    .map((line) => `${Math.ceil(line.missing)} ${line.resource}`)
+    .join(" and ");
+}
+
 function toRoman(n: number): string {
   const romans: [number, string][] = [
     [10, "X"],
@@ -2272,6 +2353,31 @@ export function applyQaState(id: string): GameState {
           }
         }
       : routeState;
+  }
+
+  if (id === "hire-ready") {
+    return {
+      ...base,
+      r: { ...base.r, scrap: 8 },
+      activePanel: "works"
+    };
+  }
+
+  if (id === "charge-guidance") {
+    return {
+      ...base,
+      r: {
+        ...base.r,
+        scrap: 35,
+        power: 10,
+        height: 12,
+        insight: 2,
+        charge: 1
+      },
+      projects: { ...base.projects, pumphouse_clock: true },
+      activePanel: "works",
+      firstPrompts: { ...base.firstPrompts, routes: true }
+    };
   }
 
   if (id === "route-returned") {

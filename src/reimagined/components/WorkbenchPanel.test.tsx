@@ -39,6 +39,21 @@ describe("WorkbenchPanel full calibration UI", () => {
     expect(next.activeRoute?.calibration.sessions[0].puzzleType).toBe("charge_routing");
   });
 
+  it("mounts the promoted Pumphouse visual derivative without replacing controls", () => {
+    const state = workbenchState();
+    const { container } = render(<WorkbenchPanel state={state} dispatch={vi.fn()} />);
+
+    const plate = container.querySelector<HTMLElement>(
+      '[data-region="pumphouse-visual-plate"]'
+    );
+    const image = plate?.querySelector<HTMLImageElement>("img");
+
+    expect(plate).toBeTruthy();
+    expect(image?.getAttribute("src")).toContain("gearwell_pumphouse_panel_1280.webp");
+    expect(screen.getByRole("tab", { name: /Pressure Stabilizer/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Apply Calibration" })).toBeTruthy();
+  });
+
   it("keeps abandon non-punitive", () => {
     const state = workbenchState();
     const dispatch = vi.fn();

@@ -31,10 +31,14 @@ export default function ReimaginedApp() {
     dismissOfflineReport
   } = useGame();
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [highlightTargetId, setHighlightTargetId] = useState<string | null>(null);
+  const [objectivePulse, setObjectivePulse] = useState<{
+    targetId: string;
+    nonce: number;
+  } | null>(null);
   const [dismissedRouteReturnKey, setDismissedRouteReturnKey] = useState<string | null>(null);
   const [routeReturnNoticeOpen, setRouteReturnNoticeOpen] = useState(false);
   const objective = useMemo(() => getNextActionTarget(state), [state]);
+  const highlightTargetId = objectivePulse?.targetId ?? null;
   const routeReturnKey = state.lastRouteReturn
     ? `${state.lastRouteReturn.routeId}:${state.lastRouteReturn.completedCount}`
     : null;
@@ -79,7 +83,10 @@ export default function ReimaginedApp() {
   };
   const openObjectiveTarget = () => {
     if (objective.panel === "routes") dismissRouteReturnNotice();
-    setHighlightTargetId(objective.targetId);
+    setObjectivePulse((current) => ({
+      targetId: objective.targetId,
+      nonce: (current?.nonce ?? 0) + 1
+    }));
     dispatch((s) => setPanel(s, objective.panel));
   };
   const openRoutesFromNotice = () => {
@@ -88,20 +95,39 @@ export default function ReimaginedApp() {
   };
 
   useEffect(() => {
-    if (!highlightTargetId) return;
-    const frame = window.requestAnimationFrame(() => {
+    if (!objectivePulse) return;
+    let cancelled = false;
+    const timers: number[] = [];
+    const scrollTargetIntoView = () => {
+      if (cancelled) return false;
       const target = Array.from(
         document.querySelectorAll<HTMLElement>("[data-objective-target]")
-      ).find((element) => element.dataset.objectiveTarget === highlightTargetId);
-      target?.scrollIntoView({ block: "center", inline: "nearest", behavior: "smooth" });
-      target?.focus?.({ preventScroll: true });
+      ).find((element) => element.dataset.objectiveTarget === objectivePulse.targetId);
+      if (!target) return false;
+      const actionTarget =
+        target.querySelector<HTMLElement>(".is-primary-action") ?? target;
+      actionTarget.scrollIntoView({
+        block: "center",
+        inline: "nearest",
+        behavior: "smooth"
+      });
+      target.focus?.({ preventScroll: true });
+      return true;
+    };
+    const frame = window.requestAnimationFrame(() => {
+      if (scrollTargetIntoView()) return;
+      for (const delay of [80, 180, 320]) {
+        timers.push(window.setTimeout(scrollTargetIntoView, delay));
+      }
     });
-    const timeout = window.setTimeout(() => setHighlightTargetId(null), 1600);
+    const timeout = window.setTimeout(() => setObjectivePulse(null), 1600);
     return () => {
+      cancelled = true;
       window.cancelAnimationFrame(frame);
       window.clearTimeout(timeout);
+      timers.forEach((timer) => window.clearTimeout(timer));
     };
-  }, [highlightTargetId, state.activePanel]);
+  }, [objectivePulse, state.activePanel]);
 
   return (
     <div className="wta-root">

@@ -1,9 +1,19 @@
 # Route Return Visual Pass - 2026-05-22
 
+## Salvage Update
+
+A later Gearwell salvage pass promoted a text-safe crop derivative from the same
+Gemini reference:
+`visuals/generated/runtime/gearwell_route_return_backplate_1280.webp`. The
+direct square source remains rejected for direct mount because the manifest
+paper contains generated scribble text. The derivative is mounted only as a
+Stage backplate behind the existing route-return flash, handoff, stamp, reward
+bundle, and route-memory grammar.
+
 ## Verdict
 
 Route return now reads as a physical Stage event in the existing React/SVG
-Gearwell grammar. No Gemini raster was mounted.
+Gearwell grammar.
 
 The reviewed Gemini route-return image remains reference material only. It is a
 square opaque PNG with generated scribble text, so mounting it would weaken the
@@ -30,10 +40,10 @@ mark, and reduced-motion-safe still visibility.
 - `src/reimagined/style.css` gives the route-return phase its own amber/mint
   posture and animation hooks while existing reduced-motion rules leave all
   SVG elements visible as a still state.
-- No new art pipeline, Phaser surface, generated text, sim rule, resource, or
-  backend was added.
-- No file was exported under `visuals/generated/runtime/` because no runtime
-  raster was mounted.
+- No Phaser surface, generated text, sim rule, resource, or backend was added.
+- The later salvage pass exported
+  `visuals/generated/runtime/gearwell_route_return_backplate_1280.webp` from a
+  crop that removes the generated-text manifest paper.
 
 ## Visual Evidence
 
