@@ -1,7 +1,13 @@
 import "./style.css";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useGame } from "./useGame";
-import { dismissTitle, getNextActionTarget, manualWork, setPanel } from "./sim/engine";
+import {
+  clearRouteReturn,
+  dismissTitle,
+  getNextActionTarget,
+  manualWork,
+  setPanel
+} from "./sim/engine";
 import { Stage } from "./components/Stage";
 import { ResourceBar } from "./components/ResourceBar";
 import { Tabs } from "./components/Tabs";
@@ -93,6 +99,10 @@ export default function ReimaginedApp() {
     dismissRouteReturnNotice();
     dispatch((s) => setPanel(s, "routes"));
   };
+  const clearRouteReturnFromNotice = () => {
+    dismissRouteReturnNotice();
+    dispatch((s) => clearRouteReturn(s));
+  };
 
   useEffect(() => {
     if (!objectivePulse) return;
@@ -138,6 +148,7 @@ export default function ReimaginedApp() {
         routeReturnNoticeOpen={routeReturnNoticeOpen}
         routeReturnSummary={state.lastRouteReturn}
         onDismissRouteReturn={dismissRouteReturnNotice}
+        onClearRouteReturn={clearRouteReturnFromNotice}
         onOpenRoutes={openRoutesFromNotice}
       />
       <Stage

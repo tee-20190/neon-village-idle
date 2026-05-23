@@ -50,11 +50,12 @@ describe("WTA sim - initial state", () => {
     expect(s.fixers[0].name).toBe("Tib");
     expect(s.r.scrap).toBe(0);
     expect(s.hasSeenTitle).toBe(false);
-    expect(s.v).toBe(4);
+    expect(s.v).toBe(5);
     expect(s.cycle).toBe(1);
     expect(s.settings.reducedMotion).toBe(false);
     expect(s.rigs.inventoryIds).toContain("lanternGovernor");
     expect(s.workbench.operator.callsign).toBe("Kettle-9");
+    expect(s.refinery.scrap_to_power.allocation).toBe(0.2);
   });
 });
 
@@ -394,7 +395,7 @@ describe("save / load", () => {
     clearSave();
   });
 
-  it("migrates the v1 combined prototype key into schema v4", () => {
+  it("migrates the v1 combined prototype key into schema v5", () => {
     clearSave();
     const legacy = {
       ...initialState(),
@@ -406,7 +407,7 @@ describe("save / load", () => {
     localStorage.setItem("wta_combined_prototype_v1", JSON.stringify(legacy));
     const loaded = loadState();
     expect(loaded).not.toBeNull();
-    expect(loaded!.v).toBe(4);
+    expect(loaded!.v).toBe(5);
     expect(loaded!.r.scrap).toBe(77);
     expect(loaded!.settings.sound).toBe(true);
     expect(loaded!.ascension.turns).toBe(0);
@@ -467,11 +468,11 @@ describe("next action guidance", () => {
     expect(getNextAction(s)).toBe("Hire another Fixer to parallelize The Works.");
   });
 
-  it("keeps the early refinery objective stable as fixers cycle", () => {
+  it("keeps the early upgrade objective stable as fixers cycle", () => {
     const base = dismissTitle(initialState());
     const idle = {
       ...base,
-      r: { ...base.r, scrap: 12 },
+      r: { ...base.r, scrap: 20 },
       fixers: [
         {
           ...base.fixers[0],
@@ -500,9 +501,21 @@ describe("next action guidance", () => {
     };
 
     expect(getNextAction(idle)).toBe(
-      "Bank 25 Scrap for the Refinery; keep fixers dispatched while the crank fills gaps."
+      "Hire Fixer is affordable. Buy upgrades before routing more economy through systems."
     );
     expect(getNextAction(busy)).toBe(getNextAction(idle));
+  });
+
+  it("does not point fresh players at Refinery before first route proof", () => {
+    const s = {
+      ...dismissTitle(initialState()),
+      r: { ...initialState().r, scrap: 80, power: 3 }
+    };
+    const objective = getNextActionTarget(s);
+
+    expect(objective.panel).toBe("works");
+    expect(objective.targetId).not.toBe("recipe-scrap_to_power");
+    expect(objective.text).toContain("Hire another Fixer");
   });
 
   it("routes a fresh return to reward review before gear inspection", () => {

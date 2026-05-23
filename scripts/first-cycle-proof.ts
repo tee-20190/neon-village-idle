@@ -89,7 +89,7 @@ const PROFILES: Profile[] = [
     label: "Idle leaning",
     clickEveryMs: 12_000,
     targetFixers: 2,
-    refineryAllocation: 0.45,
+    refineryAllocation: 0.2,
     maxMs: 75 * 60_000
   },
   {
@@ -97,7 +97,7 @@ const PROFILES: Profile[] = [
     label: "Moderate active",
     clickEveryMs: 4_000,
     targetFixers: 3,
-    refineryAllocation: 0.55,
+    refineryAllocation: 0.2,
     maxMs: 75 * 60_000
   },
   {
@@ -105,7 +105,7 @@ const PROFILES: Profile[] = [
     label: "Spam active",
     clickEveryMs: 500,
     targetFixers: 3,
-    refineryAllocation: 0.55,
+    refineryAllocation: 0.2,
     maxMs: 75 * 60_000
   }
 ];
@@ -306,7 +306,11 @@ function manageRefinery(
 ): GameState {
   let next = state;
   const scrapLine = RECIPES.scrap_to_power;
-  if (scrapLine && next.r.scrap >= scrapLine.unlockAmount) {
+  if (
+    scrapLine &&
+    next.lifetime.routes > 0 &&
+    next.r[scrapLine.unlockResource ?? "scrap"] >= scrapLine.unlockAmount
+  ) {
     mark("refinery-unlocked", "Refinery unlocked", elapsed);
     if (!next.refinery.scrap_to_power.enabled) {
       next = setRecipeAllocation(next, "scrap_to_power", profile.refineryAllocation);

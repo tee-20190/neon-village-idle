@@ -43,7 +43,7 @@ current game baseline:
 - Route/expedition progression as a distinct timed layer.
 - Height and Insight as route resources that matter to prestige readiness.
 - Project infrastructure with cycle-level unlocks.
-- Preferred-route scripting and Auto-Routes.
+- Preferred-route scripting and Route Loop automation.
 - Loadout frame save/apply controls.
 - Stage feedback for active route progress and route-derived climb metrics.
 
@@ -91,11 +91,14 @@ current game baseline:
   flashes, a manifest/stamp card appears, reward bundles cross a handoff rail,
   and the newest route-memory mark is stamped into the spine. Reduced-motion
   mode keeps those event parts visible as a still state.
+- First-look correction on 2026-05-23 moved upgrades into the first Works
+  viewport, delayed Refinery/allocation until route proof, and lowered the
+  starting Scrap-to-Power allocation so upgrades remain the early priority.
 
 ## Known Risks
 
 - Balance is playable-prototype tuned, not long-run economy tuned.
-- Route automation is intentionally simple: it starts the preferred affordable route when the Coil Ledger is built and Auto-Routes is on.
+- Route Loop automation is intentionally simple: it starts the preferred affordable route when the Coil Ledger is built and Route Loop is on.
 - The reimagined prototype has no Phaser ownership yet; the stage is SVG/React. Legacy remains available through `?legacy=1`.
 - First-cycle proof is now repeatable, but it is still a simulator and browser
   smoke pass. Human playtest must decide whether the new 8-37 minute first

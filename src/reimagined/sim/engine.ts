@@ -75,7 +75,7 @@ import type {
   WorkbenchMemoryChoiceId
 } from "./types";
 
-export const CURRENT_SCHEMA = 4;
+export const CURRENT_SCHEMA = 5;
 
 export interface NextActionTarget {
   text: string;
@@ -92,6 +92,7 @@ export interface NextActionTarget {
     | "route"
     | "workshop"
     | "hire"
+    | "upgrade"
     | "refinery"
     | "crank"
     | "wait"
@@ -179,8 +180,8 @@ export function initialState(): GameState {
     lastRouteReturn: null,
     workbench: createInitialWorkbenchState(),
     refinery: {
-      scrap_to_power: { enabled: false, allocation: 0.5 },
-      power_to_light: { enabled: false, allocation: 0.5 }
+      scrap_to_power: { enabled: false, allocation: 0.2 },
+      power_to_light: { enabled: false, allocation: 0.25 }
     },
     lightCapStage: 0,
     charging: true,
@@ -1917,13 +1918,17 @@ function updatePrompts(state: GameState): GameState {
       ])
     };
   }
-  if (!s.firstPrompts.refinery && s.r.scrap >= PROMPT_THRESHOLDS.refinery.amount) {
+  if (
+    !s.firstPrompts.refinery &&
+    s.lifetime.routes > 0 &&
+    s.r.scrap >= PROMPT_THRESHOLDS.refinery.amount
+  ) {
     s = {
       ...s,
       firstPrompts: { ...s.firstPrompts, refinery: true },
       log: trimLog([
         ...s.log,
-        makeLog("milestone", "Refinery unlocked. Convert Scrap to Power.", s.t)
+        makeLog("milestone", "Refinery unlocked from route proof. Convert spare Scrap to Power.", s.t)
       ])
     };
   }
@@ -2112,6 +2117,20 @@ export function getNextActionTarget(state: GameState): NextActionTarget {
   const chargeRouteObjective = bestChargeRouteObjective(state);
   if (chargeRouteObjective) return chargeRouteObjective;
 
+  if (state.r.scrap >= 8 && state.fixers.length < 2) {
+    return {
+      text: "Hire another Fixer to parallelize The Works.",
+      cta: "Hire Fixer",
+      panel: "works",
+      targetId: "upgrade-fixer_slot",
+      priority: "hire",
+      tone: "ready"
+    };
+  }
+
+  const worksUpgradeObjective = bestWorksUpgradeObjective(state);
+  if (worksUpgradeObjective) return worksUpgradeObjective;
+
   const routeId = bestStartableRouteId(state);
   if (routeId) {
     const route = ROUTES[routeId];
@@ -2127,20 +2146,13 @@ export function getNextActionTarget(state: GameState): NextActionTarget {
     };
   }
 
-  if (state.r.scrap >= 8 && state.fixers.length < 2) {
+  if (
+    state.lifetime.routes > 0 &&
+    state.r.scrap >= 25 &&
+    !state.refinery.scrap_to_power.enabled
+  ) {
     return {
-      text: "Hire another Fixer to parallelize The Works.",
-      cta: "Hire Fixer",
-      panel: "works",
-      targetId: "upgrade-fixer_slot",
-      priority: "hire",
-      tone: "ready"
-    };
-  }
-
-  if (state.r.scrap >= 25 && !state.refinery.scrap_to_power.enabled) {
-    return {
-      text: "Open the Refinery and enable Scrap to Power.",
+      text: "First route proof unlocked the Refinery. Start Scrap to Power at a low allocation.",
       cta: "Enable refinery",
       panel: "refinery",
       targetId: "recipe-scrap_to_power",
@@ -2160,12 +2172,12 @@ export function getNextActionTarget(state: GameState): NextActionTarget {
     };
   }
 
-  if (state.r.scrap < 25 && !state.refinery.scrap_to_power.enabled) {
+  if (state.lifetime.routes === 0) {
     return {
-      text: "Bank 25 Scrap for the Refinery; keep fixers dispatched while the crank fills gaps.",
+      text: "Buy early upgrades, dispatch Fixers, then bank Scrap and Power for the first route.",
       cta: "Crank",
       panel: "works",
-      targetId: "manual-crank",
+      targetId: "upgrade-hand_crank",
       priority: "crank",
       tone: "normal"
     };
@@ -2179,6 +2191,55 @@ export function getNextActionTarget(state: GameState): NextActionTarget {
     priority: "optimize",
     tone: "normal"
   };
+}
+
+function bestWorksUpgradeObjective(state: GameState): NextActionTarget | null {
+  const upgradeId = bestAffordableWorksUpgradeId(state);
+  if (!upgradeId) return null;
+  const upgrade = UPGRADES[upgradeId];
+  return {
+    text: `${upgrade.label} is affordable. Buy upgrades before routing more economy through systems.`,
+    cta: "Buy upgrade",
+    panel: "works",
+    targetId: `upgrade-${upgradeId}`,
+    priority: "upgrade",
+    tone: "ready"
+  };
+}
+
+function bestAffordableWorksUpgradeId(state: GameState): string | null {
+  const earlyUpgradeIds = [
+    "fixer_slot",
+    "hand_crank",
+    "scrap_mult",
+    "duration_cut",
+    "drop_rate",
+    "power_yield"
+  ];
+  for (const id of earlyUpgradeIds) {
+    if (!canBuyUpgrade(state, id)) continue;
+    if (wouldConsumeFirstRouteCost(state, id)) continue;
+    return id;
+  }
+  return null;
+}
+
+function wouldConsumeFirstRouteCost(state: GameState, upgradeId: string): boolean {
+  if (state.lifetime.routes > 0) return false;
+  const route = ROUTES.sump_dive;
+  const upgrade = UPGRADES[upgradeId];
+  if (!route || !upgrade) return false;
+  const cost = upgradeCost(state, upgradeId);
+  const after = {
+    ...state.r,
+    [upgrade.costResource]: state.r[upgrade.costResource] - cost
+  };
+  return (
+    state.r.scrap >= (route.cost.scrap ?? 0) &&
+    state.r.power >= (route.cost.power ?? 0) &&
+    (after.scrap < (route.cost.scrap ?? 0) ||
+      after.power < (route.cost.power ?? 0))
+  );
 }
 
 function isFreshPostAscension(state: GameState): boolean {
@@ -2284,9 +2345,13 @@ function missingCostText(state: GameState, cost: Partial<Resources>): string {
     .filter((line) => line.missing > 0);
 
   if (missing.length === 0) return "the route cost";
-  return missing
-    .map((line) => `${Math.ceil(line.missing)} ${line.resource}`)
-    .join(" and ");
+  return formatList(missing.map((line) => `${Math.ceil(line.missing)} ${line.resource}`));
+}
+
+function formatList(parts: string[]): string {
+  if (parts.length <= 1) return parts[0] ?? "";
+  if (parts.length === 2) return `${parts[0]} and ${parts[1]}`;
+  return `${parts.slice(0, -1).join(", ")}, and ${parts[parts.length - 1]}`;
 }
 
 function toRoman(n: number): string {
@@ -2374,6 +2439,13 @@ export function applyQaState(id: string): GameState {
         insight: 2,
         charge: 1
       },
+      lifetime: {
+        ...base.lifetime,
+        height: 12,
+        insight: 2,
+        routes: 1
+      },
+      completedRoutes: { sump_dive: 1 },
       projects: { ...base.projects, pumphouse_clock: true },
       activePanel: "works",
       firstPrompts: { ...base.firstPrompts, routes: true }

@@ -82,10 +82,7 @@ function migrate(raw: unknown): GameState | null {
       ...fresh.loadoutFrames,
       ...((data.loadoutFrames as Partial<GameState["loadoutFrames"]>) ?? {})
     },
-    refinery: {
-      ...fresh.refinery,
-      ...((data.refinery as GameState["refinery"]) ?? {})
-    },
+    refinery: migrateRefinery(data.refinery, fresh.refinery),
     projects: migrateProjects(data.projects, fresh.projects),
     completedRoutes: {
       ...fresh.completedRoutes,
@@ -136,6 +133,35 @@ function migrate(raw: unknown): GameState | null {
   }
 
   return migrated;
+}
+
+function migrateRefinery(
+  raw: unknown,
+  fresh: GameState["refinery"]
+): GameState["refinery"] {
+  const merged = {
+    ...fresh,
+    ...((raw as GameState["refinery"]) ?? {})
+  };
+  const scrapToPower = merged.scrap_to_power ?? fresh.scrap_to_power;
+  const powerToLight = merged.power_to_light ?? fresh.power_to_light;
+  return {
+    ...merged,
+    scrap_to_power: {
+      ...scrapToPower,
+      allocation:
+        !scrapToPower.enabled && scrapToPower.allocation === 0.5
+          ? fresh.scrap_to_power.allocation
+          : scrapToPower.allocation
+    },
+    power_to_light: {
+      ...powerToLight,
+      allocation:
+        !powerToLight.enabled && powerToLight.allocation === 0.5
+          ? fresh.power_to_light.allocation
+          : powerToLight.allocation
+    }
+  };
 }
 
 function migrateProjects(

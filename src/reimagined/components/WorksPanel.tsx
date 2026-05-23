@@ -33,104 +33,54 @@ export function WorksPanel({
   const idleFixers = state.fixers.filter((f) => f.jobMsRemaining <= 0);
   const manualPreview = manualWorkPreview(state);
   return (
-    <div className="wta-panel-body">
-      <section className="wta-panel-section">
-        <h2>
-          Hand Crank <span className="wta-pill">{state.manual.clicks} pulls</span>
-        </h2>
-        <p>
-          Active clicking speeds the first loop. Pull the crank for immediate Scrap;
-          once Power is online, each pull also throws a small spark into the ledger.
-          It pays best on a steady beat; frantic pulls lose leverage.
-        </p>
-        <div
-          className={objectiveClass("manual-crank", objectiveTargetId, highlightTargetId, "wta-clicker-card")}
-          data-objective-target="manual-crank"
-          tabIndex={objectiveTargetId === "manual-crank" ? -1 : undefined}
-        >
-          <button
-            type="button"
-            className="wta-clicker-button"
-            onClick={() => dispatch((s) => manualWork(s))}
+    <div className="wta-panel-body wta-works-panel">
+      <div className="wta-works-priority">
+        <section className="wta-panel-section wta-works-crank">
+          <h2>
+            Hand Crank <span className="wta-pill">{state.manual.clicks} pulls</span>
+          </h2>
+          <p>
+            Active clicking speeds the first loop. Pull the crank for immediate Scrap;
+            once Power is online, each pull also throws a small spark into the ledger.
+            It pays best on a steady beat; frantic pulls lose leverage.
+          </p>
+          <div
+            className={objectiveClass("manual-crank", objectiveTargetId, highlightTargetId, "wta-clicker-card")}
+            data-objective-target="manual-crank"
+            tabIndex={objectiveTargetId === "manual-crank" ? -1 : undefined}
           >
-            <span>Crank The Works</span>
-            <strong>+{fmt(manualPreview.scrap, 1)} Scrap</strong>
-          </button>
-          <div className="wta-clicker-stats">
-            <span>Streak x{Math.max(1, state.manual.streak)}</span>
-            {manualPreview.cadenceMult < 1 && (
-              <span>Crank recovering - next pull is softened</span>
-            )}
-            <span>
-              Last +{fmt(state.manual.lastScrap, 1)} scrap
-              {state.manual.lastPower > 0
-                ? ` / +${fmt(state.manual.lastPower, 2)} power`
-                : ""}
-            </span>
-            <span>
-              {manualPreview.power > 0
-                ? `Next also +${fmt(manualPreview.power, 2)} power`
-                : "Power spark unlocks after early Scrap"}
-            </span>
+            <button
+              type="button"
+              className="wta-clicker-button"
+              onClick={() => dispatch((s) => manualWork(s))}
+            >
+              <span>Crank The Works</span>
+              <strong>+{fmt(manualPreview.scrap, 1)} Scrap</strong>
+            </button>
+            <div className="wta-clicker-stats">
+              <span>Streak x{Math.max(1, state.manual.streak)}</span>
+              {manualPreview.cadenceMult < 1 && (
+                <span>Crank recovering - next pull is softened</span>
+              )}
+              <span>
+                Last +{fmt(state.manual.lastScrap, 1)} scrap
+                {state.manual.lastPower > 0
+                  ? ` / +${fmt(state.manual.lastPower, 2)} power`
+                  : ""}
+              </span>
+              <span>
+                {manualPreview.power > 0
+                  ? `Next also +${fmt(manualPreview.power, 2)} power`
+                  : "Power spark unlocks after early Scrap"}
+              </span>
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <section className="wta-panel-section">
-        <h2>
-          Fixers <span className="wta-pill">{state.fixers.length} / {slots}</span>
-        </h2>
-        <p>
-          Dispatch fixers from the conveyor. Idle fixers wait at the bench. Equip them
-          in the Loadout panel once drops arrive.
-        </p>
-        <div className="wta-stack">
-          {state.fixers.map((f) => (
-            <FixerRow
-              key={f.id}
-              fixer={f}
-              state={state}
-              onClick={() => dispatch((s) => selectFixer(s, f.id))}
-              onDispatch={(jobId) => dispatch((s) => dispatchFixer(s, f.id, jobId))}
-              selected={state.selectedFixerId === f.id}
-            />
-          ))}
-        </div>
-      </section>
-
-      <section className="wta-panel-section">
-        <h2>Jobs</h2>
-        <p>
-          Pick a job for an idle fixer. Longer hauls yield more, but tie up the fixer.
-        </p>
-        <div className="wta-card-grid">
-          {JOB_ORDER.map((id) => {
-            const job = JOBS[id];
-            const unlocked = isJobUnlocked(state, job);
-            return (
-              <JobCard
-                key={id}
-                job={job}
-                unlocked={unlocked}
-                state={state}
-                idleCount={idleFixers.length}
-                objectiveTargetId={objectiveTargetId}
-                highlightTargetId={highlightTargetId}
-                onDispatch={() => {
-                  const f = idleFixers[0];
-                  if (!f) return;
-                  dispatch((s) => dispatchFixer(s, f.id, job.id));
-                }}
-              />
-            );
-          })}
-        </div>
-      </section>
-
-      <section className="wta-panel-section">
+      <section className="wta-panel-section wta-works-upgrades">
         <h2>Upgrades</h2>
-        <p>Permanent improvements to The Works. Costs scale with purchases.</p>
-        <div className="wta-card-grid">
+        <p>Permanent improvements to The Works. Buy these before routing more economy through systems.</p>
+        <div className="wta-card-grid wta-upgrade-grid">
           {UPGRADE_ORDER.map((id) => {
             const def = UPGRADES[id];
             // Show upgrades whose unlock condition has been seen at least once.
@@ -150,7 +100,7 @@ export function WorksPanel({
                   targetId,
                   objectiveTargetId,
                   highlightTargetId,
-                  `wta-card ${canBuy ? "is-buildable" : "is-unaffordable"}`
+                  `wta-card wta-upgrade-card ${canBuy ? "is-buildable" : "is-unaffordable"}`
                 )}
                 data-objective-target={targetId}
                 tabIndex={objectiveTargetId === targetId ? -1 : undefined}
@@ -185,6 +135,60 @@ export function WorksPanel({
           })}
         </div>
       </section>
+      </div>
+
+      <div className="wta-works-secondary">
+        <section className="wta-panel-section">
+          <h2>
+            Fixers <span className="wta-pill">{state.fixers.length} / {slots}</span>
+          </h2>
+          <p>
+            Dispatch fixers from the conveyor. Idle fixers wait at the bench. Equip them
+            in the Loadout panel once drops arrive.
+          </p>
+          <div className="wta-stack">
+            {state.fixers.map((f) => (
+              <FixerRow
+                key={f.id}
+                fixer={f}
+                state={state}
+                onClick={() => dispatch((s) => selectFixer(s, f.id))}
+                onDispatch={(jobId) => dispatch((s) => dispatchFixer(s, f.id, jobId))}
+                selected={state.selectedFixerId === f.id}
+              />
+            ))}
+          </div>
+        </section>
+
+        <section className="wta-panel-section">
+          <h2>Jobs</h2>
+          <p>
+            Pick a job for an idle fixer. Longer hauls yield more, but tie up the fixer.
+          </p>
+          <div className="wta-card-grid">
+            {JOB_ORDER.map((id) => {
+              const job = JOBS[id];
+              const unlocked = isJobUnlocked(state, job);
+              return (
+                <JobCard
+                  key={id}
+                  job={job}
+                  unlocked={unlocked}
+                  state={state}
+                  idleCount={idleFixers.length}
+                  objectiveTargetId={objectiveTargetId}
+                  highlightTargetId={highlightTargetId}
+                  onDispatch={() => {
+                    const f = idleFixers[0];
+                    if (!f) return;
+                    dispatch((s) => dispatchFixer(s, f.id, job.id));
+                  }}
+                />
+              );
+            })}
+          </div>
+        </section>
+      </div>
     </div>
   );
 }

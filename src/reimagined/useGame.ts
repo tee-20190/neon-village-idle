@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { applyQaState, initialState, tick } from "./sim/engine";
 import { simulateOffline, type OfflineReport } from "./sim/offline";
-import { loadState, saveState, clearSave, STORAGE_KEY } from "./sim/save";
+import { loadState, saveState, clearSave } from "./sim/save";
 import type { GameState } from "./sim/types";
 
 const SAVE_INTERVAL_MS = 5_000;
@@ -34,24 +34,10 @@ export function useGame(): UseGameApi {
   const lastSaveRef = useRef<number>(0);
   const saveKnownRef = useRef(boot.loadedFromStorage);
 
-  const resetAfterExternalClear = useCallback(() => {
-    const fresh = initialState();
-    stateRef.current = fresh;
-    setState(fresh);
-    setOfflineReport(null);
-    saveKnownRef.current = false;
-    lastTimeRef.current = performance.now();
-    lastSaveRef.current = performance.now();
-  }, []);
-
   const persistCurrent = useCallback(() => {
-    if (saveKnownRef.current && !hasStoredSave()) {
-      resetAfterExternalClear();
-      return;
-    }
     saveState(stateRef.current);
     saveKnownRef.current = true;
-  }, [resetAfterExternalClear]);
+  }, []);
 
   // RAF drives foreground play; the interval keeps hidden/headless previews moving.
   useEffect(() => {
@@ -170,12 +156,4 @@ function initialBootState(): {
     offline: report.elapsedMs >= 10_000 ? report : null,
     loadedFromStorage: true
   };
-}
-
-function hasStoredSave(): boolean {
-  try {
-    return localStorage.getItem(STORAGE_KEY) !== null;
-  } catch {
-    return true;
-  }
 }

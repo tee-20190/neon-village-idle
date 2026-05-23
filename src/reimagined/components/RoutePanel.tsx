@@ -95,7 +95,7 @@ export function RoutePanel({
             disabled={!state.projects.coil_ledger}
             onClick={() => dispatch((s) => toggleAutoRoutes(s))}
           >
-            Auto-Routes {state.automation.autoRoutes ? "ON" : "OFF"}
+            Route Loop {state.automation.autoRoutes ? "ON" : "OFF"}
           </button>
           <label className="wta-select">
             Preferred route

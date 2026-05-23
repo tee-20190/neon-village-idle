@@ -53,6 +53,11 @@ NPC systems, art waves, or old walking/command-console scope.
 8. Browser/visual proof: smoked title, crank, route active/returned, Workshop,
    Loadout, Ascend, and cycle 2 in-browser, then ran the reimagined visual QA
    matrix.
+9. 2026-05-23 owner first-look correction: promoted Upgrades into the first
+   Works viewport, moved Refinery out of the fresh tab row until first route
+   proof, and dropped default Refinery allocation from 50% to 20% so early
+   Scrap does not vanish behind a systems panel before upgrades/routes teach
+   the loop.
 
 ## Milestone Evidence
 
@@ -63,16 +68,17 @@ false or incomplete Light/Charge/Ascend copy, and no explicit cycle-2 speed hook
 
 After this pass, `npm.cmd run first-cycle:proof` measured:
 
-| Profile | First hire | Refinery enabled | Route dispatch | Route return | First project | Light | Charge | Major Expedition | Cycle-2 first route |
+| Profile | First hire | Route dispatch | Route return | Refinery enabled | First project | Light | Charge | Major Expedition | Cycle-2 first route |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Idle-leaning | 0:08 | 0:16 | 0:20 | 0:32 | 0:37 | 1:28 | 1:29 | 8:27 | 8:46 |
-| Moderate-active | 0:04 | 0:12 | 0:21 | 0:33 | 1:02 | 1:32 | 1:33 | 36:57 | 37:12 |
-| Spam-active | 0:04 | 0:12 | 0:18 | 0:30 | 0:44 | 0:44 | 0:45 | 33:12 | 33:22 |
+| Idle-leaning | 0:08 | 0:24 | 0:36 | 0:36 | 1:34 | 1:48 | 1:20 | 8:49 | 9:16 |
+| Moderate-active | 0:04 | 0:21 | 0:33 | 0:33 | 0:53 | 1:10 | 1:10 | 26:35 | 26:57 |
+| Spam-active | 0:04 | 0:21 | 0:33 | 0:33 | 1:18 | 1:42 | 1:25 | 41:56 | 42:13 |
 
 Missing milestones: none.
 
-Interpretation: the first five minutes now reliably teach crank/fixers/jobs to
-scrap, power/refinery, route dispatch, route return, and first Workshop payoff.
+Interpretation: the first five minutes now teach upgrades first, then
+crank/fixers/jobs into first-route proof, then low-allocation Refinery as a
+post-route bridge instead of a fresh-start trap.
 The first prestige can now happen quickly under an idle-leaning proof profile and
 later under active profiles that bank more Cogs. That spread is acceptable for a
 prototype proof, but it is the main human-playtest tuning risk.
@@ -97,15 +103,15 @@ Covered states:
 - Active route: cost, timer, expected haul, active state, and no console errors.
 - Returned route: Last return summary, crew reward, new gear, new rig, and route
   proof handoff.
-- Workshop: project effects, Auto-Refinery preview, rig compare copy.
+- Workshop: project effects, Refinery Max Rate preview, rig compare copy.
 - Loadout: equipment compare preview.
 - Ascend: requirements, reward, kept/reset/cycle-2 contract.
 - Cycle 2: Turns visible and early loop still playable.
 
-`npm.cmd run visual:qa:reimagined` produced 40 captures with 0 errors, 0
+`npm.cmd run visual:qa:reimagined` produced 55 captures with 0 errors, 0
 warnings, 0 console errors, and 0 page errors. Representative screenshots
-inspected: desktop title, mobile Works, mobile active route, desktop Workshop,
-desktop Loadout, desktop Ascend, mobile Workshop, and mobile Ascend.
+inspected: desktop title, desktop/mobile Works, mobile active route, desktop
+Workshop, desktop Loadout, desktop Ascend, mobile Workshop, and mobile Ascend.
 
 ## Remaining Risks
 
@@ -115,7 +121,7 @@ desktop Loadout, desktop Ascend, mobile Workshop, and mobile Ascend.
   feel smart, or it may feel like the game is punishing engagement.
 - Mobile Ascend passes visual QA, but the kept/reset/cycle-2 contract sits below
   the first viewport. Watch whether a player scrolls naturally.
-- Auto-Routes is implemented but intentionally narrow. Do not expand automation
+- Route Loop is implemented but intentionally narrow. Do not expand automation
   until playtest proves the current route loop is worth automating.
 - The SVG/React Gearwell identity is serviceable for proof, but it is not final
   art and should not trigger an art wave before the playtest.
@@ -130,7 +136,8 @@ The surrogate batch should not be treated as human proof. Its job is to find
 recurring first-cycle friction cheaply:
 
 - first action in the first 15 seconds;
-- crank, jobs, refinery, and Scrap to Power comprehension;
+- crank, visible upgrades, jobs, first route proof, and post-route Refinery
+  comprehension;
 - first route affordance, dispatch, timer, and return payoff;
 - project, gear, and rig payoff;
 - Light, Charge, and Major Expedition kept/reset/cycle-2 contract;
@@ -147,9 +154,9 @@ then rerun the relevant tests and visual/browser proof.
    enters The Works, sees the Hand Crank, and knows the next action.
 3. First minute: record crank clicks, first hire timing, whether the player
    notices jobs, and whether they try to spam the crank.
-4. Minutes 1-5: record whether the player understands Scrap to Power, refinery,
-   route cost, route dispatch, active route timer, route return summary, and
-   first Workshop project payoff.
+4. Minutes 1-5: record whether the player sees Upgrades without scrolling,
+   understands route cost/dispatch/timer/return, and treats post-route Refinery
+   as a low-allocation bridge rather than the first priority.
 5. Continue to first Light and Charge. Ask the player to explain what they think
    those resources do before correcting them.
 6. Continue to Major Expedition readiness. Before clicking it, ask what they

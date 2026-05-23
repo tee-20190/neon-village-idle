@@ -772,6 +772,79 @@
   line-height: 1.5;
 }
 
+.wta-works-panel {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 12px;
+  overflow: hidden;
+}
+.wta-works-priority,
+.wta-works-secondary {
+  display: grid;
+  grid-template-columns: minmax(210px, 0.82fr) minmax(280px, 1.18fr);
+  gap: 12px;
+  min-height: 0;
+}
+.wta-works-panel .wta-panel-section {
+  min-width: 0;
+  margin-bottom: 0;
+}
+.wta-works-panel .wta-panel-section h2 {
+  margin-bottom: 7px;
+}
+.wta-works-panel .wta-panel-section p {
+  margin-bottom: 8px;
+  font-size: 13px;
+  line-height: 1.42;
+}
+.wta-works-panel .wta-card-grid {
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+.wta-works-upgrades {
+  border: 1px solid rgba(255, 202, 122, 0.22);
+  border-radius: var(--wta-radius);
+  padding: 10px;
+  background: rgba(255, 202, 122, 0.035);
+}
+.wta-upgrade-card {
+  padding: 10px;
+  gap: 6px;
+}
+.wta-upgrade-card .wta-card-desc {
+  font-size: 12px;
+}
+.wta-works-crank .wta-clicker-card {
+  grid-template-columns: 1fr;
+}
+.wta-works-crank .wta-clicker-button {
+  min-height: 112px;
+}
+.wta-works-crank .wta-clicker-stats {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: stretch;
+}
+.wta-works-crank .wta-clicker-stats span {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+@media (max-width: 920px) {
+  .wta-works-panel {
+    display: block;
+    overflow-y: auto;
+  }
+  .wta-works-priority,
+  .wta-works-secondary {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .wta-works-priority {
+    margin-bottom: 12px;
+  }
+}
+
 /* Cards (jobs, upgrades, recipes) */
 
 .wta-card {

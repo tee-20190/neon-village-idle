@@ -65,7 +65,7 @@ describe("useGame loop", () => {
     expect(screen.getByLabelText("scrap").textContent).toBe("0");
   });
 
-  it("does not resurrect mounted state after the save key is externally cleared", () => {
+  it("heals missing storage by re-saving the mounted state", () => {
     render(<AutosaveProbe />);
 
     expect(screen.getByLabelText("scrap").textContent).toBe("42");
@@ -82,7 +82,7 @@ describe("useGame loop", () => {
       window.dispatchEvent(new Event("beforeunload"));
     });
 
-    expect(screen.getByLabelText("scrap").textContent).toBe("0");
-    expect(window.localStorage.getItem(STORAGE_KEY)).toBeNull();
+    expect(screen.getByLabelText("scrap").textContent).toBe("42");
+    expect(JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "{}").r.scrap).toBe(42);
   });
 });

@@ -212,7 +212,7 @@ function projectEffectLine(state: GameState, projectId: string): string {
   }
   if (projectId === "coil_ledger") {
     const route = ROUTES[state.automation.preferredRouteId] ?? ROUTES.sump_dive;
-    return `Auto-Routes unlock; ${route.label} timer ${formatMs(routeDurationMs(state, route))} -> ${formatMs(routeDurationMs(preview, route))}.`;
+    return `Route Loop unlocks; ${route.label} timer ${formatMs(routeDurationMs(state, route))} -> ${formatMs(routeDurationMs(preview, route))}.`;
   }
   if (projectId === "gearwell_window") {
     const before = pendingCogs(state);

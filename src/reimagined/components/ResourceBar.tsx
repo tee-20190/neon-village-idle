@@ -10,6 +10,7 @@ interface Props {
   routeReturnNoticeOpen?: boolean;
   routeReturnSummary?: RouteReturnSummary | null;
   onDismissRouteReturn?: () => void;
+  onClearRouteReturn?: () => void;
   onOpenRoutes?: () => void;
 }
 
@@ -20,6 +21,7 @@ export function ResourceBar({
   routeReturnNoticeOpen = false,
   routeReturnSummary = null,
   onDismissRouteReturn,
+  onClearRouteReturn,
   onOpenRoutes
 }: Props) {
   const resources = visibleResources(state);
@@ -56,6 +58,7 @@ export function ResourceBar({
         <RouteReturnNotice
           summary={routeReturnSummary}
           onDismiss={onDismissRouteReturn}
+          onClear={onClearRouteReturn}
           onOpenRoutes={onOpenRoutes}
         />
       )}
@@ -74,10 +77,12 @@ export function ResourceBar({
 function RouteReturnNotice({
   summary,
   onDismiss,
+  onClear,
   onOpenRoutes
 }: {
   summary: RouteReturnSummary;
   onDismiss?: () => void;
+  onClear?: () => void;
   onOpenRoutes?: () => void;
 }) {
   return (
@@ -98,6 +103,11 @@ function RouteReturnNotice({
       <button type="button" className="wta-route-return-notice-action" onClick={onOpenRoutes}>
         Routes
       </button>
+      {onClear && (
+        <button type="button" className="wta-route-return-notice-action" onClick={onClear}>
+          Keep Clear
+        </button>
+      )}
     </div>
   );
 }

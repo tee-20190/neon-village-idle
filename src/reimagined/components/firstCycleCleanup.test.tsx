@@ -10,6 +10,7 @@ import { RoutePanel } from "./RoutePanel";
 import { Stage } from "./Stage";
 import { isRefineryTabUnlocked, isWorkshopTabUnlocked, Tabs } from "./Tabs";
 import { WorkbenchPanel } from "./WorkbenchPanel";
+import { WorksPanel } from "./WorksPanel";
 import {
   clearRouteReturn,
   completeRoute,
@@ -60,12 +61,55 @@ describe("first-cycle cleanup truthfulness", () => {
 
     expect(screen.getByRole("tab", { name: "The Works" })).toBeTruthy();
     expect(screen.getByRole("tab", { name: "Routes" })).toBeTruthy();
-    expect(screen.getByRole("tab", { name: "Refinery" })).toBeTruthy();
+    expect(screen.queryByRole("tab", { name: "Refinery" })).toBeNull();
     expect(screen.queryByRole("tab", { name: "Light" })).toBeNull();
     expect(screen.queryByRole("tab", { name: "Loadout" })).toBeNull();
     expect(screen.queryByRole("tab", { name: "Charge" })).toBeNull();
     expect(screen.queryByRole("tab", { name: "Ascend" })).toBeNull();
     expect(screen.queryByRole("tab", { name: "Stats" })).toBeNull();
+  });
+
+  it("keeps Upgrades before jobs in the first Works viewport", () => {
+    const { container } = render(<WorksPanel state={initialState()} dispatch={vi.fn()} />);
+
+    const upgrades = screen.getByRole("heading", { name: "Upgrades" });
+    const jobs = screen.getByRole("heading", { name: "Jobs" });
+    expect(container.querySelector(".wta-works-priority")?.contains(upgrades)).toBe(true);
+    expect(container.querySelector(".wta-works-secondary")?.contains(jobs)).toBe(true);
+    expect(upgrades.compareDocumentPosition(jobs) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("keeps Refinery locked until first route proof", () => {
+    const scrapOnly = {
+      ...initialState(),
+      hasSeenTitle: true,
+      r: { ...initialState().r, scrap: 80, power: 8 }
+    };
+    const routeProof = {
+      ...scrapOnly,
+      r: { ...scrapOnly.r, height: 12, insight: 2 },
+      lifetime: { ...scrapOnly.lifetime, routes: 1 }
+    };
+
+    expect(isRefineryTabUnlocked(scrapOnly)).toBe(false);
+    expect(isRefineryTabUnlocked(routeProof)).toBe(true);
+  });
+
+  it("starts Refinery allocation low after route proof", () => {
+    render(
+      <RefineryPanel
+        state={{
+          ...initialState(),
+          hasSeenTitle: true,
+          r: { ...initialState().r, scrap: 80, power: 8, height: 12 },
+          lifetime: { ...initialState().lifetime, routes: 1 }
+        }}
+        dispatch={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText("Allocation 20%")).toBeTruthy();
+    expect(screen.getByText(/Start low/)).toBeTruthy();
   });
 
   it("keeps Refinery reachable while an enabled line can drain its own inputs", () => {
@@ -259,6 +303,7 @@ describe("first-cycle cleanup truthfulness", () => {
         routeReturnNoticeOpen
         routeReturnSummary={state.lastRouteReturn}
         onDismissRouteReturn={onDismiss}
+        onClearRouteReturn={onDismiss}
         onOpenRoutes={onOpenRoutes}
       />
     );
@@ -271,6 +316,9 @@ describe("first-cycle cleanup truthfulness", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Dismiss route return notification" }));
     expect(onDismiss).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole("button", { name: "Keep Clear" }));
+    expect(onDismiss).toHaveBeenCalledTimes(2);
   });
 
   it("keeps the Stage out of persistent route-return overlay mode after notice dismissal", () => {

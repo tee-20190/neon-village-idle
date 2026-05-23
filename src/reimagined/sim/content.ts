@@ -242,8 +242,8 @@ export const RECIPES: Record<string, RefineryRecipe> = {
     outputResource: "power",
     inputPerSec: 4,
     outputPerSec: 1,
-    unlockResource: "scrap",
-    unlockAmount: 25
+    unlockResource: "height",
+    unlockAmount: 10
   },
   power_to_light: {
     id: "power_to_light",
@@ -327,7 +327,7 @@ export const PROJECTS: Record<string, ProjectDef> = {
   coil_ledger: {
     id: "coil_ledger",
     label: "Coil Ledger",
-    description: "Unlocks Auto-Routes and preferred route scripting.",
+    description: "Unlocks Route Loop and preferred route scripting.",
     cost: { charge: 24, insight: 6 },
     unlockResource: "insight",
     unlockAmount: 4

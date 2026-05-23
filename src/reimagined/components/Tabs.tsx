@@ -40,6 +40,7 @@ const TABS: {
     label: "Refinery",
     group: "core",
     unlock: isRefineryTabUnlocked,
+    hideWhenLocked: true,
     pulseFlag: "refinery"
   },
   {
@@ -109,8 +110,8 @@ export function isWorkshopTabUnlocked(state: GameState): boolean {
 
 export function isRefineryTabUnlocked(state: GameState): boolean {
   return (
-    state.r.scrap >= 25 ||
-    state.r.power > 0 ||
+    state.lifetime.routes > 0 ||
+    state.r.height > 0 ||
     Object.values(state.refinery).some((line) => line.enabled)
   );
 }

@@ -27,9 +27,9 @@ export function RefineryPanel({
       <section className="wta-panel-section">
         <h2>Refinery</h2>
         <p>
-          The Refinery turns stored Scrap into route Power, then turns surplus
-          Power into Light. Start the first line when it appears; raise allocation
-          when you can spare the input.
+          The Refinery opens after a route proves the path. It turns spare Scrap
+          into route Power, then later turns surplus Power into Light. Start low;
+          upgrades and routes stay ahead of raw allocation.
         </p>
         {state.ascension.count >= 1 && (
           <button
@@ -156,7 +156,7 @@ export function RefineryPanel({
 
 function recipeHint(id: string): string {
   if (id === "scrap_to_power") {
-    return "This is the bridge from crank/fixer Scrap into the first route. ";
+    return "This is a post-route bridge from spare Scrap into more route Power. ";
   }
   if (id === "power_to_light") {
     return "This feeds Light, and Light slowly blooms into Charge. ";
