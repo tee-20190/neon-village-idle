@@ -372,15 +372,14 @@ Before a session checks off a slice or session:
 6. Any "done" claim copied from a prior branch must be reconciled against
    current `main` before future sessions rely on it.
 
-Current reconciliation note, 2026-05-24:
+Current reconciliation note, 2026-05-25:
 
-- This restored roadmap is present in the working tree but not yet tracked on
-  current `main`.
-- The roadmap's Session 0 done claim should be treated as branch/history status
-  until its implementation files and tests are restored or verified on the
-  active branch.
-- Future sessions should add an evidence row before marking additional slices
-  done.
+- This roadmap is tracked on current `main` as the source of truth.
+- Session 0 is not implemented or verified on current `main`. Any prior
+  "landed" wording for Session 0 was branch/history status, not current-roadmap
+  completion.
+- Future sessions should start with Session 0, add an evidence row before
+  marking it done, and only then move the following slice cluster forward.
 
 ## Intake Status
 
@@ -1518,14 +1517,18 @@ slice notes if the plan changed.
 
 ### Session Order
 
-- [x] Session 0 - Diagnosis, forecasts, and return autopsy.
-  - Landed 2026-05-24.
+- [ ] Session 0 - Diagnosis, forecasts, and return autopsy.
+  - Status: queued; not implemented or verified on current `main`.
+  - Correction 2026-05-25: a previous roadmap revision marked this landed, but
+    the current implementation branch does not contain source-and-proof evidence
+    for completion. Do not check this off until the files and proof are added
+    here.
   - Covers: SLS-4, LBR-1, TAP-4, ADV-1, ICM-1, ADV-2, EVO-2, TRM-4,
     ICM-4, LBR-2, CCK-3, IDR-4, FAPI-4.
-  - Player result: Routes, Stats, Offline, and Major Expedition now explain
+  - Target player result: Routes, Stats, Offline, and Major Expedition explain
     current bottlenecks, forecast route value, show return contributions, and
     preview ascent kept/reset consequences.
-  - Proof: focused sim/component tests, full `npm.cmd run test`,
+  - Required proof: focused sim/component tests, full `npm.cmd run test`,
     `npm.cmd run build`, browser proof for route return, Stats roadmap,
     ascension preview, and mobile route return.
 
@@ -1614,8 +1617,9 @@ slice notes if the plan changed.
 
 | Status | Slices |
 |---|---|
-| Done | ADV-1, ADV-2, CCK-3, EVO-2, FAPI-4, ICM-1, ICM-4, IDR-4, LBR-1, LBR-2, SLS-4, TAP-4, TRM-4 |
-| Next | SLS-2, AD-3, EVO-4 |
+| Done | None source-verified on current `main` for this roadmap yet. |
+| Next | Session 0: ADV-1, ADV-2, CCK-3, EVO-2, FAPI-4, ICM-1, ICM-4, IDR-4, LBR-1, LBR-2, SLS-4, TAP-4, TRM-4 |
+| Queued after Session 0 | SLS-2, AD-3, EVO-4 |
 | Later | NGU-1, NGU-2, NGU-3, NGU-4, CCK-1, CCK-2, FAPI-1, FAPI-2, FAPI-3, AD-1, AD-2, AD-4, CTS-1, CTS-2, CTS-3, CTS-4, LBR-3, LBR-4, RG-1, RG-2, RG-3, RG-4, EVO-1, EVO-3, ADV-3, ADV-4, TAP-1, TAP-2, TAP-3, TRM-1, TRM-2, TRM-3, ICM-2, ICM-3, SLS-1, SLS-3, IDR-1, IDR-2, IDR-3 |
 | Rejected / guardrail only | Daily claims, ad pressure, paid relief, fake randomness, hidden odds, calendar FOMO, guide-required progression, backend sprawl, live ops habits, combat drift |
 
@@ -2774,7 +2778,8 @@ not exist.
 
 ## Current Next Step
 
-2026-05-24 implementation pass landed the first buildable synthesis cluster:
+Implement Session 0 first. It is the current queued implementation slice, not a
+finished session:
 
 - SLS-4 / LBR-1 / TAP-4: pure sim diagnostics plus route-return autopsy in the
   Routes panel.
@@ -2786,18 +2791,16 @@ not exist.
   route progress, production, and refinery starvation.
 - IDR-4 / FAPI-4: Stats-panel Current Works State and Bottleneck Roadmap.
 
-Proof run:
+Required proof before Session 0 can be checked off:
 
 - `npm.cmd run test -- src/reimagined/sim/engine.test.ts`
 - `npm.cmd run test -- src/reimagined/components/firstCycleCleanup.test.tsx`
 - `npm.cmd run test`
 - `npm.cmd run build`
-- Browser proof against `?qaState=route-returned`, `?qaState=stats`,
-  `?qaState=ascension-ready`, and mobile `?qaState=route-returned`, with
-  screenshots under
-  `test-results/browser-proof/autopsy-diagnostics-2026-05-24/`.
+- Browser proof against player-visible route return, Stats roadmap, ascension
+  preview, and mobile route return states.
 
-Next highest-value local pass after a playtest is either:
+Next highest-value local pass after Session 0 is implemented and played:
 
 - Route breakpoint unlocks if players need sharper near-term goals on route
   rows; or
