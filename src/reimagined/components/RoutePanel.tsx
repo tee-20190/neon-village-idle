@@ -23,6 +23,7 @@ import {
   getRouteReturnAutopsy,
   type RouteForecast
 } from "../sim/diagnostics";
+import { effectiveRouteCost, routeCostReducerBreakdown } from "../sim/infrastructure";
 
 interface Props {
   state: GameState;
@@ -355,9 +356,11 @@ function RouteCard({
   const unlocked = isRouteUnlocked(state, route);
   const canStart = canStartRoute(state, route.id);
   const returns = state.completedRoutes[route.id] ?? 0;
-  const missing = getMissingCosts(state.r, route.cost);
+  const effectiveCost = effectiveRouteCost(state, route.cost);
+  const missing = getMissingCosts(state.r, effectiveCost);
   const buttonLabel = routeButtonLabel(route, unlocked, missing);
   const forecast = getRouteForecast(state, route.id);
+  const reducer = routeCostReducerBreakdown(state);
   const targetId = `route-${route.id}`;
   const kitTargetId = `route-kit-${route.id}`;
   const hasSavedKit = Boolean(state.routeLoadoutMemory[route.id]);
@@ -399,7 +402,15 @@ function RouteCard({
         <span className="wta-card-meta">{returns} returns</span>
       </div>
       <div className="wta-card-desc">{route.description}</div>
-      <div className="wta-card-meta">Cost: {formatResources(route.cost)}</div>
+      <div className="wta-card-meta">
+        Cost: {formatRouteCost(state, route, effectiveCost)}
+      </div>
+      {reducer.current > 0 ? (
+        <div className="wta-card-meta">
+          Infrastructure reducer: -{Math.round(reducer.current * 100)}% launch cost, capped at{" "}
+          {Math.round(reducer.cap * 100)}%.
+        </div>
+      ) : null}
       <div className="wta-card-meta">
         Reward: {formatRewardLine(route.reward)}
       </div>
@@ -584,6 +595,17 @@ function routeButtonLabel(
       .join(" / ")}`;
   }
   return "Dispatch";
+}
+
+function formatRouteCost(
+  state: GameState,
+  route: RouteDef,
+  effectiveCost: Partial<GameState["r"]>
+): string {
+  const base = formatResources(route.cost);
+  const reduced = formatResources(effectiveCost);
+  if (routeCostReducerBreakdown(state).current <= 0 || base === reduced) return base;
+  return `${base} -> ${reduced}`;
 }
 
 function formatRouteResource(resource: string | null): string {

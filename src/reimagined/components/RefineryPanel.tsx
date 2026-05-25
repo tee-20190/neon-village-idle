@@ -1,12 +1,15 @@
 import type { GameState } from "../sim/types";
 import { RECIPES, RECIPE_ORDER } from "../sim/content";
 import {
+  runRefineryBatch,
   setRecipeAllocation,
   toggleAutoRefinery,
   toggleRecipe
 } from "../sim/engine";
+import { getRefineryBatchPreview } from "../sim/infrastructure";
 import { fmt } from "../format";
 import type { GameAction } from "../useGame";
+import { InfrastructureForecastCard } from "./InfrastructureForecastCard";
 import { formatMissingLine } from "./resourceText";
 
 interface Props {
@@ -43,10 +46,20 @@ export function RefineryPanel({
       </section>
 
       <section className="wta-panel-section">
+        <InfrastructureForecastCard
+          state={state}
+          objectiveTargetId={objectiveTargetId}
+          highlightTargetId={highlightTargetId}
+          compact
+        />
+      </section>
+
+      <section className="wta-panel-section">
         <div className="wta-stack">
           {RECIPE_ORDER.map((id) => {
             const r = RECIPES[id];
             const cfg = state.refinery[id];
+            const batch = getRefineryBatchPreview(state, id);
             const unlocked =
               r.unlockResource === null ||
               state.r[r.unlockResource] >= r.unlockAmount ||
@@ -107,6 +120,12 @@ export function RefineryPanel({
                   {fmt(r.inputPerSec * cfg.allocation, 1)} {r.inputResource}/s, +
                   {fmt(r.outputPerSec * cfg.allocation, 1)} {r.outputResource}/s.
                 </div>
+                {batch ? (
+                  <div className="wta-card-meta">
+                    Ratio: {batch.ratioLine} {batch.previewLine}
+                    {batch.reserveLine ? ` ${batch.reserveLine}` : ""}
+                  </div>
+                ) : null}
                 <div className="wta-card-row">
                   <button
                     className={`wta-toggle ${cfg.enabled ? "is-on" : ""} ${objectiveTargetId === targetId ? "is-primary-action" : ""}`}
@@ -114,6 +133,17 @@ export function RefineryPanel({
                   >
                     {cfg.enabled ? "Running" : "Stopped"}
                   </button>
+                  {batch ? (
+                    <button
+                      className={`wta-card-button ${objectiveTargetId === `recipe-batch-${id}` ? "is-primary-action" : ""}`}
+                      disabled={!batch.canRun}
+                      data-objective-target={`recipe-batch-${id}`}
+                      title={batch.blockedReason ?? batch.previewLine}
+                      onClick={() => dispatch((s) => runRefineryBatch(s, id))}
+                    >
+                      Batch
+                    </button>
+                  ) : null}
                   <span className="wta-grow" />
                   <span className="wta-card-meta">
                     Allocation {Math.round(cfg.allocation * 100)}%

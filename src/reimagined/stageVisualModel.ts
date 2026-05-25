@@ -7,6 +7,7 @@ import {
   ROUTES,
   ROUTE_ORDER
 } from "./sim/content";
+import { effectiveRouteCost } from "./sim/infrastructure";
 import type {
   GameState,
   ResourceId,
@@ -259,7 +260,7 @@ function canAffordRoute(state: GameState, routeId: string): boolean {
   if (route.unlockResource !== null && state.r[route.unlockResource] < route.unlockAmount) {
     return false;
   }
-  return Object.entries(route.cost).every(
+  return Object.entries(effectiveRouteCost(state, route.cost)).every(
     ([resource, amount]) => state.r[resource as ResourceId] >= (amount ?? 0)
   );
 }

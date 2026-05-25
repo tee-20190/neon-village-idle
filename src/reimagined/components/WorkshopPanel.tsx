@@ -13,6 +13,7 @@ import {
 } from "../sim/engine";
 import { fmt } from "../format";
 import type { GameAction } from "../useGame";
+import { InfrastructureForecastCard } from "./InfrastructureForecastCard";
 import { formatMissingLine, formatResources, getMissingCosts } from "./resourceText";
 
 interface Props {
@@ -39,9 +40,18 @@ export function WorkshopPanel({
   return (
     <div className="wta-panel-body">
       <nav className="wta-panel-subnav" aria-label="Workshop sections">
+        <a href="#wta-workshop-forecast-section">Forecast</a>
         <a href="#wta-workshop-projects">Projects</a>
         <a href="#wta-workshop-rigs">Rigs</a>
       </nav>
+
+      <section className="wta-panel-section" id="wta-workshop-forecast-section">
+        <InfrastructureForecastCard
+          state={state}
+          objectiveTargetId={objectiveTargetId}
+          highlightTargetId={highlightTargetId}
+        />
+      </section>
 
       <section className="wta-panel-section" id="wta-workshop-projects">
         <h2>

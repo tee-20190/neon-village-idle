@@ -37,11 +37,18 @@ import {
   startRoute,
   shouldSurfaceRouteReturnNotice,
   tick,
+  runRefineryBatch,
   toggleAutoRoutes,
   toggleWorkbenchAutomation,
   toggleWorkbenchAutomationRule,
   upgradeCost
 } from "./engine";
+import {
+  effectiveRouteCost,
+  getInfrastructureForecast,
+  getRefineryBatchPreview,
+  routeCostReducerBreakdown
+} from "./infrastructure";
 import { saveState, loadState, clearSave } from "./save";
 import { simulateOffline } from "./offline";
 import {
@@ -66,7 +73,7 @@ describe("WTA sim - initial state", () => {
     expect(s.fixers[0].name).toBe("Tib");
     expect(s.r.scrap).toBe(0);
     expect(s.hasSeenTitle).toBe(false);
-    expect(s.v).toBe(6);
+    expect(s.v).toBe(7);
     expect(s.cycle).toBe(1);
     expect(s.settings.reducedMotion).toBe(false);
     expect(s.rigs.inventoryIds).toContain("lanternGovernor");
@@ -471,6 +478,124 @@ describe("routes and projects", () => {
     expect(s.activeRoute?.routeId).toBe("gear_stair");
   });
 
+  it("certifies the best route return for a capped infrastructure reducer", () => {
+    const sump = completeRoute(startRoute({
+      ...initialState(),
+      r: { ...initialState().r, scrap: 160, power: 40 }
+    }, "sump_dive"));
+
+    let gear = completeRoute(startRoute({
+      ...initialState(),
+      r: { ...initialState().r, scrap: 500, power: 180, height: 20 }
+    }, "gear_stair"));
+    const gearBest = gear.infrastructure.bestRouteReturn;
+
+    gear = {
+      ...gear,
+      r: { ...gear.r, scrap: 300, power: 80 }
+    };
+    gear = completeRoute(startRoute(gear, "sump_dive"));
+
+    expect(sump.infrastructure.bestRouteReturn?.routeId).toBe("sump_dive");
+    expect(gearBest?.routeId).toBe("gear_stair");
+    expect(routeCostReducerBreakdown(gear).current).toBeGreaterThan(
+      routeCostReducerBreakdown(sump).current
+    );
+    expect(gear.infrastructure.bestRouteReturn?.routeId).toBe("gear_stair");
+
+    const reset = ascend({
+      ...gear,
+      r: {
+        ...gear.r,
+        charge: ASCEND_CHARGE_THRESHOLD,
+        height: ASCEND_HEIGHT_THRESHOLD,
+        insight: ASCEND_INSIGHT_THRESHOLD
+      },
+      projects: { ...gear.projects, route_memory: true }
+    });
+
+    expect(reset.infrastructure.bestRouteReturn).toBeNull();
+  });
+
+  it("makes capped infrastructure reducers change real route affordability and spend", () => {
+    const s: GameState = {
+      ...initialState(),
+      r: { ...initialState().r, scrap: 80, power: 16, height: 20 },
+      projects: { ...initialState().projects, pumphouse_clock: true, coil_ledger: true },
+      infrastructure: {
+        bestRouteReturn: {
+          routeId: "gear_stair",
+          routeLabel: "Gear Stair Survey",
+          reward: { charge: 80, height: 120, insight: 12 },
+          score: 120,
+          completedCount: 3,
+          filedAtCycle: 1
+        }
+      }
+    };
+
+    expect(effectiveRouteCost(s, ROUTES.gear_stair.cost)).toMatchObject({
+      scrap: 80,
+      power: 16
+    });
+    expect(canStartRoute(s, "gear_stair")).toBe(true);
+
+    const started = startRoute(s, "gear_stair");
+
+    expect(started.activeRoute?.routeId).toBe("gear_stair");
+    expect(started.r.scrap).toBe(0);
+    expect(started.r.power).toBe(0);
+  });
+
+  it("previews and runs capped Refinery batches without negative resources", () => {
+    const s: GameState = {
+      ...initialState(),
+      r: { ...initialState().r, scrap: 200, power: 10, height: 20 },
+      refinery: {
+        ...initialState().refinery,
+        scrap_to_power: { enabled: true, allocation: 1 }
+      }
+    };
+    const preview = getRefineryBatchPreview(s, "scrap_to_power");
+
+    expect(preview?.canRun).toBe(true);
+    expect(preview?.inputAmount).toBe(120);
+    expect(preview?.outputAmount).toBeCloseTo(27);
+    expect(preview?.ratioLine).toContain("4 Scrap -> 1 Power");
+
+    const batched = runRefineryBatch(s, "scrap_to_power");
+
+    expect(batched.r.scrap).toBeCloseTo(s.r.scrap - (preview?.inputAmount ?? 0));
+    expect(batched.r.power).toBeCloseTo(s.r.power + (preview?.outputAmount ?? 0));
+    expect(batched.r.scrap).toBeGreaterThanOrEqual(0);
+  });
+
+  it("only surfaces a Refinery batch prompt when it unlocks a real route payoff", () => {
+    const useful = applyQaState("session4-infrastructure");
+
+    expect(getNextActionTarget(useful).priority).toBe("refinery");
+    expect(getNextActionTarget(useful).targetId).toBe("recipe-batch-scrap_to_power");
+    const afterBatch = runRefineryBatch(useful, "scrap_to_power");
+    expect(canStartRoute(afterBatch, "gear_stair")).toBe(true);
+    expect(getInfrastructureForecast(afterBatch).batchPreview).toBeNull();
+
+    const weak: GameState = {
+      ...useful,
+      activePanel: "works",
+      r: { ...useful.r, scrap: 40, power: 0, height: 20 },
+      refinery: {
+        ...useful.refinery,
+        scrap_to_power: { ...useful.refinery.scrap_to_power, allocation: 0.2 }
+      }
+    };
+
+    expect(getInfrastructureForecast(weak).recommendation.targetId).not.toBe(
+      "recipe-batch-scrap_to_power"
+    );
+    expect(getNextActionTarget(weak).priority).not.toBe("refinery");
+    expect(getPanelReadinessCue(weak, "refinery").status).toBe("none");
+  });
+
   it("builds a project by spending route rewards", () => {
     let s = initialState();
     s = { ...s, r: { ...s.r, power: 40, insight: 4 } };
@@ -617,7 +742,7 @@ describe("save / load", () => {
     clearSave();
   });
 
-  it("migrates the v1 combined prototype key into schema v6", () => {
+  it("migrates the v1 combined prototype key into the current schema", () => {
     clearSave();
     const legacy = {
       ...initialState(),
@@ -629,7 +754,7 @@ describe("save / load", () => {
     localStorage.setItem("wta_combined_prototype_v1", JSON.stringify(legacy));
     const loaded = loadState();
     expect(loaded).not.toBeNull();
-    expect(loaded!.v).toBe(6);
+    expect(loaded!.v).toBe(7);
     expect(loaded!.r.scrap).toBe(77);
     expect(loaded!.settings.sound).toBe(true);
     expect(loaded!.ascension.turns).toBe(0);
@@ -651,9 +776,10 @@ describe("save / load", () => {
     const loaded = loadState();
 
     expect(loaded).not.toBeNull();
-    expect(loaded!.v).toBe(6);
+    expect(loaded!.v).toBe(7);
     expect(loaded!.r.scrap).toBe(88);
     expect(loaded!.routeLoadoutMemory).toEqual({});
+    expect(loaded!.infrastructure.bestRouteReturn).toBeNull();
     clearSave();
   });
 
@@ -1016,6 +1142,9 @@ describe("reimagined QA states", () => {
     );
     expect(applyQaState("session3-workbench-automation").workbench.automation.lastRun).toContain(
       "Preset"
+    );
+    expect(applyQaState("session4-infrastructure").infrastructure.bestRouteReturn?.routeId).toBe(
+      "gear_stair"
     );
     expect(applyQaState("cycle2").cycle).toBe(2);
     expect(applyQaState("cycle2").ascension.turns).toBeGreaterThan(0);

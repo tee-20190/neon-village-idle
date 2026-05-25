@@ -24,6 +24,7 @@ import {
   getNextActionTarget,
   initialState,
   manualWork,
+  runRefineryBatch,
   saveRouteLoadoutMemory,
   startRoute
 } from "../sim/engine";
@@ -563,6 +564,74 @@ describe("first-cycle cleanup truthfulness", () => {
     expect(openProjects?.textContent).not.toContain("Pumphouse Clock");
     expect(openProjects?.textContent).toContain("No visible project needs");
     expect(builtProjects?.textContent).toContain("Pumphouse Clock");
+  });
+
+  it("renders player-visible Workshop forecast and capped reducer math", () => {
+    render(<WorkshopPanel state={applyQaState("session4-infrastructure")} dispatch={vi.fn()} />);
+
+    expect(screen.getByText("Workshop forecast")).toBeTruthy();
+    expect(screen.getByText(/Best proof: Gear Stair Survey/)).toBeTruthy();
+    expect(screen.getByText(/Launch cost:/)).toBeTruthy();
+    expect(screen.getAllByText(/cap/).length).toBeGreaterThan(0);
+    expect(screen.getByText(/Batch preview:/)).toBeTruthy();
+  });
+
+  it("does not render zero-output batch math once the route bottleneck is compressed", () => {
+    const ready = runRefineryBatch(applyQaState("session4-infrastructure"), "scrap_to_power");
+
+    render(<WorkshopPanel state={ready} dispatch={vi.fn()} />);
+
+    expect(screen.queryByText(/Batch 0 Scrap -> 0 Power/)).toBeNull();
+    expect(screen.queryByText(/Batch preview:/)).toBeNull();
+  });
+
+  it("renders Refinery batch preview and dispatches the exact batch action", () => {
+    const state = applyQaState("session4-infrastructure");
+    const dispatch = vi.fn();
+    render(
+      <RefineryPanel
+        state={state}
+        dispatch={dispatch}
+        objectiveTargetId="recipe-batch-scrap_to_power"
+      />
+    );
+
+    expect(screen.getByText(/Ratio: 4 Scrap -> 1 Power/)).toBeTruthy();
+    expect(screen.getAllByText(/90% efficiency/).length).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getAllByRole("button", { name: "Batch" })[0]);
+
+    expect(dispatch).toHaveBeenCalledTimes(1);
+    const action = dispatch.mock.calls[0][0];
+    const next = action(state);
+    expect(next.r.power).toBeGreaterThan(state.r.power);
+    expect(next.r.scrap).toBeLessThan(state.r.scrap);
+  });
+
+  it("does not badge Refinery when batch conversion cannot change the route bottleneck", () => {
+    const weak: GameState = {
+      ...applyQaState("session4-infrastructure"),
+      activePanel: "works",
+      r: {
+        ...applyQaState("session4-infrastructure").r,
+        scrap: 40,
+        power: 0
+      },
+      refinery: {
+        ...applyQaState("session4-infrastructure").refinery,
+        scrap_to_power: {
+          ...applyQaState("session4-infrastructure").refinery.scrap_to_power,
+          allocation: 0.2
+        }
+      }
+    };
+    const objective = getNextActionTarget(weak);
+    const { container } = render(<Tabs state={weak} onSelect={vi.fn()} objective={objective} />);
+    const refineryTab = screen.getByRole("tab", { name: "Refinery" });
+
+    expect(objective.priority).not.toBe("refinery");
+    expect(refineryTab.className).not.toContain("is-cue-ready");
+    expect(container.textContent).not.toContain("!");
   });
 
   it("renders Stats current-state diagnosis and horizon roadmap", () => {

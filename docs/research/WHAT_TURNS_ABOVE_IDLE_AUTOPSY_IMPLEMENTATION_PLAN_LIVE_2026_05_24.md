@@ -1664,13 +1664,30 @@ slice notes if the plan changed.
   - Visual proof 2026-05-25: `npm.cmd run visual:qa:reimagined` passed with 55
     captures, 0 errors, 0 warnings, 0 console errors, and 0 page errors.
 
-- [ ] Session 4 - Workshop and Refinery infrastructure reducers.
+- [x] Session 4 - Workshop and Refinery infrastructure reducers.
   - Covers: NGU-2, FAPI-2, LBR-3, ICM-3, CTS-2.
   - Player result: side progress attacks known bottlenecks such as refinery
     starvation, launch-cost drains, and repeated setup.
   - Scope: best-return or Workshop forecast, capped reducers, batch conversion
     preview, and clear input/output ratios.
   - Stop if conversion becomes a second currency maze.
+  - Landed 2026-05-25: a pure-sim infrastructure forecast records the best
+    certified route return, applies a capped route launch-cost reducer, shows
+    Workshop/Refinery before/after math, and adds a 30 second Refinery batch
+    action with 90% efficiency and route reserve disclosure.
+  - Player-visible result: Workshop and Refinery now name the current side action
+    that most directly compresses the bottleneck, Next Action routes batch relief
+    only when it makes the target route launchable, and Route cards disclose the
+    active infrastructure reducer instead of hiding the payoff.
+  - Proof 2026-05-25: targeted sim/component tests cover best-return overwrite
+    rules, reset clearing, capped reducer affordability/spend, batch preview/run
+    math, no zero-output batch advice, and no false-positive Refinery cue;
+    `npm.cmd run test`, `npm.cmd run build`, `npm.cmd run balance:sim`, and
+    `npm.cmd run visual:qa:reimagined` all passed. In-app browser proof covered
+    desktop and 390x844 mobile Workshop forecast, Refinery batch preview,
+    NextAction routing, tab cues, and Route reducer disclosure.
+  - Deliberate limit: this is one narrow reducer/forecast spine, not a broad
+    conversion resource maze.
 
 - [ ] Session 5 - Route directives and prep stack.
   - Covers: TRM-1, TRM-2, AD-2, ICM-1 follow-up, CTS-3.
@@ -1681,7 +1698,7 @@ slice notes if the plan changed.
   - Stop if every expedition becomes a rote prep checklist.
 
 - [ ] Session 6 - Major Expedition preservation ladder.
-  - Covers: FAPI-1, EVO-2 follow-up, ADV-2 follow-up, CTS-2.
+  - Covers: FAPI-1, EVO-2 follow-up, ADV-2 follow-up, CTS-2 follow-up.
   - Player result: deeper expeditions preserve one more meaningful subsystem and
     make reset feel like engine compression instead of wiping.
   - Scope: one narrow preservation tier, previewed kept/reset changes, save
@@ -1725,10 +1742,10 @@ slice notes if the plan changed.
 
 | Status | Slices |
 |---|---|
-| Done | Session 0: ADV-1, ADV-2, CCK-3, EVO-2, FAPI-4, ICM-1, ICM-4, IDR-4, LBR-1, LBR-2, SLS-4, TAP-4, TRM-4; Session 1: SLS-2, ADV-1 follow-up, AD-3, EVO-4; Session 2: ICM-2, FAPI-3, IDR-2, RG-3 template subset; Session 3: TAP-3, ADV-3, AD-4, TRM-3, LBR-4 |
-| Next | Session 4: NGU-2, FAPI-2, LBR-3, ICM-3, CTS-2 |
-| Queued after Session 4 | Session 5: TRM-1, TRM-2, AD-2, ICM-1 follow-up, CTS-3 |
-| Later | Session 6: FAPI-1, EVO-2 follow-up, ADV-2 follow-up, CTS-2; Session 7: AD-1, RG-1, RG-2, EVO-1, SLS-3, TRM-4 follow-up, ADV-4; Session 8: NGU-3, NGU-4, CCK-2, IDR-1, RG-4; Session 9: SLS-1, TAP-1, TAP-2, CCK-1, EVO-3, IDR-3, CTS-4; Session 10: NGU-1 remaining wording, CTS-1, LBR-4 follow-up, UI Blueprint density controls, save/export trust |
+| Done | Session 0: ADV-1, ADV-2, CCK-3, EVO-2, FAPI-4, ICM-1, ICM-4, IDR-4, LBR-1, LBR-2, SLS-4, TAP-4, TRM-4; Session 1: SLS-2, ADV-1 follow-up, AD-3, EVO-4; Session 2: ICM-2, FAPI-3, IDR-2, RG-3 template subset; Session 3: TAP-3, ADV-3, AD-4, TRM-3, LBR-4; Session 4: NGU-2, FAPI-2, LBR-3, ICM-3, CTS-2 |
+| Next | Session 5: TRM-1, TRM-2, AD-2, ICM-1 follow-up, CTS-3 |
+| Queued after Session 5 | Session 6: FAPI-1, EVO-2 follow-up, ADV-2 follow-up, CTS-2 follow-up |
+| Later | Session 7: AD-1, RG-1, RG-2, EVO-1, SLS-3, TRM-4 follow-up, ADV-4; Session 8: NGU-3, NGU-4, CCK-2, IDR-1, RG-4; Session 9: SLS-1, TAP-1, TAP-2, CCK-1, EVO-3, IDR-3, CTS-4; Session 10: NGU-1 remaining wording, CTS-1, LBR-4 follow-up, UI Blueprint density controls, save/export trust |
 | Rejected / guardrail only | Daily claims, ad pressure, paid relief, fake randomness, hidden odds, calendar FOMO, guide-required progression, backend sprawl, live ops habits, combat drift |
 
 Each promoted slice should include:
@@ -2886,15 +2903,15 @@ not exist.
 
 ## Current Next Step
 
-Session 3 is implemented and verified on current `main`. The next local pass is
-Session 4 - Workshop and Refinery infrastructure reducers:
+Session 4 is implemented and verified on current `main`. The next local pass is
+Session 5 - Route directives and prep stack:
 
-- Session 4 if play shows Refinery/Workshop bottleneck compression matters more
-  than adding new long-horizon rails; or
-- Session 5 route directives if player friction is route purpose rather than
-  input/output pressure.
+- Session 5 if player friction is route purpose, prep attribution, or choosing
+  why to dispatch a route; or
+- Session 6 preservation ladder only if Major Expedition reset friction is more
+  important than route intent.
 
 Hold deterministic anomaly windows, manual overclock, doctrine boards, and new
-long-horizon rails until the Session 4 reducer pass is played. They
+long-horizon rails until the Session 5 route-directive pass is played. They
 are higher risk because they change attention, pacing, or reset strategy rather
 than only explaining the machine.

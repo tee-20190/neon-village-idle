@@ -26,6 +26,10 @@ import {
   startRoute
 } from "./engine";
 import {
+  effectiveRouteCost,
+  routeCostReducerBreakdown
+} from "./infrastructure";
+import {
   nextRouteBreakpointForRoute,
   routeBreakpointsCrossedByReturn
 } from "./routeBreakpoints";
@@ -238,6 +242,18 @@ export function getRouteReturnAutopsy(state: GameState): RouteReturnAutopsy | nu
     label: "Route memory",
     detail: `${summary.completedCount} ${summary.routeLabel} return${summary.completedCount === 1 ? "" : "s"} filed this run.`
   });
+
+  const reducer = routeCostReducerBreakdown(state);
+  if (
+    reducer.bestReturn &&
+    reducer.bestReturn.routeId === summary.routeId &&
+    reducer.bestReturn.completedCount === summary.completedCount
+  ) {
+    contributions.push({
+      label: "Workshop forecast",
+      detail: `${summary.routeLabel} is the best certified return this cycle; launch-cost reducer now ${asPct(reducer.current)} of ${asPct(reducer.cap)} cap.`
+    });
+  }
 
   for (const breakpoint of routeBreakpointsCrossedByReturn(state, summary.routeId)) {
     contributions.push({
@@ -654,7 +670,7 @@ function routeBottleneck(
     const missing = Math.max(0, route.unlockAmount - state.r[route.unlockResource]);
     return `Route locked by ${formatAmount(missing)} ${formatResourceName(route.unlockResource)}.`;
   }
-  const missingCost = missingCostParts(state, route.cost);
+  const missingCost = missingCostParts(state, effectiveRouteCost(state, route.cost));
   if (missingCost.length > 0) {
     return `Launch cost missing ${formatList(missingCost)}.`;
   }

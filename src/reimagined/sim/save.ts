@@ -1,8 +1,10 @@
 // Save/load to localStorage with versioned migrations.
 
 import { CURRENT_SCHEMA, initialState } from "./engine";
+import { createInitialInfrastructureState } from "./infrastructure";
 import { mergeRouteCalibration, mergeWorkbenchState } from "./workbench";
 import type {
+  CertifiedRouteReturnSnapshot,
   GameState,
   LoadoutFrameId,
   LoadoutFrameSnapshot,
@@ -100,6 +102,7 @@ function migrate(raw: unknown): GameState | null {
     },
     activeRoute,
     lastRouteReturn: migrateLastRouteReturn(data.lastRouteReturn),
+    infrastructure: migrateInfrastructure(data.infrastructure),
     workbench: mergeWorkbenchState(data.workbench as Partial<GameState["workbench"]>),
     ascension: {
       ...fresh.ascension,
@@ -143,6 +146,37 @@ function migrate(raw: unknown): GameState | null {
   }
 
   return migrated;
+}
+
+function migrateInfrastructure(raw: unknown): GameState["infrastructure"] {
+  const fresh = createInitialInfrastructureState();
+  if (!raw || typeof raw !== "object") return fresh;
+  const data = raw as Partial<GameState["infrastructure"]>;
+  return {
+    ...fresh,
+    bestRouteReturn: migrateCertifiedRouteReturn(data.bestRouteReturn)
+  };
+}
+
+function migrateCertifiedRouteReturn(raw: unknown): CertifiedRouteReturnSnapshot | null {
+  if (!raw || typeof raw !== "object") return null;
+  const data = raw as Partial<CertifiedRouteReturnSnapshot>;
+  if (
+    typeof data.routeId !== "string" ||
+    typeof data.routeLabel !== "string" ||
+    typeof data.score !== "number" ||
+    typeof data.completedCount !== "number"
+  ) {
+    return null;
+  }
+  return {
+    routeId: data.routeId,
+    routeLabel: data.routeLabel,
+    reward: data.reward ?? {},
+    score: data.score,
+    completedCount: data.completedCount,
+    filedAtCycle: typeof data.filedAtCycle === "number" ? data.filedAtCycle : 1
+  };
 }
 
 function migrateRefinery(

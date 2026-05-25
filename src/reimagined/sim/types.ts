@@ -377,6 +377,19 @@ export interface RouteReturnSummary {
   loadoutIntent: RouteLoadoutSummary | null;
 }
 
+export interface CertifiedRouteReturnSnapshot {
+  routeId: string;
+  routeLabel: string;
+  reward: Partial<Resources>;
+  score: number;
+  completedCount: number;
+  filedAtCycle: number;
+}
+
+export interface InfrastructureState {
+  bestRouteReturn: CertifiedRouteReturnSnapshot | null;
+}
+
 export type AscensionTrait =
   | "scrapBonus"
   | "powerBonus"
@@ -625,6 +638,7 @@ export interface GameState {
   completedRoutes: Record<string, number>;
   activeRoute: ActiveRoute | null;
   lastRouteReturn: RouteReturnSummary | null;
+  infrastructure: InfrastructureState;
   workbench: WorkbenchState;
   // Refinery: per-recipe enabled flag and allocation 0..1 of its capacity
   refinery: Record<string, { enabled: boolean; allocation: number }>;

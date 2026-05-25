@@ -29,6 +29,14 @@ import {
   UPGRADES
 } from "./content";
 import {
+  createInitialInfrastructureState,
+  effectiveRouteCost,
+  getInfrastructureForecast,
+  getRefineryBatchPreview,
+  recordBestRouteReturn,
+  routeLaunchReserve
+} from "./infrastructure";
+import {
   applyWorkbenchMemoryChoice,
   applyWorkbenchPrestige,
   atlasFragmentForSession,
@@ -49,7 +57,6 @@ import {
 import {
   routeBreakpointsCrossedByReturn,
   routeDurationBreakpointMultiplier,
-  routeReserveBreakpointMultiplier,
   routeRewardBreakpointPatch
 } from "./routeBreakpoints";
 import type { CalibrationInput } from "./workbench";
@@ -88,7 +95,7 @@ import type {
   WorkbenchMemoryChoiceId
 } from "./types";
 
-export const CURRENT_SCHEMA = 6;
+export const CURRENT_SCHEMA = 7;
 
 export interface NextActionTarget {
   text: string;
@@ -201,6 +208,7 @@ export function initialState(): GameState {
     completedRoutes: {},
     activeRoute: null,
     lastRouteReturn: null,
+    infrastructure: createInitialInfrastructureState(),
     workbench: createInitialWorkbenchState(),
     refinery: {
       scrap_to_power: { enabled: false, allocation: 0.2 },
@@ -737,7 +745,7 @@ function runRefinery(state: GameState, dtMs: number): GameState {
   const seconds = dtMs / 1000;
   let next = state;
   const rateMult = refineryRateMultiplier(next);
-  const reserve = routeReserveForAutomation(next);
+  const reserve = routeLaunchReserve(next);
   for (const [id, cfg] of Object.entries(next.refinery)) {
     if (!cfg.enabled) continue;
     const recipe = RECIPES[id];
@@ -775,14 +783,6 @@ function runRefinery(state: GameState, dtMs: number): GameState {
     };
   }
   return next;
-}
-
-function routeReserveForAutomation(state: GameState): Partial<Resources> {
-  if (!state.automation.autoRoutes || !state.projects.coil_ledger || state.activeRoute) {
-    return {};
-  }
-  const route = selectAutomatedRoute(state, false);
-  return route ? scaleResourcePatch(route.cost, routeReserveBreakpointMultiplier(state)) : {};
 }
 
 function aggregateLightMult(state: GameState): number {
@@ -934,7 +934,7 @@ export function canStartRoute(state: GameState, routeId: string): boolean {
   const route = ROUTES[routeId];
   if (!route || state.activeRoute) return false;
   if (!isRouteUnlocked(state, route)) return false;
-  return canAffordCost(state.r, route.cost);
+  return canAffordCost(state.r, effectiveRouteCost(state, route.cost));
 }
 
 export function isRouteUnlocked(state: GameState, route: RouteDef): boolean {
@@ -976,7 +976,7 @@ export function startRoute(state: GameState, routeId: string): GameState {
   const loadoutIntent = routeLoadoutForDispatch(state, routeId);
   return appendLog(
     {
-      ...payCost(state, route.cost),
+      ...payCost(state, effectiveRouteCost(state, route.cost)),
       activeRoute: {
         routeId,
         durationMs,
@@ -1055,6 +1055,7 @@ export function completeRoute(state: GameState): GameState {
       loadoutIntent: state.activeRoute.loadoutIntent
     }
   };
+  next = recordBestRouteReturn(next, next.lastRouteReturn);
 
   if (foundEquipment) {
     next = {
@@ -1539,19 +1540,6 @@ function addRewardPatch(
     if (!amount) continue;
     const id = resource as ResourceId;
     next[id] = (next[id] ?? 0) + amount;
-  }
-  return next;
-}
-
-function scaleResourcePatch(
-  patch: Partial<Resources>,
-  multiplier: number
-): Partial<Resources> {
-  if (multiplier === 1) return patch;
-  const next: Partial<Resources> = {};
-  for (const [resource, amount] of Object.entries(patch)) {
-    if (!amount) continue;
-    next[resource as ResourceId] = amount * multiplier;
   }
   return next;
 }
@@ -2129,6 +2117,27 @@ export function setRecipeAllocation(
   };
 }
 
+export function runRefineryBatch(state: GameState, id: string): GameState {
+  const preview = getRefineryBatchPreview(state, id);
+  if (!preview?.canRun) return state;
+  return appendLog(
+    {
+      ...state,
+      r: {
+        ...state.r,
+        [preview.inputResource]: Math.max(
+          0,
+          state.r[preview.inputResource] - preview.inputAmount
+        ),
+        [preview.outputResource]:
+          state.r[preview.outputResource] + preview.outputAmount
+      } as Resources
+    },
+    "action",
+    `Refinery batch: ${preview.previewLine}`
+  );
+}
+
 // ---------- Pressure ----------
 export function togglePressure(state: GameState): GameState {
   if (state.ascension.count === 0 && !state.projects.pressure_throttle) return state;
@@ -2283,6 +2292,7 @@ export function ascend(state: GameState): GameState {
     lastRouteReturn: state.projects.route_memory
       ? state.lastRouteReturn
       : fresh.lastRouteReturn,
+    infrastructure: fresh.infrastructure,
     workbench: applyWorkbenchPrestige(
       mergeWorkbenchState(state.workbench),
       state.ascension.count + 1,
@@ -2568,6 +2578,9 @@ export function getNextActionTarget(state: GameState): NextActionTarget {
   const routeKitObjective = bestRouteKitObjective(state);
   if (routeKitObjective) return routeKitObjective;
 
+  const infrastructureObjective = bestInfrastructureObjective(state);
+  if (infrastructureObjective) return infrastructureObjective;
+
   const chargeRouteObjective = bestChargeRouteObjective(state);
   if (chargeRouteObjective) return chargeRouteObjective;
 
@@ -2644,6 +2657,24 @@ export function getNextActionTarget(state: GameState): NextActionTarget {
     targetId: "jobs-best",
     priority: "optimize",
     tone: "normal"
+  };
+}
+
+function bestInfrastructureObjective(state: GameState): NextActionTarget | null {
+  const forecast = getInfrastructureForecast(state);
+  if (
+    forecast.recommendation.panel !== "refinery" ||
+    !forecast.recommendation.targetId.startsWith("recipe-batch-")
+  ) {
+    return null;
+  }
+  return {
+    text: forecast.recommendation.detail,
+    cta: forecast.recommendation.label,
+    panel: "refinery",
+    targetId: forecast.recommendation.targetId,
+    priority: "refinery",
+    tone: "ready"
   };
 }
 
@@ -2957,7 +2988,10 @@ function bestChargeRouteObjective(state: GameState): NextActionTarget | null {
   }
 
   return {
-    text: `${route.label} is the ${chargeLabel}. Bank ${missingCostText(state, route.cost)}, then dispatch it; passive Light is only supplemental.`,
+    text: `${route.label} is the ${chargeLabel}. Bank ${missingCostText(
+      state,
+      effectiveRouteCost(state, route.cost)
+    )}, then dispatch it; passive Light is only supplemental.`,
     cta: "Open Routes",
     panel: "routes",
     targetId,
@@ -3323,6 +3357,51 @@ export function applyQaState(id: string): GameState {
             "If High Pressure, apply Safe Venting fired with Preset: Steady Pressure. Route signal includes high pressure or unstable pressure drift."
         }
       })
+    };
+  }
+
+  if (id === "session4-infrastructure") {
+    const routeState = startRoute(
+      {
+        ...base,
+        r: { ...base.r, scrap: 600, power: 220, height: 20, insight: 4 },
+        activePanel: "refinery",
+        firstPrompts: {
+          ...base.firstPrompts,
+          routes: true,
+          refinery: true,
+          workshop: true
+        }
+      },
+      "gear_stair"
+    );
+    const returned = completeRoute(routeState);
+    return {
+      ...returned,
+      r: {
+        ...returned.r,
+        scrap: 220,
+        power: 10,
+        height: 20,
+        insight: 4
+      },
+      inventory: [],
+      lastRouteReturn: null,
+      projects: { ...returned.projects, pumphouse_clock: true },
+      refinery: {
+        ...returned.refinery,
+        scrap_to_power: {
+          ...returned.refinery.scrap_to_power,
+          enabled: true,
+          allocation: 1
+        }
+      },
+      firstPrompts: {
+        ...returned.firstPrompts,
+        routes: true,
+        refinery: true,
+        workshop: true
+      }
     };
   }
 
