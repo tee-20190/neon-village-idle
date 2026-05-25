@@ -3,9 +3,11 @@ import type { GameState, RouteDef } from "../sim/types";
 import {
   canStartRoute,
   clearRouteReturn,
+  applyRouteLoadoutMemory,
   formatRewardLine,
   isRouteUnlocked,
   routeDurationMs,
+  saveRouteLoadoutMemory,
   setPanel,
   setPreferredRoute,
   startRoute,
@@ -71,6 +73,8 @@ export function RoutePanel({
               objectiveTargetId={objectiveTargetId}
               highlightTargetId={highlightTargetId}
               onStart={() => dispatch((s) => startRoute(s, id))}
+              onSaveKit={() => dispatch((s) => saveRouteLoadoutMemory(s, id))}
+              onApplyKit={() => dispatch((s) => applyRouteLoadoutMemory(s, id))}
             />
           ))}
         </div>
@@ -277,6 +281,11 @@ function ActiveRoute({
         <div style={{ width: `${Math.max(0, Math.min(1, progress)) * 100}%` }} />
       </div>
       <div className="wta-card-meta">Expected haul: {formatRewardLine(route.reward)}</div>
+      {state.activeRoute?.loadoutIntent ? (
+        <div className="wta-card-meta">
+          Route kit: {state.activeRoute.loadoutIntent.detail}
+        </div>
+      ) : null}
       {state.activeRoute?.calibration && (
         <div className="wta-card-meta">
           Workbench: {state.activeRoute.calibration.slotsUsed}/
@@ -304,13 +313,17 @@ function RouteCard({
   state,
   objectiveTargetId,
   highlightTargetId,
-  onStart
+  onStart,
+  onSaveKit,
+  onApplyKit
 }: {
   route: RouteDef;
   state: GameState;
   objectiveTargetId?: string;
   highlightTargetId?: string | null;
   onStart: () => void;
+  onSaveKit: () => void;
+  onApplyKit: () => void;
 }) {
   const unlocked = isRouteUnlocked(state, route);
   const canStart = canStartRoute(state, route.id);
@@ -319,6 +332,8 @@ function RouteCard({
   const buttonLabel = routeButtonLabel(route, unlocked, missing);
   const forecast = getRouteForecast(state, route.id);
   const targetId = `route-${route.id}`;
+  const hasSavedKit = Boolean(state.routeLoadoutMemory[route.id]);
+  const kitApplied = forecast.loadout.status === "applied";
   const cardClass = !unlocked
     ? "is-locked"
     : canStart
@@ -361,6 +376,26 @@ function RouteCard({
         Reward: {formatRewardLine(route.reward)}
       </div>
       <RouteForecastBlock forecast={forecast} />
+      {unlocked ? (
+        <div className="wta-route-kit-actions">
+          <button
+            type="button"
+            className="wta-card-button"
+            disabled={Boolean(state.activeRoute)}
+            onClick={onSaveKit}
+          >
+            Save current kit for {route.label}
+          </button>
+          <button
+            type="button"
+            className={`wta-card-button ${kitApplied ? "is-primary-action" : ""}`}
+            disabled={!hasSavedKit || Boolean(state.activeRoute)}
+            onClick={onApplyKit}
+          >
+            Apply saved kit for {route.label}
+          </button>
+        </div>
+      ) : null}
       {!unlocked && route.unlockResource ? (
         <div className="wta-missing-costs">
           {formatMissingLine({
@@ -410,6 +445,9 @@ function RouteForecastBlock({ forecast }: { forecast: RouteForecast }) {
       </div>
       <div className="wta-card-meta">Forecast: {forecast.expectedRewardLine}</div>
       <div className="wta-card-meta">Bottleneck: {forecast.bottleneck}</div>
+      {forecast.loadout.status !== "unsaved" ? (
+        <RouteKitForecast forecast={forecast} />
+      ) : null}
       <div className="wta-route-threshold">
         <div className="wta-card-row">
           <span className="wta-card-meta">{threshold.label}</span>
@@ -437,6 +475,39 @@ function RouteForecastBlock({ forecast }: { forecast: RouteForecast }) {
           </div>
         ) : null}
       </div>
+    </div>
+  );
+}
+
+function RouteKitForecast({ forecast }: { forecast: RouteForecast }) {
+  const kit = forecast.loadout;
+  const statusLabel =
+    kit.status === "applied"
+      ? "Applied"
+      : kit.status === "saved"
+        ? "Saved"
+        : kit.status === "unavailable"
+          ? "Missing"
+          : "Current";
+  return (
+    <div className="wta-route-kit">
+      <div className="wta-card-row">
+        <span className="wta-card-meta">Route kit</span>
+        <span className={`wta-card-badge ${kit.status === "applied" ? "is-ready" : ""}`}>
+          {statusLabel}
+        </span>
+      </div>
+      <div className="wta-card-meta">{kit.currentSummary}</div>
+      {kit.savedSummary ? (
+        <div className="wta-card-meta">Saved: {kit.savedSummary}</div>
+      ) : null}
+      {kit.savedRewardLine && kit.savedDurationMs ? (
+        <div className="wta-card-meta">
+          {kit.status === "applied" ? "Applied kit forecast" : "Saved kit forecast"}:{" "}
+          {kit.savedRewardLine} in {fmtDuration(kit.savedDurationMs)}
+        </div>
+      ) : null}
+      {kit.deltaText ? <div className="wta-card-meta">{kit.deltaText}</div> : null}
     </div>
   );
 }

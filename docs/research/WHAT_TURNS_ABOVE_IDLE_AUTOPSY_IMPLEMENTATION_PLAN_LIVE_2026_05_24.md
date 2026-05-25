@@ -377,7 +377,7 @@ Current reconciliation note, 2026-05-25:
 - This roadmap is tracked on current `main` as the source of truth.
 - Session 0 is now implemented and verified on current `main` as of
   2026-05-25. Its evidence row lives in the Session 0 tracker entry below.
-- Future sessions should start with Session 1 and add an evidence row before
+- Future sessions should start with Session 3 and add an evidence row before
   marking the next slice cluster done.
 
 ## Intake Status
@@ -1589,13 +1589,38 @@ slice notes if the plan changed.
   - Visual proof 2026-05-25: `npm.cmd run visual:qa:reimagined` passed with 55
     captures, 0 errors, 0 warnings, 0 console errors, and 0 page errors.
 
-- [ ] Session 2 - Per-route loadout memory and intent save/apply.
+- [x] Session 2 - Per-route loadout memory and intent save/apply.
+  - Status: implemented and source-verified on current `main`, 2026-05-25.
   - Covers: ICM-2, FAPI-3, IDR-2, RG-3 template subset.
   - Player result: a player can save a useful frame/rig/loadout for a route and
     see its forecast before dispatch.
   - Scope: explicit save/apply controls, migration-safe save shape, route-return
     contribution text, and no hidden optimal template.
   - Stop if setup starts feeling like homework before route depth warrants it.
+  - Files changed: `src/reimagined/sim/types.ts`,
+    `src/reimagined/sim/save.ts`, `src/reimagined/sim/engine.ts`,
+    `src/reimagined/sim/diagnostics.ts`,
+    `src/reimagined/components/RoutePanel.tsx`,
+    `src/reimagined/style.css`, `src/reimagined/sim/engine.test.ts`,
+    `src/reimagined/components/firstCycleCleanup.test.tsx`, and this roadmap.
+  - Behavior 2026-05-25: route rows now expose explicit Save current kit and
+    Apply saved kit controls. The saved route kit stores the selected fixer
+    loadout plus current rig setup per route, previews saved-vs-current route
+    reward/duration before dispatch, snapshots applied route-kit effects at
+    dispatch, and names the applied route kit in the return autopsy.
+  - Proof 2026-05-25: targeted route-kit sim/migration tests passed inside
+    `src/reimagined/sim/engine.test.ts`, 52 tests; targeted component test
+    passed inside `src/reimagined/components/firstCycleCleanup.test.tsx`, 27
+    tests; `npm.cmd run test` passed, 104 files / 805 tests; `npm.cmd run
+    build` passed.
+  - Browser proof 2026-05-25: in-app browser at
+    `http://127.0.0.1:5173/?qaState=route-loadout` showed Gear Stair Saved kit
+    forecast, Saved kit delta, Apply saved kit, Applied kit forecast, Gear Stair
+    route return, ROUTE KIT MEMORY contribution text, and Rig Frame attribution
+    on desktop 1280x720 and mobile 390x844. Both passes had one `#root`, no
+    console warnings/errors, no Vite error overlay, and no horizontal overflow.
+  - Visual proof 2026-05-25: `npm.cmd run visual:qa:reimagined` passed with 55
+    captures, 0 errors, 0 warnings, 0 console errors, and 0 page errors.
 
 - [ ] Session 3 - Earned convenience and readiness hygiene.
   - Covers: TAP-3, ADV-3, AD-4, TRM-3, LBR-4.
@@ -1666,9 +1691,9 @@ slice notes if the plan changed.
 
 | Status | Slices |
 |---|---|
-| Done | Session 0: ADV-1, ADV-2, CCK-3, EVO-2, FAPI-4, ICM-1, ICM-4, IDR-4, LBR-1, LBR-2, SLS-4, TAP-4, TRM-4; Session 1: SLS-2, ADV-1 follow-up, AD-3, EVO-4 |
-| Next | Session 2: ICM-2, FAPI-3, IDR-2, RG-3 template subset |
-| Queued after Session 2 | Session 3: TAP-3, ADV-3, AD-4, TRM-3, LBR-4 |
+| Done | Session 0: ADV-1, ADV-2, CCK-3, EVO-2, FAPI-4, ICM-1, ICM-4, IDR-4, LBR-1, LBR-2, SLS-4, TAP-4, TRM-4; Session 1: SLS-2, ADV-1 follow-up, AD-3, EVO-4; Session 2: ICM-2, FAPI-3, IDR-2, RG-3 template subset |
+| Next | Session 3: TAP-3, ADV-3, AD-4, TRM-3, LBR-4 |
+| Queued after Session 3 | Session 4: NGU-2, FAPI-2, LBR-3, ICM-3, CTS-2 |
 | Later | NGU-1, NGU-2, NGU-3, NGU-4, CCK-1, CCK-2, FAPI-1, FAPI-2, AD-1, AD-2, AD-4, CTS-1, CTS-2, CTS-3, CTS-4, LBR-3, LBR-4, RG-1, RG-2, RG-4, EVO-1, EVO-3, ADV-3, ADV-4, TAP-1, TAP-2, TAP-3, TRM-1, TRM-2, TRM-3, ICM-3, SLS-1, SLS-3, IDR-1, IDR-3 |
 | Rejected / guardrail only | Daily claims, ad pressure, paid relief, fake randomness, hidden odds, calendar FOMO, guide-required progression, backend sprawl, live ops habits, combat drift |
 
@@ -2827,15 +2852,16 @@ not exist.
 
 ## Current Next Step
 
-Session 1 is implemented and verified on current `main`. The next local pass is
-Session 2 - per-route loadout memory and intent save/apply:
+Session 2 is implemented and verified on current `main`. The next local pass is
+Session 3 - earned convenience and readiness hygiene:
 
-- Session 2 per-route loadout memory if repeated setup is still the main
-  friction; or
-- Session 3 earned convenience if routing attention is still noisy after the
-  breakpoint pass.
+- Session 3 if route-kit save/apply now makes repeated setup legible enough and
+  the next friction is attention routing, readiness cues, or solved-loop noise;
+  or
+- Session 4 infrastructure reducers if play shows Refinery/Workshop bottleneck
+  compression matters more than cue hygiene.
 
 Hold deterministic anomaly windows, manual overclock, doctrine boards, and new
-long-horizon rails until the Session 2 route-depth pass is played. They
+long-horizon rails until the Session 3 route-attention pass is played. They
 are higher risk because they change attention, pacing, or reset strategy rather
 than only explaining the machine.

@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import ReimaginedApp from "../App";
@@ -18,17 +19,30 @@ import {
   clearRouteReturn,
   completeRoute,
   dismissTitle,
+  equipRig,
   initialState,
   manualWork,
+  saveRouteLoadoutMemory,
   startRoute
 } from "../sim/engine";
 import { clearSave, saveState } from "../sim/save";
 import { simulateOffline } from "../sim/offline";
+import type { GameState } from "../sim/types";
 
 afterEach(() => {
   cleanup();
   clearSave();
 });
+
+function RoutePanelHarness({ initial }: { initial: GameState }) {
+  const [state, setState] = useState(initial);
+  return (
+    <RoutePanel
+      state={state}
+      dispatch={(action) => setState((current) => action(current))}
+    />
+  );
+}
 
 describe("first-cycle cleanup truthfulness", () => {
   it("does not unlock Workshop from starter rigs alone", () => {
@@ -247,6 +261,38 @@ describe("first-cycle cleanup truthfulness", () => {
     expect(screen.getAllByText(/Route Memory: Two-Launch Reserve/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/protects one launch cost/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/protects two launch costs/).length).toBeGreaterThan(0);
+  });
+
+  it("shows player-visible route kit save/apply controls and forecast text", () => {
+    let state = {
+      ...initialState(),
+      r: { ...initialState().r, scrap: 400, power: 140, height: 20 },
+      rigs: {
+        ...initialState().rigs,
+        inventoryIds: [...initialState().rigs.inventoryIds, "coilBasket" as const]
+      }
+    };
+    state = equipRig(state, "coilBasket");
+    state = saveRouteLoadoutMemory(state, "gear_stair");
+    state = equipRig(state, "salvageYoke");
+
+    render(<RoutePanelHarness initial={state} />);
+
+    expect(
+      screen.getByRole("button", { name: "Save current kit for Gear Stair Survey" })
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Apply saved kit for Gear Stair Survey" })
+    ).toBeTruthy();
+    expect(screen.getByText(/Saved kit forecast:/)).toBeTruthy();
+    expect(screen.getByText(/Saved kit delta:/)).toBeTruthy();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Apply saved kit for Gear Stair Survey" })
+    );
+
+    expect(screen.getByText(/Applied kit forecast:/)).toBeTruthy();
+    expect(screen.getAllByText(/Tib Frame A/).length).toBeGreaterThan(0);
   });
 
   it("clears a reviewed route-return summary from sim state", () => {

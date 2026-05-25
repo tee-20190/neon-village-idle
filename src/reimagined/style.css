@@ -1073,6 +1073,19 @@
   display: grid;
   gap: 5px;
 }
+.wta-route-kit {
+  display: grid;
+  gap: 5px;
+  padding: 7px;
+  border: 1px solid rgba(255, 202, 122, 0.16);
+  border-radius: var(--wta-radius-sm);
+  background: rgba(255, 202, 122, 0.035);
+}
+.wta-route-kit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
 .wta-progress.is-route-threshold {
   position: relative;
   height: 8px;

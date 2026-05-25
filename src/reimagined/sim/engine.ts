@@ -63,24 +63,31 @@ import type {
   FixerLoadout,
   GameState,
   JobDef,
+  LoadoutFrameId,
+  LoadoutFrameSnapshot,
   LogEntry,
   ProjectDef,
   ModId,
   RatesPerSec,
   Resources,
   ResourceId,
+  RigFrame,
   RigFrameId,
   RigId,
   RouteDef,
   RouteCalibrationState,
   RouteCalibrationSummary,
+  RouteLoadoutEffects,
+  RouteLoadoutMemory,
+  RouteLoadoutSnapshot,
+  RouteLoadoutSummary,
   ToolId,
   TokenId,
   UpgradeDef,
   WorkbenchMemoryChoiceId
 } from "./types";
 
-export const CURRENT_SCHEMA = 5;
+export const CURRENT_SCHEMA = 6;
 
 export interface NextActionTarget {
   text: string;
@@ -161,6 +168,7 @@ export function initialState(): GameState {
       B: { tool: null, mod: null, token: null }
     },
     activeLoadoutFrame: "A",
+    routeLoadoutMemory: {},
     upgrades: {},
     projects: {},
     rigs: {
@@ -334,20 +342,7 @@ export function effectiveModsForFixer(state: GameState, fixer: Fixer): Effective
     mod.powerMult += turnsYield;
     mod.manualMult += state.ascension.turns * 0.04;
   }
-  // Loadout effects
-  const slots: (Equipment | null)[] = [
-    fixer.loadout.tool,
-    fixer.loadout.mod,
-    fixer.loadout.token
-  ];
-  for (const slot of slots) {
-    if (!slot) continue;
-    const def = getEquipmentDef(slot);
-    if (!def) continue;
-    // Strength scales additive effects but not multiplicative
-    const scaledEffect = scaleEffect(def.effect, slot.strength);
-    applyEffect(mod, scaledEffect);
-  }
+  applyFixerLoadoutEffects(mod, fixer);
   // Pressure
   if (state.pressure.active) {
     mod.scrapMult *= state.pressure.yieldMult;
@@ -358,6 +353,28 @@ export function effectiveModsForFixer(state: GameState, fixer: Fixer): Effective
   mod.scrapMult += rigs.salvageYield;
   mod.lightMult += rigs.lightRate;
   return mod;
+}
+
+export function loadoutModsForFixer(fixer: Fixer): EffectiveMods {
+  const mod = baseMods();
+  applyFixerLoadoutEffects(mod, fixer);
+  return mod;
+}
+
+function applyFixerLoadoutEffects(mod: EffectiveMods, fixer: Fixer): void {
+  const slots: (Equipment | null)[] = [
+    fixer.loadout.tool,
+    fixer.loadout.mod,
+    fixer.loadout.token
+  ];
+  for (const slot of slots) {
+    if (!slot) continue;
+    const def = getEquipmentDef(slot);
+    if (!def) continue;
+    // Strength scales additive effects but not multiplicative.
+    const scaledEffect = scaleEffect(def.effect, slot.strength);
+    applyEffect(mod, scaledEffect);
+  }
 }
 
 export function rigBoostFor(state: GameState): RigBoost {
@@ -916,10 +933,11 @@ export function isRouteUnlocked(state: GameState, route: RouteDef): boolean {
 }
 
 export function routeDurationMs(state: GameState, route: RouteDef): number {
+  const loadoutDuration = routeLoadoutEffectsForState(state).durationMult;
   return Math.max(
     4_000,
     Math.round(
-      (route.durationMs * routeDurationBreakpointMultiplier(state, route.id)) /
+      (route.durationMs * loadoutDuration * routeDurationBreakpointMultiplier(state, route.id)) /
         routeSpeedMultiplier(state)
     )
   );
@@ -933,8 +951,10 @@ export function routeRewardPreview(
   if (!route) return {};
   const calibration =
     state.activeRoute?.routeId === routeId ? state.activeRoute.calibration : null;
+  const loadoutEffects =
+    state.activeRoute?.routeId === routeId ? state.activeRoute.loadoutEffects : null;
   return addRewardPatch(
-    scaleRouteReward(state, route.reward, calibration),
+    scaleRouteReward(state, route.reward, calibration, loadoutEffects),
     routeRewardBreakpointPatch(state, routeId)
   );
 }
@@ -943,6 +963,7 @@ export function startRoute(state: GameState, routeId: string): GameState {
   const route = ROUTES[routeId];
   if (!route || !canStartRoute(state, routeId)) return state;
   const durationMs = routeDurationMs(state, route);
+  const loadoutIntent = routeLoadoutForDispatch(state, routeId);
   return appendLog(
     {
       ...payCost(state, route.cost),
@@ -954,7 +975,9 @@ export function startRoute(state: GameState, routeId: string): GameState {
           routeId,
           state.t,
           state.completedRoutes[routeId] ?? 0
-        )
+        ),
+        loadoutIntent: loadoutIntent?.summary ?? null,
+        loadoutEffects: routeLoadoutEffectsForState(state)
       }
     },
     "action",
@@ -982,7 +1005,12 @@ export function completeRoute(state: GameState): GameState {
   const calibrationState = state.activeRoute.calibration;
   const calibration = summarizeRouteCalibration(calibrationState);
   const reward = addRewardPatch(
-    scaleRouteReward(state, route.reward, calibrationState),
+    scaleRouteReward(
+      state,
+      route.reward,
+      calibrationState,
+      state.activeRoute.loadoutEffects
+    ),
     routeRewardBreakpointPatch(state, route.id)
   );
   const firstClear = (state.completedRoutes[route.id] ?? 0) === 0;
@@ -1013,7 +1041,8 @@ export function completeRoute(state: GameState): GameState {
       firstClear,
       foundEquipmentLabel: foundEquipment ? equipmentLabel(foundEquipment) : null,
       foundRigLabel,
-      calibration
+      calibration,
+      loadoutIntent: state.activeRoute.loadoutIntent
     }
   };
 
@@ -1447,8 +1476,10 @@ function routeRewardMultiplier(state: GameState): number {
 function scaleRouteReward(
   state: GameState,
   reward: Partial<Resources>,
-  calibration?: RouteCalibrationState | null
+  calibration?: RouteCalibrationState | null,
+  loadoutEffects: RouteLoadoutEffects | null = null
 ): Partial<Resources> {
+  const routeLoadout = loadoutEffects ?? routeLoadoutEffectsForState(state);
   const routeMult = routeRewardMultiplier(state);
   const quality = calibration
     ? calibration.qualityBoost + calibration.choiceBoost + calibration.masteryBoost
@@ -1460,12 +1491,17 @@ function scaleRouteReward(
   const haulMult = 1 + quality + persistentQuality;
   return {
     scrap: reward.scrap
-      ? reward.scrap * (1 + rigBoostFor(state).salvageYield) * (1 + quality * 0.5)
+      ? reward.scrap *
+        routeLoadout.scrapMult *
+        (1 + routeLoadout.salvageYield) *
+        (1 + quality * 0.5)
       : undefined,
-    power: reward.power ? reward.power * (1 + quality * 0.5) : undefined,
-    light: reward.light,
+    power: reward.power
+      ? reward.power * routeLoadout.powerMult * (1 + quality * 0.5)
+      : undefined,
+    light: reward.light ? reward.light * routeLoadout.lightMult : undefined,
     charge: reward.charge
-      ? reward.charge * (1 + rigBoostFor(state).chargeYield + stability)
+      ? reward.charge * (1 + routeLoadout.chargeYield + stability)
       : undefined,
     height: reward.height ? reward.height * routeMult * haulMult : undefined,
     insight: reward.insight ? reward.insight * routeMult * haulMult : undefined,
@@ -1702,7 +1738,7 @@ export function discardItem(state: GameState, equipmentId: string): GameState {
 
 export function saveLoadoutFrame(
   state: GameState,
-  frame: "A" | "B",
+  frame: LoadoutFrameId,
   fixerId: string
 ): GameState {
   const fixer = state.fixers.find((f) => f.id === fixerId);
@@ -1723,7 +1759,7 @@ export function saveLoadoutFrame(
 
 export function applyLoadoutFrame(
   state: GameState,
-  frame: "A" | "B",
+  frame: LoadoutFrameId,
   fixerId: string
 ): GameState {
   const fixer = state.fixers.find((f) => f.id === fixerId);
@@ -1757,6 +1793,293 @@ export function applyLoadoutFrame(
       f.id === fixerId ? { ...f, loadout } : f
     )
   };
+}
+
+export function saveRouteLoadoutMemory(
+  state: GameState,
+  routeId: string,
+  fixerId = state.selectedFixerId ?? state.fixers[0]?.id ?? ""
+): GameState {
+  const route = ROUTES[routeId];
+  const fixer = state.fixers.find((f) => f.id === fixerId) ?? state.fixers[0];
+  if (!route || !fixer) return state;
+
+  const memory: RouteLoadoutMemory = {
+    routeId,
+    fixerId: fixer.id,
+    fixerName: fixer.name,
+    loadoutFrame: state.activeLoadoutFrame,
+    rigFrame: state.rigs.activeFrame,
+    loadout: snapshotLoadout(fixer.loadout),
+    rigs: { ...state.rigs.equipped },
+    savedAtRouteReturns: state.completedRoutes[routeId] ?? 0
+  };
+
+  return {
+    ...state,
+    selectedFixerId: fixer.id,
+    routeLoadoutMemory: {
+      ...state.routeLoadoutMemory,
+      [routeId]: memory
+    }
+  };
+}
+
+export function applyRouteLoadoutMemory(
+  state: GameState,
+  routeId: string
+): GameState {
+  const memory = state.routeLoadoutMemory[routeId];
+  if (!memory) return state;
+  const fixer = routeMemoryFixer(state, memory);
+  if (!fixer) return state;
+
+  const withRigs = applyRigSnapshot(state, memory.rigs, memory.rigFrame);
+  const withLoadout = applyLoadoutSnapshot(withRigs, memory.loadout, fixer.id);
+  return {
+    ...withLoadout,
+    selectedFixerId: fixer.id,
+    activeLoadoutFrame: memory.loadoutFrame
+  };
+}
+
+export function isRouteLoadoutMemoryApplied(
+  state: GameState,
+  routeId: string
+): boolean {
+  const memory = state.routeLoadoutMemory[routeId];
+  if (!memory) return false;
+  const fixer = routeMemoryFixer(state, memory);
+  if (!fixer) return false;
+  return (
+    loadoutMatchesSnapshot(fixer.loadout, memory.loadout) &&
+    rigFrameMatchesSnapshot(state.rigs.equipped, memory.rigs)
+  );
+}
+
+export function describeRouteLoadoutMemory(
+  state: GameState,
+  routeId: string
+): RouteLoadoutSummary | null {
+  const memory = state.routeLoadoutMemory[routeId];
+  if (!memory) return null;
+  return routeLoadoutSummary(state, memory);
+}
+
+export function describeCurrentRouteLoadout(
+  state: GameState,
+  routeId: string
+): RouteLoadoutSummary | null {
+  const route = ROUTES[routeId];
+  const fixer =
+    state.fixers.find((f) => f.id === state.selectedFixerId) ?? state.fixers[0];
+  if (!route || !fixer) return null;
+  return routeLoadoutSummary(state, {
+    routeId,
+    fixerId: fixer.id,
+    fixerName: fixer.name,
+    loadoutFrame: state.activeLoadoutFrame,
+    rigFrame: state.rigs.activeFrame,
+    loadout: snapshotLoadout(fixer.loadout),
+    rigs: { ...state.rigs.equipped },
+    savedAtRouteReturns: state.completedRoutes[routeId] ?? 0
+  });
+}
+
+export function routeLoadoutEffectsForState(state: GameState): RouteLoadoutEffects {
+  const fixer =
+    state.fixers.find((f) => f.id === state.selectedFixerId) ?? state.fixers[0];
+  const loadout = fixer ? loadoutModsForFixer(fixer) : baseMods();
+  const rigs = rigBoostFor(state);
+  return {
+    scrapMult: loadout.scrapMult,
+    powerMult: loadout.powerMult,
+    lightMult: loadout.lightMult,
+    durationMult: loadout.durationMult,
+    salvageYield: rigs.salvageYield,
+    routeSpeed: rigs.routeSpeed,
+    chargeYield: rigs.chargeYield
+  };
+}
+
+function routeLoadoutForDispatch(
+  state: GameState,
+  routeId: string
+): { summary: RouteLoadoutSummary; snapshot: RouteLoadoutSnapshot } | null {
+  const memory = state.routeLoadoutMemory[routeId];
+  if (!memory || !isRouteLoadoutMemoryApplied(state, routeId)) return null;
+  return {
+    summary: routeLoadoutSummary(state, memory),
+    snapshot: {
+      fixerId: memory.fixerId,
+      fixerName: memory.fixerName,
+      loadoutFrame: memory.loadoutFrame,
+      rigFrame: memory.rigFrame,
+      loadout: { ...memory.loadout },
+      rigs: { ...memory.rigs }
+    }
+  };
+}
+
+function routeMemoryFixer(
+  state: GameState,
+  memory: RouteLoadoutMemory
+): Fixer | null {
+  return (
+    state.fixers.find((f) => f.id === memory.fixerId) ??
+    state.fixers.find((f) => f.id === state.selectedFixerId) ??
+    state.fixers[0] ??
+    null
+  );
+}
+
+function snapshotLoadout(loadout: FixerLoadout): LoadoutFrameSnapshot {
+  return {
+    tool: loadout.tool?.id ?? null,
+    mod: loadout.mod?.id ?? null,
+    token: loadout.token?.id ?? null
+  };
+}
+
+function applyLoadoutSnapshot(
+  state: GameState,
+  saved: LoadoutFrameSnapshot,
+  fixerId: string
+): GameState {
+  const fixer = state.fixers.find((f) => f.id === fixerId);
+  if (!fixer) return state;
+
+  let inventory = [...state.inventory];
+  let loadout: FixerLoadout = { ...fixer.loadout };
+
+  (["tool", "mod", "token"] as const).forEach((slot) => {
+    const targetId = saved[slot];
+    if (loadout[slot]?.id === targetId) return;
+    if (!targetId) {
+      if (loadout[slot]) inventory.push(loadout[slot]!);
+      loadout = { ...loadout, [slot]: null };
+      return;
+    }
+
+    const target = inventory.find((item) => item.id === targetId);
+    if (!target) return;
+    inventory = inventory.filter((item) => item.id !== targetId);
+    if (loadout[slot]) inventory.push(loadout[slot]!);
+    loadout = { ...loadout, [slot]: target };
+  });
+
+  return {
+    ...state,
+    inventory,
+    fixers: state.fixers.map((f) =>
+      f.id === fixerId ? { ...f, loadout } : f
+    )
+  };
+}
+
+function applyRigSnapshot(
+  state: GameState,
+  saved: RigFrame,
+  frame: RigFrameId
+): GameState {
+  return {
+    ...state,
+    rigs: {
+      ...state.rigs,
+      activeFrame: frame,
+      equipped: {
+        lamp:
+          saved.lamp && state.rigs.inventoryIds.includes(saved.lamp)
+            ? saved.lamp
+            : state.rigs.equipped.lamp,
+        press:
+          saved.press && state.rigs.inventoryIds.includes(saved.press)
+            ? saved.press
+            : state.rigs.equipped.press,
+        compass:
+          saved.compass && state.rigs.inventoryIds.includes(saved.compass)
+            ? saved.compass
+            : state.rigs.equipped.compass
+      }
+    }
+  };
+}
+
+function loadoutMatchesSnapshot(
+  loadout: FixerLoadout,
+  saved: LoadoutFrameSnapshot
+): boolean {
+  return (
+    (loadout.tool?.id ?? null) === saved.tool &&
+    (loadout.mod?.id ?? null) === saved.mod &&
+    (loadout.token?.id ?? null) === saved.token
+  );
+}
+
+function rigFrameMatchesSnapshot(current: RigFrame, saved: RigFrame): boolean {
+  return (
+    current.lamp === saved.lamp &&
+    current.press === saved.press &&
+    current.compass === saved.compass
+  );
+}
+
+function routeLoadoutSummary(
+  state: GameState,
+  memory: RouteLoadoutMemory
+): RouteLoadoutSummary {
+  const route = ROUTES[memory.routeId];
+  const routeLabel = route?.label ?? "Route";
+  const fixer = routeMemoryFixer(state, memory);
+  const fixerName = fixer?.name ?? memory.fixerName ?? "Operator";
+  const gearLine = describeLoadoutSnapshot(state, memory.loadout);
+  const rigLine = describeRigSnapshot(memory.rigs);
+  return {
+    routeId: memory.routeId,
+    label: `${routeLabel} saved kit`,
+    detail: `${fixerName} Frame ${memory.loadoutFrame}: ${gearLine}; Rig Frame ${memory.rigFrame}: ${rigLine}.`,
+    loadoutFrame: memory.loadoutFrame,
+    rigFrame: memory.rigFrame,
+    fixerName
+  };
+}
+
+function describeLoadoutSnapshot(
+  state: GameState,
+  snapshot: LoadoutFrameSnapshot
+): string {
+  const parts = (["tool", "mod", "token"] as const)
+    .map((slot) => {
+      const id = snapshot[slot];
+      if (!id) return null;
+      const item = findEquipmentById(state, id);
+      return item ? equipmentLabel(item) : `${slot} unavailable`;
+    })
+    .filter(Boolean);
+  return parts.length > 0 ? parts.join(", ") : "no gear saved";
+}
+
+function describeRigSnapshot(snapshot: RigFrame): string {
+  const parts = (["lamp", "press", "compass"] as const)
+    .map((slot) => {
+      const id = snapshot[slot];
+      return id ? RIGS[id]?.label : null;
+    })
+    .filter(Boolean);
+  return parts.length > 0 ? parts.join(", ") : "current rig defaults";
+}
+
+function findEquipmentById(state: GameState, id: string): Equipment | null {
+  for (const item of state.inventory) {
+    if (item.id === id) return item;
+  }
+  for (const fixer of state.fixers) {
+    for (const slot of ["tool", "mod", "token"] as const) {
+      const item = fixer.loadout[slot];
+      if (item?.id === id) return item;
+    }
+  }
+  return null;
 }
 
 // ---------- Refinery toggles ----------
@@ -1904,6 +2227,7 @@ export function ascend(state: GameState): GameState {
     inventory: keptEquipment,
     loadoutFrames: { ...state.loadoutFrames },
     activeLoadoutFrame: state.activeLoadoutFrame,
+    routeLoadoutMemory: { ...state.routeLoadoutMemory },
     automation: {
       ...fresh.automation,
       preferredRouteId: state.automation.preferredRouteId,
@@ -2568,6 +2892,22 @@ export function applyQaState(id: string): GameState {
       { balanceSetting: 42 }
     );
     return completeRoute(tuned);
+  }
+
+  if (id === "route-loadout") {
+    let routeState: GameState = {
+      ...base,
+      r: { ...base.r, scrap: 420, power: 150, height: 20 },
+      rigs: {
+        ...base.rigs,
+        inventoryIds: [...base.rigs.inventoryIds, "coilBasket"]
+      },
+      activePanel: "routes",
+      firstPrompts: { ...base.firstPrompts, routes: true }
+    };
+    routeState = equipRig(routeState, "coilBasket");
+    routeState = saveRouteLoadoutMemory(routeState, "gear_stair");
+    return equipRig(routeState, "salvageYoke");
   }
 
   if (id === "loadout") {

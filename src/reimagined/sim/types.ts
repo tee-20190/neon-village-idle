@@ -49,6 +49,14 @@ export interface FixerLoadout {
   token: Equipment | null;
 }
 
+export type LoadoutFrameId = "A" | "B";
+
+export interface LoadoutFrameSnapshot {
+  tool: string | null;
+  mod: string | null;
+  token: string | null;
+}
+
 export interface Fixer {
   id: string;
   name: string;
@@ -206,6 +214,39 @@ export interface RigState {
   activeFrame: RigFrameId;
 }
 
+export interface RouteLoadoutSnapshot {
+  fixerId: string | null;
+  fixerName: string;
+  loadoutFrame: LoadoutFrameId;
+  rigFrame: RigFrameId;
+  loadout: LoadoutFrameSnapshot;
+  rigs: RigFrame;
+}
+
+export interface RouteLoadoutMemory extends RouteLoadoutSnapshot {
+  routeId: string;
+  savedAtRouteReturns: number;
+}
+
+export interface RouteLoadoutEffects {
+  scrapMult: number;
+  powerMult: number;
+  lightMult: number;
+  durationMult: number;
+  salvageYield: number;
+  routeSpeed: number;
+  chargeYield: number;
+}
+
+export interface RouteLoadoutSummary {
+  routeId: string;
+  label: string;
+  detail: string;
+  loadoutFrame: LoadoutFrameId;
+  rigFrame: RigFrameId;
+  fixerName: string;
+}
+
 export type CalibrationPuzzleType =
   | "pressure_stabilizer"
   | "charge_routing"
@@ -307,6 +348,8 @@ export interface ActiveRoute {
   durationMs: number;
   msRemaining: number;
   calibration: RouteCalibrationState;
+  loadoutIntent: RouteLoadoutSummary | null;
+  loadoutEffects: RouteLoadoutEffects | null;
 }
 
 export interface RouteCalibrationSummary {
@@ -331,6 +374,7 @@ export interface RouteReturnSummary {
   foundEquipmentLabel: string | null;
   foundRigLabel: string | null;
   calibration: RouteCalibrationSummary | null;
+  loadoutIntent: RouteLoadoutSummary | null;
 }
 
 export type AscensionTrait =
@@ -570,15 +614,9 @@ export interface GameState {
   fixerSlotsBase: number;
   // Inventory: equipment held but not equipped
   inventory: Equipment[];
-  loadoutFrames: Record<
-    "A" | "B",
-    {
-      tool: string | null;
-      mod: string | null;
-      token: string | null;
-    }
-  >;
-  activeLoadoutFrame: "A" | "B";
+  loadoutFrames: Record<LoadoutFrameId, LoadoutFrameSnapshot>;
+  activeLoadoutFrame: LoadoutFrameId;
+  routeLoadoutMemory: Record<string, RouteLoadoutMemory>;
   // Upgrades: per-upgrade purchase count
   upgrades: Record<string, number>;
   projects: Record<string, boolean>;

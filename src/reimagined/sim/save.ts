@@ -4,8 +4,14 @@ import { CURRENT_SCHEMA, initialState } from "./engine";
 import { mergeRouteCalibration, mergeWorkbenchState } from "./workbench";
 import type {
   GameState,
+  LoadoutFrameId,
+  LoadoutFrameSnapshot,
+  RigFrame,
   RigState,
   RouteCalibrationSummary,
+  RouteLoadoutEffects,
+  RouteLoadoutMemory,
+  RouteLoadoutSummary,
   RouteReturnSummary
 } from "./types";
 
@@ -82,6 +88,10 @@ function migrate(raw: unknown): GameState | null {
       ...fresh.loadoutFrames,
       ...((data.loadoutFrames as Partial<GameState["loadoutFrames"]>) ?? {})
     },
+    routeLoadoutMemory: migrateRouteLoadoutMemory(
+      data.routeLoadoutMemory,
+      fresh.routeLoadoutMemory
+    ),
     refinery: migrateRefinery(data.refinery, fresh.refinery),
     projects: migrateProjects(data.projects, fresh.projects),
     completedRoutes: {
@@ -195,7 +205,9 @@ function migrateActiveRoute(raw: unknown): GameState["activeRoute"] {
       routeId: route.routeId,
       durationMs: route.durationMs,
       msRemaining: route.msRemaining,
-      calibration: mergeRouteCalibration(route.calibration, route.routeId)
+      calibration: mergeRouteCalibration(route.calibration, route.routeId),
+      loadoutIntent: migrateRouteLoadoutSummary(route.loadoutIntent),
+      loadoutEffects: migrateRouteLoadoutEffects(route.loadoutEffects)
     };
   }
   return null;
@@ -219,8 +231,102 @@ function migrateLastRouteReturn(raw: unknown): GameState["lastRouteReturn"] {
     firstClear: Boolean(summary.firstClear),
     foundEquipmentLabel: summary.foundEquipmentLabel ?? null,
     foundRigLabel: summary.foundRigLabel ?? null,
-    calibration: migrateRouteCalibrationSummary(summary.calibration)
+    calibration: migrateRouteCalibrationSummary(summary.calibration),
+    loadoutIntent: migrateRouteLoadoutSummary(summary.loadoutIntent)
   };
+}
+
+function migrateRouteLoadoutMemory(
+  raw: unknown,
+  fresh: GameState["routeLoadoutMemory"]
+): GameState["routeLoadoutMemory"] {
+  if (!raw || typeof raw !== "object") return fresh;
+  const out: GameState["routeLoadoutMemory"] = { ...fresh };
+  for (const [routeId, value] of Object.entries(raw as Record<string, unknown>)) {
+    const memory = migrateRouteLoadoutMemoryEntry(value, routeId);
+    if (memory) out[routeId] = memory;
+  }
+  return out;
+}
+
+function migrateRouteLoadoutMemoryEntry(
+  raw: unknown,
+  fallbackRouteId: string
+): RouteLoadoutMemory | null {
+  if (!raw || typeof raw !== "object") return null;
+  const data = raw as Partial<RouteLoadoutMemory>;
+  const routeId = typeof data.routeId === "string" ? data.routeId : fallbackRouteId;
+  return {
+    routeId,
+    fixerId: typeof data.fixerId === "string" ? data.fixerId : null,
+    fixerName: typeof data.fixerName === "string" ? data.fixerName : "Operator",
+    loadoutFrame: migrateLoadoutFrameId(data.loadoutFrame),
+    rigFrame: migrateRigFrameId(data.rigFrame),
+    loadout: migrateLoadoutSnapshot(data.loadout),
+    rigs: migrateRigFrame(data.rigs),
+    savedAtRouteReturns:
+      typeof data.savedAtRouteReturns === "number" ? data.savedAtRouteReturns : 0
+  };
+}
+
+function migrateRouteLoadoutSummary(raw: unknown): RouteLoadoutSummary | null {
+  if (!raw || typeof raw !== "object") return null;
+  const data = raw as Partial<RouteLoadoutSummary>;
+  if (typeof data.routeId !== "string" || typeof data.label !== "string") {
+    return null;
+  }
+  return {
+    routeId: data.routeId,
+    label: data.label,
+    detail: typeof data.detail === "string" ? data.detail : data.label,
+    loadoutFrame: migrateLoadoutFrameId(data.loadoutFrame),
+    rigFrame: migrateRigFrameId(data.rigFrame),
+    fixerName: typeof data.fixerName === "string" ? data.fixerName : "Operator"
+  };
+}
+
+function migrateRouteLoadoutEffects(raw: unknown): RouteLoadoutEffects | null {
+  if (!raw || typeof raw !== "object") return null;
+  const data = raw as Partial<RouteLoadoutEffects>;
+  return {
+    scrapMult: finiteOr(data.scrapMult, 1),
+    powerMult: finiteOr(data.powerMult, 1),
+    lightMult: finiteOr(data.lightMult, 1),
+    durationMult: finiteOr(data.durationMult, 1),
+    salvageYield: finiteOr(data.salvageYield, 0),
+    routeSpeed: finiteOr(data.routeSpeed, 0),
+    chargeYield: finiteOr(data.chargeYield, 0)
+  };
+}
+
+function migrateLoadoutSnapshot(raw: unknown): LoadoutFrameSnapshot {
+  const data = raw && typeof raw === "object" ? (raw as Partial<LoadoutFrameSnapshot>) : {};
+  return {
+    tool: typeof data.tool === "string" ? data.tool : null,
+    mod: typeof data.mod === "string" ? data.mod : null,
+    token: typeof data.token === "string" ? data.token : null
+  };
+}
+
+function migrateRigFrame(raw: unknown): RigFrame {
+  const data = raw && typeof raw === "object" ? (raw as Partial<RigFrame>) : {};
+  return {
+    lamp: typeof data.lamp === "string" ? data.lamp : null,
+    press: typeof data.press === "string" ? data.press : null,
+    compass: typeof data.compass === "string" ? data.compass : null
+  };
+}
+
+function migrateLoadoutFrameId(raw: unknown): LoadoutFrameId {
+  return raw === "B" ? "B" : "A";
+}
+
+function migrateRigFrameId(raw: unknown): "A" | "B" {
+  return raw === "B" ? "B" : "A";
+}
+
+function finiteOr(value: unknown, fallback: number): number {
+  return typeof value === "number" && Number.isFinite(value) ? value : fallback;
 }
 
 function migrateRouteCalibrationSummary(raw: unknown): RouteCalibrationSummary | null {

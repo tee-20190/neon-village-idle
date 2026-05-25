@@ -25,8 +25,10 @@ import {
   getNextAction,
   getNextActionTarget,
   applyQaState,
+  applyRouteLoadoutMemory,
   routeDurationMs,
   routeRewardPreview,
+  saveRouteLoadoutMemory,
   saveRigFrame,
   saveLoadoutFrame,
   applyRigFrame,
@@ -59,7 +61,7 @@ describe("WTA sim - initial state", () => {
     expect(s.fixers[0].name).toBe("Tib");
     expect(s.r.scrap).toBe(0);
     expect(s.hasSeenTitle).toBe(false);
-    expect(s.v).toBe(5);
+    expect(s.v).toBe(6);
     expect(s.cycle).toBe(1);
     expect(s.settings.reducedMotion).toBe(false);
     expect(s.rigs.inventoryIds).toContain("lanternGovernor");
@@ -237,6 +239,58 @@ describe("routes and projects", () => {
     expect(forecast.nextThreshold.label).toBe("Sump Light Filter");
     expect(forecast.nextThreshold.beforeText).toContain("Height, and Insight only");
     expect(forecast.bottleneck).toContain("Sump Light Filter");
+  });
+
+  it("forecasts saved route kit deltas and only applies them through explicit intent", () => {
+    let s = {
+      ...initialState(),
+      r: { ...initialState().r, scrap: 400, power: 140, height: 20 },
+      rigs: {
+        ...initialState().rigs,
+        inventoryIds: [...initialState().rigs.inventoryIds, "coilBasket" as const]
+      }
+    };
+
+    s = equipRig(s, "coilBasket");
+    s = saveRouteLoadoutMemory(s, "gear_stair");
+    s = equipRig(s, "salvageYoke");
+
+    const currentCharge = routeRewardPreview(s, "gear_stair").charge ?? 0;
+    const forecast = getRouteForecast(s, "gear_stair");
+    const saved = applyRouteLoadoutMemory(s, "gear_stair");
+    const savedCharge = routeRewardPreview(saved, "gear_stair").charge ?? 0;
+
+    expect(forecast.loadout.status).toBe("saved");
+    expect(forecast.loadout.savedRewardLine).toBeTruthy();
+    expect(forecast.loadout.deltaText).toContain("Charge");
+    expect(savedCharge).toBeGreaterThan(currentCharge);
+    expect(getRouteForecast(saved, "gear_stair").loadout.status).toBe("applied");
+  });
+
+  it("uses the applied route kit snapshot for completion and names it in return autopsy", () => {
+    let s = {
+      ...initialState(),
+      r: { ...initialState().r, scrap: 400, power: 140, height: 20 },
+      rigs: {
+        ...initialState().rigs,
+        inventoryIds: [...initialState().rigs.inventoryIds, "coilBasket" as const]
+      }
+    };
+
+    s = equipRig(s, "coilBasket");
+    s = saveRouteLoadoutMemory(s, "gear_stair");
+    s = applyRouteLoadoutMemory(equipRig(s, "salvageYoke"), "gear_stair");
+    const dispatchCharge = routeRewardPreview(s, "gear_stair").charge ?? 0;
+
+    s = startRoute(s, "gear_stair");
+    s = equipRig(s, "salvageYoke");
+    s = completeRoute(s);
+
+    expect(s.lastRouteReturn?.reward.charge ?? 0).toBeCloseTo(dispatchCharge);
+    expect(s.lastRouteReturn?.loadoutIntent?.detail).toContain("Rig Frame");
+    expect(getRouteReturnAutopsy(s)?.contributions.map((item) => item.label)).toContain(
+      "Route kit memory"
+    );
   });
 
   it("unlocks route-return breakpoints that change future route rewards", () => {
@@ -471,7 +525,8 @@ describe("payoff truthfulness", () => {
         firstClear: false,
         foundEquipmentLabel: null,
         foundRigLabel: null,
-        calibration: null
+        calibration: null,
+        loadoutIntent: null
       }
     };
 
@@ -557,7 +612,7 @@ describe("save / load", () => {
     clearSave();
   });
 
-  it("migrates the v1 combined prototype key into schema v5", () => {
+  it("migrates the v1 combined prototype key into schema v6", () => {
     clearSave();
     const legacy = {
       ...initialState(),
@@ -569,12 +624,31 @@ describe("save / load", () => {
     localStorage.setItem("wta_combined_prototype_v1", JSON.stringify(legacy));
     const loaded = loadState();
     expect(loaded).not.toBeNull();
-    expect(loaded!.v).toBe(5);
+    expect(loaded!.v).toBe(6);
     expect(loaded!.r.scrap).toBe(77);
     expect(loaded!.settings.sound).toBe(true);
     expect(loaded!.ascension.turns).toBe(0);
     expect(loaded!.projects.pumphouse_clock).toBe(true);
     expect(loaded!.workbench.operator.equippedGear.gloves).toBe("canvas_gloves");
+    clearSave();
+  });
+
+  it("migrates schema v5 saves without route loadout memory into the new empty shape", () => {
+    clearSave();
+    const legacy = {
+      ...initialState(),
+      v: 5,
+      r: { ...initialState().r, scrap: 88 }
+    } as Record<string, unknown>;
+    delete legacy.routeLoadoutMemory;
+
+    localStorage.setItem("wta_combined_prototype_v2", JSON.stringify(legacy));
+    const loaded = loadState();
+
+    expect(loaded).not.toBeNull();
+    expect(loaded!.v).toBe(6);
+    expect(loaded!.r.scrap).toBe(88);
+    expect(loaded!.routeLoadoutMemory).toEqual({});
     clearSave();
   });
 

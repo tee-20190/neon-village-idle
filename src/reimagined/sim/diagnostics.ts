@@ -12,8 +12,12 @@ import {
   canAscend,
   canStartRoute,
   completeRoute,
+  applyRouteLoadoutMemory,
+  describeCurrentRouteLoadout,
+  describeRouteLoadoutMemory,
   formatRewardLine,
   getNextActionTarget,
+  isRouteLoadoutMemoryApplied,
   isRouteUnlocked,
   pendingCogs,
   pendingTurns,
@@ -59,6 +63,17 @@ export interface RouteForecast {
   expectedRewardLine: string;
   bottleneck: string;
   nextThreshold: RouteThresholdForecast;
+  loadout: RouteLoadoutForecast;
+}
+
+export interface RouteLoadoutForecast {
+  status: "unsaved" | "saved" | "applied" | "unavailable";
+  currentSummary: string;
+  savedSummary: string | null;
+  currentRewardLine: string;
+  savedRewardLine: string | null;
+  savedDurationMs: number | null;
+  deltaText: string | null;
 }
 
 export interface RouteReturnAutopsy {
@@ -160,7 +175,8 @@ export function getRouteForecast(state: GameState, routeId: string): RouteForeca
     expectedReward: reward,
     expectedRewardLine: formatRewardLine(reward),
     bottleneck: route ? routeBottleneck(state, route, reward, nextThreshold) : "Route unavailable.",
-    nextThreshold
+    nextThreshold,
+    loadout: route ? routeLoadoutForecast(state, route, reward) : emptyLoadoutForecast()
   };
 }
 
@@ -201,6 +217,13 @@ export function getRouteReturnAutopsy(state: GameState): RouteReturnAutopsy | nu
     });
   }
 
+  if (summary.loadoutIntent) {
+    contributions.push({
+      label: "Route kit memory",
+      detail: summary.loadoutIntent.detail
+    });
+  }
+
   if (summary.foundEquipmentLabel || summary.foundRigLabel) {
     contributions.push({
       label: "First-clear recovery",
@@ -232,6 +255,98 @@ export function getRouteReturnAutopsy(state: GameState): RouteReturnAutopsy | nu
     nextThreshold: forecast.nextThreshold.note,
     contributions
   };
+}
+
+function routeLoadoutForecast(
+  state: GameState,
+  route: RouteDef,
+  currentReward: Partial<Resources>
+): RouteLoadoutForecast {
+  const current = describeCurrentRouteLoadout(state, route.id);
+  const memory = describeRouteLoadoutMemory(state, route.id);
+  if (!memory) {
+    return {
+      status: "unsaved",
+      currentSummary: current?.detail ?? "Current operator kit drives this forecast.",
+      savedSummary: null,
+      currentRewardLine: formatRewardLine(currentReward),
+      savedRewardLine: null,
+      savedDurationMs: null,
+      deltaText: "No route kit saved yet."
+    };
+  }
+
+  const savedState = applyRouteLoadoutMemory(state, route.id);
+  const applied = isRouteLoadoutMemoryApplied(state, route.id);
+  const available = isRouteLoadoutMemoryApplied(savedState, route.id);
+  if (!available) {
+    return {
+      status: "unavailable",
+      currentSummary: current?.detail ?? "Current operator kit drives this forecast.",
+      savedSummary: memory.detail,
+      currentRewardLine: formatRewardLine(currentReward),
+      savedRewardLine: null,
+      savedDurationMs: null,
+      deltaText: "Saved kit cannot be fully applied because one saved item or rig is missing."
+    };
+  }
+
+  const savedReward = routeRewardPreview(savedState, route.id);
+  const savedDurationMs = routeDurationMs(savedState, route);
+  return {
+    status: applied ? "applied" : "saved",
+    currentSummary: current?.detail ?? "Current operator kit drives this forecast.",
+    savedSummary: memory.detail,
+    currentRewardLine: formatRewardLine(currentReward),
+    savedRewardLine: formatRewardLine(savedReward),
+    savedDurationMs,
+    deltaText: routeLoadoutDeltaText(currentReward, savedReward, state, savedState, route)
+  };
+}
+
+function emptyLoadoutForecast(): RouteLoadoutForecast {
+  return {
+    status: "unavailable",
+    currentSummary: "Route unavailable.",
+    savedSummary: null,
+    currentRewardLine: "none",
+    savedRewardLine: null,
+    savedDurationMs: null,
+    deltaText: null
+  };
+}
+
+function routeLoadoutDeltaText(
+  currentReward: Partial<Resources>,
+  savedReward: Partial<Resources>,
+  currentState: GameState,
+  savedState: GameState,
+  route: RouteDef
+): string | null {
+  const rewardDelta = rewardDeltas(savedReward, currentReward);
+  const pieces = Object.entries(rewardDelta)
+    .filter(([, amount]) => Math.abs(amount ?? 0) >= 0.01)
+    .map(([resource, amount]) => `${signedAmount(amount ?? 0)} ${formatResourceName(resource as ResourceId)}`);
+  const currentDuration = routeDurationMs(currentState, route);
+  const savedDuration = routeDurationMs(savedState, route);
+  const durationDelta = currentDuration - savedDuration;
+  if (Math.abs(durationDelta) >= 500) {
+    pieces.push(`${signedDuration(durationDelta)} route time`);
+  }
+  return pieces.length > 0 ? `Saved kit delta: ${pieces.join(", ")}.` : "Saved kit matches the current forecast.";
+}
+
+function rewardDeltas(
+  proposed: Partial<Resources>,
+  current: Partial<Resources>
+): Partial<Resources> {
+  const out: Partial<Resources> = {};
+  const keys = new Set([...Object.keys(proposed), ...Object.keys(current)]) as Set<ResourceId>;
+  for (const key of keys) {
+    const delta = (proposed[key] ?? 0) - (current[key] ?? 0);
+    if (Math.abs(delta) >= 0.01) out[key] = delta;
+  }
+  return out;
 }
 
 export function getWorksDiagnostics(state: GameState): WorksDiagnostics {
@@ -833,6 +948,15 @@ function formatList(parts: string[]): string {
 function signed(value: number): string {
   if (value > 0) return `+${value}`;
   return String(value);
+}
+
+function signedAmount(value: number): string {
+  return `${value >= 0 ? "+" : "-"}${formatAmount(Math.abs(value))}`;
+}
+
+function signedDuration(ms: number): string {
+  const seconds = Math.max(1, Math.round(Math.abs(ms) / 1000));
+  return `${ms >= 0 ? "-" : "+"}${seconds}s`;
 }
 
 function asPct(value: number): string {
