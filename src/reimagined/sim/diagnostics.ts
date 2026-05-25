@@ -38,6 +38,11 @@ import {
   nextRouteBreakpointForRoute,
   routeBreakpointsCrossedByReturn
 } from "./routeBreakpoints";
+import {
+  formatRouteFeedEffect,
+  routeFeedChainForecastsForTarget,
+  routeFeedChainSummariesForTarget
+} from "./routeFeeds";
 import type { GameState, ResourceId, Resources, RouteDef } from "./types";
 
 export type PlanningHorizon = "short" | "overnight" | "climb";
@@ -81,6 +86,30 @@ export interface RouteForecast {
   bottleneck: string;
   nextThreshold: RouteThresholdForecast;
   loadout: RouteLoadoutForecast;
+  feedChains: ReturnType<typeof routeFeedChainForecastsForTarget>;
+}
+
+export interface RouteTopologyNode {
+  routeId: string;
+  routeLabel: string;
+  district: string;
+  status: string;
+  bottleneck: string;
+}
+
+export interface RouteTopologyLink {
+  id: string;
+  label: string;
+  sourceDistrict: string;
+  targetDistrict: string;
+  status: string;
+  bottleneck: string;
+  effectText: string;
+}
+
+export interface RouteTopology {
+  nodes: RouteTopologyNode[];
+  links: RouteTopologyLink[];
 }
 
 export interface RouteLoadoutForecast {
@@ -216,7 +245,45 @@ export function getRouteForecast(state: GameState, routeId: string): RouteForeca
     },
     bottleneck: route ? routeBottleneck(state, route, reward, nextThreshold) : "Route unavailable.",
     nextThreshold,
-    loadout: route ? routeLoadoutForecast(state, route, reward) : emptyLoadoutForecast()
+    loadout: route ? routeLoadoutForecast(state, route, reward) : emptyLoadoutForecast(),
+    feedChains: routeFeedChainForecastsForTarget(state, routeId)
+  };
+}
+
+export function getRouteTopology(state: GameState): RouteTopology {
+  return {
+    nodes: ROUTE_ORDER.map((routeId) => {
+      const route = ROUTES[routeId];
+      const forecast = getRouteForecast(state, routeId);
+      const returns = state.completedRoutes[routeId] ?? 0;
+      const status = state.activeRoute?.routeId === routeId
+        ? "Active"
+        : !route || !isRouteUnlocked(state, route)
+          ? "Locked"
+          : returns > 0
+            ? `${returns} filed`
+            : canStartRoute(state, routeId)
+              ? "Dispatchable"
+              : "Bottlenecked";
+      return {
+        routeId,
+        routeLabel: route?.label ?? routeId,
+        district: forecast.district.district,
+        status,
+        bottleneck: forecast.bottleneck
+      };
+    }),
+    links: ROUTE_ORDER.flatMap((routeId) =>
+      routeFeedChainForecastsForTarget(state, routeId).map((feed) => ({
+        id: feed.id,
+        label: feed.label,
+        sourceDistrict: feed.sourceDistrict,
+        targetDistrict: feed.targetDistrict,
+        status: `${feed.stacks}/${feed.cap}`,
+        bottleneck: feed.bottleneck,
+        effectText: formatRouteFeedEffect(feed)
+      }))
+    )
   };
 }
 
@@ -276,6 +343,22 @@ export function getRouteReturnAutopsy(state: GameState): RouteReturnAutopsy | nu
         `${summary.readiness.familyLabel} ${summary.readiness.total}/${summary.readiness.cap}. ` +
         `${summary.readiness.effectText}`
     });
+  }
+
+  for (const feed of summary.feedChains) {
+    contributions.push({
+      label: "Route feed chain",
+      detail: formatRouteFeedEffect(feed)
+    });
+  }
+
+  if (summary.feedChains.length === 0) {
+    for (const feed of routeFeedChainSummariesForTarget(state, summary.routeId)) {
+      contributions.push({
+        label: "Route feed chain",
+        detail: formatRouteFeedEffect(feed)
+      });
+    }
   }
 
   if (summary.foundEquipmentLabel || summary.foundRigLabel) {

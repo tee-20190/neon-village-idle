@@ -1102,6 +1102,45 @@
   border-radius: var(--wta-radius-sm);
   background: rgba(132, 247, 213, 0.035);
 }
+.wta-route-topology {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0;
+  padding: 9px;
+  border: 1px solid rgba(132, 247, 213, 0.16);
+  border-radius: var(--wta-radius-sm);
+  background: rgba(10, 20, 24, 0.42);
+}
+.wta-route-topology > .wta-card-row strong {
+  color: var(--wta-mint);
+  font-size: 13px;
+}
+.wta-route-topology-nodes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 6px;
+}
+.wta-route-topology-node {
+  display: grid;
+  gap: 2px;
+  min-height: 92px;
+  padding: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: var(--wta-radius-sm);
+  background: rgba(255, 255, 255, 0.025);
+  color: var(--wta-text-soft);
+  font-size: 12px;
+  line-height: 1.3;
+}
+.wta-route-topology-node strong {
+  color: var(--wta-text);
+  font-size: 12px;
+}
+.wta-route-topology-node small {
+  color: var(--wta-text-dim);
+  font-size: 11px;
+  line-height: 1.25;
+}
 .wta-route-district {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
@@ -1137,7 +1176,9 @@
   background: rgba(255, 202, 122, 0.035);
 }
 .wta-route-directive,
-.wta-route-directive-return {
+.wta-route-directive-return,
+.wta-route-feed-return,
+.wta-route-feed-line {
   display: grid;
   gap: 5px;
   padding: 7px;
@@ -1145,14 +1186,25 @@
   border-radius: var(--wta-radius-sm);
   background: rgba(185, 168, 255, 0.04);
 }
+.wta-route-feed-line {
+  border-color: rgba(132, 247, 213, 0.18);
+  background: rgba(132, 247, 213, 0.035);
+}
 .wta-route-directive-return strong {
   color: var(--wta-violet);
   font-size: 12px;
 }
-.wta-route-directive-return span {
+.wta-route-directive-return span,
+.wta-route-feed-return span,
+.wta-route-feed-line span {
   color: var(--wta-text-soft);
   font-size: 12px;
   line-height: 1.35;
+}
+.wta-route-feed-return strong,
+.wta-route-feed-line strong {
+  color: var(--wta-mint);
+  font-size: 12px;
 }
 .wta-directive-options {
   display: flex;

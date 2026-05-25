@@ -175,6 +175,34 @@ export interface RouteReadinessReturnSummary {
   useRule: string;
 }
 
+export interface RouteFeedChainDef {
+  id: string;
+  sourceRouteId: string;
+  targetRouteId: string;
+  label: string;
+  sourceDistrict: string;
+  targetDistrict: string;
+  bottleneck: string;
+  returnsPerStack: number;
+  maxStacks: number;
+  durationReductionPerStack: number;
+  effectText: string;
+}
+
+export interface RouteFeedChainSummary {
+  id: string;
+  label: string;
+  sourceRouteId: string;
+  targetRouteId: string;
+  sourceDistrict: string;
+  targetDistrict: string;
+  bottleneck: string;
+  stacks: number;
+  cap: number;
+  durationReduction: number;
+  effectText: string;
+}
+
 export type RouteBreakpointKind = "routeReturns" | "routeMemory";
 
 export type RouteBreakpointEffect =
@@ -426,6 +454,7 @@ export interface RouteReturnSummary {
   loadoutIntent: RouteLoadoutSummary | null;
   directive: RouteDirectiveSummary;
   readiness: RouteReadinessReturnSummary | null;
+  feedChains: RouteFeedChainSummary[];
 }
 
 export interface CertifiedRouteReturnSnapshot {

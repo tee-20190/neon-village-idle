@@ -62,6 +62,11 @@ import {
   routeDurationBreakpointMultiplier,
   routeRewardBreakpointPatch
 } from "./routeBreakpoints";
+import {
+  routeFeedChainsAdvancedByReturn,
+  routeFeedChainSummariesForTarget,
+  routeFeedDurationMultiplier
+} from "./routeFeeds";
 import type { CalibrationInput } from "./workbench";
 import type {
   AscensionTrait,
@@ -956,7 +961,12 @@ export function routeDurationMs(state: GameState, route: RouteDef): number {
   return Math.max(
     4_000,
     Math.round(
-      (route.durationMs * loadoutDuration * routeDurationBreakpointMultiplier(state, route.id)) /
+      (
+        route.durationMs *
+        loadoutDuration *
+        routeDurationBreakpointMultiplier(state, route.id) *
+        routeFeedDurationMultiplier(state, route.id)
+      ) /
         routeSpeedMultiplier(state)
     )
   );
@@ -1067,6 +1077,12 @@ export function completeRoute(state: GameState): GameState {
       routes: state.lifetime.routes + 1
     }
   };
+  const feedChains = [
+    ...routeFeedChainsAdvancedByReturn(state, next, route.id),
+    ...routeFeedChainSummariesForTarget(next, route.id)
+  ].filter(
+    (summary, index, all) => all.findIndex((item) => item.id === summary.id) === index
+  );
   const readiness = applyRouteReadinessForReturn(next, route, directive.id);
   next = {
     ...readiness.state,
@@ -1081,7 +1097,8 @@ export function completeRoute(state: GameState): GameState {
       calibration,
       loadoutIntent: state.activeRoute.loadoutIntent,
       directive: routeDirectiveSummary(directive.id),
-      readiness: readiness.summary
+      readiness: readiness.summary,
+      feedChains
     }
   };
   next = recordBestRouteReturn(next, next.lastRouteReturn);
@@ -3294,6 +3311,43 @@ export function applyQaState(id: string): GameState {
       { balanceSetting: 42 }
     );
     return completeRoute(tuned);
+  }
+
+  if (id === "route-feed-chain") {
+    return completeRoute(
+      startRoute(
+        {
+          ...base,
+          r: {
+            ...base.r,
+            scrap: 1_000,
+            power: 500,
+            light: 180,
+            height: 100,
+            insight: 20
+          },
+          activePanel: "routes",
+          firstPrompts: { ...base.firstPrompts, routes: true }
+        },
+        "riser_echo"
+      )
+    );
+  }
+
+  if (id === "route-feed-quiet") {
+    return {
+      ...base,
+      r: {
+        ...base.r,
+        height: 100,
+        insight: 20
+      },
+      completedRoutes: { riser_echo: 2 },
+      lifetime: { ...base.lifetime, routes: 2 },
+      activePanel: "works",
+      firstPrompts: { ...base.firstPrompts, routes: true },
+      lastRouteReturn: null
+    };
   }
 
   if (id === "route-loadout") {

@@ -1706,10 +1706,21 @@ slice notes if the plan changed.
     targeted component tests cover route-card controls, return-summary
     attribution, and no false-positive NextAction/tab urgency; full test, build,
     visual QA, and desktop/mobile browser checks passed.
-  - Still open before checking off full Session 5: a real AD-2 route-feed chain
-    where later/deeper routes improve a related older route's cadence or reward
-    context, and the broader CTS-3 compact Works topology map beyond route-card
-    district labels.
+  - Second landed subset in this pass: Riser Echo now feeds a capped Gear Stair
+    cadence memory. Each Riser Echo return shortens Gear Stair Survey by 5%,
+    capped at 10%; route cards forecast the chain with district/family/bottleneck
+    language, and route-return autopsy attributes the feed. RoutePanel now shows
+    a compact The Works topology strip with route families, districts,
+    bottlenecks, and the Riser Vents -> Gear Stair link inside the existing
+    route surface.
+  - Proof landed for the second subset: targeted sim/diagnostic tests cover the
+    later-route cadence change, cap, forecast attribution, and return-autopsy
+    contribution; targeted component tests cover topology/feed UI, return-summary
+    attribution, and no false-positive Route tab or NextAction urgency; full
+    test, build, visual QA, and desktop/mobile browser checks passed.
+  - Still open before checking off full Session 5: broader AD-2 family coverage
+    and fuller CTS-3 route/station topology, locked-system, and district-state
+    coverage beyond this one route-family link and compact RoutePanel strip.
   - Stop if every expedition becomes a rote prep checklist.
 
 - [ ] Session 6 - Major Expedition preservation ladder.
@@ -2055,6 +2066,11 @@ Proof: a later route improves an earlier route's cadence or reward context;
 earlier routes remain useful for at least one macro-goal; feed effects are
 visible and bounded.
 
+Current status: one representative feed chain is implemented. Riser Echo
+returns add capped Gear Stair cadence memory, visible in the Gear Stair forecast
+and the route-return autopsy when the feed advances. This proves the AD-2 shape
+without turning every route into a maintenance loop.
+
 Kill criteria: every route collapses into one obvious best loop.
 
 ### AD-3: Scaling Regime Telegraphs
@@ -2153,6 +2169,10 @@ Likely files/systems: `src/reimagined/components/RoutePanel.tsx`,
 Proof: the topology helps identify the next route/station decision faster than
 the flat panel alone; locked states are accurate and do not tease unbuilt
 systems.
+
+Current status: RoutePanel now has a compact topology strip for route families,
+district labels, current bottlenecks, and the first feed-chain link. This is a
+readability foothold, not the full route/station/locked-system topology.
 
 Kill criteria: the map is decorative, misleading, or slower than the existing
 route list.
@@ -2919,10 +2939,11 @@ not exist.
 
 ## Current Next Step
 
-Session 5's first route-directive/readiness slice is implemented and verified on
-current `main`, but the whole session is not checked off yet because AD-2
-route-feed-chain work and the broader CTS-3 topology map remain open. The next
-local pass should choose:
+Session 5 now has two verified slices on current `main`: route
+directives/readiness, and one bounded Riser Echo -> Gear Stair feed-chain plus
+compact RoutePanel topology strip. The whole session is still not checked off
+because broader AD-2 family coverage and fuller CTS-3 route/station topology
+remain open. The next local pass should choose:
 
 - Session 5 remainder if player friction is route family leverage, route
   topology, district visibility, or older-route relevance; or

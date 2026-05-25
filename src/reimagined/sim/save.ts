@@ -12,6 +12,7 @@ import type {
   RigState,
   RouteCalibrationSummary,
   RouteDirectiveId,
+  RouteFeedChainSummary,
   RouteLoadoutEffects,
   RouteLoadoutMemory,
   RouteLoadoutSummary,
@@ -287,8 +288,37 @@ function migrateLastRouteReturn(raw: unknown): GameState["lastRouteReturn"] {
           ? summary.directive.returnText
           : "Balanced survey kept the route on its standard payout table."
     },
-    readiness: migrateRouteReadinessReturn(summary.readiness)
+    readiness: migrateRouteReadinessReturn(summary.readiness),
+    feedChains: Array.isArray(summary.feedChains)
+      ? summary.feedChains.flatMap(migrateRouteFeedSummary)
+      : []
   };
+}
+
+function migrateRouteFeedSummary(raw: unknown): RouteFeedChainSummary[] {
+  if (!raw || typeof raw !== "object") return [];
+  const data = raw as Partial<RouteFeedChainSummary>;
+  if (
+    typeof data.id !== "string" ||
+    typeof data.label !== "string" ||
+    typeof data.sourceRouteId !== "string" ||
+    typeof data.targetRouteId !== "string"
+  ) {
+    return [];
+  }
+  return [{
+    id: data.id,
+    label: data.label,
+    sourceRouteId: data.sourceRouteId,
+    targetRouteId: data.targetRouteId,
+    sourceDistrict: typeof data.sourceDistrict === "string" ? data.sourceDistrict : "Source district",
+    targetDistrict: typeof data.targetDistrict === "string" ? data.targetDistrict : "Target district",
+    bottleneck: typeof data.bottleneck === "string" ? data.bottleneck : "Route bottleneck",
+    stacks: typeof data.stacks === "number" ? data.stacks : 0,
+    cap: typeof data.cap === "number" ? data.cap : 2,
+    durationReduction: typeof data.durationReduction === "number" ? data.durationReduction : 0,
+    effectText: typeof data.effectText === "string" ? data.effectText : "Route feed changed a related route forecast."
+  }];
 }
 
 function migrateRouteDirectiveId(raw: unknown): RouteDirectiveId {

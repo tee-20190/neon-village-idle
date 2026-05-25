@@ -323,6 +323,56 @@ describe("routes and projects", () => {
     expect(next.r.cogs).toBeGreaterThan(pendingCogs(withoutReadiness));
   });
 
+  it("lets Riser Echo feed a capped Gear Stair cadence bonus with attribution", () => {
+    let s: GameState = {
+      ...initialState(),
+      r: {
+        ...initialState().r,
+        scrap: 1_000,
+        power: 500,
+        light: 180,
+        height: 100,
+        insight: 20
+      }
+    };
+    const baseDuration = routeDurationMs(s, ROUTES.gear_stair);
+    const baseCharge = routeRewardPreview(s, "gear_stair").charge ?? 0;
+
+    s = completeRoute(startRoute(s, "riser_echo"));
+    const oneStackDuration = routeDurationMs(s, ROUTES.gear_stair);
+    expect(oneStackDuration).toBe(Math.round(baseDuration * 0.95));
+    expect(s.lastRouteReturn?.feedChains[0].sourceDistrict).toBe("Riser Vents");
+    expect(s.lastRouteReturn?.feedChains[0].targetDistrict).toBe("Gear Stair");
+    expect(getRouteReturnAutopsy(s)?.contributions.map((item) => item.label)).toContain(
+      "Route feed chain"
+    );
+
+    s = { ...s, r: { ...s.r, scrap: 1_000, power: 500, light: 180 } };
+    s = completeRoute(startRoute(s, "riser_echo"));
+    const cappedDuration = routeDurationMs(s, ROUTES.gear_stair);
+    expect(cappedDuration).toBe(Math.round(baseDuration * 0.9));
+
+    s = { ...s, r: { ...s.r, scrap: 1_000, power: 500, light: 180 } };
+    s = completeRoute(startRoute(s, "riser_echo"));
+    expect(routeDurationMs(s, ROUTES.gear_stair)).toBe(cappedDuration);
+
+    const forecast = getRouteForecast(s, "gear_stair");
+    expect(forecast.feedChains[0].stacks).toBe(2);
+    expect(forecast.feedChains[0].durationReduction).toBeCloseTo(0.1);
+    expect(forecast.feedChains[0].effectText).toContain("capped at 10%");
+    expect(routeRewardPreview(s, "gear_stair").charge ?? 0).toBeGreaterThanOrEqual(baseCharge);
+
+    const gearReturn = completeRoute(startRoute({
+      ...s,
+      r: { ...s.r, scrap: 1_000, power: 500, light: 180 }
+    }, "gear_stair"));
+    expect(
+      getRouteReturnAutopsy(gearReturn)?.contributions.find(
+        (item) => item.label === "Route feed chain"
+      )?.detail
+    ).toContain("Riser Vents -> Gear Stair");
+  });
+
   it("forecasts saved route kit deltas and only applies them through explicit intent", () => {
     let s: GameState = {
       ...initialState(),
@@ -733,7 +783,8 @@ describe("payoff truthfulness", () => {
           effectText: "No modifier. Preserves the current first-session route feel.",
           returnText: "Balanced survey kept the route on its standard payout table."
         },
-        readiness: null
+        readiness: null,
+        feedChains: []
       }
     };
 
@@ -1128,6 +1179,37 @@ describe("next action guidance", () => {
     expect(shouldSurfaceRouteReturnNotice(s)).toBe(false);
     expect(objective.priority).not.toBe("route-return");
     expect(cue.status).not.toBe("reward");
+  });
+
+  it("does not turn a route feed chain into route-return or tab urgency by itself", () => {
+    const s: GameState = {
+      ...dismissTitle(initialState()),
+      r: { ...initialState().r, height: 100, insight: 20 },
+      completedRoutes: { riser_echo: 2 },
+      lifetime: { ...initialState().lifetime, routes: 2 },
+      lastRouteReturn: null,
+      activePanel: "works"
+    };
+    const objective = getNextActionTarget(s);
+    const cue = getPanelReadinessCue(s, "routes", objective);
+
+    expect(getRouteForecast(s, "gear_stair").feedChains[0].stacks).toBe(2);
+    expect(shouldSurfaceRouteReturnNotice(s)).toBe(false);
+    expect(objective.priority).not.toBe("route-return");
+    expect(cue.status).not.toBe("reward");
+  });
+
+  it("provides route-feed QA states for browser proof without adding quiet-state urgency", () => {
+    const feed = applyQaState("route-feed-chain");
+    expect(feed.activePanel).toBe("routes");
+    expect(feed.lastRouteReturn?.feedChains[0].label).toBe("Riser pressure return");
+
+    const quiet = applyQaState("route-feed-quiet");
+    const objective = getNextActionTarget(quiet);
+    expect(getRouteForecast(quiet, "gear_stair").feedChains[0].stacks).toBe(2);
+    expect(quiet.lastRouteReturn).toBeNull();
+    expect(objective.priority).not.toBe("route-return");
+    expect(getPanelReadinessCue(quiet, "routes", objective).status).not.toBe("reward");
   });
 
   it("surfaces route returns when the return crosses a real breakpoint", () => {

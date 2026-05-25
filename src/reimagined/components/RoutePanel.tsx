@@ -22,9 +22,12 @@ import type { GameAction } from "../useGame";
 import { formatMissingLine, formatResources, getMissingCosts } from "./resourceText";
 import {
   getRouteForecast,
+  getRouteTopology,
   getRouteReturnAutopsy,
-  type RouteForecast
+  type RouteForecast,
+  type RouteTopology
 } from "../sim/diagnostics";
+import { formatRouteFeedEffect } from "../sim/routeFeeds";
 import { effectiveRouteCost, routeCostReducerBreakdown } from "../sim/infrastructure";
 
 interface Props {
@@ -66,6 +69,7 @@ export function RoutePanel({
         ) : (
           <p className="wta-empty">No crew is out. Pick the strongest affordable route.</p>
         )}
+        <RouteTopologyStrip topology={getRouteTopology(state)} />
         {state.lastRouteReturn ? (
           <LastRouteReturn
             state={state}
@@ -247,6 +251,15 @@ function LastRouteReturn({
           <span>{summary.readiness.useRule}</span>
         </div>
       ) : null}
+      {summary.feedChains.length > 0 ? (
+        <div className="wta-route-feed-return">
+          <strong>Feed chain</strong>
+          {summary.feedChains.map((feed) => (
+            <span key={feed.id}>{formatRouteFeedEffect(feed)}</span>
+          ))}
+          <span>No tab or Next Action fires just because this capped feed exists.</span>
+        </div>
+      ) : null}
       {(summary.foundEquipmentLabel || summary.foundRigLabel) && (
         <div className="wta-stack wta-recovered-stack">
           {summary.foundEquipmentLabel && (
@@ -287,6 +300,34 @@ function LastRouteReturn({
           </button>
         </div>
       </div>
+    </div>
+  );
+}
+
+function RouteTopologyStrip({ topology }: { topology: RouteTopology }) {
+  return (
+    <div className="wta-route-topology" aria-label="Compact Works route topology">
+      <div className="wta-card-row">
+        <strong>The Works topology</strong>
+        <span className="wta-card-meta">districts, bottlenecks, and capped feed chains</span>
+      </div>
+      <div className="wta-route-topology-nodes">
+        {topology.nodes.map((node) => (
+          <span key={node.routeId} className="wta-route-topology-node">
+            <strong>{node.district}</strong>
+            {node.routeLabel}
+            <small>{node.status}</small>
+            <small>Bottleneck: {node.bottleneck}</small>
+          </span>
+        ))}
+      </div>
+      {topology.links.map((link) => (
+        <div key={link.id} className="wta-route-feed-line">
+          <strong>{link.sourceDistrict}{" -> "}{link.targetDistrict}</strong>
+          <span>{link.effectText}</span>
+          <span>State: {link.status}; bottleneck: {link.bottleneck}.</span>
+        </div>
+      ))}
     </div>
   );
 }
@@ -556,6 +597,14 @@ function RouteForecastBlock({ forecast }: { forecast: RouteForecast }) {
       <div className="wta-card-meta">Bottleneck: {forecast.bottleneck}</div>
       {forecast.loadout.status !== "unsaved" ? (
         <RouteKitForecast forecast={forecast} />
+      ) : null}
+      {forecast.feedChains.length > 0 ? (
+        <div className="wta-route-feed-line">
+          <strong>Feed chain</strong>
+          {forecast.feedChains.map((feed) => (
+            <span key={feed.id}>{formatRouteFeedEffect(feed)}</span>
+          ))}
+        </div>
       ) : null}
       <div className="wta-route-threshold">
         <div className="wta-card-row">

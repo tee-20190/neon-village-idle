@@ -265,6 +265,35 @@ describe("first-cycle cleanup truthfulness", () => {
     expect(screen.getAllByText(/Bottleneck:/).length).toBeGreaterThan(0);
   });
 
+  it("shows compact route topology and capped feed-chain context on route surfaces", () => {
+    render(
+      <RoutePanel
+        state={{
+          ...initialState(),
+          r: {
+            ...initialState().r,
+            scrap: 500,
+            power: 220,
+            light: 80,
+            height: 80,
+            insight: 12
+          },
+          completedRoutes: { riser_echo: 1 },
+          lifetime: { ...initialState().lifetime, routes: 1 }
+        }}
+        dispatch={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText("The Works topology")).toBeTruthy();
+    expect(screen.getAllByText("Sump Works").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Gear Stair").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Riser Vents").length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Riser Vents -> Gear Stair/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/1\/2, -5% route time/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/exposed-stair timer/).length).toBeGreaterThan(0);
+  });
+
   it("shows route directive controls and updates the bounded payoff before dispatch", () => {
     render(
       <RoutePanelHarness
@@ -304,6 +333,28 @@ describe("first-cycle cleanup truthfulness", () => {
     expect(screen.getAllByText("Readiness stack").length).toBeGreaterThan(0);
     expect(screen.getByText(/Gear Stair: 1\/2/)).toBeTruthy();
     expect(screen.getByText(/Consumed on the next Major Expedition reward/)).toBeTruthy();
+  });
+
+  it("attributes route-feed chain progress in the return summary", () => {
+    let state: GameState = {
+      ...dismissTitle(initialState()),
+      r: {
+        ...initialState().r,
+        scrap: 1_000,
+        power: 500,
+        light: 180,
+        height: 100,
+        insight: 20
+      },
+      activePanel: "routes"
+    };
+    state = completeRoute(startRoute(state, "riser_echo"));
+
+    render(<RoutePanel state={state} dispatch={vi.fn()} />);
+
+    expect(screen.getAllByText("Feed chain").length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Riser Vents -> Gear Stair: 1\/2, -5% route time/).length).toBeGreaterThan(0);
+    expect(screen.getByText(/No tab or Next Action fires just because this capped feed exists/)).toBeTruthy();
   });
 
   it("shows route-memory breakpoint text after per-route breakpoints are filed", () => {
@@ -551,6 +602,25 @@ describe("first-cycle cleanup truthfulness", () => {
     };
     state = setRouteDirective(state, "gear_stair", "expeditionPrep");
     state = completeRoute(startRoute(state, "gear_stair"));
+    saveState(state);
+
+    render(<ReimaginedApp />);
+
+    expect(screen.queryByText("Route returned")).toBeNull();
+    const routesTab = screen.getByRole("tab", { name: "Routes" });
+    expect(routesTab.className).not.toContain("is-cue-reward");
+    expect(routesTab.textContent).not.toContain("!");
+  });
+
+  it("keeps route-feed topology out of app-level route-return and tab badge pressure", () => {
+    const state: GameState = {
+      ...dismissTitle(initialState()),
+      r: { ...initialState().r, height: 100, insight: 20 },
+      completedRoutes: { riser_echo: 2 },
+      lifetime: { ...initialState().lifetime, routes: 2 },
+      activePanel: "works",
+      lastRouteReturn: null
+    };
     saveState(state);
 
     render(<ReimaginedApp />);
