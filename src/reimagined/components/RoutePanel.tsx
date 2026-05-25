@@ -27,7 +27,7 @@ import {
   type RouteForecast,
   type RouteTopology
 } from "../sim/diagnostics";
-import { formatRouteFeedEffect } from "../sim/routeFeeds";
+import { formatRouteFeedEffect, formatRouteFeedPotential } from "../sim/routeFeeds";
 import { effectiveRouteCost, routeCostReducerBreakdown } from "../sim/infrastructure";
 
 interface Props {
@@ -328,6 +328,21 @@ function RouteTopologyStrip({ topology }: { topology: RouteTopology }) {
         <span>{topology.stationCue.detail}</span>
         <small>{topology.stationCue.source}</small>
       </div>
+      <div className="wta-route-station-rail" aria-label="Station topology rail">
+        {topology.stations.map((station) => (
+          <span
+            key={station.projectId}
+            className="wta-route-station-node"
+            data-status={station.status}
+          >
+            <strong>{station.station}</strong>
+            <small>{station.sourceDistrict}</small>
+            <small>{station.relationship}</small>
+            <small>{station.unlockText}</small>
+            <small>{station.costText}</small>
+          </span>
+        ))}
+      </div>
       {topology.links.map((link) => (
         <div key={link.id} className="wta-route-feed-line">
           <strong>{link.sourceDistrict}{" -> "}{link.targetDistrict}</strong>
@@ -563,11 +578,12 @@ function FiledRouteRow({
 }) {
   const canStart = canStartRoute(state, route.id);
   const returns = state.completedRoutes[route.id] ?? 0;
+  const forecast = getRouteForecast(state, route.id);
   return (
     <div className="wta-solved-row">
       <div>
         <strong>{route.label}</strong>
-        <span>{returns} returns filed; no pending route breakpoint.</span>
+        <span>{returns} returns filed; {forecast.district.leverage}</span>
       </div>
       <button
         type="button"
@@ -600,6 +616,10 @@ function RouteForecastBlock({ forecast }: { forecast: RouteForecast }) {
           <strong>Find</strong>
           {forecast.district.secondaryDiscovery}
         </span>
+        <span>
+          <strong>Leverage</strong>
+          {forecast.district.leverage}
+        </span>
       </div>
       <div className="wta-card-meta">Forecast: {forecast.expectedRewardLine}</div>
       <div className="wta-card-meta">Bottleneck: {forecast.bottleneck}</div>
@@ -611,6 +631,14 @@ function RouteForecastBlock({ forecast }: { forecast: RouteForecast }) {
           <strong>Feed chain</strong>
           {forecast.feedChains.map((feed) => (
             <span key={feed.id}>{formatRouteFeedEffect(feed)}</span>
+          ))}
+        </div>
+      ) : null}
+      {forecast.outgoingFeedChains.length > 0 ? (
+        <div className="wta-route-feed-line">
+          <strong>Route family leverage</strong>
+          {forecast.outgoingFeedChains.map((feed) => (
+            <span key={feed.id}>{formatRouteFeedPotential(feed)}</span>
           ))}
         </div>
       ) : null}

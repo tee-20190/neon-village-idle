@@ -28,6 +28,20 @@ export const ROUTE_FEED_CHAINS: RouteFeedChainDef[] = [
     durationReductionPerStack: 0.05,
     effectText: "Each Riser Echo return shortens Gear Stair Survey by 5%, capped at 10%.",
     topologyText: "Riser pressure stabilizes the exposed Gear Stair climb."
+  },
+  {
+    id: "sump_prime_gear_switchback",
+    sourceRouteId: "sump_dive",
+    targetRouteId: "gear_stair",
+    label: "Sump pump prime",
+    sourceDistrict: "Sump Works",
+    targetDistrict: "Gear Stair",
+    bottleneck: "lower-stair launch prep",
+    returnsPerStack: 2,
+    maxStacks: 2,
+    durationReductionPerStack: 0.03,
+    effectText: "Every two Sump Salvage Dive returns prime the lower pumps that shorten Gear Stair Survey by 3%, capped at 6%.",
+    topologyText: "Filed Sump proof primes the lower Gear Stair approach instead of becoming dead starter-route history."
   }
 ];
 
@@ -47,6 +61,15 @@ export function routeFeedChainForecastsForTarget(
 ): RouteFeedChainSummary[] {
   return ROUTE_FEED_CHAINS
     .filter((chain) => chain.targetRouteId === targetRouteId)
+    .map((chain) => routeFeedChainSummary(state, chain));
+}
+
+export function routeFeedChainForecastsFromSource(
+  state: GameState,
+  sourceRouteId: string
+): RouteFeedChainSummary[] {
+  return ROUTE_FEED_CHAINS
+    .filter((chain) => chain.sourceRouteId === sourceRouteId)
     .map((chain) => routeFeedChainSummary(state, chain));
 }
 
@@ -75,6 +98,14 @@ export function routeFeedDurationMultiplier(state: GameState, routeId: string): 
 export function formatRouteFeedEffect(summary: RouteFeedChainSummary): string {
   const percent = Math.round(summary.durationReduction * 100);
   return `${summary.sourceDistrict} -> ${summary.targetDistrict}: ${summary.stacks}/${summary.cap}, -${percent}% route time. ${summary.effectText}`;
+}
+
+export function formatRouteFeedPotential(summary: RouteFeedChainSummary): string {
+  const percent = Math.round(summary.durationReduction * 100);
+  const stateText = summary.stacks > 0
+    ? `current target time -${percent}%`
+    : "no filed leverage yet";
+  return `${summary.sourceDistrict} -> ${summary.targetDistrict}: ${summary.stacks}/${summary.cap}, ${stateText}. ${summary.effectText}`;
 }
 
 function routeFeedChainSummary(

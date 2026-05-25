@@ -40,6 +40,7 @@ import {
 } from "./routeBreakpoints";
 import {
   formatRouteFeedEffect,
+  routeFeedChainForecastsFromSource,
   routeFeedChainForecastsForTarget,
   routeFeedChainSummariesForTarget
 } from "./routeFeeds";
@@ -54,6 +55,7 @@ export interface RouteDistrictProfile {
   bottleneck: string;
   nextUnlock: string;
   interaction: string;
+  leverage: string;
 }
 
 export interface RouteThresholdForecast {
@@ -87,6 +89,7 @@ export interface RouteForecast {
   nextThreshold: RouteThresholdForecast;
   loadout: RouteLoadoutForecast;
   feedChains: ReturnType<typeof routeFeedChainForecastsForTarget>;
+  outgoingFeedChains: ReturnType<typeof routeFeedChainForecastsFromSource>;
 }
 
 export interface RouteTopologyNode {
@@ -118,10 +121,21 @@ export interface RouteTopologyStationCue {
   source: string;
 }
 
+export interface RouteTopologyStationNode {
+  projectId: string;
+  station: string;
+  status: "locked" | "available" | "online";
+  sourceDistrict: string;
+  relationship: string;
+  unlockText: string;
+  costText: string;
+}
+
 export interface RouteTopology {
   nodes: RouteTopologyNode[];
   links: RouteTopologyLink[];
   stationCue: RouteTopologyStationCue;
+  stations: RouteTopologyStationNode[];
 }
 
 export interface RouteLoadoutForecast {
@@ -202,7 +216,8 @@ const ROUTE_DISTRICTS: Record<string, RouteDistrictProfile> = {
     secondaryDiscovery: "Salvage Sense and Coil Basket on first clear",
     bottleneck: "Scrap and Power launch cost",
     nextUnlock: "Gear Stair at 10 Height, Pumphouse Clock at 2 Insight",
-    interaction: "First proof wakes Refinery and Workshop context."
+    interaction: "First proof wakes Refinery and Workshop context.",
+    leverage: "Repeated Sump proof primes Gear Stair and keeps the starter route relevant after its breakpoint."
   },
   gear_stair: {
     district: "Gear Stair",
@@ -210,7 +225,8 @@ const ROUTE_DISTRICTS: Record<string, RouteDistrictProfile> = {
     secondaryDiscovery: "Stair Compass on first clear",
     bottleneck: "Power launch cost and Charge bank",
     nextUnlock: "Riser Echo at 7 Insight, Major Expedition at 300 Charge",
-    interaction: "Compass rigs and Workbench stability improve the climb."
+    interaction: "Compass rigs and Workbench stability improve the climb.",
+    leverage: "Gear surveys feed drain relays back to Sump Works and unlock stronger Workshop station context."
   },
   riser_echo: {
     district: "Riser Vents",
@@ -218,7 +234,31 @@ const ROUTE_DISTRICTS: Record<string, RouteDistrictProfile> = {
     secondaryDiscovery: "Arc Lamp Cage on first clear",
     bottleneck: "Light launch cost and expedition thresholds",
     nextUnlock: "Major Expedition value and stronger Light ceiling pressure",
-    interaction: "Light, Charge, and route payload scaling all show in the return."
+    interaction: "Light, Charge, and route payload scaling all show in the return.",
+    leverage: "Riser pressure stabilizes Gear Stair cadence while pushing expedition thresholds."
+  }
+};
+
+const PROJECT_TOPOLOGY: Record<string, { sourceDistrict: string; relationship: string }> = {
+  pumphouse_clock: {
+    sourceDistrict: "Sump Works",
+    relationship: "Sump proof wakes the first Workshop station and Refinery Max Rate."
+  },
+  coil_ledger: {
+    sourceDistrict: "Gear Stair",
+    relationship: "Gear and Insight proof make Route Loop scripting inspectable."
+  },
+  gearwell_window: {
+    sourceDistrict: "Gear Stair + Riser Vents",
+    relationship: "Height, Insight, and Charge proof improve Major Expedition memory."
+  },
+  pressure_throttle: {
+    sourceDistrict: "Gear Stair",
+    relationship: "Charge proof opens the optional pre-expedition pressure station."
+  },
+  route_memory: {
+    sourceDistrict: "Riser Vents",
+    relationship: "Deep route proof preserves filed route history through Major Expedition."
   }
 };
 
@@ -243,7 +283,8 @@ export function getRouteForecast(state: GameState, routeId: string): RouteForeca
       secondaryDiscovery: "No unique discovery recorded",
       bottleneck: "Launch cost",
       nextUnlock: "Next visible route threshold",
-      interaction: "Route return feeds the current cycle."
+      interaction: "Route return feeds the current cycle.",
+      leverage: "Route proof feeds the current cycle."
     },
     durationMs: route ? routeDurationMs(state, route) : 0,
     expectedReward: reward,
@@ -258,7 +299,8 @@ export function getRouteForecast(state: GameState, routeId: string): RouteForeca
     bottleneck: route ? routeBottleneck(state, route, reward, nextThreshold) : "Route unavailable.",
     nextThreshold,
     loadout: route ? routeLoadoutForecast(state, route, reward) : emptyLoadoutForecast(),
-    feedChains: routeFeedChainForecastsForTarget(state, routeId)
+    feedChains: routeFeedChainForecastsForTarget(state, routeId),
+    outgoingFeedChains: routeFeedChainForecastsFromSource(state, routeId)
   };
 }
 
@@ -311,7 +353,8 @@ export function getRouteTopology(state: GameState): RouteTopology {
         topologyText: feed.topologyText
       }))
     ),
-    stationCue: routeTopologyStationCue(state)
+    stationCue: routeTopologyStationCue(state),
+    stations: routeTopologyStations(state)
   };
 }
 
@@ -360,10 +403,13 @@ function routeTopologyStationCue(state: GameState): RouteTopologyStationCue {
     };
   }
   if (missing <= 0) {
+    const costMissing = missingCostParts(state, project.cost);
     return {
       station: project.label,
       status: "available",
-      detail: `Station available: Workshop can build ${project.label} from current ${formatResourceName(unlockResource ?? "insight")} proof.`,
+      detail: costMissing.length > 0
+        ? `Station visible: ${project.label} is unlocked; Workshop build cost still needs ${formatList(costMissing)}.`
+        : `Station available: Workshop can build ${project.label} from current ${formatResourceName(unlockResource ?? "insight")} proof.`,
       source: "Sump Works route returns supply the proof."
     };
   }
@@ -373,6 +419,51 @@ function routeTopologyStationCue(state: GameState): RouteTopologyStationCue {
     detail: `Locked system: ${project.label} needs ${formatAmount(missing)} more ${formatResourceName(unlockResource ?? "insight")}. Sump Works returns are the honest source.`,
     source: "Sump Works -> Workshop station"
   };
+}
+
+function routeTopologyStations(state: GameState): RouteTopologyStationNode[] {
+  return PROJECT_ORDER.flatMap((projectId) => {
+    const project = PROJECTS[projectId];
+    if (!project) return [];
+    const meta = PROJECT_TOPOLOGY[projectId] ?? {
+      sourceDistrict: "The Works",
+      relationship: "Workshop project links existing route proof back into the machine."
+    };
+    const unlockResource = project.unlockResource;
+    const missingUnlock = unlockResource
+      ? Math.max(0, project.unlockAmount - state.r[unlockResource])
+      : 0;
+    const costMissing = missingCostParts(state, project.cost);
+    const online = Boolean(state.projects[projectId]);
+    const status: RouteTopologyStationNode["status"] = online
+      ? "online"
+      : missingUnlock > 0
+        ? "locked"
+        : "available";
+    const unlockText = online
+      ? "Online station"
+      : missingUnlock > 0 && unlockResource
+        ? `Locked: needs ${formatAmount(missingUnlock)} ${formatResourceName(unlockResource)}`
+        : unlockResource
+          ? `Unlocked by ${formatResourceName(unlockResource)} proof`
+          : "Unlocked";
+    const costText = online
+      ? "Filed infrastructure"
+      : status === "locked"
+        ? "Source route still matters"
+        : costMissing.length > 0
+          ? `Build cost short: ${formatList(costMissing)}`
+          : "Buildable now";
+    return [{
+      projectId,
+      station: project.label,
+      status,
+      sourceDistrict: meta.sourceDistrict,
+      relationship: meta.relationship,
+      unlockText,
+      costText
+    }];
+  });
 }
 
 export function getRouteReturnAutopsy(state: GameState): RouteReturnAutopsy | null {

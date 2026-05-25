@@ -3326,6 +3326,8 @@ export function applyQaState(id: string): GameState {
             height: 100,
             insight: 20
           },
+          completedRoutes: { sump_dive: 4 },
+          lifetime: { ...base.lifetime, routes: 4 },
           activePanel: "routes",
           firstPrompts: { ...base.firstPrompts, routes: true }
         },
@@ -3342,8 +3344,8 @@ export function applyQaState(id: string): GameState {
         height: 100,
         insight: 20
       },
-      completedRoutes: { riser_echo: 2 },
-      lifetime: { ...base.lifetime, routes: 2 },
+      completedRoutes: { sump_dive: 4, riser_echo: 2 },
+      lifetime: { ...base.lifetime, routes: 6 },
       activePanel: "works",
       firstPrompts: { ...base.firstPrompts, routes: true },
       lastRouteReturn: null

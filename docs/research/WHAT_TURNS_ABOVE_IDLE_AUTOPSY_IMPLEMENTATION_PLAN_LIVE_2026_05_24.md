@@ -1689,7 +1689,7 @@ slice notes if the plan changed.
   - Deliberate limit: this is one narrow reducer/forecast spine, not a broad
     conversion resource maze.
 
-- [ ] Session 5 - Route directives and prep stack.
+- [x] Session 5 - Route directives and prep stack.
   - Covers: TRM-1, TRM-2, AD-2, ICM-1 follow-up, CTS-3.
   - Player result: routes can be chosen for purpose, such as resource farming,
     route proof, Atlas clue hunting, or expedition preparation.
@@ -1727,9 +1727,28 @@ slice notes if the plan changed.
     component tests cover topology readability, station context, and no
     false-positive Route tab or NextAction urgency; full test, build, visual QA,
     and desktop/mobile browser checks passed.
-  - Still open before checking off full Session 5: broader AD-2 family coverage
-    and fuller CTS-3 route/station topology, locked-system, and district-state
-    coverage beyond these sample route-family links and compact RoutePanel strip.
+  - Fourth landed subset in this pass: Sump Works now feeds a capped Gear Stair
+    primer, so the starter route remains useful after its breakpoint without
+    adding a chore loop. Every two Sump Salvage Dive returns add one Gear Stair
+    cadence stack, capped at two stacks / 6% route time. Route cards now show
+    source-route family leverage, filed route rows retain older-route
+    usefulness text, and the RoutePanel topology includes a station rail for
+    all current Workshop projects: Pumphouse Clock, Coil Ledger, Gearwell
+    Window, Pressure Throttle, and Route Memory. Station statuses are derived
+    from existing project unlock/cost/built state and stay local to route
+    surfaces.
+  - Proof landed for the fourth subset: targeted sim/diagnostic tests cover the
+    Sump -> Gear cap, preservation of Riser Echo -> Gear Stair and Gear Stair ->
+    Sump Works feed chains, all-project station topology, and quiet-state route
+    cue behavior; targeted component tests cover RoutePanel topology/readability,
+    source-route leverage, filed-route usefulness, project-station rail, and no
+    false-positive route-return/tab/NextAction pressure; full `npm.cmd run test`,
+    `npm.cmd run build`, `npm.cmd run visual:qa:reimagined`, and in-app browser
+    desktop plus 390x844 mobile proof passed.
+  - Completion note: Session 5 is checked off for the current three-route /
+    five-project roster. Future route families or Workshop stations should add
+    equivalent feed/topology coverage when they land, but there is no remaining
+    Session 5 source gap on current `main`.
   - Stop if every expedition becomes a rote prep checklist.
 
 - [ ] Session 6 - Major Expedition preservation ladder.
@@ -1777,11 +1796,11 @@ slice notes if the plan changed.
 
 | Status | Slices |
 |---|---|
-| Done | Session 0: ADV-1, ADV-2, CCK-3, EVO-2, FAPI-4, ICM-1, ICM-4, IDR-4, LBR-1, LBR-2, SLS-4, TAP-4, TRM-4; Session 1: SLS-2, ADV-1 follow-up, AD-3, EVO-4; Session 2: ICM-2, FAPI-3, IDR-2, RG-3 template subset; Session 3: TAP-3, ADV-3, AD-4, TRM-3, LBR-4; Session 4: NGU-2, FAPI-2, LBR-3, ICM-3, CTS-2 |
-| Partial on `main` | Session 5 route-directive/readiness slice, two bounded AD-2 feed-chain samples, and compact CTS-3 RoutePanel topology/station context are landed; broader family coverage and full route/station/locked-system topology remain open |
-| Next | Session 5 remainder: broader AD-2 route-family leverage and fuller CTS-3 station/topology coverage, unless playtest evidence says to move directly to Session 6 reset-friction work |
-| Queued after Session 5 | Session 6: FAPI-1, EVO-2 follow-up, ADV-2 follow-up, CTS-2 follow-up |
-| Later | Session 7: AD-1, RG-1, RG-2, EVO-1, SLS-3, TRM-4 follow-up, ADV-4; Session 8: NGU-3, NGU-4, CCK-2, IDR-1, RG-4; Session 9: SLS-1, TAP-1, TAP-2, CCK-1, EVO-3, IDR-3, CTS-4; Session 10: NGU-1 remaining wording, CTS-1, LBR-4 follow-up, UI Blueprint density controls, save/export trust |
+| Done | Session 0: ADV-1, ADV-2, CCK-3, EVO-2, FAPI-4, ICM-1, ICM-4, IDR-4, LBR-1, LBR-2, SLS-4, TAP-4, TRM-4; Session 1: SLS-2, ADV-1 follow-up, AD-3, EVO-4; Session 2: ICM-2, FAPI-3, IDR-2, RG-3 template subset; Session 3: TAP-3, ADV-3, AD-4, TRM-3, LBR-4; Session 4: NGU-2, FAPI-2, LBR-3, ICM-3, CTS-2; Session 5: TRM-1, TRM-2, AD-2, ICM-1 follow-up, CTS-3 for the current route/project roster |
+| Partial on `main` | None for Sessions 0-5. Future route families or Workshop stations should reopen equivalent AD-2/CTS-3 coverage when they are added. |
+| Next | Session 6 preservation ladder: FAPI-1, EVO-2 follow-up, ADV-2 follow-up, CTS-2 follow-up |
+| Queued after Session 6 | Session 7: AD-1, RG-1, RG-2, EVO-1, SLS-3, TRM-4 follow-up, ADV-4 |
+| Later | Session 8: NGU-3, NGU-4, CCK-2, IDR-1, RG-4; Session 9: SLS-1, TAP-1, TAP-2, CCK-1, EVO-3, IDR-3, CTS-4; Session 10: NGU-1 remaining wording, CTS-1, LBR-4 follow-up, UI Blueprint density controls, save/export trust |
 | Rejected / guardrail only | Daily claims, ad pressure, paid relief, fake randomness, hidden odds, calendar FOMO, guide-required progression, backend sprawl, live ops habits, combat drift |
 
 Each promoted slice should include:
@@ -2075,12 +2094,14 @@ Proof: a later route improves an earlier route's cadence or reward context;
 earlier routes remain useful for at least one macro-goal; feed effects are
 visible and bounded.
 
-Current status: two bounded feed-chain samples are implemented. Riser Echo
-returns add capped Gear Stair cadence memory, and Gear Stair returns add a
-smaller capped Sump Works relay. Both are visible in route forecasts, RoutePanel
-topology, and route-return autopsies when a feed advances. This broadens the
-AD-2 shape without turning every route into a maintenance loop; more family
-coverage and macro-goal proof are still needed before Session 5 is fully done.
+Current status: implemented for the current route roster. Riser Echo returns add
+capped Gear Stair cadence memory, Gear Stair returns add a smaller capped Sump
+Works relay, and repeated Sump Works returns now prime a capped Gear Stair
+approach bonus. The three links cover every current route family as a source or
+target, preserve older-route usefulness, and stay visible in route forecasts,
+source-route leverage text, RoutePanel topology, filed-route rows, and
+route-return autopsies when a feed advances. Reopen AD-2 only when new route
+families land.
 
 Kill criteria: every route collapses into one obvious best loop.
 
@@ -2181,12 +2202,14 @@ Proof: the topology helps identify the next route/station decision faster than
 the flat panel alone; locked states are accurate and do not tease unbuilt
 systems.
 
-Current status: RoutePanel now has a compact topology strip for route families,
-district labels, compact bottleneck labels, station context, a real Pumphouse
-Clock locked/available/online cue, and two bounded feed-chain links. The
-station/feed cues stay local to route surfaces and do not create Next Action or
-tab urgency by themselves. This is a stronger readability foothold, not the
-full route/station/locked-system topology.
+Current status: implemented for the current route/project roster inside
+RoutePanel. The compact topology shows route family nodes, district labels,
+state, bottleneck, station context, next unlocks, all three bounded feed links,
+and a station rail for every current Workshop project. Station states are
+derived from existing unlock/cost/built data, distinguish locked/available/
+online systems, and stay local to route surfaces without creating Next Action or
+tab urgency by themselves. Reopen CTS-3 only when new route families, stations,
+or locked systems land.
 
 Kill criteria: the map is decorative, misleading, or slower than the existing
 route list.
@@ -2953,18 +2976,19 @@ not exist.
 
 ## Current Next Step
 
-Session 5 now has three verified route-surface passes on current `main`: route
-directives/readiness, capped Riser Echo -> Gear Stair feed-chain, and broader
-RoutePanel topology readability with a capped Gear Stair -> Sump Works relay
-plus honest Pumphouse Clock station context. The whole session is still not
-checked off because AD-2 still has sample family coverage and CTS-3 is a compact
-RoutePanel topology, not a full route/station/locked-system topology. The next
-local pass should choose:
+Session 5 is now checked off on current `main` for the current route/project
+roster: route directives/readiness, capped Riser Echo -> Gear Stair, capped Gear
+Stair -> Sump Works, capped Sump Works -> Gear Stair, source-route family
+leverage text, filed-route usefulness text, compact RoutePanel topology, and
+all-project station topology are implemented and verified.
 
-- Session 5 remainder if player friction is broader route-family leverage,
-  station topology, district visibility, or older-route relevance; or
-- Session 6 preservation ladder only if Major Expedition reset friction is more
-  important than route intent.
+The next local pass should move to Session 6 preservation ladder unless fresh
+playtest evidence shows a sharper first-cycle blocker:
+
+- Session 6 preservation ladder if Major Expedition reset friction, kept/reset
+  preview, or post-reset machine-memory proof is now the highest local gap; or
+- a narrow first-cycle feel/readability repair only if surrogate or human
+  playtest evidence makes it more urgent than reset friction.
 
 Hold deterministic anomaly windows, manual overclock, doctrine boards, and new
 long-horizon rails until the Session 5 route-directive pass is played. They

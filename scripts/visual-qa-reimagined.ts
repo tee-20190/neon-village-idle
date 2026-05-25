@@ -165,6 +165,12 @@ const STATES: readonly StateSpec[] = [
     waitForSelector: ".wta-card.is-route-active"
   },
   {
+    id: "combined-route-topology",
+    label: "Combined prototype route topology",
+    query: { qaState: "route-feed-chain" },
+    waitForSelector: ".wta-route-station-rail"
+  },
+  {
     id: "combined-workbench",
     label: "Combined prototype Workbench",
     query: { qaState: "workbench" },

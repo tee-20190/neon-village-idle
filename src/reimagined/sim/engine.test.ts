@@ -66,6 +66,7 @@ import {
   ASCEND_HEIGHT_THRESHOLD,
   ASCEND_INSIGHT_THRESHOLD,
   JOBS,
+  PROJECT_ORDER,
   ROUTES
 } from "./content";
 import type { Equipment, GameState } from "./types";
@@ -411,6 +412,74 @@ describe("routes and projects", () => {
     expect(topology.stationCue.detail).toContain("Pumphouse Clock");
     expect(sumpRelay?.status).toBe("2/2");
     expect(sumpRelay?.topologyText).toContain("drain relay");
+  });
+
+  it("lets filed Sump proof prime Gear Stair while preserving the Riser feed", () => {
+    let s: GameState = {
+      ...initialState(),
+      r: {
+        ...initialState().r,
+        scrap: 1_000,
+        power: 500,
+        light: 180,
+        height: 100,
+        insight: 20
+      }
+    };
+    const baseDuration = routeDurationMs(s, ROUTES.gear_stair);
+
+    s = completeRoute(startRoute(s, "sump_dive"));
+    s = { ...s, r: { ...s.r, scrap: 1_000, power: 500, light: 180 } };
+    s = completeRoute(startRoute(s, "sump_dive"));
+
+    const oneStack = getRouteForecast(s, "gear_stair").feedChains.find(
+      (feed) => feed.id === "sump_prime_gear_switchback"
+    );
+    expect(oneStack?.stacks).toBe(1);
+    expect(oneStack?.durationReduction).toBeCloseTo(0.03);
+    expect(routeDurationMs(s, ROUTES.gear_stair)).toBe(Math.round(baseDuration * 0.97));
+    expect(s.lastRouteReturn?.feedChains.some((feed) => feed.id === "sump_prime_gear_switchback")).toBe(true);
+
+    for (let i = 0; i < 3; i += 1) {
+      s = { ...s, r: { ...s.r, scrap: 1_000, power: 500, light: 180 } };
+      s = completeRoute(startRoute(s, "sump_dive"));
+    }
+
+    const capped = getRouteForecast(s, "gear_stair").feedChains.find(
+      (feed) => feed.id === "sump_prime_gear_switchback"
+    );
+    expect(capped?.stacks).toBe(2);
+    expect(capped?.durationReduction).toBeCloseTo(0.06);
+
+    s = { ...s, completedRoutes: { ...s.completedRoutes, riser_echo: 2 } };
+    const feedIds = getRouteForecast(s, "gear_stair").feedChains.map((feed) => feed.id);
+    expect(feedIds).toEqual(
+      expect.arrayContaining(["riser_vent_gear_cadence", "sump_prime_gear_switchback"])
+    );
+    expect(routeDurationMs(s, ROUTES.gear_stair)).toBe(Math.round(baseDuration * 0.84));
+  });
+
+  it("derives full station topology from existing project unlock and cost state", () => {
+    const s: GameState = {
+      ...initialState(),
+      r: {
+        ...initialState().r,
+        power: 40,
+        charge: 40,
+        height: 80,
+        insight: 6
+      },
+      projects: { ...initialState().projects, pumphouse_clock: true }
+    };
+    const topology = getRouteTopology(s);
+    const stations = new Map(topology.stations.map((station) => [station.projectId, station]));
+
+    expect(topology.stations.map((station) => station.projectId)).toEqual(PROJECT_ORDER);
+    expect(stations.get("pumphouse_clock")?.status).toBe("online");
+    expect(stations.get("coil_ledger")?.status).toBe("available");
+    expect(stations.get("gearwell_window")?.sourceDistrict).toContain("Riser Vents");
+    expect(stations.get("route_memory")?.status).toBe("locked");
+    expect(stations.get("route_memory")?.unlockText).toContain("Charge");
   });
 
   it("reports locked route and locked station topology without creating urgency", () => {
@@ -1244,8 +1313,8 @@ describe("next action guidance", () => {
     const s: GameState = {
       ...dismissTitle(initialState()),
       r: { ...initialState().r, height: 100, insight: 20 },
-      completedRoutes: { riser_echo: 2 },
-      lifetime: { ...initialState().lifetime, routes: 2 },
+      completedRoutes: { sump_dive: 4, riser_echo: 2 },
+      lifetime: { ...initialState().lifetime, routes: 6 },
       lastRouteReturn: null,
       activePanel: "works"
     };
@@ -1253,6 +1322,7 @@ describe("next action guidance", () => {
     const cue = getPanelReadinessCue(s, "routes", objective);
 
     expect(getRouteForecast(s, "gear_stair").feedChains[0].stacks).toBe(2);
+    expect(getRouteForecast(s, "gear_stair").feedChains[1].stacks).toBe(2);
     expect(shouldSurfaceRouteReturnNotice(s)).toBe(false);
     expect(objective.priority).not.toBe("route-return");
     expect(cue.status).not.toBe("reward");

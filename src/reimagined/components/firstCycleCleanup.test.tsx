@@ -219,7 +219,7 @@ describe("first-cycle cleanup truthfulness", () => {
     );
 
     expect(screen.queryByRole("heading", { name: "Projects" })).toBeNull();
-    expect(screen.queryByText("Pumphouse Clock")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Pumphouse Clock/ })).toBeNull();
     expect(screen.getByText(/Workshop projects spend those materials/)).toBeTruthy();
   });
 
@@ -290,10 +290,17 @@ describe("first-cycle cleanup truthfulness", () => {
     expect(screen.getAllByText("Gear Stair").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Riser Vents").length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Gear Stair -> Sump Works/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Sump Works -> Gear Stair/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Riser Vents -> Gear Stair/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Station:/).length).toBeGreaterThan(0);
     expect(screen.getByText("Station context: Pumphouse Clock")).toBeTruthy();
     expect(screen.getByText(/Station available: Workshop can build Pumphouse Clock/)).toBeTruthy();
+    expect(screen.getByLabelText("Station topology rail")).toBeTruthy();
+    expect(screen.getAllByText("Coil Ledger").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Route Memory").length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Deep route proof preserves filed route history/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Route family leverage").length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Sump proof primes Gear Stair/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/1\/2, -5% route time/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/exposed-stair timer/).length).toBeGreaterThan(0);
   });
@@ -460,9 +467,13 @@ describe("first-cycle cleanup truthfulness", () => {
 
     const activeChoices = container.querySelector('[data-region="active-route-choices"]');
     const filedRoutes = container.querySelector('[data-region="filed-routes"]');
+    const activeRouteTitles = Array.from(
+      activeChoices?.querySelectorAll(".wta-card-title") ?? []
+    ).map((element) => element.textContent ?? "");
 
-    expect(activeChoices?.textContent).not.toContain("Sump Salvage Dive");
+    expect(activeRouteTitles).not.toContain("Sump Salvage Dive");
     expect(filedRoutes?.textContent).toContain("Sump Salvage Dive");
+    expect(filedRoutes?.textContent).toContain("primes Gear Stair");
     expect(filedRoutes?.textContent).toContain("Dispatch");
   });
 
@@ -636,8 +647,8 @@ describe("first-cycle cleanup truthfulness", () => {
     const state: GameState = {
       ...dismissTitle(initialState()),
       r: { ...initialState().r, height: 100, insight: 20 },
-      completedRoutes: { riser_echo: 2 },
-      lifetime: { ...initialState().lifetime, routes: 2 },
+      completedRoutes: { sump_dive: 4, riser_echo: 2 },
+      lifetime: { ...initialState().lifetime, routes: 6 },
       activePanel: "works",
       lastRouteReturn: null
     };
