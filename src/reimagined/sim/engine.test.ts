@@ -57,6 +57,7 @@ import { simulateOffline } from "./offline";
 import {
   getRouteForecast,
   getRouteReturnAutopsy,
+  getRouteTopology,
   getWorksDiagnostics,
   previewAscension
 } from "./diagnostics";
@@ -368,9 +369,67 @@ describe("routes and projects", () => {
     }, "gear_stair"));
     expect(
       getRouteReturnAutopsy(gearReturn)?.contributions.find(
-        (item) => item.label === "Route feed chain"
-      )?.detail
-    ).toContain("Riser Vents -> Gear Stair");
+        (item) => item.label === "Route feed chain" && item.detail.includes("Riser Vents -> Gear Stair")
+      )
+    ).toBeTruthy();
+  });
+
+  it("lets Gear Stair feed a capped Sump relay and exposes station topology status", () => {
+    let s: GameState = {
+      ...initialState(),
+      r: {
+        ...initialState().r,
+        scrap: 1_000,
+        power: 500,
+        height: 80,
+        insight: 12
+      }
+    };
+    const baseDuration = routeDurationMs(s, ROUTES.sump_dive);
+
+    s = completeRoute(startRoute(s, "gear_stair"));
+    const oneStackDuration = routeDurationMs(s, ROUTES.sump_dive);
+    expect(oneStackDuration).toBeLessThan(baseDuration);
+    expect(s.lastRouteReturn?.feedChains[0].sourceDistrict).toBe("Gear Stair");
+    expect(s.lastRouteReturn?.feedChains[0].targetDistrict).toBe("Sump Works");
+
+    s = { ...s, r: { ...s.r, scrap: 1_000, power: 500, height: 80 } };
+    s = completeRoute(startRoute(s, "gear_stair"));
+    const cappedDuration = routeDurationMs(s, ROUTES.sump_dive);
+    expect(cappedDuration).toBeLessThan(oneStackDuration);
+
+    s = { ...s, r: { ...s.r, scrap: 1_000, power: 500, height: 80 } };
+    s = completeRoute(startRoute(s, "gear_stair"));
+    expect(routeDurationMs(s, ROUTES.sump_dive)).toBe(cappedDuration);
+    expect(getRouteForecast(s, "sump_dive").feedChains[0].durationReduction).toBeCloseTo(0.08);
+
+    const topology = getRouteTopology(s);
+    const sumpNode = topology.nodes.find((node) => node.routeId === "sump_dive");
+    const sumpRelay = topology.links.find((link) => link.id === "gear_stair_sump_relay");
+    expect(sumpNode?.stationContext).toContain("Refinery + Workshop");
+    expect(topology.stationCue.status).toBe("available");
+    expect(topology.stationCue.detail).toContain("Pumphouse Clock");
+    expect(sumpRelay?.status).toBe("2/2");
+    expect(sumpRelay?.topologyText).toContain("drain relay");
+  });
+
+  it("reports locked route and locked station topology without creating urgency", () => {
+    const s: GameState = {
+      ...dismissTitle(initialState()),
+      r: { ...initialState().r, insight: 1 },
+      activePanel: "works"
+    };
+    const topology = getRouteTopology(s);
+    const gearNode = topology.nodes.find((node) => node.routeId === "gear_stair");
+    const objective = getNextActionTarget(s);
+    const routeCue = getPanelReadinessCue(s, "routes", objective);
+
+    expect(gearNode?.state).toBe("locked");
+    expect(gearNode?.status).toContain("Height");
+    expect(topology.stationCue.status).toBe("locked");
+    expect(topology.stationCue.detail).toContain("needs 1 more Insight");
+    expect(objective.priority).not.toBe("route-return");
+    expect(routeCue.status).not.toBe("reward");
   });
 
   it("forecasts saved route kit deltas and only applies them through explicit intent", () => {

@@ -93,8 +93,11 @@ export interface RouteTopologyNode {
   routeId: string;
   routeLabel: string;
   district: string;
+  state: "active" | "locked" | "filed" | "dispatchable" | "bottlenecked";
   status: string;
   bottleneck: string;
+  stationContext: string;
+  nextUnlock: string;
 }
 
 export interface RouteTopologyLink {
@@ -105,11 +108,20 @@ export interface RouteTopologyLink {
   status: string;
   bottleneck: string;
   effectText: string;
+  topologyText: string;
+}
+
+export interface RouteTopologyStationCue {
+  station: string;
+  status: "locked" | "available" | "online";
+  detail: string;
+  source: string;
 }
 
 export interface RouteTopology {
   nodes: RouteTopologyNode[];
   links: RouteTopologyLink[];
+  stationCue: RouteTopologyStationCue;
 }
 
 export interface RouteLoadoutForecast {
@@ -256,21 +268,35 @@ export function getRouteTopology(state: GameState): RouteTopology {
       const route = ROUTES[routeId];
       const forecast = getRouteForecast(state, routeId);
       const returns = state.completedRoutes[routeId] ?? 0;
-      const status = state.activeRoute?.routeId === routeId
-        ? "Active"
-        : !route || !isRouteUnlocked(state, route)
-          ? "Locked"
-          : returns > 0
-            ? `${returns} filed`
-            : canStartRoute(state, routeId)
-              ? "Dispatchable"
-              : "Bottlenecked";
+      const nodeState =
+        state.activeRoute?.routeId === routeId
+          ? "active"
+          : !route || !isRouteUnlocked(state, route)
+            ? "locked"
+            : returns > 0
+              ? "filed"
+              : canStartRoute(state, routeId)
+                ? "dispatchable"
+                : "bottlenecked";
+      const status =
+        nodeState === "active"
+          ? "Active"
+          : nodeState === "locked"
+            ? routeUnlockStatus(state, route)
+            : nodeState === "filed"
+              ? `${returns} filed`
+              : nodeState === "dispatchable"
+                ? "Dispatchable"
+                : "Bottlenecked";
       return {
         routeId,
         routeLabel: route?.label ?? routeId,
         district: forecast.district.district,
+        state: nodeState,
         status,
-        bottleneck: forecast.bottleneck
+        bottleneck: routeTopologyBottleneck(nodeState, forecast),
+        stationContext: routeTopologyStationContext(routeId, forecast.district),
+        nextUnlock: routeTopologyNextUnlock(routeId, forecast.district)
       };
     }),
     links: ROUTE_ORDER.flatMap((routeId) =>
@@ -281,9 +307,71 @@ export function getRouteTopology(state: GameState): RouteTopology {
         targetDistrict: feed.targetDistrict,
         status: `${feed.stacks}/${feed.cap}`,
         bottleneck: feed.bottleneck,
-        effectText: formatRouteFeedEffect(feed)
+        effectText: formatRouteFeedEffect(feed),
+        topologyText: feed.topologyText
       }))
-    )
+    ),
+    stationCue: routeTopologyStationCue(state)
+  };
+}
+
+function routeUnlockStatus(state: GameState, route: RouteDef | undefined): string {
+  if (!route) return "Locked";
+  if (!route.unlockResource) return "Locked";
+  const missing = Math.max(0, route.unlockAmount - state.r[route.unlockResource]);
+  if (missing <= 0) return "Locked by route cost";
+  return `Locked: needs ${formatAmount(missing)} ${formatResourceName(route.unlockResource)}`;
+}
+
+function routeTopologyBottleneck(
+  nodeState: RouteTopologyNode["state"],
+  forecast: RouteForecast
+): string {
+  if (nodeState === "locked" || nodeState === "bottlenecked") return forecast.bottleneck;
+  return forecast.district.bottleneck;
+}
+
+function routeTopologyStationContext(routeId: string, profile: RouteDistrictProfile): string {
+  if (routeId === "sump_dive") return "Refinery + Workshop wake from first proof.";
+  if (routeId === "gear_stair") return "Compass rigs + Workbench stabilize the climb.";
+  if (routeId === "riser_echo") return "Light, Charge, and route payload scaling.";
+  return profile.interaction;
+}
+
+function routeTopologyNextUnlock(routeId: string, profile: RouteDistrictProfile): string {
+  if (routeId === "sump_dive") return "Gear Stair at 10 Height; Pumphouse at 2 Insight.";
+  if (routeId === "gear_stair") return "Riser Echo at 7 Insight; Expedition at 300 Charge.";
+  if (routeId === "riser_echo") return "Major Expedition value + Light ceiling pressure.";
+  return profile.nextUnlock;
+}
+
+function routeTopologyStationCue(state: GameState): RouteTopologyStationCue {
+  const project = PROJECTS.pumphouse_clock;
+  const unlockResource = project.unlockResource;
+  const have = unlockResource ? state.r[unlockResource] : 0;
+  const need = project.unlockAmount;
+  const missing = Math.max(0, need - have);
+  if (state.projects.pumphouse_clock) {
+    return {
+      station: project.label,
+      status: "online",
+      detail: "Station online: Sump route proof now powers Refinery Max Rate and stronger crank yields.",
+      source: "Sump Works -> Workshop station"
+    };
+  }
+  if (missing <= 0) {
+    return {
+      station: project.label,
+      status: "available",
+      detail: `Station available: Workshop can build ${project.label} from current ${formatResourceName(unlockResource ?? "insight")} proof.`,
+      source: "Sump Works route returns supply the proof."
+    };
+  }
+  return {
+    station: project.label,
+    status: "locked",
+    detail: `Locked system: ${project.label} needs ${formatAmount(missing)} more ${formatResourceName(unlockResource ?? "insight")}. Sump Works returns are the honest source.`,
+    source: "Sump Works -> Workshop station"
   };
 }
 

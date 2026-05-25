@@ -1713,14 +1713,23 @@ slice notes if the plan changed.
     a compact The Works topology strip with route families, districts,
     bottlenecks, and the Riser Vents -> Gear Stair link inside the existing
     route surface.
+  - Third landed subset in this pass: Gear Stair now feeds a smaller capped Sump
+    Works relay, and the RoutePanel topology strip shows compact route state,
+    bottleneck, station, next-unlock, feed-chain, and Pumphouse Clock station
+    context without creating a world map or urgency cue.
   - Proof landed for the second subset: targeted sim/diagnostic tests cover the
     later-route cadence change, cap, forecast attribution, and return-autopsy
     contribution; targeted component tests cover topology/feed UI, return-summary
     attribution, and no false-positive Route tab or NextAction urgency; full
     test, build, visual QA, and desktop/mobile browser checks passed.
+  - Proof landed for the third subset: targeted sim/diagnostic tests cover the
+    second feed-chain cap and locked/available station topology; targeted
+    component tests cover topology readability, station context, and no
+    false-positive Route tab or NextAction urgency; full test, build, visual QA,
+    and desktop/mobile browser checks passed.
   - Still open before checking off full Session 5: broader AD-2 family coverage
     and fuller CTS-3 route/station topology, locked-system, and district-state
-    coverage beyond this one route-family link and compact RoutePanel strip.
+    coverage beyond these sample route-family links and compact RoutePanel strip.
   - Stop if every expedition becomes a rote prep checklist.
 
 - [ ] Session 6 - Major Expedition preservation ladder.
@@ -1769,8 +1778,8 @@ slice notes if the plan changed.
 | Status | Slices |
 |---|---|
 | Done | Session 0: ADV-1, ADV-2, CCK-3, EVO-2, FAPI-4, ICM-1, ICM-4, IDR-4, LBR-1, LBR-2, SLS-4, TAP-4, TRM-4; Session 1: SLS-2, ADV-1 follow-up, AD-3, EVO-4; Session 2: ICM-2, FAPI-3, IDR-2, RG-3 template subset; Session 3: TAP-3, ADV-3, AD-4, TRM-3, LBR-4; Session 4: NGU-2, FAPI-2, LBR-3, ICM-3, CTS-2 |
-| Partial on `main` | Session 5 first slice: TRM-1, TRM-2, ICM-1 follow-up, limited CTS-3 route-card district binding; AD-2 route-feed chain and full CTS-3 topology remain open |
-| Next | Session 5 remainder: AD-2 route-feed chain and CTS-3 compact Works topology, unless playtest evidence says to move directly to Session 6 reset-friction work |
+| Partial on `main` | Session 5 route-directive/readiness slice, two bounded AD-2 feed-chain samples, and compact CTS-3 RoutePanel topology/station context are landed; broader family coverage and full route/station/locked-system topology remain open |
+| Next | Session 5 remainder: broader AD-2 route-family leverage and fuller CTS-3 station/topology coverage, unless playtest evidence says to move directly to Session 6 reset-friction work |
 | Queued after Session 5 | Session 6: FAPI-1, EVO-2 follow-up, ADV-2 follow-up, CTS-2 follow-up |
 | Later | Session 7: AD-1, RG-1, RG-2, EVO-1, SLS-3, TRM-4 follow-up, ADV-4; Session 8: NGU-3, NGU-4, CCK-2, IDR-1, RG-4; Session 9: SLS-1, TAP-1, TAP-2, CCK-1, EVO-3, IDR-3, CTS-4; Session 10: NGU-1 remaining wording, CTS-1, LBR-4 follow-up, UI Blueprint density controls, save/export trust |
 | Rejected / guardrail only | Daily claims, ad pressure, paid relief, fake randomness, hidden odds, calendar FOMO, guide-required progression, backend sprawl, live ops habits, combat drift |
@@ -2066,10 +2075,12 @@ Proof: a later route improves an earlier route's cadence or reward context;
 earlier routes remain useful for at least one macro-goal; feed effects are
 visible and bounded.
 
-Current status: one representative feed chain is implemented. Riser Echo
-returns add capped Gear Stair cadence memory, visible in the Gear Stair forecast
-and the route-return autopsy when the feed advances. This proves the AD-2 shape
-without turning every route into a maintenance loop.
+Current status: two bounded feed-chain samples are implemented. Riser Echo
+returns add capped Gear Stair cadence memory, and Gear Stair returns add a
+smaller capped Sump Works relay. Both are visible in route forecasts, RoutePanel
+topology, and route-return autopsies when a feed advances. This broadens the
+AD-2 shape without turning every route into a maintenance loop; more family
+coverage and macro-goal proof are still needed before Session 5 is fully done.
 
 Kill criteria: every route collapses into one obvious best loop.
 
@@ -2171,8 +2182,11 @@ the flat panel alone; locked states are accurate and do not tease unbuilt
 systems.
 
 Current status: RoutePanel now has a compact topology strip for route families,
-district labels, current bottlenecks, and the first feed-chain link. This is a
-readability foothold, not the full route/station/locked-system topology.
+district labels, compact bottleneck labels, station context, a real Pumphouse
+Clock locked/available/online cue, and two bounded feed-chain links. The
+station/feed cues stay local to route surfaces and do not create Next Action or
+tab urgency by themselves. This is a stronger readability foothold, not the
+full route/station/locked-system topology.
 
 Kill criteria: the map is decorative, misleading, or slower than the existing
 route list.
@@ -2939,14 +2953,16 @@ not exist.
 
 ## Current Next Step
 
-Session 5 now has two verified slices on current `main`: route
-directives/readiness, and one bounded Riser Echo -> Gear Stair feed-chain plus
-compact RoutePanel topology strip. The whole session is still not checked off
-because broader AD-2 family coverage and fuller CTS-3 route/station topology
-remain open. The next local pass should choose:
+Session 5 now has three verified route-surface passes on current `main`: route
+directives/readiness, capped Riser Echo -> Gear Stair feed-chain, and broader
+RoutePanel topology readability with a capped Gear Stair -> Sump Works relay
+plus honest Pumphouse Clock station context. The whole session is still not
+checked off because AD-2 still has sample family coverage and CTS-3 is a compact
+RoutePanel topology, not a full route/station/locked-system topology. The next
+local pass should choose:
 
-- Session 5 remainder if player friction is route family leverage, route
-  topology, district visibility, or older-route relevance; or
+- Session 5 remainder if player friction is broader route-family leverage,
+  station topology, district visibility, or older-route relevance; or
 - Session 6 preservation ladder only if Major Expedition reset friction is more
   important than route intent.
 

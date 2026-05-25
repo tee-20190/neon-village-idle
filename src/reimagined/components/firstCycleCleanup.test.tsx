@@ -289,9 +289,29 @@ describe("first-cycle cleanup truthfulness", () => {
     expect(screen.getAllByText("Sump Works").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Gear Stair").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Riser Vents").length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Gear Stair -> Sump Works/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Riser Vents -> Gear Stair/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Station:/).length).toBeGreaterThan(0);
+    expect(screen.getByText("Station context: Pumphouse Clock")).toBeTruthy();
+    expect(screen.getByText(/Station available: Workshop can build Pumphouse Clock/)).toBeTruthy();
     expect(screen.getAllByText(/1\/2, -5% route time/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/exposed-stair timer/).length).toBeGreaterThan(0);
+  });
+
+  it("shows locked station context without pretending the station is a new task", () => {
+    render(
+      <RoutePanel
+        state={{
+          ...dismissTitle(initialState()),
+          r: { ...initialState().r, insight: 1 }
+        }}
+        dispatch={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText("Station context: Pumphouse Clock")).toBeTruthy();
+    expect(screen.getByText(/Locked system: Pumphouse Clock needs 1 more Insight/)).toBeTruthy();
+    expect(screen.getByText(/Sump Works -> Workshop station/)).toBeTruthy();
   });
 
   it("shows route directive controls and updates the bounded payoff before dispatch", () => {
@@ -626,6 +646,22 @@ describe("first-cycle cleanup truthfulness", () => {
     render(<ReimaginedApp />);
 
     expect(screen.queryByText("Route returned")).toBeNull();
+    const routesTab = screen.getByRole("tab", { name: "Routes" });
+    expect(routesTab.className).not.toContain("is-cue-reward");
+    expect(routesTab.textContent).not.toContain("!");
+  });
+
+  it("keeps locked station context out of Next Action and tab badge pressure", () => {
+    saveState({
+      ...dismissTitle(initialState()),
+      r: { ...initialState().r, insight: 1 },
+      activePanel: "works"
+    });
+
+    render(<ReimaginedApp />);
+
+    const objectiveBand = screen.getByText("Next action").closest("button");
+    expect(objectiveBand?.textContent).not.toContain("Pumphouse Clock");
     const routesTab = screen.getByRole("tab", { name: "Routes" });
     expect(routesTab.className).not.toContain("is-cue-reward");
     expect(routesTab.textContent).not.toContain("!");

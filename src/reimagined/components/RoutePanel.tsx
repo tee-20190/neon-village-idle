@@ -309,21 +309,29 @@ function RouteTopologyStrip({ topology }: { topology: RouteTopology }) {
     <div className="wta-route-topology" aria-label="Compact Works route topology">
       <div className="wta-card-row">
         <strong>The Works topology</strong>
-        <span className="wta-card-meta">districts, bottlenecks, and capped feed chains</span>
+        <span className="wta-card-meta">districts, stations, bottlenecks, and capped feed chains</span>
       </div>
       <div className="wta-route-topology-nodes">
         {topology.nodes.map((node) => (
-          <span key={node.routeId} className="wta-route-topology-node">
+          <span key={node.routeId} className="wta-route-topology-node" data-status={node.state}>
             <strong>{node.district}</strong>
             {node.routeLabel}
-            <small>{node.status}</small>
+            <small>Status: {node.status}</small>
             <small>Bottleneck: {node.bottleneck}</small>
+            <small>Station: {node.stationContext}</small>
+            <small>Next: {node.nextUnlock}</small>
           </span>
         ))}
+      </div>
+      <div className="wta-route-station-cue" data-status={topology.stationCue.status}>
+        <strong>Station context: {topology.stationCue.station}</strong>
+        <span>{topology.stationCue.detail}</span>
+        <small>{topology.stationCue.source}</small>
       </div>
       {topology.links.map((link) => (
         <div key={link.id} className="wta-route-feed-line">
           <strong>{link.sourceDistrict}{" -> "}{link.targetDistrict}</strong>
+          <span>{link.topologyText}</span>
           <span>{link.effectText}</span>
           <span>State: {link.status}; bottleneck: {link.bottleneck}.</span>
         </div>

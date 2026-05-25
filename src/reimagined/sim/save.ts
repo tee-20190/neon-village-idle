@@ -317,7 +317,8 @@ function migrateRouteFeedSummary(raw: unknown): RouteFeedChainSummary[] {
     stacks: typeof data.stacks === "number" ? data.stacks : 0,
     cap: typeof data.cap === "number" ? data.cap : 2,
     durationReduction: typeof data.durationReduction === "number" ? data.durationReduction : 0,
-    effectText: typeof data.effectText === "string" ? data.effectText : "Route feed changed a related route forecast."
+    effectText: typeof data.effectText === "string" ? data.effectText : "Route feed changed a related route forecast.",
+    topologyText: typeof data.topologyText === "string" ? data.topologyText : "Route feed links two Works districts."
   }];
 }
 

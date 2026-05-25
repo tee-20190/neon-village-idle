@@ -187,6 +187,7 @@ export interface RouteFeedChainDef {
   maxStacks: number;
   durationReductionPerStack: number;
   effectText: string;
+  topologyText: string;
 }
 
 export interface RouteFeedChainSummary {
@@ -201,6 +202,7 @@ export interface RouteFeedChainSummary {
   cap: number;
   durationReduction: number;
   effectText: string;
+  topologyText: string;
 }
 
 export type RouteBreakpointKind = "routeReturns" | "routeMemory";

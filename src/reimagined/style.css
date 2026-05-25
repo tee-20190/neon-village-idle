@@ -1123,7 +1123,7 @@
 .wta-route-topology-node {
   display: grid;
   gap: 2px;
-  min-height: 92px;
+  min-height: 108px;
   padding: 7px;
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: var(--wta-radius-sm);
@@ -1136,10 +1136,43 @@
   color: var(--wta-text);
   font-size: 12px;
 }
+.wta-route-topology-node[data-status="active"],
+.wta-route-topology-node[data-status="dispatchable"] {
+  border-color: rgba(132, 247, 213, 0.22);
+  background: rgba(132, 247, 213, 0.04);
+}
+.wta-route-topology-node[data-status="locked"] {
+  border-color: rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.018);
+  color: var(--wta-text-dim);
+}
 .wta-route-topology-node small {
   color: var(--wta-text-dim);
   font-size: 11px;
   line-height: 1.25;
+}
+.wta-route-station-cue {
+  display: grid;
+  gap: 3px;
+  padding: 7px 8px;
+  border: 1px solid rgba(248, 217, 122, 0.14);
+  border-radius: var(--wta-radius-sm);
+  background: rgba(248, 217, 122, 0.035);
+  color: var(--wta-text-soft);
+  font-size: 12px;
+  line-height: 1.35;
+}
+.wta-route-station-cue[data-status="online"] {
+  border-color: rgba(132, 247, 213, 0.18);
+  background: rgba(132, 247, 213, 0.035);
+}
+.wta-route-station-cue strong {
+  color: var(--wta-text);
+  font-size: 12px;
+}
+.wta-route-station-cue small {
+  color: var(--wta-text-dim);
+  font-size: 11px;
 }
 .wta-route-district {
   display: grid;

@@ -2,6 +2,20 @@ import type { GameState, RouteFeedChainDef, RouteFeedChainSummary } from "./type
 
 export const ROUTE_FEED_CHAINS: RouteFeedChainDef[] = [
   {
+    id: "gear_stair_sump_relay",
+    sourceRouteId: "gear_stair",
+    targetRouteId: "sump_dive",
+    label: "Gear stair drain relay",
+    sourceDistrict: "Gear Stair",
+    targetDistrict: "Sump Works",
+    bottleneck: "drain-side return timer",
+    returnsPerStack: 1,
+    maxStacks: 2,
+    durationReductionPerStack: 0.04,
+    effectText: "Each Gear Stair return opens a drain-side relay that shortens Sump Salvage Dive by 4%, capped at 8%.",
+    topologyText: "Gear Stair surveys send a safer drain relay back to the starter Sump route."
+  },
+  {
     id: "riser_vent_gear_cadence",
     sourceRouteId: "riser_echo",
     targetRouteId: "gear_stair",
@@ -12,7 +26,8 @@ export const ROUTE_FEED_CHAINS: RouteFeedChainDef[] = [
     returnsPerStack: 1,
     maxStacks: 2,
     durationReductionPerStack: 0.05,
-    effectText: "Each Riser Echo return shortens Gear Stair Survey by 5%, capped at 10%."
+    effectText: "Each Riser Echo return shortens Gear Stair Survey by 5%, capped at 10%.",
+    topologyText: "Riser pressure stabilizes the exposed Gear Stair climb."
   }
 ];
 
@@ -78,7 +93,8 @@ function routeFeedChainSummary(
     stacks,
     cap: chain.maxStacks,
     durationReduction: stacks * chain.durationReductionPerStack,
-    effectText: chain.effectText
+    effectText: chain.effectText,
+    topologyText: chain.topologyText
   };
 }
 
