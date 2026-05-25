@@ -17,26 +17,79 @@ import { WorkshopPanel } from "./WorkshopPanel";
 import { WorksPanel } from "./WorksPanel";
 import {
   applyQaState,
+  ascend,
   clearRouteReturn,
   completeRoute,
   dismissTitle,
   equipRig,
+  getPanelReadinessCue,
   getNextActionTarget,
   initialState,
   manualWork,
   runRefineryBatch,
   saveRouteLoadoutMemory,
   setRouteDirective,
+  shouldSurfaceRouteReturnNotice,
   startRoute
 } from "../sim/engine";
 import { clearSave, saveState } from "../sim/save";
 import { simulateOffline } from "../sim/offline";
 import type { GameState } from "../sim/types";
+import {
+  ASCEND_CHARGE_THRESHOLD,
+  ASCEND_HEIGHT_THRESHOLD,
+  ASCEND_INSIGHT_THRESHOLD
+} from "../sim/content";
 
 afterEach(() => {
   cleanup();
   clearSave();
 });
+
+function routeMemoryCompressionReadyState(): GameState {
+  let state: GameState = {
+    ...initialState(),
+    hasSeenTitle: true,
+    r: {
+      ...initialState().r,
+      scrap: 1_000,
+      power: 500,
+      light: 200,
+      charge: ASCEND_CHARGE_THRESHOLD,
+      height: ASCEND_HEIGHT_THRESHOLD,
+      insight: ASCEND_INSIGHT_THRESHOLD
+    },
+    completedRoutes: { sump_dive: 2 },
+    lifetime: { ...initialState().lifetime, routes: 2 },
+    projects: {
+      pumphouse_clock: true,
+      coil_ledger: true,
+      route_memory: true
+    },
+    activePanel: "ascend",
+    firstPrompts: {
+      ...initialState().firstPrompts,
+      routes: true,
+      refinery: true,
+      workshop: true,
+      ascend: true
+    }
+  };
+  state = completeRoute(startRoute(state, "gear_stair"));
+  return {
+    ...state,
+    r: {
+      ...state.r,
+      scrap: 900,
+      power: 420,
+      light: 200,
+      charge: ASCEND_CHARGE_THRESHOLD,
+      height: ASCEND_HEIGHT_THRESHOLD,
+      insight: ASCEND_INSIGHT_THRESHOLD
+    },
+    activePanel: "ascend"
+  };
+}
 
 function RoutePanelHarness({ initial }: { initial: GameState }) {
   const [state, setState] = useState(initial);
@@ -839,6 +892,49 @@ describe("first-cycle cleanup truthfulness", () => {
     expect(screen.getByText("Cycle resources")).toBeTruthy();
     expect(screen.getByText(/One more route/)).toBeTruthy();
     expect(screen.getByText(/After expedition:/)).toBeTruthy();
+  });
+
+  it("renders Major Expedition converted, newly easier, and post-reset memory proof", () => {
+    render(
+      <AscendPanel
+        state={routeMemoryCompressionReadyState()}
+        dispatch={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText("Converted")).toBeTruthy();
+    expect(screen.getAllByText("Newly easier").length).toBeGreaterThan(0);
+    expect(screen.getByText("Post-reset proof")).toBeTruthy();
+    expect(screen.getByText("Certified return")).toBeTruthy();
+    expect(screen.getAllByText(/launch-cost compression/).length).toBeGreaterThan(0);
+    expect(screen.getByText(/still certified in The Works Ledger/)).toBeTruthy();
+  });
+
+  it("shows post-reset machine memory without stale Next Action or tab badge pressure", () => {
+    const ascended = ascend(routeMemoryCompressionReadyState());
+    const post = {
+      ...ascended,
+      r: { ...ascended.r, cogs: 0 },
+      activePanel: "ascend" as const
+    };
+    const objective = getNextActionTarget({ ...post, activePanel: "works" });
+    const routeCue = getPanelReadinessCue(post, "routes", objective);
+    render(
+      <>
+        <AscendPanel state={post} dispatch={vi.fn()} />
+        <StatsPanel state={post} />
+        <Tabs state={{ ...post, activePanel: "works" }} onSelect={vi.fn()} objective={objective} />
+      </>
+    );
+
+    expect(screen.getAllByText("Machine Remembers").length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/still certified in The Works Ledger/).length).toBeGreaterThan(0);
+    expect(shouldSurfaceRouteReturnNotice(post)).toBe(false);
+    expect(objective.priority).not.toBe("route-return");
+    expect(routeCue.status).not.toBe("reward");
+    const routesTab = screen.getByRole("tab", { name: "Routes" });
+    expect(routesTab.className).not.toContain("is-cue-reward");
+    expect(routesTab.querySelector(".wta-tab-badge")).toBeNull();
   });
 
   it("renders offline return diagnosis with efficiency, cap, routes, and bottleneck", () => {

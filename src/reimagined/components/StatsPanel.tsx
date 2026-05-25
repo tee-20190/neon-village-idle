@@ -7,6 +7,7 @@ import {
   getWorksDiagnostics,
   type PlanningHorizon
 } from "../sim/diagnostics";
+import { routeCostReducerBreakdown } from "../sim/infrastructure";
 
 interface Props {
   state: GameState;
@@ -19,6 +20,7 @@ export function StatsPanel({ state }: Props) {
     (total, stacks) => total + (stacks ?? 0),
     0
   );
+  const routeCompression = routeCostReducerBreakdown(state);
   const works = getWorksDiagnostics(state);
   const plan = getPlannerRecommendation(state, horizon);
 
@@ -104,6 +106,16 @@ export function StatsPanel({ state }: Props) {
                 : "Cogs are unspent or not yet earned."}
             </div>
           </div>
+          {state.infrastructure.bestRouteReturn ? (
+            <div className="wta-card">
+              <div className="wta-card-title">Machine Remembers</div>
+              <div className="wta-card-desc">
+                {state.infrastructure.bestRouteReturn.routeLabel} remains certified
+                in The Works Ledger for {Math.round(routeCompression.current * 100)}%
+                launch-cost compression.
+              </div>
+            </div>
+          ) : null}
         </div>
       </section>
 

@@ -268,6 +268,8 @@ function migrateLastRouteReturn(raw: unknown): GameState["lastRouteReturn"] {
     routeLabel: summary.routeLabel,
     reward: summary.reward ?? {},
     completedCount: summary.completedCount,
+    filedAtCycle:
+      typeof summary.filedAtCycle === "number" ? summary.filedAtCycle : 1,
     firstClear: Boolean(summary.firstClear),
     foundEquipmentLabel: summary.foundEquipmentLabel ?? null,
     foundRigLabel: summary.foundRigLabel ?? null,

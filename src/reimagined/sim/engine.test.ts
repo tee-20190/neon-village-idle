@@ -78,7 +78,7 @@ describe("WTA sim - initial state", () => {
     expect(s.fixers[0].name).toBe("Tib");
     expect(s.r.scrap).toBe(0);
     expect(s.hasSeenTitle).toBe(false);
-    expect(s.v).toBe(8);
+    expect(s.v).toBe(9);
     expect(s.cycle).toBe(1);
     expect(s.settings.reducedMotion).toBe(false);
     expect(s.rigs.inventoryIds).toContain("lanternGovernor");
@@ -218,7 +218,119 @@ describe("charge & ascend", () => {
     expect(s.r.cogs).toBe(4);
     expect(s.ascension.perks.scrapBonus).toBe(1);
   });
+
+  it("preserves certified route compression through Route Memory and resets temporary state", () => {
+    let s = routeMemoryAscensionReadyState();
+    const certified = s.infrastructure.bestRouteReturn;
+    expect(certified?.routeId).toBe("gear_stair");
+    expect(s.routeReadiness.stacks.length).toBeGreaterThan(0);
+
+    const post = ascend(s);
+    const projectOnly = routeCostReducerBreakdown({
+      ...post,
+      infrastructure: { ...post.infrastructure, bestRouteReturn: null }
+    });
+    const preserved = routeCostReducerBreakdown(post);
+    const projectOnlyCost = effectiveRouteCost(
+      { ...post, infrastructure: { ...post.infrastructure, bestRouteReturn: null } },
+      ROUTES.sump_dive.cost
+    );
+    const preservedCost = effectiveRouteCost(post, ROUTES.sump_dive.cost);
+
+    expect(post.infrastructure.bestRouteReturn?.routeId).toBe("gear_stair");
+    expect(post.completedRoutes.gear_stair).toBeGreaterThan(0);
+    expect(post.lastRouteReturn?.routeLabel).toBe("Gear Stair Survey");
+    expect(post.lastRouteReturn?.filedAtCycle).toBe(1);
+    expect(post.cycle).toBe(2);
+    expect(post.routeReadiness.stacks).toHaveLength(0);
+    expect(post.r.charge).toBe(0);
+    expect(post.r.height).toBe(0);
+    expect(post.r.insight).toBe(0);
+    expect(preserved.current).toBeGreaterThan(projectOnly.current);
+    expect(preservedCost.scrap ?? 0).toBeLessThanOrEqual(projectOnlyCost.scrap ?? 0);
+    expect(preservedCost.power ?? 0).toBeLessThanOrEqual(projectOnlyCost.power ?? 0);
+  });
+
+  it("does not preserve certified route compression without Route Memory", () => {
+    const ready = routeMemoryAscensionReadyState();
+    const withoutMemory = {
+      ...ready,
+      projects: {
+        ...ready.projects,
+        route_memory: false
+      }
+    };
+
+    const post = ascend(withoutMemory);
+
+    expect(post.infrastructure.bestRouteReturn).toBeNull();
+    expect(post.completedRoutes.gear_stair).toBeUndefined();
+    expect(post.lastRouteReturn).toBeNull();
+  });
+
+  it("keeps preserved route memory from firing stale route-return urgency", () => {
+    const ascended = ascend(routeMemoryAscensionReadyState());
+    const post = {
+      ...ascended,
+      r: { ...ascended.r, cogs: 0 },
+      activePanel: "works" as const
+    };
+    const objective = getNextActionTarget(post);
+    const routeCue = getPanelReadinessCue(post, "routes", objective);
+
+    expect(post.lastRouteReturn?.filedAtCycle).not.toBe(post.cycle);
+    expect(shouldSurfaceRouteReturnNotice(post)).toBe(false);
+    expect(objective.priority).not.toBe("route-return");
+    expect(routeCue.status).not.toBe("reward");
+  });
 });
+
+function routeMemoryAscensionReadyState(): GameState {
+  let s: GameState = {
+    ...initialState(),
+    hasSeenTitle: true,
+    r: {
+      ...initialState().r,
+      scrap: 1_000,
+      power: 500,
+      light: 200,
+      charge: ASCEND_CHARGE_THRESHOLD,
+      height: ASCEND_HEIGHT_THRESHOLD,
+      insight: ASCEND_INSIGHT_THRESHOLD
+    },
+    completedRoutes: { sump_dive: 2 },
+    lifetime: { ...initialState().lifetime, routes: 2 },
+    projects: {
+      pumphouse_clock: true,
+      coil_ledger: true,
+      route_memory: true
+    },
+    routeReadiness: {
+      ...initialState().routeReadiness,
+      stacks: [
+        {
+          routeId: "gear_stair",
+          routeLabel: "Gear Stair Survey",
+          family: "gear"
+        }
+      ]
+    },
+    activePanel: "ascend"
+  };
+  s = completeRoute(startRoute(s, "gear_stair"));
+  return {
+    ...s,
+    r: {
+      ...s.r,
+      scrap: 900,
+      power: 420,
+      light: 200,
+      charge: ASCEND_CHARGE_THRESHOLD,
+      height: ASCEND_HEIGHT_THRESHOLD,
+      insight: ASCEND_INSIGHT_THRESHOLD
+    }
+  };
+}
 
 describe("routes and projects", () => {
   it("starts and completes a timed route with height, insight, and a first drop", () => {
@@ -762,7 +874,9 @@ describe("routes and projects", () => {
       projects: { ...gear.projects, route_memory: true }
     });
 
-    expect(reset.infrastructure.bestRouteReturn).toBeNull();
+    expect(reset.infrastructure.bestRouteReturn?.routeId).toBe("gear_stair");
+    expect(reset.lastRouteReturn?.filedAtCycle).toBe(1);
+    expect(shouldSurfaceRouteReturnNotice(reset)).toBe(false);
   });
 
   it("makes capped infrastructure reducers change real route affordability and spend", () => {
@@ -900,6 +1014,7 @@ describe("payoff truthfulness", () => {
         routeLabel: "Sump Salvage Dive",
         reward: { height: 12, insight: 2 },
         completedCount: 3,
+        filedAtCycle: 1,
         firstClear: false,
         foundEquipmentLabel: null,
         foundRigLabel: null,
@@ -1010,7 +1125,7 @@ describe("save / load", () => {
     localStorage.setItem("wta_combined_prototype_v1", JSON.stringify(legacy));
     const loaded = loadState();
     expect(loaded).not.toBeNull();
-    expect(loaded!.v).toBe(8);
+    expect(loaded!.v).toBe(9);
     expect(loaded!.r.scrap).toBe(77);
     expect(loaded!.settings.sound).toBe(true);
     expect(loaded!.ascension.turns).toBe(0);
@@ -1032,10 +1147,25 @@ describe("save / load", () => {
     const loaded = loadState();
 
     expect(loaded).not.toBeNull();
-    expect(loaded!.v).toBe(8);
+    expect(loaded!.v).toBe(9);
     expect(loaded!.r.scrap).toBe(88);
     expect(loaded!.routeLoadoutMemory).toEqual({});
     expect(loaded!.infrastructure.bestRouteReturn).toBeNull();
+    clearSave();
+  });
+
+  it("round-trips preserved Route Memory compression and migrated return cycle", () => {
+    clearSave();
+    const post = ascend(routeMemoryAscensionReadyState());
+
+    saveState(post);
+    const loaded = loadState();
+
+    expect(loaded).not.toBeNull();
+    expect(loaded!.infrastructure.bestRouteReturn?.routeId).toBe("gear_stair");
+    expect(loaded!.lastRouteReturn?.filedAtCycle).toBe(1);
+    expect(loaded!.cycle).toBe(2);
+    expect(shouldSurfaceRouteReturnNotice(loaded!)).toBe(false);
     clearSave();
   });
 

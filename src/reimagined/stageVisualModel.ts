@@ -112,6 +112,9 @@ export function deriveStageVisualModel(state: GameState): StageVisualModel {
     (total, count) => total + count,
     0
   );
+  const hasCurrentCycleReturn =
+    Boolean(state.lastRouteReturn) &&
+    state.lastRouteReturn?.filedAtCycle === state.cycle;
   const canAscend =
     state.r.charge >= ASCEND_CHARGE_THRESHOLD &&
     state.r.height >= ASCEND_HEIGHT_THRESHOLD &&
@@ -124,7 +127,8 @@ export function deriveStageVisualModel(state: GameState): StageVisualModel {
       routeReady: Boolean(readyRoute),
       refineryIntensity,
       workIntensity,
-      canAscend
+      canAscend,
+      hasCurrentCycleReturn
     }),
     crankIntensity,
     workIntensity,
@@ -221,7 +225,8 @@ function derivePhase({
   routeReady,
   refineryIntensity,
   workIntensity,
-  canAscend
+  canAscend,
+  hasCurrentCycleReturn
 }: {
   state: GameState;
   routeProgress: number;
@@ -229,11 +234,12 @@ function derivePhase({
   refineryIntensity: number;
   workIntensity: number;
   canAscend: boolean;
+  hasCurrentCycleReturn: boolean;
 }): StageVisualPhase {
   if (!state.hasSeenTitle) return "title";
   if (canAscend) return "ascendReady";
   if (state.activeRoute) return routeProgress >= 0.995 ? "ascending" : "routeActive";
-  if (state.lastRouteReturn) return "routeReturned";
+  if (hasCurrentCycleReturn) return "routeReturned";
   if (state.cycle > 1 || state.ascension.count > 0 || state.ascension.turns > 0) {
     return "cycleMemory";
   }

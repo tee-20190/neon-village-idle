@@ -107,7 +107,7 @@ import type {
   WorkbenchMemoryChoiceId
 } from "./types";
 
-export const CURRENT_SCHEMA = 8;
+export const CURRENT_SCHEMA = 9;
 
 export interface NextActionTarget {
   text: string;
@@ -1091,6 +1091,7 @@ export function completeRoute(state: GameState): GameState {
       routeLabel: route.label,
       reward,
       completedCount: (state.completedRoutes[route.id] ?? 0) + 1,
+      filedAtCycle: state.cycle,
       firstClear,
       foundEquipmentLabel: foundEquipment ? equipmentLabel(foundEquipment) : null,
       foundRigLabel,
@@ -2456,7 +2457,9 @@ export function ascend(state: GameState): GameState {
     lastRouteReturn: state.projects.route_memory
       ? state.lastRouteReturn
       : fresh.lastRouteReturn,
-    infrastructure: fresh.infrastructure,
+    infrastructure: state.projects.route_memory
+      ? state.infrastructure
+      : fresh.infrastructure,
     workbench: applyWorkbenchPrestige(
       mergeWorkbenchState(state.workbench),
       state.ascension.count + 1,
@@ -2906,6 +2909,7 @@ export function getPanelReadinessCue(
 export function shouldSurfaceRouteReturnNotice(state: GameState): boolean {
   const summary = state.lastRouteReturn;
   if (!summary) return false;
+  if (summary.filedAtCycle !== state.cycle) return false;
   if (summary.firstClear || summary.foundEquipmentLabel || summary.foundRigLabel) {
     return true;
   }
@@ -3409,7 +3413,32 @@ export function applyQaState(id: string): GameState {
         insight: ASCEND_INSIGHT_THRESHOLD
       },
       completedRoutes: { sump_dive: 3, gear_stair: 1 },
-      projects: { pumphouse_clock: true, coil_ledger: true },
+      projects: { pumphouse_clock: true, coil_ledger: true, route_memory: true },
+      infrastructure: {
+        bestRouteReturn: {
+          routeId: "gear_stair",
+          routeLabel: "Gear Stair Survey",
+          reward: { scrap: 48, power: 8, charge: 16, height: 34, insight: 5 },
+          score: 80,
+          completedCount: 1,
+          filedAtCycle: 1
+        }
+      },
+      lastRouteReturn: {
+        routeId: "gear_stair",
+        routeLabel: "Gear Stair Survey",
+        reward: { scrap: 48, power: 8, charge: 16, height: 34, insight: 5 },
+        completedCount: 1,
+        filedAtCycle: 1,
+        firstClear: false,
+        foundEquipmentLabel: null,
+        foundRigLabel: null,
+        calibration: null,
+        loadoutIntent: null,
+        directive: routeDirectiveSummary("survey"),
+        readiness: null,
+        feedChains: []
+      },
       activePanel: "ascend",
       firstPrompts: {
         ...base.firstPrompts,
@@ -3498,7 +3527,32 @@ export function applyQaState(id: string): GameState {
         timePlayedMs: 10 * 60_000
       },
       completedRoutes: { sump_dive: 1 },
-      projects: { pumphouse_clock: true, coil_ledger: true },
+      projects: { pumphouse_clock: true, coil_ledger: true, route_memory: true },
+      infrastructure: {
+        bestRouteReturn: {
+          routeId: "gear_stair",
+          routeLabel: "Gear Stair Survey",
+          reward: { scrap: 48, power: 8, charge: 16, height: 34, insight: 5 },
+          score: 80,
+          completedCount: 1,
+          filedAtCycle: 1
+        }
+      },
+      lastRouteReturn: {
+        routeId: "gear_stair",
+        routeLabel: "Gear Stair Survey",
+        reward: { scrap: 48, power: 8, charge: 16, height: 34, insight: 5 },
+        completedCount: 1,
+        filedAtCycle: 1,
+        firstClear: false,
+        foundEquipmentLabel: null,
+        foundRigLabel: null,
+        calibration: null,
+        loadoutIntent: null,
+        directive: routeDirectiveSummary("survey"),
+        readiness: null,
+        feedChains: []
+      },
       ascension: { count: 1, perks: { scrapBonus: 1 }, turns: 2 },
       cycle: 2,
       activePanel: "works",

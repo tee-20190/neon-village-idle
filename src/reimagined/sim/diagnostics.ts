@@ -36,7 +36,8 @@ import {
 } from "./infrastructure";
 import {
   nextRouteBreakpointForRoute,
-  routeBreakpointsCrossedByReturn
+  routeBreakpointsCrossedByReturn,
+  routeMemoryCount
 } from "./routeBreakpoints";
 import {
   formatRouteFeedEffect,
@@ -192,8 +193,11 @@ export interface AscensionPreview {
     missing: number;
     ready: boolean;
   }[];
-  keptRows: { label: string; detail: string }[];
-  resetRows: { label: string; detail: string }[];
+  keptRows: PreviewRow[];
+  resetRows: PreviewRow[];
+  convertedRows: PreviewRow[];
+  easierRows: PreviewRow[];
+  postResetProofRows: PreviewRow[];
   postExpedition: string;
   oneMoreRoute: {
     routeLabel: string;
@@ -207,6 +211,11 @@ export interface AscensionPreview {
     effectLine: string;
     bonusLine: string;
   } | null;
+}
+
+export interface PreviewRow {
+  label: string;
+  detail: string;
 }
 
 const ROUTE_DISTRICTS: Record<string, RouteDistrictProfile> = {
@@ -815,6 +824,17 @@ export function previewAscension(state: GameState): AscensionPreview {
   const post = canAscend(state) ? ascend(state) : null;
   const oneMoreRoute = oneMoreRoutePreview(state);
   const readiness = routeReadinessPreview(state);
+  const routeMemoryPreserved = Boolean(
+    state.projects.route_memory && state.infrastructure.bestRouteReturn
+  );
+  const postReducer = post ? routeCostReducerBreakdown(post) : null;
+  const postWithoutCertifiedReturn = post
+    ? routeCostReducerBreakdown({
+        ...post,
+        infrastructure: { ...post.infrastructure, bestRouteReturn: null }
+      }).current
+    : 0;
+  const proofState = post ?? state;
   return {
     canAscend: canAscend(state),
     reward: {
@@ -841,8 +861,8 @@ export function previewAscension(state: GameState): AscensionPreview {
       {
         label: "Route Memory project",
         detail: state.projects.route_memory
-          ? "Route return counts and the last return card are preserved."
-          : "Route return counts and the last return card reset until Route Memory is built."
+          ? "Route return counts, the last return card, and the best certified return are preserved."
+          : "Route return counts, the last return card, and certified return compression reset until Route Memory is built."
       }
     ],
     resetRows: [
@@ -859,6 +879,59 @@ export function previewAscension(state: GameState): AscensionPreview {
         detail: state.projects.route_memory
           ? "Protected by Route Memory this cycle."
           : "Completed route counts are cycle-local and will reset."
+      }
+    ],
+    convertedRows: [
+      {
+        label: "Cycle proof",
+        detail: canAscend(state)
+          ? `Charge, Height, and Insight convert into +${cogs} Cog${cogs === 1 ? "" : "s"} and +${turns} Turns Above.`
+          : "Charge, Height, and Insight will convert once all expedition thresholds are ready."
+      },
+      {
+        label: "Filed readiness",
+        detail: readiness
+          ? `${readiness.stacks}/${readiness.cap} route-readiness stack${readiness.stacks === 1 ? "" : "s"} are counted in the reward and then cleared.`
+          : "No temporary route-readiness stacks are waiting to convert."
+      },
+      {
+        label: "Certified return",
+        detail: routeMemoryPreserved && state.infrastructure.bestRouteReturn
+          ? `${state.infrastructure.bestRouteReturn.routeLabel} stays filed as launch-cost compression instead of being wiped.`
+          : "Best-return launch-cost compression resets unless Route Memory is built before the climb."
+      }
+    ],
+    easierRows: [
+      {
+        label: "Known route setup",
+        detail:
+          routeMemoryPreserved && postReducer
+            ? `Next cycle opens with ${asPct(postReducer.current)} launch-cost compression instead of ${asPct(postWithoutCertifiedReturn)} project-only compression.`
+            : routeMemoryPreserved
+              ? `Current cycle is using ${asPct(routeCostReducerBreakdown(state).current)} launch-cost compression from preserved route proof.`
+            : "Next cycle keeps permanent projects, but loses the best-return compression tier without Route Memory."
+      },
+      {
+        label: "Route proof",
+        detail: state.projects.route_memory
+          ? `${routeMemoryCount(state)} filed route return${routeMemoryCount(state) === 1 ? "" : "s"} remain available for route-memory breakpoints.`
+          : "Filed route returns are cycle-local until Route Memory is built."
+      }
+    ],
+    postResetProofRows: [
+      {
+        label: "Machine remembers",
+        detail:
+          proofState.infrastructure.bestRouteReturn
+            ? `Cycle ${proofState.cycle} starts with ${proofState.infrastructure.bestRouteReturn.routeLabel} still certified in The Works Ledger.`
+            : "The next cycle starts clean unless Route Memory has a certified return to carry forward."
+      },
+      {
+        label: "No false urgency",
+        detail:
+          proofState.lastRouteReturn && proofState.lastRouteReturn.filedAtCycle !== proofState.cycle
+            ? "The preserved return card stays inspectable but does not fire a fresh route-return cue."
+            : "Only current-cycle route returns create route-return cues."
       }
     ],
     postExpedition: post

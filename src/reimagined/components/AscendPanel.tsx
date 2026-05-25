@@ -115,6 +115,10 @@ export function AscendPanel({
               <span>Consumed when this Major Expedition begins.</span>
             </div>
           ) : null}
+          <div className="wta-ascend-preview-note">
+            <strong>Newly easier</strong>
+            <span>{preview.easierRows[0]?.detail}</span>
+          </div>
           <div className="wta-card-meta">After expedition: {preview.postExpedition}</div>
         </div>
       </section>
@@ -124,6 +128,9 @@ export function AscendPanel({
         <div className="wta-contract-grid">
           <PreviewRows title="Kept" rows={preview.keptRows} />
           <PreviewRows title="Reset" rows={preview.resetRows} />
+          <PreviewRows title="Converted" rows={preview.convertedRows} />
+          <PreviewRows title="Newly easier" rows={preview.easierRows} />
+          <PreviewRows title="Post-reset proof" rows={preview.postResetProofRows} />
           <div className="wta-card">
             <div className="wta-card-title">Next cycle effect</div>
             <div className="wta-card-desc">
@@ -214,7 +221,8 @@ export function AscendPanel({
             <p>
               This resets Scrap, Power, Light, Charge, Height, Insight, active jobs,
               active route, and cycle upgrades. You keep Cogs, perks, gear, rigs,
-              Workshop projects, automation settings, and lifetime stats.
+              Workshop projects, automation settings, lifetime stats, and any
+              Route Memory-certified launch compression.
             </p>
             <div className="wta-ascend-reward">
               <span>Expedition reward</span>
@@ -225,6 +233,8 @@ export function AscendPanel({
             <div className="wta-confirm-ledger">
               <PreviewRows title="Kept" rows={preview.keptRows} compact />
               <PreviewRows title="Reset" rows={preview.resetRows} compact />
+              <PreviewRows title="Converted" rows={preview.convertedRows} compact />
+              <PreviewRows title="Post-reset proof" rows={preview.postResetProofRows} compact />
             </div>
             <div className="wta-row-end">
               <button className="wta-card-button" onClick={() => setConfirmOpen(false)}>

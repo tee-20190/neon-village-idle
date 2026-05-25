@@ -449,6 +449,7 @@ export interface RouteReturnSummary {
   routeLabel: string;
   reward: Partial<Resources>;
   completedCount: number;
+  filedAtCycle: number;
   firstClear: boolean;
   foundEquipmentLabel: string | null;
   foundRigLabel: string | null;

@@ -496,7 +496,7 @@ export const PROJECTS: Record<string, ProjectDef> = {
   route_memory: {
     id: "route_memory",
     label: "Route Memory",
-    description: "Completed route return counts and the last return summary survive Major Expeditions.",
+    description: "Completed route return counts, the last return summary, and the best certified route return survive Major Expeditions.",
     cost: { insight: 20, charge: 80 },
     unlockResource: "charge",
     unlockAmount: 360
