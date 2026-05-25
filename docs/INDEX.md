@@ -1,27 +1,38 @@
 # docs/ — Navigation Index
 
-**Single entry point for the Neon Village docs tree.** Read this first; every other doc is reachable from here.
+**Single entry point for the What Turns Above docs tree.** Read this first; every
+other doc is reachable from here.
 
-Last updated: 2026-05-23 (**OFFICIAL CURRENT STATE:** the combined **What Turns Above** prototype is now the game baseline. Default runtime enters `src/reimagined/App.tsx` through `src/main.tsx`; the previous app is legacy reference through `?legacy=1`. Current accepted commits run through `937068a`: `adfb343` integrated the combined prototype, `1f8b22d` fixed readability, `b909f55` stabilized next-action guidance, `865c48d` fixed first-cycle playtest blockers, `b1c4034` promoted the current Gearwell first-cycle state, and `937068a` fixed first-cycle upgrade and Refinery pacing. The 2026-05-22/23 first-cycle overhaul plus Gearwell Visual Identity Proof is the current working-tree proof pass: clearer opening, above-the-fold upgrades, post-route low-allocation Refinery, Route Loop escalation to stronger affordable routes, Max Rate refinery route-resource reserves, measured route return payoff, truthful Light/Charge/Ascend copy, Charge-route Next Action steering, real cycle-2 speed hooks, runtime mounts for the title art, Pumphouse panel plate, and route-return raster backplate, and a Stage that visibly reacts to crank, fixers, refinery, routes, route-return handoffs, rigs, projects, Charge, ascent readiness, and cycle memory. Treat [`COMBINED_PROTOTYPE_SYNTHESIS_2026_05_21.md`](COMBINED_PROTOTYPE_SYNTHESIS_2026_05_21.md) as the current-state record. Older B5, command-console, walking-hub, and live-link docs remain reference/history unless explicitly reopened. The immediate gate is high-volume Antigravity / Gemini 3.5 Flash first-cycle surrogate playtesting plus Codex-verified focused feel, balance, readability, and UX fixes; real human evidence remains stronger when available.)
+Last updated: 2026-05-24 (**OFFICIAL CURRENT STATE:** the combined **What
+Turns Above** prototype is the playable game baseline, accepted on `main`
+through `8542fee Fix route loop refinery active pacing`. Default runtime enters
+`src/reimagined/App.tsx` through `src/main.tsx`; the previous app is legacy
+reference through `?legacy=1`. The most important project document is now
+[`research/WHAT_TURNS_ABOVE_IDLE_AUTOPSY_IMPLEMENTATION_PLAN_LIVE_2026_05_24.md`](research/WHAT_TURNS_ABOVE_IDLE_AUTOPSY_IMPLEMENTATION_PLAN_LIVE_2026_05_24.md):
+the canonical WTA roadmap, identity contract, implementation checklist, and
+design guide. Treat older B5, command-console, walking-hub, and live-link docs
+as reference/history unless explicitly reopened or linked from the roadmap.)
 
 ---
 
 ## Read order for any new session
 
-1. **[`COMBINED_PROTOTYPE_SYNTHESIS_2026_05_21.md`](COMBINED_PROTOTYPE_SYNTHESIS_2026_05_21.md)** — official current-state lock for the playable game.
-2. **[`STEAM_VISION.md`](STEAM_VISION.md)** — strategy hub. Lane lock, pitch, design north stars, fork resolutions, timeline.
-3. **[`PHASE_1_PLAN.md`](PHASE_1_PLAN.md)** — historical slice sequencer plus current baseline update.
-4. **[`WORLD_ASCENSION_SPINE.md`](WORLD_ASCENSION_SPINE.md)** — long-arc fiction + save schema v18 + zone-unlock structure.
+1. **[`research/WHAT_TURNS_ABOVE_IDLE_AUTOPSY_IMPLEMENTATION_PLAN_LIVE_2026_05_24.md`](research/WHAT_TURNS_ABOVE_IDLE_AUTOPSY_IMPLEMENTATION_PLAN_LIVE_2026_05_24.md)** — canonical WTA roadmap, identity contract, design guide, and implementation checklist.
+2. **[`COMBINED_PROTOTYPE_SYNTHESIS_2026_05_21.md`](COMBINED_PROTOTYPE_SYNTHESIS_2026_05_21.md)** — current-state lock for the playable game baseline.
+3. **[`STEAM_VISION.md`](STEAM_VISION.md)** — strategy hub. Lane lock, pitch, design north stars, fork resolutions, timeline.
+4. **[`PHASE_1_PLAN.md`](PHASE_1_PLAN.md)** — historical slice sequencer plus current baseline update.
+5. **[`WORLD_ASCENSION_SPINE.md`](WORLD_ASCENSION_SPINE.md)** — long-arc fiction + save schema v18 + zone-unlock structure.
 
-That trio plus this index is the load-bearing product surface. For Codex execution work, also read `AGENTS.md`, `AI_TEAM_OPERATING_MODEL.md`, and `CODEX_EXECUTION_CONTRACT.md`.
+The roadmap plus this index is the load-bearing product surface. For Codex
+execution work, also read `AGENTS.md`, `AI_TEAM_OPERATING_MODEL.md`, and
+`CODEX_EXECUTION_CONTRACT.md`.
 
 ---
 
-## Current official state (2026-05-23)
+## Current official state (2026-05-24)
 
 The current playable game is the combined What Turns Above prototype on `main`,
-accepted through `937068a`, with the current working tree carrying the
-2026-05-23 Route Loop / Max Rate refinery repair.
+accepted through `8542fee Fix route loop refinery active pacing`.
 
 The code baseline is:
 
@@ -32,6 +43,12 @@ The code baseline is:
 - `scripts/visual-qa-reimagined.ts` is the current prototype visual QA matrix.
 - `scripts/visual-qa.ts` remains the legacy production matrix through
   `?legacy=1`.
+
+The canonical roadmap and design guide is
+[`research/WHAT_TURNS_ABOVE_IDLE_AUTOPSY_IMPLEMENTATION_PLAN_LIVE_2026_05_24.md`](research/WHAT_TURNS_ABOVE_IDLE_AUTOPSY_IMPLEMENTATION_PLAN_LIVE_2026_05_24.md).
+It owns the current roadmap ordering, identity contract, missing locks,
+standout pattern bank, source-of-truth integrity gate, and implementation
+checklist.
 
 Current accepted behavior includes the first-session crank loop, fixer jobs,
 above-the-fold upgrades, drops, equipment, loadout frames, routes, Height,
@@ -91,6 +108,7 @@ docs/
 
 | File | Role |
 |---|---|
+| [`research/WHAT_TURNS_ABOVE_IDLE_AUTOPSY_IMPLEMENTATION_PLAN_LIVE_2026_05_24.md`](research/WHAT_TURNS_ABOVE_IDLE_AUTOPSY_IMPLEMENTATION_PLAN_LIVE_2026_05_24.md) | **PRIMARY ROADMAP** — canonical WTA identity contract, design guide, implementation checklist, missing-locks ledger, standout pattern bank, and roadmap integrity gate. |
 | [`STEAM_VISION.md`](STEAM_VISION.md) | Hub — strategy, lane lock, pitch, fork resolutions, realistic timeline. |
 | [`PHASE_1_PLAN.md`](PHASE_1_PLAN.md) | Hub — Phase 1 slice sequencing (0.7 → 0.13). Banner at top notes what's shipped. |
 | [`WORLD_ASCENSION_SPINE.md`](WORLD_ASCENSION_SPINE.md) | Hub — long-arc fiction, 3-tier roadmap, save schema v18. |

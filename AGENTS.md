@@ -6,6 +6,17 @@ This is a browser-based NGU-tier endless-ascension idle/simulation game wrapped 
 
 The public game title is **What Turns Above**. Neon Village is an internal project codename.
 
+## Primary roadmap
+
+The most important project document is:
+
+`docs/research/WHAT_TURNS_ABOVE_IDLE_AUTOPSY_IMPLEMENTATION_PLAN_LIVE_2026_05_24.md`
+
+Treat it as the canonical WTA roadmap, identity contract, design guide, and
+implementation checklist. Future planning, slice ranking, and roadmap status
+should update that file first unless the user explicitly names a different
+source of truth.
+
 The game combines:
 - a menu-heavy React optimizer surface
 - an ambient Gearwell / The Works backdrop
@@ -20,15 +31,16 @@ The React ledger panels are for optimization and power-user control.
 
 ## Current official build
 
-As of 2026-05-22, the official playable state of the game is the combined
-**What Turns Above** prototype on branch
-`codex/combined-fullgame-synthesis-2026-05-21`, including commits through
-`b909f55 Stabilize next action guidance`.
+As of 2026-05-24, the official playable state of the game is the combined
+**What Turns Above** prototype on `main`, accepted through
+`8542fee Fix route loop refinery active pacing`.
 
 - The default runtime loads `src/reimagined/App.tsx` from `src/main.tsx`.
 - The previous app shell remains available only as a legacy reference through
   `?legacy=1`.
-- Treat `docs/COMBINED_PROTOTYPE_SYNTHESIS_2026_05_21.md` as the current-state
+- Treat `docs/research/WHAT_TURNS_ABOVE_IDLE_AUTOPSY_IMPLEMENTATION_PLAN_LIVE_2026_05_24.md`
+  as the current roadmap and design guide. Treat
+  `docs/COMBINED_PROTOTYPE_SYNTHESIS_2026_05_21.md` as the playable baseline
   record for what the game is now.
 - Older B5, command-console, walking-hub, and live-link docs remain useful
   history/reference, but they are not the active baseline unless the user
