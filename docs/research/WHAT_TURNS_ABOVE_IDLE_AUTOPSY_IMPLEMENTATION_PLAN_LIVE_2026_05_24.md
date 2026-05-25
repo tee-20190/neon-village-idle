@@ -375,11 +375,10 @@ Before a session checks off a slice or session:
 Current reconciliation note, 2026-05-25:
 
 - This roadmap is tracked on current `main` as the source of truth.
-- Session 0 is not implemented or verified on current `main`. Any prior
-  "landed" wording for Session 0 was branch/history status, not current-roadmap
-  completion.
-- Future sessions should start with Session 0, add an evidence row before
-  marking it done, and only then move the following slice cluster forward.
+- Session 0 is now implemented and verified on current `main` as of
+  2026-05-25. Its evidence row lives in the Session 0 tracker entry below.
+- Future sessions should start with Session 1 and add an evidence row before
+  marking the next slice cluster done.
 
 ## Intake Status
 
@@ -1517,12 +1516,10 @@ slice notes if the plan changed.
 
 ### Session Order
 
-- [ ] Session 0 - Diagnosis, forecasts, and return autopsy.
-  - Status: queued; not implemented or verified on current `main`.
-  - Correction 2026-05-25: a previous roadmap revision marked this landed, but
-    the current implementation branch does not contain source-and-proof evidence
-    for completion. Do not check this off until the files and proof are added
-    here.
+- [x] Session 0 - Diagnosis, forecasts, and return autopsy.
+  - Status: implemented and source-verified on current `main`, 2026-05-25.
+  - Correction 2026-05-25 resolved: source changes and proof now exist on the
+    current implementation branch.
   - Covers: SLS-4, LBR-1, TAP-4, ADV-1, ICM-1, ADV-2, EVO-2, TRM-4,
     ICM-4, LBR-2, CCK-3, IDR-4, FAPI-4.
   - Target player result: Routes, Stats, Offline, and Major Expedition explain
@@ -1531,6 +1528,28 @@ slice notes if the plan changed.
   - Required proof: focused sim/component tests, full `npm.cmd run test`,
     `npm.cmd run build`, browser proof for route return, Stats roadmap,
     ascension preview, and mobile route return.
+  - Files changed: `src/reimagined/sim/diagnostics.ts`,
+    `src/reimagined/sim/engine.ts`, `src/reimagined/sim/offline.ts`,
+    `src/reimagined/components/RoutePanel.tsx`,
+    `src/reimagined/components/StatsPanel.tsx`,
+    `src/reimagined/components/OfflineModal.tsx`,
+    `src/reimagined/components/AscendPanel.tsx`,
+    `src/reimagined/style.css`, `src/reimagined/sim/engine.test.ts`,
+    `src/reimagined/components/firstCycleCleanup.test.tsx`, and this roadmap.
+  - Proof 2026-05-25: targeted sim test passed, 46 tests; targeted component
+    test passed, 25 tests; `npm.cmd run test` passed, 104 files / 797 tests;
+    `npm.cmd run build` passed.
+  - Browser proof 2026-05-25: `http://127.0.0.1:5173/?qaState=route-returned`
+    showed Return autopsy, Main source, forecast, next threshold, route
+    baseline, and Route Memory; `?qaState=stats` showed Current Works State,
+    Bottleneck Roadmap, source math, and the Short/Away/Climb planner with no
+    raw `scrap_bonus` leak; `?qaState=ascension-ready` showed Expedition
+    Preview, kept/reset, one-more-route, reward, and Route Memory; mobile
+    390x844 route-return proof showed the same return/autopsy/forecast labels.
+    All four browser passes had one `#root`, no console warnings/errors, no Vite
+    error overlay, and no horizontal overflow.
+  - Visual proof 2026-05-25: `npm.cmd run visual:qa:reimagined` passed with 55
+    captures, 0 errors, 0 warnings, 0 console errors, and 0 page errors.
 
 - [ ] Session 1 - Route breakpoint unlocks.
   - Covers: SLS-2, ADV-1 follow-up, AD-3, EVO-4.
@@ -1617,10 +1636,10 @@ slice notes if the plan changed.
 
 | Status | Slices |
 |---|---|
-| Done | None source-verified on current `main` for this roadmap yet. |
-| Next | Session 0: ADV-1, ADV-2, CCK-3, EVO-2, FAPI-4, ICM-1, ICM-4, IDR-4, LBR-1, LBR-2, SLS-4, TAP-4, TRM-4 |
-| Queued after Session 0 | SLS-2, AD-3, EVO-4 |
-| Later | NGU-1, NGU-2, NGU-3, NGU-4, CCK-1, CCK-2, FAPI-1, FAPI-2, FAPI-3, AD-1, AD-2, AD-4, CTS-1, CTS-2, CTS-3, CTS-4, LBR-3, LBR-4, RG-1, RG-2, RG-3, RG-4, EVO-1, EVO-3, ADV-3, ADV-4, TAP-1, TAP-2, TAP-3, TRM-1, TRM-2, TRM-3, ICM-2, ICM-3, SLS-1, SLS-3, IDR-1, IDR-2, IDR-3 |
+| Done | Session 0: ADV-1, ADV-2, CCK-3, EVO-2, FAPI-4, ICM-1, ICM-4, IDR-4, LBR-1, LBR-2, SLS-4, TAP-4, TRM-4 |
+| Next | Session 1: SLS-2, ADV-1 follow-up, AD-3, EVO-4 |
+| Queued after Session 1 | Session 2: ICM-2, FAPI-3, IDR-2, RG-3 template subset |
+| Later | NGU-1, NGU-2, NGU-3, NGU-4, CCK-1, CCK-2, FAPI-1, FAPI-2, AD-1, AD-2, AD-4, CTS-1, CTS-2, CTS-3, CTS-4, LBR-3, LBR-4, RG-1, RG-2, RG-4, EVO-1, EVO-3, ADV-3, ADV-4, TAP-1, TAP-2, TAP-3, TRM-1, TRM-2, TRM-3, ICM-3, SLS-1, SLS-3, IDR-1, IDR-3 |
 | Rejected / guardrail only | Daily claims, ad pressure, paid relief, fake randomness, hidden odds, calendar FOMO, guide-required progression, backend sprawl, live ops habits, combat drift |
 
 Each promoted slice should include:
@@ -2778,35 +2797,23 @@ not exist.
 
 ## Current Next Step
 
-Implement Session 0 first. It is the current queued implementation slice, not a
-finished session:
+Session 0 is implemented and verified on current `main`. The next local pass is
+Session 1 - Route breakpoint unlocks:
 
-- SLS-4 / LBR-1 / TAP-4: pure sim diagnostics plus route-return autopsy in the
-  Routes panel.
-- ADV-1 / ICM-1: per-route district export matrix, forecast rewards,
-  bottleneck text, and threshold bars.
-- ADV-2 / EVO-2 / TRM-4: Major Expedition reward delta, next-cycle effect, and
-  kept/reset contract with Route Memory truthfulness.
-- ICM-4 / LBR-2 / CCK-3: offline settlement ledger for efficiency, cap,
-  route progress, production, and refinery starvation.
-- IDR-4 / FAPI-4: Stats-panel Current Works State and Bottleneck Roadmap.
+- SLS-2 / ADV-1 follow-up / AD-3 / EVO-4: route rows should name the next real
+  behavior-changing breakpoint, not just generic affordability.
+- Scope: route-return thresholds, route memory thresholds, before/after text,
+  and tests proving the threshold changes simulator behavior.
+- Stop if breakpoints are only disguised multipliers.
 
-Required proof before Session 0 can be checked off:
+Next highest-value local pass after Session 1 is implemented and played:
 
-- `npm.cmd run test -- src/reimagined/sim/engine.test.ts`
-- `npm.cmd run test -- src/reimagined/components/firstCycleCleanup.test.tsx`
-- `npm.cmd run test`
-- `npm.cmd run build`
-- Browser proof against player-visible route return, Stats roadmap, ascension
-  preview, and mobile route return states.
-
-Next highest-value local pass after Session 0 is implemented and played:
-
-- Route breakpoint unlocks if players need sharper near-term goals on route
-  rows; or
-- earned route/loadout memory if repeated setup is still the main friction.
+- Session 2 per-route loadout memory if repeated setup is still the main
+  friction; or
+- Session 3 earned convenience if routing attention is still noisy after the
+  breakpoint pass.
 
 Hold deterministic anomaly windows, manual overclock, doctrine boards, and new
-long-horizon rails until this diagnosis pass is played. They are higher risk
-because they change attention, pacing, or reset strategy rather than only
-explaining the machine.
+long-horizon rails until the Session 1/2 route-depth passes are played. They
+are higher risk because they change attention, pacing, or reset strategy rather
+than only explaining the machine.

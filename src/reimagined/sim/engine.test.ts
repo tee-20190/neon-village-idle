@@ -36,6 +36,12 @@ import {
 import { saveState, loadState, clearSave } from "./save";
 import { simulateOffline } from "./offline";
 import {
+  getRouteForecast,
+  getRouteReturnAutopsy,
+  getWorksDiagnostics,
+  previewAscension
+} from "./diagnostics";
+import {
   ASCEND_CHARGE_THRESHOLD,
   ASCEND_HEIGHT_THRESHOLD,
   ASCEND_INSIGHT_THRESHOLD,
@@ -212,6 +218,23 @@ describe("routes and projects", () => {
     expect(s.lastRouteReturn?.foundRigLabel).toBe("Coil Basket");
   });
 
+  it("forecasts route reward and next threshold from simulator state", () => {
+    let s = initialState();
+    s = { ...s, r: { ...s.r, scrap: 100, power: 20 } };
+    const forecast = getRouteForecast(s, "sump_dive");
+
+    s = completeRoute(startRoute(s, "sump_dive"));
+
+    expect(forecast.expectedReward.height).toBeCloseTo(
+      s.lastRouteReturn?.reward.height ?? 0
+    );
+    expect(forecast.expectedReward.insight).toBeCloseTo(
+      s.lastRouteReturn?.reward.insight ?? 0
+    );
+    expect(forecast.nextThreshold.label).toContain("Gear Stair");
+    expect(forecast.bottleneck).toContain("reaches");
+  });
+
   it("lets the Workbench pressure stabilizer apply a capped route-local speed reward", () => {
     let s = initialState();
     s = { ...s, r: { ...s.r, scrap: 100, power: 20 } };
@@ -237,6 +260,23 @@ describe("routes and projects", () => {
     s = completeRoute(s);
     expect(s.lastRouteReturn?.calibration?.speedBoost).toBeGreaterThan(0);
     expect(s.lastRouteReturn?.calibration?.ledgerText).toContain("route speed");
+  });
+
+  it("builds route return autopsy fields from actual return summary", () => {
+    let s = initialState();
+    s = { ...s, r: { ...s.r, scrap: 100, power: 20 } };
+    s = startRoute(s, "sump_dive");
+    s = completePressureCalibration(s, 62);
+    s = completeRoute(s);
+
+    const autopsy = getRouteReturnAutopsy(s);
+
+    expect(autopsy?.headline).toContain("Sump Salvage Dive landed");
+    expect(autopsy?.contributions.map((item) => item.label)).toContain("Route baseline");
+    expect(autopsy?.contributions.map((item) => item.label)).toContain(
+      "Workbench calibration"
+    );
+    expect(autopsy?.bottleneck.length).toBeGreaterThan(0);
   });
 
   it("project scripts unlock route automation", () => {
@@ -461,8 +501,49 @@ describe("save / load", () => {
     s = { ...s, lastTickWall: 10_000 };
     const report = simulateOffline(s, 40_000);
     expect(report.elapsedMs).toBe(30_000);
+    expect(report.simulatedMs).toBe(24_000);
     expect(report.state.lastTickWall).toBe(40_000);
     expect(report.state.lifetime.timePlayedMs).toBeGreaterThan(0);
+    expect(report.diagnosis.ledger.map((line) => line.label)).toContain(
+      "Productive uptime"
+    );
+  });
+
+  it("offline diagnosis reports route completions and the next bottleneck", () => {
+    let s = dismissTitle(initialState());
+    s = { ...s, r: { ...s.r, scrap: 100, power: 20 }, lastTickWall: 10_000 };
+    s = startRoute(s, "sump_dive");
+
+    const report = simulateOffline(s, 80_000);
+
+    expect(report.routesCompleted).toBeGreaterThan(0);
+    expect(report.diagnosis.headline).toContain("Offline route work");
+    expect(report.diagnosis.ledger.some((line) => line.label === "Routes")).toBe(true);
+    expect(report.diagnosis.bottleneck.length).toBeGreaterThan(0);
+  });
+});
+
+describe("Session 0 diagnostics", () => {
+  it("previews Major Expedition rewards and reset consequences against ascend", () => {
+    const s = applyQaState("ascension-ready");
+    const preview = previewAscension(s);
+    const next = ascend(s);
+
+    expect(preview.canAscend).toBe(true);
+    expect(next.r.cogs - s.r.cogs).toBe(preview.reward.cogs);
+    expect(next.ascension.turns - s.ascension.turns).toBe(preview.reward.turns);
+    expect(preview.keptRows.map((row) => row.label)).toContain("Route Memory project");
+    expect(preview.resetRows.map((row) => row.label)).toContain("Cycle resources");
+    expect(preview.postExpedition).toContain("Spend Cogs");
+  });
+
+  it("summarizes the current Works bottleneck for Stats", () => {
+    const s = applyQaState("stats");
+    const diagnostics = getWorksDiagnostics(s);
+
+    expect(diagnostics.bottleneck.detail.length).toBeGreaterThan(0);
+    expect(diagnostics.nextThreshold.length).toBeGreaterThan(0);
+    expect(diagnostics.sourceLines.join(" ")).toContain("Route forecasts");
   });
 });
 

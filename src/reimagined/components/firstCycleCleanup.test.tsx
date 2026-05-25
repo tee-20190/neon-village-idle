@@ -4,14 +4,17 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import ReimaginedApp from "../App";
 import { AscendPanel } from "./AscendPanel";
 import { ChargePanel } from "./ChargePanel";
+import { OfflineModal } from "./OfflineModal";
 import { RefineryPanel } from "./RefineryPanel";
 import { ResourceBar } from "./ResourceBar";
 import { RoutePanel } from "./RoutePanel";
 import { Stage } from "./Stage";
+import { StatsPanel } from "./StatsPanel";
 import { isRefineryTabUnlocked, isWorkshopTabUnlocked, Tabs } from "./Tabs";
 import { WorkbenchPanel } from "./WorkbenchPanel";
 import { WorksPanel } from "./WorksPanel";
 import {
+  applyQaState,
   clearRouteReturn,
   completeRoute,
   dismissTitle,
@@ -20,6 +23,7 @@ import {
   startRoute
 } from "../sim/engine";
 import { clearSave, saveState } from "../sim/save";
+import { simulateOffline } from "../sim/offline";
 
 afterEach(() => {
   cleanup();
@@ -196,11 +200,32 @@ describe("first-cycle cleanup truthfulness", () => {
     expect(screen.getByText(/Route returned:/)).toBeTruthy();
     expect(screen.getAllByText(/Sump Salvage Dive/).length).toBeGreaterThan(0);
     expect(screen.getByText(/New gear recovered:/)).toBeTruthy();
-    expect(screen.getByText(/Salvage Sense/)).toBeTruthy();
+    expect(screen.getAllByText(/Salvage Sense/).length).toBeGreaterThan(0);
     expect(screen.getByText(/New rig recovered:/)).toBeTruthy();
-    expect(screen.getByText(/Coil Basket/)).toBeTruthy();
+    expect(screen.getAllByText(/Coil Basket/).length).toBeGreaterThan(0);
+    expect(screen.getByText("Return autopsy")).toBeTruthy();
+    expect(screen.getByText(/Main source:/)).toBeTruthy();
+    expect(screen.getByText("Route baseline")).toBeTruthy();
+    expect(screen.getAllByText(/Bottleneck:/).length).toBeGreaterThan(0);
     expect(screen.getByRole("button", { name: "Review Gear" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Keep Clear" })).toBeTruthy();
+  });
+
+  it("shows route district forecast, bottleneck, and threshold bars on route cards", () => {
+    render(
+      <RoutePanel
+        state={{
+          ...initialState(),
+          r: { ...initialState().r, scrap: 100, power: 20 }
+        }}
+        dispatch={vi.fn()}
+      />
+    );
+
+    expect(screen.getAllByText("Export").length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Forecast:/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Gear Stair Survey unlock/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Bottleneck:/).length).toBeGreaterThan(0);
   });
 
   it("clears a reviewed route-return summary from sim state", () => {
@@ -367,6 +392,49 @@ describe("first-cycle cleanup truthfulness", () => {
 
     expect(screen.queryByText(/Auto-Loadout/)).toBeNull();
     expect(screen.queryByText("Automation Tier")).toBeNull();
+  });
+
+  it("renders Stats current-state diagnosis and horizon roadmap", () => {
+    const { container } = render(<StatsPanel state={applyQaState("stats")} />);
+
+    expect(screen.getByRole("heading", { name: /Current Works State/ })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: /Bottleneck Roadmap/ })).toBeTruthy();
+    expect(screen.getByText(/Route forecasts use the same reward scaler/)).toBeTruthy();
+    expect(container.textContent).not.toContain("scrap_bonus");
+    expect(screen.getByRole("button", { name: "Away" })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Away" }));
+    expect(screen.getByText("Away run")).toBeTruthy();
+  });
+
+  it("renders Major Expedition kept/reset preview and one-more-route consequence", () => {
+    render(
+      <AscendPanel
+        state={applyQaState("ascension-ready")}
+        dispatch={vi.fn()}
+      />
+    );
+
+    expect(screen.getByRole("heading", { name: "Expedition Preview" })).toBeTruthy();
+    expect(screen.getByText("Route Memory project")).toBeTruthy();
+    expect(screen.getByText("Cycle resources")).toBeTruthy();
+    expect(screen.getByText(/One more route/)).toBeTruthy();
+    expect(screen.getByText(/After expedition:/)).toBeTruthy();
+  });
+
+  it("renders offline return diagnosis with efficiency, cap, routes, and bottleneck", () => {
+    let state = dismissTitle(initialState());
+    state = { ...state, r: { ...state.r, scrap: 100, power: 20 }, lastTickWall: 10_000 };
+    state = startRoute(state, "sump_dive");
+    const report = simulateOffline(state, 80_000);
+
+    render(<OfflineModal report={report} onDismiss={vi.fn()} />);
+
+    expect(screen.getByText(/Offline route work settled cleanly/)).toBeTruthy();
+    expect(screen.getByText("Productive uptime")).toBeTruthy();
+    expect(screen.getByText("Offline cap")).toBeTruthy();
+    expect(screen.getAllByText("Routes").length).toBeGreaterThan(0);
+    expect(screen.getByText(/Bottleneck:/)).toBeTruthy();
   });
 
   it("softens frantic crank spam instead of rewarding same-frame clicks", () => {

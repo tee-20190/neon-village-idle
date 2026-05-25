@@ -1,0 +1,809 @@
+import {
+  ASCEND_CHARGE_THRESHOLD,
+  ASCEND_HEIGHT_THRESHOLD,
+  ASCEND_INSIGHT_THRESHOLD,
+  PROJECTS,
+  PROJECT_ORDER,
+  ROUTES,
+  ROUTE_ORDER
+} from "./content";
+import {
+  ascend,
+  canAscend,
+  canStartRoute,
+  completeRoute,
+  formatRewardLine,
+  getNextActionTarget,
+  isRouteUnlocked,
+  pendingCogs,
+  pendingTurns,
+  routeDurationMs,
+  routeRewardPreview,
+  startRoute
+} from "./engine";
+import type { GameState, ResourceId, Resources, RouteDef } from "./types";
+
+export type PlanningHorizon = "short" | "overnight" | "climb";
+
+export interface RouteDistrictProfile {
+  primaryExport: string;
+  secondaryDiscovery: string;
+  bottleneck: string;
+  nextUnlock: string;
+  interaction: string;
+}
+
+export interface RouteThresholdForecast {
+  label: string;
+  resource: ResourceId | "returns";
+  current: number;
+  target: number;
+  after: number;
+  progress: number;
+  forecastProgress: number;
+  note: string;
+}
+
+export interface RouteForecast {
+  routeId: string;
+  district: RouteDistrictProfile;
+  durationMs: number;
+  expectedReward: Partial<Resources>;
+  expectedRewardLine: string;
+  bottleneck: string;
+  nextThreshold: RouteThresholdForecast;
+}
+
+export interface RouteReturnAutopsy {
+  headline: string;
+  mainSource: string;
+  bottleneck: string;
+  nextThreshold: string;
+  contributions: { label: string; detail: string }[];
+}
+
+export interface WorksDiagnostics {
+  headline: string;
+  bottleneck: {
+    label: string;
+    detail: string;
+    panel: GameState["activePanel"];
+    targetId: string;
+  };
+  nextThreshold: string;
+  sourceLines: string[];
+}
+
+export interface PlannerRecommendation {
+  horizon: PlanningHorizon;
+  label: string;
+  action: string;
+  reason: string;
+  source: string;
+  panel: GameState["activePanel"];
+  targetId: string;
+}
+
+export interface AscensionPreview {
+  canAscend: boolean;
+  reward: {
+    cogs: number;
+    turns: number;
+    label: string;
+  };
+  requirementRows: {
+    label: string;
+    have: number;
+    need: number;
+    missing: number;
+    ready: boolean;
+  }[];
+  keptRows: { label: string; detail: string }[];
+  resetRows: { label: string; detail: string }[];
+  postExpedition: string;
+  oneMoreRoute: {
+    routeLabel: string;
+    cogsDelta: number;
+    turnsDelta: number;
+    note: string;
+  } | null;
+}
+
+const ROUTE_DISTRICTS: Record<string, RouteDistrictProfile> = {
+  sump_dive: {
+    primaryExport: "Height proof and early Insight",
+    secondaryDiscovery: "Salvage Sense and Coil Basket on first clear",
+    bottleneck: "Scrap and Power launch cost",
+    nextUnlock: "Gear Stair at 10 Height, Pumphouse Clock at 2 Insight",
+    interaction: "First proof wakes Refinery and Workshop context."
+  },
+  gear_stair: {
+    primaryExport: "Charge, Height, and route proof",
+    secondaryDiscovery: "Stair Compass on first clear",
+    bottleneck: "Power launch cost and Charge bank",
+    nextUnlock: "Riser Echo at 7 Insight, Major Expedition at 300 Charge",
+    interaction: "Compass rigs and Workbench stability improve the climb."
+  },
+  riser_echo: {
+    primaryExport: "Charge surge and expedition proof",
+    secondaryDiscovery: "Arc Lamp Cage on first clear",
+    bottleneck: "Light launch cost and expedition thresholds",
+    nextUnlock: "Major Expedition value and stronger Light ceiling pressure",
+    interaction: "Light, Charge, and route payload scaling all show in the return."
+  }
+};
+
+export function getRouteForecast(state: GameState, routeId: string): RouteForecast {
+  const route = ROUTES[routeId];
+  const reward = routeRewardPreview(state, routeId);
+  const nextThreshold = route
+    ? pickRouteThreshold(state, route, reward)
+    : emptyThreshold();
+
+  return {
+    routeId,
+    district: ROUTE_DISTRICTS[routeId] ?? {
+      primaryExport: "Route proof",
+      secondaryDiscovery: "No unique discovery recorded",
+      bottleneck: "Launch cost",
+      nextUnlock: "Next visible route threshold",
+      interaction: "Route return feeds the current cycle."
+    },
+    durationMs: route ? routeDurationMs(state, route) : 0,
+    expectedReward: reward,
+    expectedRewardLine: formatRewardLine(reward),
+    bottleneck: route ? routeBottleneck(state, route, reward, nextThreshold) : "Route unavailable.",
+    nextThreshold
+  };
+}
+
+export function getRouteReturnAutopsy(state: GameState): RouteReturnAutopsy | null {
+  const summary = state.lastRouteReturn;
+  if (!summary) return null;
+  const route = ROUTES[summary.routeId];
+  if (!route) return null;
+
+  const baseReward = route.reward;
+  const scaledDelta = subtractRewards(summary.reward, baseReward);
+  const largest = largestResource(summary.reward);
+  const works = getWorksDiagnostics(state);
+  const forecast = getRouteForecast(state, summary.routeId);
+  const contributions: RouteReturnAutopsy["contributions"] = [
+    {
+      label: "Route baseline",
+      detail: formatRewardLine(baseReward)
+    }
+  ];
+
+  if (hasPositiveReward(scaledDelta)) {
+    contributions.push({
+      label: "Loadout, rigs, and route scaling",
+      detail: `Added ${formatRewardLine(scaledDelta)} beyond the base route table.`
+    });
+  }
+
+  if (summary.calibration) {
+    contributions.push({
+      label: "Workbench calibration",
+      detail:
+        `${summary.calibration.gradeLabel}: ` +
+        `speed +${asPct(summary.calibration.speedBoost)}, ` +
+        `quality +${asPct(summary.calibration.qualityBoost)}, ` +
+        `choice +${asPct(summary.calibration.choiceBoost)}, ` +
+        `stability +${asPct(summary.calibration.stabilityBoost)}.`
+    });
+  }
+
+  if (summary.foundEquipmentLabel || summary.foundRigLabel) {
+    contributions.push({
+      label: "First-clear recovery",
+      detail: [
+        summary.foundEquipmentLabel ? `gear: ${summary.foundEquipmentLabel}` : "",
+        summary.foundRigLabel ? `rig: ${summary.foundRigLabel}` : ""
+      ].filter(Boolean).join("; ")
+    });
+  }
+
+  contributions.push({
+    label: "Route memory",
+    detail: `${summary.completedCount} ${summary.routeLabel} return${summary.completedCount === 1 ? "" : "s"} filed this run.`
+  });
+
+  return {
+    headline: `${summary.routeLabel} landed ${formatRewardLine(summary.reward)}.`,
+    mainSource: largest
+      ? `${formatResourceName(largest.resource)} was the largest landed value at ${formatAmount(largest.amount)}.`
+      : "This return carried no measurable resource delta.",
+    bottleneck: works.bottleneck.detail,
+    nextThreshold: forecast.nextThreshold.note,
+    contributions
+  };
+}
+
+export function getWorksDiagnostics(state: GameState): WorksDiagnostics {
+  const objective = getNextActionTarget(state);
+  const threshold = currentBestThreshold(state);
+  return {
+    headline: state.activeRoute
+      ? `${ROUTES[state.activeRoute.routeId]?.label ?? "A route"} is currently moving.`
+      : state.lastRouteReturn
+        ? "A route return is waiting for review."
+        : "The Works is idle-ready; choose the next bottleneck to attack.",
+    bottleneck: {
+      label: labelForPriority(objective.priority),
+      detail: objective.text,
+      panel: objective.panel,
+      targetId: objective.targetId
+    },
+    nextThreshold: threshold,
+    sourceLines: [
+      "Route forecasts use the same reward scaler as route completion.",
+      `Major Expedition Cogs use Charge chunks at ${ASCEND_CHARGE_THRESHOLD}, route proof, and Gearwell Window if built.`,
+      "Offline settlement uses real ticks at 80% simulated uptime and stops at the 8 hour cap."
+    ]
+  };
+}
+
+export function getPlannerRecommendation(
+  state: GameState,
+  horizon: PlanningHorizon
+): PlannerRecommendation {
+  const objective = getNextActionTarget(state);
+  if (horizon === "short") {
+    const routeId = bestStartableRouteId(state);
+    if (routeId) {
+      const route = ROUTES[routeId];
+      const forecast = getRouteForecast(state, routeId);
+      return {
+        horizon,
+        label: "Short check-in",
+        action: `Dispatch ${route.label}.`,
+        reason: `${forecast.expectedRewardLine}; ${forecast.nextThreshold.note}`,
+        source: "Best currently affordable route by unlock order.",
+        panel: "routes",
+        targetId: `route-${routeId}`
+      };
+    }
+    return {
+      horizon,
+      label: "Short check-in",
+      action: objective.cta,
+      reason: objective.text,
+      source: "Next Action priority ladder.",
+      panel: objective.panel,
+      targetId: objective.targetId
+    };
+  }
+
+  if (horizon === "overnight") {
+    if (state.activeRoute) {
+      const route = ROUTES[state.activeRoute.routeId];
+      return {
+        horizon,
+        label: "Away run",
+        action: `Let ${route?.label ?? "the active route"} finish before changing panels.`,
+        reason: "Offline settlement will advance the same route and jobs at the bounded offline rate.",
+        source: "Active route plus offline tick settlement.",
+        panel: "routes",
+        targetId: state.activeRoute ? `route-active-${state.activeRoute.routeId}` : "routes-active"
+      };
+    }
+    const longest = longestStartableRouteId(state);
+    if (longest) {
+      const route = ROUTES[longest];
+      const forecast = getRouteForecast(state, longest);
+      return {
+        horizon,
+        label: "Away run",
+        action: `Set ${route.label} before stepping away.`,
+        reason: `${forecast.durationMs / 1000 >= 30 ? "Longer route window" : "Clean route window"} with ${forecast.expectedRewardLine}.`,
+        source: "Longest currently affordable route and offline cap disclosure.",
+        panel: "routes",
+        targetId: `route-${longest}`
+      };
+    }
+    return {
+      horizon,
+      label: "Away run",
+      action: objective.cta,
+      reason: "No route is affordable, so the safest away setup is the current Next Action.",
+      source: "Next Action priority ladder.",
+      panel: objective.panel,
+      targetId: objective.targetId
+    };
+  }
+
+  const preview = previewAscension(state);
+  if (preview.canAscend) {
+    return {
+      horizon,
+      label: "Climb plan",
+      action: "Review the Major Expedition preview.",
+      reason: `${preview.reward.label}; ${preview.postExpedition}`,
+      source: "Ascension preview reconciled with ascend().",
+      panel: "ascend",
+      targetId: "ascend-ready"
+    };
+  }
+  const routeId = bestRouteForAscensionGap(state);
+  if (routeId) {
+    const route = ROUTES[routeId];
+    const forecast = getRouteForecast(state, routeId);
+    return {
+      horizon,
+      label: "Climb plan",
+      action: canStartRoute(state, routeId)
+        ? `Push ${route.label}.`
+        : `Prepare for ${route.label}.`,
+      reason: forecast.bottleneck,
+      source: "Largest current Major Expedition requirement gap.",
+      panel: "routes",
+      targetId: `route-${routeId}`
+    };
+  }
+  return {
+    horizon,
+    label: "Climb plan",
+    action: objective.cta,
+    reason: objective.text,
+    source: "Next Action priority ladder.",
+    panel: objective.panel,
+    targetId: objective.targetId
+  };
+}
+
+export function previewAscension(state: GameState): AscensionPreview {
+  const cogs = pendingCogs(state);
+  const turns = pendingTurns(state);
+  const post = canAscend(state) ? ascend(state) : null;
+  const oneMoreRoute = oneMoreRoutePreview(state);
+  return {
+    canAscend: canAscend(state),
+    reward: {
+      cogs,
+      turns,
+      label: canAscend(state)
+        ? `+${cogs} Cog${cogs === 1 ? "" : "s"} / +${turns} Turns Above`
+        : "No expedition reward until Charge, Height, and Insight are ready"
+    },
+    requirementRows: [
+      requirement("Charge", state.r.charge, ASCEND_CHARGE_THRESHOLD),
+      requirement("Height", state.r.height, ASCEND_HEIGHT_THRESHOLD),
+      requirement("Insight", state.r.insight, ASCEND_INSIGHT_THRESHOLD)
+    ],
+    keptRows: [
+      {
+        label: "Permanent memory",
+        detail: "Cogs, bought perks, gear, rig inventory, saved frames, Workshop projects, automation settings, and lifetime stats stay."
+      },
+      {
+        label: "Workbench memory",
+        detail: "Operator ledger, Atlas fragments, mastery, and selected Workbench memory carry through the expedition."
+      },
+      {
+        label: "Route Memory project",
+        detail: state.projects.route_memory
+          ? "Route return counts and the last return card are preserved."
+          : "Route return counts and the last return card reset until Route Memory is built."
+      }
+    ],
+    resetRows: [
+      {
+        label: "Cycle resources",
+        detail: "Scrap, Power, Light, Charge, Height, and Insight reset to the new cycle baseline."
+      },
+      {
+        label: "Temporary work",
+        detail: "Active jobs, active route, job upgrades, and temporary pacing reset."
+      },
+      {
+        label: "Route proof without memory",
+        detail: state.projects.route_memory
+          ? "Protected by Route Memory this cycle."
+          : "Completed route counts are cycle-local and will reset."
+      }
+    ],
+    postExpedition: post
+      ? getNextActionTarget(post).text
+      : missingAscensionLine(state),
+    oneMoreRoute
+  };
+}
+
+function pickRouteThreshold(
+  state: GameState,
+  route: RouteDef,
+  reward: Partial<Resources>
+): RouteThresholdForecast {
+  const candidates: (RouteThresholdForecast & { priority: number })[] = [];
+  const currentReturns = state.completedRoutes[route.id] ?? 0;
+
+  for (const id of ROUTE_ORDER) {
+    const target = ROUTES[id];
+    if (!target || target.id === route.id || isRouteUnlocked(state, target)) continue;
+    if (!target.unlockResource || (reward[target.unlockResource] ?? 0) <= 0) continue;
+    candidates.push(withPriority(
+      makeResourceThreshold({
+        label: `${target.label} unlock`,
+        resource: target.unlockResource,
+        current: state.r[target.unlockResource],
+        target: target.unlockAmount,
+        after: state.r[target.unlockResource] + (reward[target.unlockResource] ?? 0)
+      }),
+      1
+    ));
+  }
+
+  for (const id of PROJECT_ORDER) {
+    const project = PROJECTS[id];
+    if (!project || state.projects[id]) continue;
+    const need = mostRelevantProjectNeed(state, project.cost, reward);
+    if (!need) continue;
+    candidates.push(withPriority(
+      makeResourceThreshold({
+        label: `${project.label} build`,
+        resource: need.resource,
+        current: state.r[need.resource],
+        target: need.target,
+        after: state.r[need.resource] + (reward[need.resource] ?? 0)
+      }),
+      2
+    ));
+  }
+
+  for (const item of [
+    { label: "Major Expedition Charge", resource: "charge" as const, target: ASCEND_CHARGE_THRESHOLD },
+    { label: "Major Expedition Height", resource: "height" as const, target: ASCEND_HEIGHT_THRESHOLD },
+    { label: "Major Expedition Insight", resource: "insight" as const, target: ASCEND_INSIGHT_THRESHOLD }
+  ]) {
+    if ((reward[item.resource] ?? 0) <= 0) continue;
+    if (state.r[item.resource] >= item.target) continue;
+    candidates.push(withPriority(
+      makeResourceThreshold({
+        label: item.label,
+        resource: item.resource,
+        current: state.r[item.resource],
+        target: item.target,
+        after: state.r[item.resource] + (reward[item.resource] ?? 0)
+      }),
+      3
+    ));
+  }
+
+  const nextProof = nextProofThreshold(state, route, reward);
+  if (nextProof) candidates.push(withPriority(nextProof, 4));
+
+  candidates.push(withPriority({
+    label: "Next route record",
+    resource: "returns",
+    current: currentReturns,
+    target: currentReturns + 1,
+    after: currentReturns + 1,
+    progress: currentReturns / Math.max(1, currentReturns + 1),
+    forecastProgress: 1,
+    note: `${route.label} will file return ${currentReturns + 1}.`
+  }, 5));
+
+  candidates.sort(
+    (a, b) =>
+      a.priority - b.priority ||
+      b.forecastProgress - a.forecastProgress ||
+      a.target - b.target
+  );
+  const { priority: _priority, ...threshold } = candidates[0] ?? withPriority(emptyThreshold(), 9);
+  return threshold;
+}
+
+function routeBottleneck(
+  state: GameState,
+  route: RouteDef,
+  reward: Partial<Resources>,
+  threshold: RouteThresholdForecast
+): string {
+  if (!isRouteUnlocked(state, route) && route.unlockResource) {
+    const missing = Math.max(0, route.unlockAmount - state.r[route.unlockResource]);
+    return `Route locked by ${formatAmount(missing)} ${formatResourceName(route.unlockResource)}.`;
+  }
+  const missingCost = missingCostParts(state, route.cost);
+  if (missingCost.length > 0) {
+    return `Launch cost missing ${formatList(missingCost)}.`;
+  }
+  if (threshold.forecastProgress >= 1 && threshold.progress < 1) {
+    return `This run reaches ${threshold.label}.`;
+  }
+  if (hasPositiveReward(reward)) {
+    return `${threshold.label}: ${threshold.note}`;
+  }
+  return "No measurable reward forecast from current route state.";
+}
+
+function currentBestThreshold(state: GameState): string {
+  if (canAscend(state)) {
+    return `Major Expedition ready for ${pendingCogs(state)} Cog${pendingCogs(state) === 1 ? "" : "s"} and ${pendingTurns(state)} Turns Above.`;
+  }
+  const routeId = bestStartableRouteId(state) ?? bestRouteForAscensionGap(state);
+  if (routeId) return getRouteForecast(state, routeId).nextThreshold.note;
+  return missingAscensionLine(state);
+}
+
+function bestStartableRouteId(state: GameState): string | null {
+  for (let i = ROUTE_ORDER.length - 1; i >= 0; i -= 1) {
+    const id = ROUTE_ORDER[i];
+    if (canStartRoute(state, id)) return id;
+  }
+  return null;
+}
+
+function longestStartableRouteId(state: GameState): string | null {
+  let best: string | null = null;
+  let bestDuration = -1;
+  for (const id of ROUTE_ORDER) {
+    const route = ROUTES[id];
+    if (!route || !canStartRoute(state, id)) continue;
+    const duration = routeDurationMs(state, route);
+    if (duration > bestDuration) {
+      best = id;
+      bestDuration = duration;
+    }
+  }
+  return best;
+}
+
+function bestRouteForAscensionGap(state: GameState): string | null {
+  const gaps = [
+    { resource: "charge", missing: Math.max(0, ASCEND_CHARGE_THRESHOLD - state.r.charge) },
+    { resource: "height", missing: Math.max(0, ASCEND_HEIGHT_THRESHOLD - state.r.height) },
+    { resource: "insight", missing: Math.max(0, ASCEND_INSIGHT_THRESHOLD - state.r.insight) }
+  ] satisfies { resource: ResourceId; missing: number }[];
+
+  gaps.sort((a, b) => b.missing - a.missing);
+
+  for (const gap of gaps) {
+    if (gap.missing <= 0) continue;
+    for (let i = ROUTE_ORDER.length - 1; i >= 0; i -= 1) {
+      const id = ROUTE_ORDER[i];
+      const reward = routeRewardPreview(state, id);
+      if ((reward[gap.resource] ?? 0) > 0) return id;
+    }
+  }
+  return bestStartableRouteId(state);
+}
+
+function oneMoreRoutePreview(state: GameState): AscensionPreview["oneMoreRoute"] {
+  const routeId = bestStartableRouteId(state);
+  if (!routeId) return null;
+  const route = ROUTES[routeId];
+  const afterRoute = completeRoute(startRoute(state, routeId));
+  if (!afterRoute.lastRouteReturn || afterRoute === state) return null;
+  const cogsDelta = pendingCogs(afterRoute) - pendingCogs(state);
+  const turnsDelta = pendingTurns(afterRoute) - pendingTurns(state);
+  const note =
+    cogsDelta > 0 || turnsDelta > 0
+      ? `One more ${route.label} changes the preview by ${signed(cogsDelta)} Cog${Math.abs(cogsDelta) === 1 ? "" : "s"} and ${signed(turnsDelta)} Turns.`
+      : `One more ${route.label} adds ${formatRewardLine(afterRoute.lastRouteReturn.reward)} but does not change the current Cog/Turn preview yet.`;
+  return {
+    routeLabel: route.label,
+    cogsDelta,
+    turnsDelta,
+    note
+  };
+}
+
+function requirement(label: string, have: number, need: number): AscensionPreview["requirementRows"][number] {
+  const missing = Math.max(0, need - have);
+  return { label, have, need, missing, ready: missing <= 0 };
+}
+
+function missingAscensionLine(state: GameState): string {
+  const missing = [
+    requirement("Charge", state.r.charge, ASCEND_CHARGE_THRESHOLD),
+    requirement("Height", state.r.height, ASCEND_HEIGHT_THRESHOLD),
+    requirement("Insight", state.r.insight, ASCEND_INSIGHT_THRESHOLD)
+  ].filter((row) => !row.ready);
+  if (missing.length === 0) return "Major Expedition requirements are ready.";
+  return `Missing ${formatList(missing.map((row) => `${formatAmount(row.missing)} ${row.label}`))}.`;
+}
+
+function mostRelevantProjectNeed(
+  state: GameState,
+  cost: Partial<Resources>,
+  reward: Partial<Resources>
+): { resource: ResourceId; target: number } | null {
+  const candidates = Object.entries(cost)
+    .map(([resource, amount]) => ({
+      resource: resource as ResourceId,
+      target: amount ?? 0,
+      missing: Math.max(0, (amount ?? 0) - state.r[resource as ResourceId]),
+      reward: reward[resource as ResourceId] ?? 0
+    }))
+    .filter((item) => item.missing > 0 && item.reward > 0)
+    .sort((a, b) => b.reward / Math.max(1, b.missing) - a.reward / Math.max(1, a.missing));
+  return candidates[0] ? { resource: candidates[0].resource, target: candidates[0].target } : null;
+}
+
+function nextProofThreshold(
+  state: GameState,
+  route: RouteDef,
+  reward: Partial<Resources>
+): RouteThresholdForecast | null {
+  const candidates: RouteThresholdForecast[] = [];
+  if ((reward.charge ?? 0) > 0) {
+    const target = nextMultipleTarget(state.r.charge, ASCEND_CHARGE_THRESHOLD);
+    candidates.push(makeResourceThreshold({
+      label: "Next Charge Cog chunk",
+      resource: "charge",
+      current: state.r.charge,
+      target,
+      after: state.r.charge + (reward.charge ?? 0)
+    }));
+  }
+  if ((reward.height ?? 0) > 0) {
+    const target = nextMultipleTarget(state.r.height, 180);
+    candidates.push(makeResourceThreshold({
+      label: "Next Height route-proof Cog",
+      resource: "height",
+      current: state.r.height,
+      target,
+      after: state.r.height + (reward.height ?? 0)
+    }));
+  }
+  if ((reward.insight ?? 0) > 0) {
+    const target = nextMultipleTarget(state.r.insight, 24);
+    candidates.push(makeResourceThreshold({
+      label: "Next Insight route-proof Cog",
+      resource: "insight",
+      current: state.r.insight,
+      target,
+      after: state.r.insight + (reward.insight ?? 0)
+    }));
+  }
+  candidates.sort((a, b) => b.forecastProgress - a.forecastProgress);
+  return candidates[0] ?? null;
+}
+
+function makeResourceThreshold({
+  label,
+  resource,
+  current,
+  target,
+  after
+}: {
+  label: string;
+  resource: ResourceId;
+  current: number;
+  target: number;
+  after: number;
+}): RouteThresholdForecast {
+  const progress = clamp01(current / Math.max(1, target));
+  const forecastProgress = clamp01(after / Math.max(1, target));
+  const remainingAfter = Math.max(0, target - after);
+  return {
+    label,
+    resource,
+    current,
+    target,
+    after,
+    progress,
+    forecastProgress,
+    note: remainingAfter <= 0
+      ? `${label} reaches ${formatAmount(target)} ${formatResourceName(resource)} after this return.`
+      : `${label}: ${formatAmount(after)} / ${formatAmount(target)} ${formatResourceName(resource)} after this return; ${formatAmount(remainingAfter)} short.`
+  };
+}
+
+function emptyThreshold(): RouteThresholdForecast {
+  return {
+    label: "No route threshold",
+    resource: "returns",
+    current: 0,
+    target: 1,
+    after: 0,
+    progress: 0,
+    forecastProgress: 0,
+    note: "No route threshold is available from current state."
+  };
+}
+
+function withPriority<T>(item: T, priority: number): T & { priority: number } {
+  return { ...item, priority };
+}
+
+function nextMultipleTarget(current: number, step: number): number {
+  return Math.max(step, (Math.floor(current / step) + 1) * step);
+}
+
+function missingCostParts(state: GameState, cost: Partial<Resources>): string[] {
+  return Object.entries(cost)
+    .map(([resource, amount]) => {
+      const id = resource as ResourceId;
+      const missing = Math.max(0, (amount ?? 0) - state.r[id]);
+      return missing > 0 ? `${formatAmount(missing)} ${formatResourceName(id)}` : "";
+    })
+    .filter(Boolean);
+}
+
+function subtractRewards(
+  actual: Partial<Resources>,
+  baseline: Partial<Resources>
+): Partial<Resources> {
+  const out: Partial<Resources> = {};
+  for (const key of Object.keys(actual) as ResourceId[]) {
+    const delta = (actual[key] ?? 0) - (baseline[key] ?? 0);
+    if (delta > 0.005) out[key] = delta;
+  }
+  return out;
+}
+
+function hasPositiveReward(reward: Partial<Resources>): boolean {
+  return Object.values(reward).some((amount) => (amount ?? 0) > 0.005);
+}
+
+function largestResource(reward: Partial<Resources>): { resource: ResourceId; amount: number } | null {
+  const entries = Object.entries(reward)
+    .map(([resource, amount]) => ({ resource: resource as ResourceId, amount: amount ?? 0 }))
+    .filter((entry) => entry.amount > 0);
+  entries.sort((a, b) => b.amount - a.amount);
+  return entries[0] ?? null;
+}
+
+function labelForPriority(priority: ReturnType<typeof getNextActionTarget>["priority"]): string {
+  switch (priority) {
+    case "route-return":
+      return "Return review";
+    case "ascend":
+      return "Major Expedition";
+    case "cogs":
+      return "Cog spending";
+    case "workshop":
+      return "Workshop build";
+    case "route":
+      return "Route dispatch";
+    case "refinery":
+      return "Refinery setup";
+    case "loadout":
+      return "Loadout";
+    case "hire":
+      return "Fixer capacity";
+    case "upgrade":
+      return "Works upgrade";
+    case "wait":
+      return "Active route";
+    case "crank":
+      return "Hand Crank";
+    case "enter":
+      return "Enter The Works";
+    default:
+      return "Cycle optimization";
+  }
+}
+
+function formatAmount(value: number): string {
+  if (!Number.isFinite(value)) return "0";
+  if (Math.abs(value) < 10) return value.toFixed(1).replace(/\.0$/, "");
+  if (Math.abs(value) < 1000) return Math.round(value).toString();
+  if (Math.abs(value) < 1_000_000) return `${(value / 1000).toFixed(1)}K`;
+  return `${(value / 1_000_000).toFixed(1)}M`;
+}
+
+function formatResourceName(resource: ResourceId): string {
+  return resource.charAt(0).toUpperCase() + resource.slice(1);
+}
+
+function formatList(parts: string[]): string {
+  if (parts.length <= 1) return parts[0] ?? "";
+  if (parts.length === 2) return `${parts[0]} and ${parts[1]}`;
+  return `${parts.slice(0, -1).join(", ")}, and ${parts[parts.length - 1]}`;
+}
+
+function signed(value: number): string {
+  if (value > 0) return `+${value}`;
+  return String(value);
+}
+
+function asPct(value: number): string {
+  return `${Math.round(value * 100)}%`;
+}
+
+function clamp01(value: number): number {
+  return Math.max(0, Math.min(1, value));
+}

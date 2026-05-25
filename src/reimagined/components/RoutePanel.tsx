@@ -15,6 +15,11 @@ import {
 import { fmt, fmtDuration } from "../format";
 import type { GameAction } from "../useGame";
 import { formatMissingLine, formatResources, getMissingCosts } from "./resourceText";
+import {
+  getRouteForecast,
+  getRouteReturnAutopsy,
+  type RouteForecast
+} from "../sim/diagnostics";
 
 interface Props {
   state: GameState;
@@ -129,6 +134,7 @@ function LastRouteReturn({
 }) {
   const summary = state.lastRouteReturn;
   if (!summary) return null;
+  const autopsy = getRouteReturnAutopsy(state);
   const targetId = "route-return";
   return (
     <div
@@ -157,6 +163,24 @@ function LastRouteReturn({
             </span>
           ))}
       </div>
+      {autopsy && (
+        <div className="wta-autopsy">
+          <div className="wta-autopsy-head">
+            <strong>Return autopsy</strong>
+            <span>Main source: {autopsy.mainSource}</span>
+          </div>
+          <div className="wta-autopsy-grid">
+            {autopsy.contributions.map((item) => (
+              <span key={item.label}>
+                <strong>{item.label}</strong>
+                {item.detail}
+              </span>
+            ))}
+          </div>
+          <div className="wta-card-meta">Bottleneck: {autopsy.bottleneck}</div>
+          <div className="wta-card-meta">Next threshold: {autopsy.nextThreshold}</div>
+        </div>
+      )}
       {summary.calibration && (
         <div className="wta-calibration-return">
           <strong>{summary.calibration.gradeLabel}</strong>
@@ -293,6 +317,7 @@ function RouteCard({
   const returns = state.completedRoutes[route.id] ?? 0;
   const missing = getMissingCosts(state.r, route.cost);
   const buttonLabel = routeButtonLabel(route, unlocked, missing);
+  const forecast = getRouteForecast(state, route.id);
   const targetId = `route-${route.id}`;
   const cardClass = !unlocked
     ? "is-locked"
@@ -335,6 +360,7 @@ function RouteCard({
       <div className="wta-card-meta">
         Reward: {formatRewardLine(route.reward)}
       </div>
+      <RouteForecastBlock forecast={forecast} />
       {!unlocked && route.unlockResource ? (
         <div className="wta-missing-costs">
           {formatMissingLine({
@@ -366,6 +392,43 @@ function RouteCard({
   );
 }
 
+function RouteForecastBlock({ forecast }: { forecast: RouteForecast }) {
+  const threshold = forecast.nextThreshold;
+  const progressPct = Math.round(threshold.progress * 100);
+  const forecastPct = Math.round(threshold.forecastProgress * 100);
+  return (
+    <div className="wta-route-forecast">
+      <div className="wta-route-district">
+        <span>
+          <strong>Export</strong>
+          {forecast.district.primaryExport}
+        </span>
+        <span>
+          <strong>Find</strong>
+          {forecast.district.secondaryDiscovery}
+        </span>
+      </div>
+      <div className="wta-card-meta">Forecast: {forecast.expectedRewardLine}</div>
+      <div className="wta-card-meta">Bottleneck: {forecast.bottleneck}</div>
+      <div className="wta-route-threshold">
+        <div className="wta-card-row">
+          <span className="wta-card-meta">{threshold.label}</span>
+          <span className="wta-card-meta">
+            {formatThresholdValue(threshold.current, threshold.resource)} -&gt;{" "}
+            {formatThresholdValue(threshold.after, threshold.resource)} /{" "}
+            {formatThresholdValue(threshold.target, threshold.resource)}
+          </span>
+        </div>
+        <div className="wta-progress is-route-threshold" aria-label={`${threshold.label} ${forecastPct}% after return`}>
+          <div style={{ width: `${forecastPct}%` }} />
+          <span style={{ width: `${progressPct}%` }} />
+        </div>
+        <div className="wta-card-meta">{threshold.note}</div>
+      </div>
+    </div>
+  );
+}
+
 function routeButtonLabel(
   route: RouteDef,
   unlocked: boolean,
@@ -385,6 +448,11 @@ function routeButtonLabel(
 function formatRouteResource(resource: string | null): string {
   if (!resource) return "Requirement";
   return resource.charAt(0).toUpperCase() + resource.slice(1);
+}
+
+function formatThresholdValue(value: number, resource: RouteForecast["nextThreshold"]["resource"]): string {
+  if (resource === "returns") return String(Math.round(value));
+  return fmt(value, value < 10 ? 1 : 0);
 }
 
 function objectiveClass(

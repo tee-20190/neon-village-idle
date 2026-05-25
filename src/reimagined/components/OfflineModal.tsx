@@ -23,8 +23,25 @@ export function OfflineModal({ report, onDismiss }: Props) {
             <Stat label="Routes" val={String(report.routesCompleted)} />
           )}
         </div>
+        <div className="wta-offline-ledger">
+          <strong>{report.diagnosis.headline}</strong>
+          {report.diagnosis.ledger.map((line) => (
+            <span key={line.label}>
+              <small>{line.label}</small>
+              <b>{line.value}</b>
+              <em>{line.detail}</em>
+            </span>
+          ))}
+        </div>
         <p className="wta-offline-flavor">
-          Offline progress runs at 80% efficiency, capped at 8 hours.
+          Bottleneck: {report.diagnosis.bottleneck}
+        </p>
+        <p className="wta-offline-flavor">
+          Next threshold: {report.diagnosis.nextThreshold}
+        </p>
+        <p className="wta-offline-flavor">
+          Offline progress runs at {Math.round(report.efficiency * 100)}% efficiency,
+          capped at 8 hours.
         </p>
         <button className="wta-title-button" onClick={onDismiss}>
           Resume

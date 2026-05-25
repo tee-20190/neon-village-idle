@@ -913,6 +913,17 @@ export function routeDurationMs(state: GameState, route: RouteDef): number {
   return Math.max(4_000, Math.round(route.durationMs / routeSpeedMultiplier(state)));
 }
 
+export function routeRewardPreview(
+  state: GameState,
+  routeId: string
+): Partial<Resources> {
+  const route = ROUTES[routeId];
+  if (!route) return {};
+  const calibration =
+    state.activeRoute?.routeId === routeId ? state.activeRoute.calibration : null;
+  return scaleRouteReward(state, route.reward, calibration);
+}
+
 export function startRoute(state: GameState, routeId: string): GameState {
   const route = ROUTES[routeId];
   if (!route || !canStartRoute(state, routeId)) return state;

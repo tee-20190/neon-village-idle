@@ -11,13 +11,12 @@ import {
   ascend,
   buyPerk,
   canAscend,
-  pendingCogs,
-  pendingTurns,
   toggleAutoPatrol,
   togglePressure
 } from "../sim/engine";
 import { fmt } from "../format";
 import type { GameAction } from "../useGame";
+import { previewAscension } from "../sim/diagnostics";
 
 interface Props {
   state: GameState;
@@ -33,8 +32,9 @@ export function AscendPanel({
   highlightTargetId
 }: Props) {
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const pending = pendingCogs(state);
-  const turns = pendingTurns(state);
+  const preview = previewAscension(state);
+  const pending = preview.reward.cogs;
+  const turns = preview.reward.turns;
   const canAsc = canAscend(state);
   return (
     <div className="wta-panel-body">
@@ -71,9 +71,7 @@ export function AscendPanel({
           <div className="wta-ascend-reward">
             <span>Reward</span>
             <strong>
-              {canAsc
-                ? `+${pending} Cog${pending === 1 ? "" : "s"} / +${turns} Turns Above`
-                : "At least +1 Cog / +1 Turn Above"}
+              {preview.reward.label}
             </strong>
           </div>
           <div className="wta-requirement-list">
@@ -104,33 +102,28 @@ export function AscendPanel({
               {canAsc ? "Begin Major Expedition" : "Not ready"}
             </button>
           </div>
+          {preview.oneMoreRoute ? (
+            <div className="wta-ascend-preview-note">
+              <strong>One more route</strong>
+              <span>{preview.oneMoreRoute.note}</span>
+            </div>
+          ) : null}
+          <div className="wta-card-meta">After expedition: {preview.postExpedition}</div>
         </div>
       </section>
 
       <section className="wta-panel-section">
-        <h2>Expedition Contract</h2>
-        <div className="wta-card-grid">
+        <h2>Expedition Preview</h2>
+        <div className="wta-contract-grid">
+          <PreviewRows title="Kept" rows={preview.keptRows} />
+          <PreviewRows title="Reset" rows={preview.resetRows} />
           <div className="wta-card">
-            <div className="wta-card-title">Kept</div>
+            <div className="wta-card-title">Next cycle effect</div>
             <div className="wta-card-desc">
-              Cogs, bought perks, inventory and equipped gear, saved loadout
-              frames, all rigs, Workshop projects, preferred route, automation
-              toggles, settings, and lifetime stats.
-            </div>
-          </div>
-          <div className="wta-card">
-            <div className="wta-card-title">Reset</div>
-            <div className="wta-card-desc">
-              Scrap, Power, Light, Charge, Height, Insight, job upgrades, active
-              jobs, active route, and temporary cycle pacing.
-            </div>
-          </div>
-          <div className="wta-card">
-            <div className="wta-card-title">Cycle 2 Difference</div>
-            <div className="wta-card-desc">
-              Turns Above now boost fixer yields, Hand Crank leverage, and route
+              Turns Above boost fixer yields, Hand Crank leverage, and route
               speed immediately. Cogs buy permanent perks before the next climb.
             </div>
+            <div className="wta-card-meta">{preview.postExpedition}</div>
           </div>
         </div>
       </section>
@@ -222,6 +215,10 @@ export function AscendPanel({
                 +{pending} Cog{pending === 1 ? "" : "s"} / +{turns} Turns Above
               </strong>
             </div>
+            <div className="wta-confirm-ledger">
+              <PreviewRows title="Kept" rows={preview.keptRows} compact />
+              <PreviewRows title="Reset" rows={preview.resetRows} compact />
+            </div>
             <div className="wta-row-end">
               <button className="wta-card-button" onClick={() => setConfirmOpen(false)}>
                 Cancel
@@ -239,6 +236,30 @@ export function AscendPanel({
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+function PreviewRows({
+  title,
+  rows,
+  compact = false
+}: {
+  title: string;
+  rows: { label: string; detail: string }[];
+  compact?: boolean;
+}) {
+  return (
+    <div className={`wta-card ${compact ? "is-compact-contract" : ""}`}>
+      <div className="wta-card-title">{title}</div>
+      <div className="wta-contract-list">
+        {rows.map((row) => (
+          <span key={row.label}>
+            <strong>{row.label}</strong>
+            {row.detail}
+          </span>
+        ))}
+      </div>
     </div>
   );
 }

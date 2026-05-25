@@ -1,20 +1,80 @@
+import { useState } from "react";
 import type { GameState } from "../sim/types";
 import { PROJECTS } from "../sim/content";
 import { fmt, fmtDuration } from "../format";
+import {
+  getPlannerRecommendation,
+  getWorksDiagnostics,
+  type PlanningHorizon
+} from "../sim/diagnostics";
 
 interface Props {
   state: GameState;
 }
 
 export function StatsPanel({ state }: Props) {
+  const [horizon, setHorizon] = useState<PlanningHorizon>("short");
   const builtProjects = Object.keys(state.projects).filter((id) => state.projects[id]);
   const perkCount = Object.values(state.ascension.perks).reduce(
     (total, stacks) => total + (stacks ?? 0),
     0
   );
+  const works = getWorksDiagnostics(state);
+  const plan = getPlannerRecommendation(state, horizon);
 
   return (
     <div className="wta-panel-body">
+      <section className="wta-panel-section" data-objective-target="stats-roadmap">
+        <h2>Current Works State <span className="wta-pill">diagnosis</span></h2>
+        <div className="wta-card-grid">
+          <div className="wta-card is-built">
+            <div className="wta-card-title">{works.bottleneck.label}</div>
+            <div className="wta-card-desc">{works.bottleneck.detail}</div>
+            <div className="wta-card-meta">
+              Panel: {panelLabel(works.bottleneck.panel)}
+            </div>
+          </div>
+          <div className="wta-card">
+            <div className="wta-card-title">Next threshold</div>
+            <div className="wta-card-desc">{works.nextThreshold}</div>
+          </div>
+          <div className="wta-card">
+            <div className="wta-card-title">Source math</div>
+            <ul className="wta-source-list">
+              {works.sourceLines.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section className="wta-panel-section">
+        <h2>Bottleneck Roadmap <span className="wta-pill">planner</span></h2>
+        <div className="wta-segmented" role="group" aria-label="Planning horizon">
+          {(["short", "overnight", "climb"] as const).map((id) => (
+            <button
+              key={id}
+              type="button"
+              className={horizon === id ? "is-on" : ""}
+              aria-pressed={horizon === id}
+              onClick={() => setHorizon(id)}
+            >
+              {horizonLabel(id)}
+            </button>
+          ))}
+        </div>
+        <div className="wta-card is-built">
+          <div className="wta-card-row">
+            <span className="wta-card-title">{plan.label}</span>
+            <span className="wta-card-badge is-online">{panelLabel(plan.panel)}</span>
+          </div>
+          <div className="wta-card-desc">{plan.action}</div>
+          <div className="wta-card-meta">{plan.reason}</div>
+          <div className="wta-card-meta">Source: {plan.source}</div>
+        </div>
+      </section>
+
       <section className="wta-panel-section" data-objective-target="stats-cycle">
         <h2>Current Advantage</h2>
         <div className="wta-card-grid">
@@ -102,6 +162,42 @@ export function StatsPanel({ state }: Props) {
       </section>
     </div>
   );
+}
+
+function panelLabel(panel: GameState["activePanel"]): string {
+  switch (panel) {
+    case "works":
+      return "The Works";
+    case "routes":
+      return "Routes";
+    case "workshop":
+      return "Workshop";
+    case "refinery":
+      return "Refinery";
+    case "loadout":
+      return "Loadout";
+    case "light":
+      return "Light";
+    case "charge":
+      return "Charge";
+    case "ascend":
+      return "Major Expedition";
+    case "stats":
+      return "Stats";
+    default:
+      return "The Works";
+  }
+}
+
+function horizonLabel(horizon: PlanningHorizon): string {
+  switch (horizon) {
+    case "short":
+      return "Short";
+    case "overnight":
+      return "Away";
+    case "climb":
+      return "Climb";
+  }
 }
 
 function Stat({ label, val }: { label: string; val: string }) {
