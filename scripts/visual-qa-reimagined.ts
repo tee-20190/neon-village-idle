@@ -207,6 +207,12 @@ const STATES: readonly StateSpec[] = [
     waitForSelector: ".wta-panel-body"
   },
   {
+    id: "combined-works-posture",
+    label: "Combined prototype Works posture",
+    query: { qaState: "session7-posture" },
+    waitForSelector: '[data-region="works-posture"]'
+  },
+  {
     id: "combined-post-ascension",
     label: "Combined prototype post-ascension memory",
     query: { qaState: "post-ascension" },

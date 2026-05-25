@@ -45,6 +45,10 @@ import {
   routeFeedChainForecastsForTarget,
   routeFeedChainSummariesForTarget
 } from "./routeFeeds";
+import {
+  selectedWorksPostureId,
+  worksPostureReturnSummary
+} from "./worksPosture";
 import type { GameState, ResourceId, Resources, RouteDef } from "./types";
 
 export type PlanningHorizon = "short" | "overnight" | "climb";
@@ -89,6 +93,11 @@ export interface RouteForecast {
   bottleneck: string;
   nextThreshold: RouteThresholdForecast;
   loadout: RouteLoadoutForecast;
+  worksPosture: {
+    label: string;
+    effectText: string;
+    sourceMetric: string;
+  } | null;
   feedChains: ReturnType<typeof routeFeedChainForecastsForTarget>;
   outgoingFeedChains: ReturnType<typeof routeFeedChainForecastsFromSource>;
 }
@@ -283,6 +292,11 @@ export function getRouteForecast(state: GameState, routeId: string): RouteForeca
     route && directive.readinessStacks > 0
       ? ROUTE_FAMILIES[route.family].readinessText
       : null;
+  const routePostureId =
+    state.activeRoute?.routeId === routeId
+      ? state.activeRoute.worksPostureId
+      : selectedWorksPostureId(state);
+  const postureSummary = worksPostureReturnSummary(state, routePostureId);
 
   return {
     routeId,
@@ -308,6 +322,13 @@ export function getRouteForecast(state: GameState, routeId: string): RouteForeca
     bottleneck: route ? routeBottleneck(state, route, reward, nextThreshold) : "Route unavailable.",
     nextThreshold,
     loadout: route ? routeLoadoutForecast(state, route, reward) : emptyLoadoutForecast(),
+    worksPosture: postureSummary
+      ? {
+          label: postureSummary.label,
+          effectText: postureSummary.effectText,
+          sourceMetric: postureSummary.sourceMetric
+        }
+      : null,
     feedChains: routeFeedChainForecastsForTarget(state, routeId),
     outgoingFeedChains: routeFeedChainForecastsFromSource(state, routeId)
   };
@@ -530,6 +551,13 @@ export function getRouteReturnAutopsy(state: GameState): RouteReturnAutopsy | nu
       detail:
         `${summary.readiness.familyLabel} ${summary.readiness.total}/${summary.readiness.cap}. ` +
         `${summary.readiness.effectText}`
+    });
+  }
+
+  if (summary.worksPosture) {
+    contributions.push({
+      label: "Works posture",
+      detail: `${summary.worksPosture.label}: ${summary.worksPosture.effectText} Source: ${summary.worksPosture.sourceMetric}.`
     });
   }
 
@@ -859,6 +887,12 @@ export function previewAscension(state: GameState): AscensionPreview {
         detail: "Operator ledger, Atlas fragments, mastery, and selected Workbench memory carry through the expedition."
       },
       {
+        label: "Works posture",
+        detail: state.worksPosture.selectedId
+          ? "The selected route/workbench/refinery posture carries through and can be cleared or switched next cycle."
+          : "No posture is selected; next cycle stays neutral unless you choose one after enough proof."
+      },
+      {
         label: "Route Memory project",
         detail: state.projects.route_memory
           ? "Route return counts, the last return card, and the best certified return are preserved."
@@ -932,6 +966,12 @@ export function previewAscension(state: GameState): AscensionPreview {
           proofState.lastRouteReturn && proofState.lastRouteReturn.filedAtCycle !== proofState.cycle
             ? "The preserved return card stays inspectable but does not fire a fresh route-return cue."
             : "Only current-cycle route returns create route-return cues."
+      },
+      {
+        label: "Posture remains optional",
+        detail: proofState.worksPosture.selectedId
+          ? "The selected Works posture is visible in Ascend and Stats, but it does not create a Next Action or tab badge by itself."
+          : "Neutral posture has no hidden penalty and creates no Next Action or tab badge."
       }
     ],
     postExpedition: post

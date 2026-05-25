@@ -27,6 +27,7 @@ import {
   type RouteForecast,
   type RouteTopology
 } from "../sim/diagnostics";
+import { WORKS_POSTURES } from "../sim/worksPosture";
 import { formatRouteFeedEffect, formatRouteFeedPotential } from "../sim/routeFeeds";
 import { effectiveRouteCost, routeCostReducerBreakdown } from "../sim/infrastructure";
 
@@ -241,6 +242,14 @@ function LastRouteReturn({
         <span>{summary.directive.returnText}</span>
         <span>{summary.directive.effectText}</span>
       </div>
+      {summary.worksPosture ? (
+        <div className="wta-route-directive-return">
+          <strong>Works posture: {summary.worksPosture.label}</strong>
+          <span>{summary.worksPosture.effectText}</span>
+          <span>{summary.worksPosture.sourceMetric}</span>
+          <span>Informational only; this return does not create a tab badge by itself.</span>
+        </div>
+      ) : null}
       {summary.readiness ? (
         <div className="wta-route-directive-return">
           <strong>Readiness stack</strong>
@@ -399,6 +408,11 @@ function ActiveRoute({
         <div className="wta-card-meta">
           Directive: {ROUTE_DIRECTIVES[state.activeRoute.directiveId].label} -{" "}
           {ROUTE_DIRECTIVES[state.activeRoute.directiveId].effectText}
+        </div>
+      ) : null}
+      {state.activeRoute?.worksPostureId ? (
+        <div className="wta-card-meta">
+          Works posture locked at launch: {WORKS_POSTURES[state.activeRoute.worksPostureId].label}
         </div>
       ) : null}
       {state.activeRoute?.loadoutIntent ? (
@@ -640,6 +654,13 @@ function RouteForecastBlock({ forecast }: { forecast: RouteForecast }) {
           {forecast.outgoingFeedChains.map((feed) => (
             <span key={feed.id}>{formatRouteFeedPotential(feed)}</span>
           ))}
+        </div>
+      ) : null}
+      {forecast.worksPosture ? (
+        <div className="wta-route-feed-line">
+          <strong>Works posture</strong>
+          <span>{forecast.worksPosture.label}: {forecast.worksPosture.effectText}</span>
+          <span>{forecast.worksPosture.sourceMetric}</span>
         </div>
       ) : null}
       <div className="wta-route-threshold">

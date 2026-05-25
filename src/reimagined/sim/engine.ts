@@ -55,6 +55,7 @@ import {
   scoreCalibrationPuzzle,
   signalForPuzzle,
   updateAtlasTiers,
+  WORKBENCH_ROUTE_CALIBRATION_CAPACITY,
   WORKBENCH_REWARD_CAPS
 } from "./workbench";
 import {
@@ -67,6 +68,24 @@ import {
   routeFeedChainSummariesForTarget,
   routeFeedDurationMultiplier
 } from "./routeFeeds";
+import {
+  canUseWorksPosture,
+  createInitialWorksPostureState,
+  isWorksPostureId,
+  selectedWorksPostureId,
+  WORKS_POSTURES,
+  WORKS_POSTURE_ORDER,
+  worksPostureEffectText,
+  worksPostureHistoryMetric,
+  worksPostureRefineryRateBonus,
+  worksPostureReturnSummary,
+  worksPostureRouteDurationMultiplier,
+  worksPostureRouteProofBonus,
+  worksPostureSelectionWarning,
+  worksPostureWorkbenchSlotBonus,
+  type WorksPostureDefinition,
+  type WorksPostureHistoryMetric
+} from "./worksPosture";
 import type { CalibrationInput } from "./workbench";
 import type {
   AscensionTrait,
@@ -104,10 +123,11 @@ import type {
   ToolId,
   TokenId,
   UpgradeDef,
-  WorkbenchMemoryChoiceId
+  WorkbenchMemoryChoiceId,
+  WorksPostureId
 } from "./types";
 
-export const CURRENT_SCHEMA = 9;
+export const CURRENT_SCHEMA = 10;
 
 export interface NextActionTarget {
   text: string;
@@ -139,6 +159,29 @@ export interface PanelReadinessCue {
   label: string;
   targetId: string | null;
   payoff: string | null;
+}
+
+export interface WorksPostureDeltaRow {
+  label: string;
+  before: string;
+  after: string;
+  detail: string;
+}
+
+export interface WorksPosturePreview {
+  id: WorksPostureId;
+  label: string;
+  shortLabel: string;
+  priority: WorksPostureDefinition["priority"];
+  selected: boolean;
+  unlocked: boolean;
+  summary: string;
+  history: WorksPostureHistoryMetric;
+  effectText: string;
+  warning: string;
+  changesNow: string[];
+  doesNotChange: string[];
+  deltas: WorksPostureDeltaRow[];
 }
 
 // ---------- RNG ----------
@@ -224,6 +267,7 @@ export function initialState(): GameState {
     lastRouteReturn: null,
     infrastructure: createInitialInfrastructureState(),
     workbench: createInitialWorkbenchState(),
+    worksPosture: createInitialWorksPostureState(),
     refinery: {
       scrap_to_power: { enabled: false, allocation: 0.2 },
       power_to_light: { enabled: false, allocation: 0.25 }
@@ -916,7 +960,7 @@ function estimateRates(state: GameState): RatesPerSec {
 }
 
 export function refineryRateMultiplier(state: GameState): number {
-  return 1 + (state.upgrades.refinery_rate ?? 0) * 0.3;
+  return 1 + (state.upgrades.refinery_rate ?? 0) * 0.3 + worksPostureRefineryRateBonus(state);
 }
 
 // ---------- Auto-dispatch ----------
@@ -958,6 +1002,10 @@ export function isRouteUnlocked(state: GameState, route: RouteDef): boolean {
 
 export function routeDurationMs(state: GameState, route: RouteDef): number {
   const loadoutDuration = routeLoadoutEffectsForState(state).durationMult;
+  const postureId =
+    state.activeRoute?.routeId === route.id
+      ? state.activeRoute.worksPostureId
+      : selectedWorksPostureId(state);
   return Math.max(
     4_000,
     Math.round(
@@ -965,7 +1013,8 @@ export function routeDurationMs(state: GameState, route: RouteDef): number {
         route.durationMs *
         loadoutDuration *
         routeDurationBreakpointMultiplier(state, route.id) *
-        routeFeedDurationMultiplier(state, route.id)
+        routeFeedDurationMultiplier(state, route.id) *
+        worksPostureRouteDurationMultiplier(state, postureId)
       ) /
         routeSpeedMultiplier(state)
     )
@@ -986,12 +1035,20 @@ export function routeRewardPreview(
     state.activeRoute?.routeId === routeId ? state.activeRoute.calibration : null;
   const loadoutEffects =
     state.activeRoute?.routeId === routeId ? state.activeRoute.loadoutEffects : null;
-  return applyRouteDirectiveReward(
-    addRewardPatch(
-      scaleRouteReward(state, route.reward, calibration, loadoutEffects),
-      routeRewardBreakpointPatch(state, routeId)
+  const postureId =
+    state.activeRoute?.routeId === routeId
+      ? state.activeRoute.worksPostureId
+      : selectedWorksPostureId(state);
+  return applyWorksPostureRouteReward(
+    state,
+    applyRouteDirectiveReward(
+      addRewardPatch(
+        scaleRouteReward(state, route.reward, calibration, loadoutEffects),
+        routeRewardBreakpointPatch(state, routeId)
+      ),
+      directiveId
     ),
-    directiveId
+    postureId
   );
 }
 
@@ -1007,12 +1064,14 @@ export function startRoute(state: GameState, routeId: string): GameState {
       activeRoute: {
         routeId,
         directiveId,
+        worksPostureId: selectedWorksPostureId(state),
         durationMs,
         msRemaining: durationMs,
         calibration: createRouteCalibration(
           routeId,
           state.t,
-          state.completedRoutes[routeId] ?? 0
+          state.completedRoutes[routeId] ?? 0,
+          WORKBENCH_ROUTE_CALIBRATION_CAPACITY + worksPostureWorkbenchSlotBonus(state)
         ),
         loadoutIntent: loadoutIntent?.summary ?? null,
         loadoutEffects: routeLoadoutEffectsForState(state)
@@ -1044,17 +1103,21 @@ export function completeRoute(state: GameState): GameState {
   const calibration = summarizeRouteCalibration(calibrationState);
   const directiveId = state.activeRoute.directiveId;
   const directive = ROUTE_DIRECTIVES[directiveId] ?? ROUTE_DIRECTIVES.survey;
-  const reward = applyRouteDirectiveReward(
-    addRewardPatch(
-      scaleRouteReward(
-        state,
-        route.reward,
-        calibrationState,
-        state.activeRoute.loadoutEffects
+  const reward = applyWorksPostureRouteReward(
+    state,
+    applyRouteDirectiveReward(
+      addRewardPatch(
+        scaleRouteReward(
+          state,
+          route.reward,
+          calibrationState,
+          state.activeRoute.loadoutEffects
+        ),
+        routeRewardBreakpointPatch(state, route.id)
       ),
-      routeRewardBreakpointPatch(state, route.id)
+      directive.id
     ),
-    directive.id
+    state.activeRoute.worksPostureId
   );
   const firstClear = (state.completedRoutes[route.id] ?? 0) === 0;
   const foundEquipment = firstClear && route.firstDrop
@@ -1099,6 +1162,7 @@ export function completeRoute(state: GameState): GameState {
       loadoutIntent: state.activeRoute.loadoutIntent,
       directive: routeDirectiveSummary(directive.id),
       readiness: readiness.summary,
+      worksPosture: worksPostureReturnSummary(state, state.activeRoute.worksPostureId),
       feedChains
     }
   };
@@ -1637,6 +1701,21 @@ function applyRouteDirectiveReward(
     const amount = next[id];
     if (typeof amount !== "number") continue;
     next[id] = amount * (multiplier ?? 1);
+  }
+  return next;
+}
+
+function applyWorksPostureRouteReward(
+  state: GameState,
+  reward: Partial<Resources>,
+  postureId: WorksPostureId | null
+): Partial<Resources> {
+  const bonus = worksPostureRouteProofBonus(state, postureId);
+  if (bonus <= 0) return reward;
+  const next: Partial<Resources> = { ...reward };
+  for (const resource of ["charge", "height", "insight"] as const) {
+    if (typeof next[resource] !== "number") continue;
+    next[resource] = next[resource] * (1 + bonus);
   }
   return next;
 }
@@ -2380,6 +2459,134 @@ export function chooseWorkbenchMemory(
   );
 }
 
+// ---------- Works posture ----------
+export function selectWorksPosture(
+  state: GameState,
+  postureId: WorksPostureId
+): GameState {
+  if (!isWorksPostureId(postureId) || !canUseWorksPosture(state)) return state;
+  if (state.worksPosture.selectedId === postureId) return state;
+  const def = WORKS_POSTURES[postureId];
+  return appendLog(
+    {
+      ...state,
+      worksPosture: {
+        selectedId: postureId,
+        changedAtCycle: state.cycle,
+        changeCount: state.worksPosture.changeCount + 1
+      }
+    },
+    "milestone",
+    `Works posture set: ${def.label}.`
+  );
+}
+
+export function clearWorksPosture(state: GameState): GameState {
+  if (!state.worksPosture.selectedId) return state;
+  return appendLog(
+    {
+      ...state,
+      worksPosture: {
+        selectedId: null,
+        changedAtCycle: state.cycle,
+        changeCount: state.worksPosture.changeCount + 1
+      }
+    },
+    "milestone",
+    "Works posture cleared."
+  );
+}
+
+export function getWorksPosturePreviews(state: GameState): WorksPosturePreview[] {
+  return WORKS_POSTURE_ORDER.map((id) => getWorksPosturePreview(state, id));
+}
+
+export function getWorksPosturePreview(
+  state: GameState,
+  postureId: WorksPostureId
+): WorksPosturePreview {
+  const def = WORKS_POSTURES[postureId];
+  const before = state;
+  const after = withWorksPostureForPreview(state, postureId);
+  const routeId = pickWorksPosturePreviewRouteId(state);
+  const route = ROUTES[routeId];
+  const beforeReward = formatRewardLine(routeRewardPreview(before, routeId));
+  const afterReward = formatRewardLine(routeRewardPreview(after, routeId));
+  const beforeDuration = route ? routeDurationMs(before, route) : 0;
+  const afterDuration = route ? routeDurationMs(after, route) : 0;
+  const beforeSlots =
+    WORKBENCH_ROUTE_CALIBRATION_CAPACITY + worksPostureWorkbenchSlotBonus(before);
+  const afterSlots =
+    WORKBENCH_ROUTE_CALIBRATION_CAPACITY + worksPostureWorkbenchSlotBonus(after);
+  const beforeRefineryRate = refineryRateMultiplier(before);
+  const afterRefineryRate = refineryRateMultiplier(after);
+  return {
+    id: postureId,
+    label: def.label,
+    shortLabel: def.shortLabel,
+    priority: def.priority,
+    selected: state.worksPosture.selectedId === postureId && canUseWorksPosture(state),
+    unlocked: canUseWorksPosture(state),
+    summary: def.summary,
+    history: worksPostureHistoryMetric(state, postureId),
+    effectText: worksPostureEffectText(after, postureId),
+    warning: worksPostureSelectionWarning(state, postureId),
+    changesNow: def.changesNow,
+    doesNotChange: def.doesNotChange,
+    deltas: [
+      {
+        label: `${route?.label ?? "Best route"} forecast`,
+        before: `${beforeReward} / ${formatShortDuration(beforeDuration)}`,
+        after: `${afterReward} / ${formatShortDuration(afterDuration)}`,
+        detail: "Counterfactual uses the same route preview and duration functions as dispatch."
+      },
+      {
+        label: "Workbench route slots",
+        before: `${beforeSlots} optional`,
+        after: `${afterSlots} optional`,
+        detail: "Applies only when a new route is launched."
+      },
+      {
+        label: "Refinery throughput",
+        before: `x${formatRate(beforeRefineryRate)}`,
+        after: `x${formatRate(afterRefineryRate)}`,
+        detail: "Applies before allocation, reserves, batch efficiency, and Light caps."
+      }
+    ]
+  };
+}
+
+function withWorksPostureForPreview(
+  state: GameState,
+  postureId: WorksPostureId
+): GameState {
+  return {
+    ...state,
+    worksPosture: {
+      ...state.worksPosture,
+      selectedId: postureId
+    }
+  };
+}
+
+function pickWorksPosturePreviewRouteId(state: GameState): string {
+  const startable = [...ROUTE_ORDER].reverse().find((id) => {
+    const route = ROUTES[id];
+    return Boolean(route && isRouteUnlocked(state, route));
+  });
+  return startable ?? "sump_dive";
+}
+
+function formatShortDuration(ms: number): string {
+  if (ms <= 0) return "0s";
+  if (ms < 60_000) return `${Math.round(ms / 1000)}s`;
+  return `${Math.round(ms / 60_000)}m`;
+}
+
+function formatRate(value: number): string {
+  return value.toFixed(2).replace(/0+$/, "").replace(/\.$/, "");
+}
+
 // ---------- Ascension ----------
 export function canAscend(state: GameState): boolean {
   return (
@@ -2465,6 +2672,7 @@ export function ascend(state: GameState): GameState {
       state.ascension.count + 1,
       gainedTurns
     ),
+    worksPosture: { ...state.worksPosture },
     rigs: state.rigs,
     settings: state.settings,
     log: trimLog([
@@ -3437,6 +3645,7 @@ export function applyQaState(id: string): GameState {
         loadoutIntent: null,
         directive: routeDirectiveSummary("survey"),
         readiness: null,
+        worksPosture: null,
         feedChains: []
       },
       activePanel: "ascend",
@@ -3551,12 +3760,53 @@ export function applyQaState(id: string): GameState {
         loadoutIntent: null,
         directive: routeDirectiveSummary("survey"),
         readiness: null,
+        worksPosture: null,
         feedChains: []
       },
       ascension: { count: 1, perks: { scrapBonus: 1 }, turns: 2 },
       cycle: 2,
       activePanel: "works",
       firstPrompts: { ...base.firstPrompts, routes: true, workshop: true }
+    };
+  }
+
+  if (id === "session7-posture") {
+    return {
+      ...base,
+      hasSeenTitle: true,
+      r: {
+        ...base.r,
+        scrap: 420,
+        power: 160,
+        light: 80,
+        charge: 140,
+        height: 110,
+        insight: 22,
+        cogs: 2
+      },
+      lifetime: {
+        ...base.lifetime,
+        routes: 7,
+        ascends: 1,
+        timePlayedMs: 18 * 60_000
+      },
+      completedRoutes: { sump_dive: 3, gear_stair: 3, riser_echo: 1 },
+      projects: { pumphouse_clock: true, coil_ledger: true, route_memory: true },
+      ascension: { count: 1, perks: { scrapBonus: 1 }, turns: 2 },
+      worksPosture: {
+        selectedId: "route_charter",
+        changedAtCycle: 2,
+        changeCount: 1
+      },
+      cycle: 2,
+      activePanel: "ascend",
+      firstPrompts: {
+        ...base.firstPrompts,
+        routes: true,
+        refinery: true,
+        workshop: true,
+        ascend: true
+      }
     };
   }
 

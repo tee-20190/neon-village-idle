@@ -128,11 +128,12 @@ export function createInitialWorkbenchState(): WorkbenchState {
 export function createRouteCalibration(
   routeId: string,
   t: number,
-  completedCount: number
+  completedCount: number,
+  slotCapacity = WORKBENCH_ROUTE_CALIBRATION_CAPACITY
 ): RouteCalibrationState {
   return {
     runId: `${routeId}:${Math.max(0, Math.floor(t))}:${completedCount + 1}`,
-    slotCapacity: WORKBENCH_ROUTE_CALIBRATION_CAPACITY,
+    slotCapacity,
     slotsUsed: 0,
     signals: createSignalsForRoute(routeId, t),
     sessions: [],

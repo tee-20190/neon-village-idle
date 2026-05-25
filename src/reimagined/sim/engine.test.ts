@@ -8,6 +8,7 @@ import {
   canAscend,
   canBuyUpgrade,
   canStartRoute,
+  clearWorksPosture,
   completePressureCalibration,
   completeRoute,
   defaultRng,
@@ -25,6 +26,7 @@ import {
   getNextAction,
   getNextActionTarget,
   getPanelReadinessCue,
+  getWorksPosturePreview,
   applyQaState,
   applyRouteLoadoutMemory,
   isRouteCardPruned,
@@ -36,6 +38,7 @@ import {
   saveRigFrame,
   saveLoadoutFrame,
   applyRigFrame,
+  selectWorksPosture,
   setRouteDirective,
   startRoute,
   shouldSurfaceRouteReturnNotice,
@@ -78,7 +81,7 @@ describe("WTA sim - initial state", () => {
     expect(s.fixers[0].name).toBe("Tib");
     expect(s.r.scrap).toBe(0);
     expect(s.hasSeenTitle).toBe(false);
-    expect(s.v).toBe(9);
+    expect(s.v).toBe(10);
     expect(s.cycle).toBe(1);
     expect(s.settings.reducedMotion).toBe(false);
     expect(s.rigs.inventoryIds).toContain("lanternGovernor");
@@ -331,6 +334,132 @@ function routeMemoryAscensionReadyState(): GameState {
     }
   };
 }
+
+function worksPostureReadyState(): GameState {
+  return {
+    ...initialState(),
+    hasSeenTitle: true,
+    r: {
+      ...initialState().r,
+      scrap: 1_000,
+      power: 500,
+      light: 200,
+      charge: 120,
+      height: 120,
+      insight: 24
+    },
+    lifetime: {
+      ...initialState().lifetime,
+      routes: 7,
+      ascends: 1,
+      timePlayedMs: 20 * 60_000
+    },
+    completedRoutes: { sump_dive: 3, gear_stair: 3, riser_echo: 1 },
+    projects: { pumphouse_clock: true, coil_ledger: true, route_memory: true },
+    ascension: { count: 1, perks: {}, turns: 2 },
+    cycle: 2
+  };
+}
+
+describe("Session 7 Works posture", () => {
+  it("selects, switches, and clears one reversible posture slot", () => {
+    const ready = worksPostureReadyState();
+    const selected = selectWorksPosture(ready, "route_charter");
+    const switched = selectWorksPosture(selected, "bench_steward");
+    const cleared = clearWorksPosture(switched);
+
+    expect(selectWorksPosture(initialState(), "route_charter").worksPosture.selectedId).toBeNull();
+    expect(selected.worksPosture.selectedId).toBe("route_charter");
+    expect(selected.worksPosture.changeCount).toBe(1);
+    expect(switched.worksPosture.selectedId).toBe("bench_steward");
+    expect(switched.worksPosture.changeCount).toBe(2);
+    expect(cleared.worksPosture.selectedId).toBeNull();
+    expect(cleared.worksPosture.changeCount).toBe(3);
+  });
+
+  it("previews and applies route-charter counterfactual route value", () => {
+    const ready = worksPostureReadyState();
+    const preview = getWorksPosturePreview(ready, "route_charter");
+    const selected = selectWorksPosture(ready, "route_charter");
+
+    expect(preview.deltas[0].label).toContain("Riser Echo Run");
+    expect(preview.deltas[0].before).not.toBe(preview.deltas[0].after);
+    expect(routeRewardPreview(selected, "riser_echo").charge ?? 0).toBeGreaterThan(
+      routeRewardPreview(ready, "riser_echo").charge ?? 0
+    );
+    expect(routeDurationMs(selected, ROUTES.riser_echo)).toBeLessThan(
+      routeDurationMs(ready, ROUTES.riser_echo)
+    );
+
+    const launched = startRoute(selected, "riser_echo");
+    const switched = selectWorksPosture(launched, "refinery_governor");
+    const returned = completeRoute(switched);
+
+    expect(launched.activeRoute?.worksPostureId).toBe("route_charter");
+    expect(returned.lastRouteReturn?.worksPosture?.label).toBe("Route Charter");
+    expect(getRouteReturnAutopsy(returned)?.contributions.map((item) => item.label)).toContain(
+      "Works posture"
+    );
+  });
+
+  it("applies bench and refinery postures to their exact existing surfaces", () => {
+    const ready = worksPostureReadyState();
+    const bench = startRoute(selectWorksPosture(ready, "bench_steward"), "gear_stair");
+    const refinery = selectWorksPosture(ready, "refinery_governor");
+    const baseBatch = getRefineryBatchPreview(ready, "scrap_to_power");
+    const postureBatch = getRefineryBatchPreview(refinery, "scrap_to_power");
+
+    expect(bench.activeRoute?.calibration.slotCapacity).toBe(6);
+    expect(refineryRateMultiplier(refinery)).toBeGreaterThan(refineryRateMultiplier(ready));
+    expect(postureBatch?.outputAmount ?? 0).toBeGreaterThan(baseBatch?.outputAmount ?? 0);
+  });
+
+  it("round-trips and migrates posture state through save/load", () => {
+    clearSave();
+    const selected = selectWorksPosture(worksPostureReadyState(), "refinery_governor");
+    saveState(selected);
+    const loaded = loadState();
+
+    expect(loaded?.worksPosture.selectedId).toBe("refinery_governor");
+    expect(loaded?.worksPosture.changeCount).toBe(1);
+
+    clearSave();
+    const legacy = {
+      ...initialState(),
+      v: 9,
+      r: { ...initialState().r, scrap: 88 }
+    } as Record<string, unknown>;
+    delete legacy.worksPosture;
+    localStorage.setItem("wta_combined_prototype_v2", JSON.stringify(legacy));
+
+    const migrated = loadState();
+    expect(migrated?.v).toBe(10);
+    expect(migrated?.worksPosture.selectedId).toBeNull();
+    clearSave();
+  });
+
+  it("does not create NextAction or tab urgency from informational posture state alone", () => {
+    const postureOnly: GameState = {
+      ...initialState(),
+      hasSeenTitle: true,
+      ascension: { count: 1, perks: {}, turns: 1 },
+      cycle: 2,
+      worksPosture: {
+        selectedId: "bench_steward",
+        changedAtCycle: 2,
+        changeCount: 1
+      }
+    };
+    const objective = getNextActionTarget(postureOnly);
+    const ascendCue = getPanelReadinessCue(postureOnly, "ascend", objective);
+    const routeCue = getPanelReadinessCue(postureOnly, "routes", objective);
+
+    expect(objective.priority).not.toBe("cogs");
+    expect(objective.targetId).not.toContain("posture");
+    expect(ascendCue.status).not.toBe("ready");
+    expect(routeCue.status).not.toBe("reward");
+  });
+});
 
 describe("routes and projects", () => {
   it("starts and completes a timed route with height, insight, and a first drop", () => {
@@ -1027,6 +1156,7 @@ describe("payoff truthfulness", () => {
           returnText: "Balanced survey kept the route on its standard payout table."
         },
         readiness: null,
+        worksPosture: null,
         feedChains: []
       }
     };
@@ -1125,7 +1255,7 @@ describe("save / load", () => {
     localStorage.setItem("wta_combined_prototype_v1", JSON.stringify(legacy));
     const loaded = loadState();
     expect(loaded).not.toBeNull();
-    expect(loaded!.v).toBe(9);
+    expect(loaded!.v).toBe(10);
     expect(loaded!.r.scrap).toBe(77);
     expect(loaded!.settings.sound).toBe(true);
     expect(loaded!.ascension.turns).toBe(0);
@@ -1147,7 +1277,7 @@ describe("save / load", () => {
     const loaded = loadState();
 
     expect(loaded).not.toBeNull();
-    expect(loaded!.v).toBe(9);
+    expect(loaded!.v).toBe(10);
     expect(loaded!.r.scrap).toBe(88);
     expect(loaded!.routeLoadoutMemory).toEqual({});
     expect(loaded!.infrastructure.bestRouteReturn).toBeNull();

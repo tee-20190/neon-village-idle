@@ -8,6 +8,7 @@ import {
   ROUTE_ORDER
 } from "./content";
 import { routeReserveBreakpointMultiplier } from "./routeBreakpoints";
+import { worksPostureRefineryRateBonus } from "./worksPosture";
 import type {
   CertifiedRouteReturnSnapshot,
   GameState,
@@ -290,7 +291,7 @@ export function getInfrastructureForecast(state: GameState): InfrastructureForec
 }
 
 export function refineryRateMultiplier(state: GameState): number {
-  return 1 + (state.upgrades.refinery_rate ?? 0) * 0.3;
+  return 1 + (state.upgrades.refinery_rate ?? 0) * 0.3 + worksPostureRefineryRateBonus(state);
 }
 
 export function effectiveLightCaps(state: GameState): { threshold: number; retain: number }[] {

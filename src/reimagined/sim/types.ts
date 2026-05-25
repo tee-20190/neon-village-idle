@@ -175,6 +175,24 @@ export interface RouteReadinessReturnSummary {
   useRule: string;
 }
 
+export type WorksPostureId =
+  | "route_charter"
+  | "bench_steward"
+  | "refinery_governor";
+
+export interface WorksPostureState {
+  selectedId: WorksPostureId | null;
+  changedAtCycle: number;
+  changeCount: number;
+}
+
+export interface WorksPostureReturnSummary {
+  id: WorksPostureId;
+  label: string;
+  effectText: string;
+  sourceMetric: string;
+}
+
 export interface RouteFeedChainDef {
   id: string;
   sourceRouteId: string;
@@ -424,6 +442,7 @@ export interface RouteCalibrationState {
 export interface ActiveRoute {
   routeId: string;
   directiveId: RouteDirectiveId;
+  worksPostureId: WorksPostureId | null;
   durationMs: number;
   msRemaining: number;
   calibration: RouteCalibrationState;
@@ -457,6 +476,7 @@ export interface RouteReturnSummary {
   loadoutIntent: RouteLoadoutSummary | null;
   directive: RouteDirectiveSummary;
   readiness: RouteReadinessReturnSummary | null;
+  worksPosture: WorksPostureReturnSummary | null;
   feedChains: RouteFeedChainSummary[];
 }
 
@@ -725,6 +745,7 @@ export interface GameState {
   lastRouteReturn: RouteReturnSummary | null;
   infrastructure: InfrastructureState;
   workbench: WorkbenchState;
+  worksPosture: WorksPostureState;
   // Refinery: per-recipe enabled flag and allocation 0..1 of its capacity
   refinery: Record<string, { enabled: boolean; allocation: number }>;
   // Light soft cap stage (recomputed)

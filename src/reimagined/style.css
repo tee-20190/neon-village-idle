@@ -1615,6 +1615,41 @@
 .wta-card.is-compact-contract {
   padding: 10px;
 }
+.wta-card-grid.is-posture-grid {
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+}
+.wta-card.is-posture {
+  min-width: 0;
+}
+.wta-card.is-posture-mini {
+  border-color: rgba(185, 168, 255, 0.3);
+  background: rgba(185, 168, 255, 0.045);
+}
+.wta-posture-deltas {
+  display: grid;
+  gap: 6px;
+}
+.wta-posture-deltas span {
+  display: grid;
+  gap: 2px;
+  padding: 7px;
+  border: 1px solid rgba(132, 247, 213, 0.16);
+  border-radius: var(--wta-radius-sm);
+  background: rgba(132, 247, 213, 0.035);
+  color: var(--wta-text-soft);
+  font-size: 12px;
+  line-height: 1.35;
+}
+.wta-posture-deltas strong {
+  color: var(--wta-mint);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.wta-posture-deltas small {
+  color: var(--wta-text-dim);
+  line-height: 1.3;
+}
 .wta-requirement-list {
   display: grid;
   gap: 6px;

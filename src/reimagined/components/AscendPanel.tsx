@@ -11,12 +11,16 @@ import {
   ascend,
   buyPerk,
   canAscend,
+  clearWorksPosture,
+  getWorksPosturePreviews,
+  selectWorksPosture,
   toggleAutoPatrol,
   togglePressure
 } from "../sim/engine";
 import { fmt } from "../format";
 import type { GameAction } from "../useGame";
 import { previewAscension } from "../sim/diagnostics";
+import type { WorksPostureId } from "../sim/types";
 
 interface Props {
   state: GameState;
@@ -33,6 +37,8 @@ export function AscendPanel({
 }: Props) {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const preview = previewAscension(state);
+  const posturePreviews = getWorksPosturePreviews(state);
+  const postureUnlocked = posturePreviews.some((item) => item.unlocked);
   const pending = preview.reward.cogs;
   const turns = preview.reward.turns;
   const canAsc = canAscend(state);
@@ -166,6 +172,80 @@ export function AscendPanel({
           </div>
         </section>
       )}
+
+      {postureUnlocked || state.worksPosture.selectedId ? (
+        <section className="wta-panel-section" data-region="works-posture">
+          <h2>Works Posture <span className="wta-pill">one slot</span></h2>
+          <p>
+            Pick one reversible next-cycle priority. It is free, switchable, and
+            does not spend Cogs, Charge, Light, or route memory.
+          </p>
+          <div className="wta-card-grid is-posture-grid">
+            {posturePreviews.map((item) => (
+              <div
+                key={item.id}
+                className={`wta-card is-posture ${item.selected ? "is-built" : "is-buildable"}`}
+                data-region={`works-posture-${item.id}`}
+              >
+                <div className="wta-card-row">
+                  <span className="wta-card-title">{item.label}</span>
+                  <span className={`wta-card-badge ${item.selected ? "is-ready" : ""}`}>
+                    {item.selected ? "Active" : item.priority}
+                  </span>
+                </div>
+                <div className="wta-card-desc">{item.summary}</div>
+                <div className="wta-card-meta">Effect: {item.effectText}</div>
+                <div className="wta-card-meta">
+                  Source: {item.history.label} {item.history.value}. Formula: {item.history.formula}
+                </div>
+                <div className="wta-posture-deltas" aria-label={`${item.label} deltas`}>
+                  {item.deltas.map((delta) => (
+                    <span key={delta.label}>
+                      <strong>{delta.label}</strong>
+                      {delta.before} -&gt; {delta.after}
+                      <small>{delta.detail}</small>
+                    </span>
+                  ))}
+                </div>
+                <details className="wta-solved-surface">
+                  <summary>What changes / what does not</summary>
+                  <div className="wta-contract-list">
+                    {item.changesNow.map((line) => (
+                      <span key={line}><strong>Changes</strong>{line}</span>
+                    ))}
+                    {item.doesNotChange.map((line) => (
+                      <span key={line}><strong>Does not</strong>{line}</span>
+                    ))}
+                  </div>
+                </details>
+                <div className="wta-card-meta">{item.warning}</div>
+                <div className="wta-card-row">
+                  {item.selected ? (
+                    <button
+                      type="button"
+                      className="wta-card-button"
+                      onClick={() => dispatch((s) => clearWorksPosture(s))}
+                    >
+                      Clear posture
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="wta-card-button"
+                      disabled={!item.unlocked}
+                      onClick={() =>
+                        dispatch((s) => selectWorksPosture(s, item.id as WorksPostureId))
+                      }
+                    >
+                      {state.worksPosture.selectedId ? "Switch posture" : "Select posture"}
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       <section className="wta-panel-section">
         <h2>Perks</h2>

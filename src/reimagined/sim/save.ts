@@ -3,6 +3,7 @@
 import { CURRENT_SCHEMA, initialState } from "./engine";
 import { createInitialInfrastructureState } from "./infrastructure";
 import { mergeRouteCalibration, mergeWorkbenchState } from "./workbench";
+import { WORKS_POSTURES, normalizeWorksPosture, isWorksPostureId } from "./worksPosture";
 import type {
   CertifiedRouteReturnSnapshot,
   GameState,
@@ -109,6 +110,7 @@ function migrate(raw: unknown): GameState | null {
     lastRouteReturn: migrateLastRouteReturn(data.lastRouteReturn),
     infrastructure: migrateInfrastructure(data.infrastructure),
     workbench: mergeWorkbenchState(data.workbench as Partial<GameState["workbench"]>),
+    worksPosture: normalizeWorksPosture(data.worksPosture),
     ascension: {
       ...fresh.ascension,
       ...((data.ascension as Partial<GameState["ascension"]>) ?? {}),
@@ -243,6 +245,9 @@ function migrateActiveRoute(raw: unknown): GameState["activeRoute"] {
     return {
       routeId: route.routeId,
       directiveId: migrateRouteDirectiveId(route.directiveId),
+      worksPostureId: isWorksPostureId(route.worksPostureId)
+        ? route.worksPostureId
+        : null,
       durationMs: route.durationMs,
       msRemaining: route.msRemaining,
       calibration: mergeRouteCalibration(route.calibration, route.routeId),
@@ -291,6 +296,23 @@ function migrateLastRouteReturn(raw: unknown): GameState["lastRouteReturn"] {
           : "Balanced survey kept the route on its standard payout table."
     },
     readiness: migrateRouteReadinessReturn(summary.readiness),
+    worksPosture: isWorksPostureId(summary.worksPosture?.id)
+      ? {
+          id: summary.worksPosture.id,
+          label:
+            typeof summary.worksPosture.label === "string"
+              ? summary.worksPosture.label
+              : WORKS_POSTURES[summary.worksPosture.id].label,
+          effectText:
+            typeof summary.worksPosture.effectText === "string"
+              ? summary.worksPosture.effectText
+              : "Works posture changed this route forecast.",
+          sourceMetric:
+            typeof summary.worksPosture.sourceMetric === "string"
+              ? summary.worksPosture.sourceMetric
+              : "Filed source metric"
+        }
+      : null,
     feedChains: Array.isArray(summary.feedChains)
       ? summary.feedChains.flatMap(migrateRouteFeedSummary)
       : []

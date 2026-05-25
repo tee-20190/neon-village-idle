@@ -7,6 +7,7 @@ import {
   getWorksDiagnostics,
   type PlanningHorizon
 } from "../sim/diagnostics";
+import { getWorksPosturePreview } from "../sim/engine";
 import { routeCostReducerBreakdown } from "../sim/infrastructure";
 
 interface Props {
@@ -23,6 +24,9 @@ export function StatsPanel({ state }: Props) {
   const routeCompression = routeCostReducerBreakdown(state);
   const works = getWorksDiagnostics(state);
   const plan = getPlannerRecommendation(state, horizon);
+  const posture = state.worksPosture.selectedId
+    ? getWorksPosturePreview(state, state.worksPosture.selectedId)
+    : null;
 
   return (
     <div className="wta-panel-body">
@@ -116,6 +120,19 @@ export function StatsPanel({ state }: Props) {
               </div>
             </div>
           ) : null}
+          <div className="wta-card">
+            <div className="wta-card-title">Works Posture</div>
+            <div className="wta-card-desc">
+              {posture
+                ? `${posture.label}: ${posture.effectText}`
+                : "Neutral. No route/workbench/refinery priority is selected."}
+            </div>
+            <div className="wta-card-meta">
+              {posture
+                ? `Source: ${posture.history.label} ${posture.history.value}; switch or clear from Major Expedition.`
+                : "Neutral posture creates no Next Action or tab badge."}
+            </div>
+          </div>
         </div>
       </section>
 

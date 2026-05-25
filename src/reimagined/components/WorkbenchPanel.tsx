@@ -5,6 +5,7 @@ import {
   chooseWorkbenchMemory,
   completeWorkbenchCalibration,
   formatRewardLine,
+  getWorksPosturePreview,
   toggleWorkbenchAutomation,
   toggleWorkbenchAutomationRule
 } from "../sim/engine";
@@ -196,6 +197,7 @@ export function WorkbenchPanel({
         </div>
 
         <aside className="wta-workbench-side">
+          <PostureStatusCard state={state} />
           <OperatorCard state={state} />
           <MemoryChoiceCard state={state} dispatch={dispatch} />
           <AutomationCard state={state} dispatch={dispatch} />
@@ -203,6 +205,25 @@ export function WorkbenchPanel({
           <WorkbenchLedger state={state} />
         </aside>
       </section>
+    </div>
+  );
+}
+
+function PostureStatusCard({ state }: { state: GameState }) {
+  const postureId = state.worksPosture.selectedId;
+  if (!postureId) return null;
+  const preview = getWorksPosturePreview(state, postureId);
+  return (
+    <div className="wta-card is-posture-mini">
+      <div className="wta-card-row">
+        <span className="wta-card-title">Works posture</span>
+        <span className="wta-card-meta">{preview.label}</span>
+      </div>
+      <div className="wta-card-desc">{preview.effectText}</div>
+      <div className="wta-card-meta">
+        Workbench slots now: {preview.deltas[1]?.after ?? "unchanged"}
+      </div>
+      <div className="wta-card-meta">Switch or clear it from Major Expedition.</div>
     </div>
   );
 }

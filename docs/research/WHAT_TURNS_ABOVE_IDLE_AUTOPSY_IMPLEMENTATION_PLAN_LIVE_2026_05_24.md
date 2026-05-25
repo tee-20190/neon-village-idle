@@ -1778,12 +1778,32 @@ slice notes if the plan changed.
     highest local gap.
   - Stop if preservation removes the reset's decision value.
 
-- [ ] Session 7 - Doctrine / Works specialization draft.
+- [x] Session 7 - Doctrine / Works specialization draft.
   - Covers: AD-1, RG-1, RG-2, EVO-1, SLS-3, TRM-4 follow-up, ADV-4.
   - Player result: after enough proof, the player can choose a reversible
     next-cycle posture that changes route/workbench/refinery priorities.
   - Scope: tiny slot budget, explicit delta preview, humane retune, bounded
     history-stat formulas, and safe-spend warnings.
+  - Behavior 2026-05-25: Works Posture is now one free, reversible slot unlocked
+    after the first Major Expedition. Route Charter, Bench Steward, and Refinery
+    Governor preview exact route, Workbench-slot, and refinery-throughput deltas
+    before selection, attribute their bounded formulas to existing history
+    stats, carry through saves and Major Expedition reset, and can be switched
+    or cleared without spending Cogs, Charge, Light, route memory, or permanent
+    resources. Route launches snapshot the active posture so later switching
+    does not rewrite an in-flight dispatch.
+  - Proof landed: targeted sim tests cover selection, switching, clearing,
+    save/load migration/defaults, route/workbench/refinery counterfactual
+    deltas, active-route posture snapshots, and no false-positive NextAction/tab
+    urgency from informational posture state. Targeted component tests cover the
+    preview/readability surface, selected-state clarity, undo/switch copy, and
+    Workbench/Refinery/Stats attribution. Full `npm.cmd run test`,
+    `npm.cmd run build`, `npm.cmd run visual:qa:reimagined`, and in-app browser
+    desktop plus 390x844 mobile proof passed.
+  - Completion note: Session 7 is checked off for a bounded posture layer only.
+    Do not expand it into a doctrine board, anomaly window, or irreversible
+    build rail without fresh playtest evidence that this tiny slot is readable
+    and useful.
   - Stop if doctrine choices require an external guide or create dead runs.
 
 - [ ] Session 8 - Long-horizon permanent rails and overflow.
@@ -1815,11 +1835,11 @@ slice notes if the plan changed.
 
 | Status | Slices |
 |---|---|
-| Done | Session 0: ADV-1, ADV-2, CCK-3, EVO-2, FAPI-4, ICM-1, ICM-4, IDR-4, LBR-1, LBR-2, SLS-4, TAP-4, TRM-4; Session 1: SLS-2, ADV-1 follow-up, AD-3, EVO-4; Session 2: ICM-2, FAPI-3, IDR-2, RG-3 template subset; Session 3: TAP-3, ADV-3, AD-4, TRM-3, LBR-4; Session 4: NGU-2, FAPI-2, LBR-3, ICM-3, CTS-2; Session 5: TRM-1, TRM-2, AD-2, ICM-1 follow-up, CTS-3 for the current route/project roster; Session 6: FAPI-1, EVO-2 follow-up, ADV-2 follow-up, CTS-2 follow-up |
-| Partial on `main` | None for Sessions 0-6. Future route families, Workshop stations, or preservation tiers should reopen equivalent coverage when they are added. |
-| Next | Session 7 doctrine / Works specialization draft: AD-1, RG-1, RG-2, EVO-1, SLS-3, TRM-4 follow-up, ADV-4 |
-| Queued after Session 7 | Session 8: NGU-3, NGU-4, CCK-2, IDR-1, RG-4 |
-| Later | Session 9: SLS-1, TAP-1, TAP-2, CCK-1, EVO-3, IDR-3, CTS-4; Session 10: NGU-1 remaining wording, CTS-1, LBR-4 follow-up, UI Blueprint density controls, save/export trust |
+| Done | Session 0: ADV-1, ADV-2, CCK-3, EVO-2, FAPI-4, ICM-1, ICM-4, IDR-4, LBR-1, LBR-2, SLS-4, TAP-4, TRM-4; Session 1: SLS-2, ADV-1 follow-up, AD-3, EVO-4; Session 2: ICM-2, FAPI-3, IDR-2, RG-3 template subset; Session 3: TAP-3, ADV-3, AD-4, TRM-3, LBR-4; Session 4: NGU-2, FAPI-2, LBR-3, ICM-3, CTS-2; Session 5: TRM-1, TRM-2, AD-2, ICM-1 follow-up, CTS-3 for the current route/project roster; Session 6: FAPI-1, EVO-2 follow-up, ADV-2 follow-up, CTS-2 follow-up; Session 7: AD-1, RG-1, RG-2, EVO-1, SLS-3, TRM-4 follow-up, ADV-4 |
+| Partial on `main` | None for Sessions 0-7. Future route families, Workshop stations, preservation tiers, or posture layers should reopen equivalent coverage when they are added. |
+| Next | Session 8 long-horizon permanent rails and overflow: NGU-3, NGU-4, CCK-2, IDR-1, RG-4 |
+| Queued after Session 8 | Session 9: SLS-1, TAP-1, TAP-2, CCK-1, EVO-3, IDR-3, CTS-4 |
+| Later | Session 10: NGU-1 remaining wording, CTS-1, LBR-4 follow-up, UI Blueprint density controls, save/export trust |
 | Rejected / guardrail only | Daily claims, ad pressure, paid relief, fake randomness, hidden odds, calendar FOMO, guide-required progression, backend sprawl, live ops habits, combat drift |
 
 Each promoted slice should include:
@@ -2995,19 +3015,17 @@ not exist.
 
 ## Current Next Step
 
-Session 6 is now checked off on current `main` for one bounded Route Memory
-preservation tier: Major Expedition keeps the best certified route return as
-machine infrastructure, previews kept/reset/converted/newly-easier/post-reset
-proof rows, and shows Machine Remembers evidence after reset without stale
-Route tab or NextAction urgency.
+Sessions 0-7 are now checked off on current `main`. Session 7 added one bounded
+Works Posture slot after the first Major Expedition: the player can preview,
+select, switch, or clear a route/workbench/refinery priority without spending
+resources, creating tab/NextAction urgency, or committing to a guide-required
+build.
 
-The next local pass should move to Session 7 doctrine / Works specialization
-only if fresh playtest evidence says the post-Session-6 reset loop is readable
-enough to support a tiny reversible posture choice. Otherwise, do a narrow
-first-cycle feel/readability repair against the freshest surrogate or human
-friction.
+The next local pass should move to Session 8 long-horizon permanent rails and
+overflow only if fresh playtest evidence says the post-Session-7 posture layer
+is readable enough to support one capped durable rail. Otherwise, do a narrow
+feel/readability repair against the freshest surrogate or human friction.
 
-Hold deterministic anomaly windows, manual overclock, and new long-horizon
-rails until the Session 6 preservation loop is played. They are higher risk
-because they change attention, pacing, or reset strategy rather than only
-explaining what the machine remembers.
+Hold deterministic anomaly windows and manual overclock until Session 9 at the
+earliest. They are higher risk because they change attention, pacing, or reset
+strategy rather than only extending durable proof.

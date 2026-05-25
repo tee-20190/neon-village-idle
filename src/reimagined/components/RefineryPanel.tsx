@@ -1,6 +1,8 @@
 import type { GameState } from "../sim/types";
 import { RECIPES, RECIPE_ORDER } from "../sim/content";
 import {
+  getWorksPosturePreview,
+  refineryRateMultiplier,
   runRefineryBatch,
   setRecipeAllocation,
   toggleAutoRefinery,
@@ -43,6 +45,20 @@ export function RefineryPanel({
             {state.automation.autoRefinery ? "Max Rate - ON" : "Max Rate - OFF"}
           </button>
         )}
+        {state.worksPosture.selectedId ? (
+          <div className="wta-card is-posture-mini">
+            <div className="wta-card-row">
+              <span className="wta-card-title">Works posture</span>
+              <span className="wta-card-meta">
+                x{refineryRateMultiplier(state).toFixed(2).replace(/0+$/, "").replace(/\.$/, "")}
+              </span>
+            </div>
+            <div className="wta-card-desc">
+              {getWorksPosturePreview(state, state.worksPosture.selectedId).effectText}
+            </div>
+            <div className="wta-card-meta">Clear or switch it from Major Expedition.</div>
+          </div>
+        ) : null}
       </section>
 
       <section className="wta-panel-section">
