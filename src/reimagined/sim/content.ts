@@ -8,6 +8,7 @@ import type {
   RefineryRecipe,
   RigId,
   RigItem,
+  RouteBreakpointDef,
   RouteDef,
   ToolId,
   TokenId,
@@ -314,6 +315,53 @@ export const ROUTES: Record<string, RouteDef> = {
 };
 
 export const ROUTE_ORDER: string[] = ["sump_dive", "gear_stair", "riser_echo"];
+
+export const ROUTE_BREAKPOINTS: RouteBreakpointDef[] = [
+  {
+    id: "sump_light_filter",
+    routeId: "sump_dive",
+    kind: "routeReturns",
+    threshold: 2,
+    label: "Sump Light Filter",
+    beforeText: "Sump returns carry scrap, power, Height, and Insight only.",
+    afterText: "Future Sump returns also bring a small Light sample.",
+    effectText: "+2 Light on future Sump Salvage Dive returns.",
+    effect: { type: "addRouteReward", resource: "light", amount: 2 }
+  },
+  {
+    id: "gear_stair_switchbacks",
+    routeId: "gear_stair",
+    kind: "routeReturns",
+    threshold: 2,
+    label: "Mapped Gear Switchbacks",
+    beforeText: "Gear Stair Survey uses the full exposed-stair timer.",
+    afterText: "Future Gear Stair Surveys follow mapped switchbacks.",
+    effectText: "Gear Stair Survey route time is 12% shorter.",
+    effect: { type: "routeDurationMultiplier", multiplier: 0.88 }
+  },
+  {
+    id: "riser_echo_baffle",
+    routeId: "riser_echo",
+    kind: "routeReturns",
+    threshold: 2,
+    label: "Riser Echo Baffle",
+    beforeText: "Riser Echo returns carry raw Charge, Height, and Insight.",
+    afterText: "Future Riser Echo returns bleed stabilized Light back to the Works.",
+    effectText: "+4 Light on future Riser Echo Run returns.",
+    effect: { type: "addRouteReward", resource: "light", amount: 4 }
+  },
+  {
+    id: "route_memory_refinery_reserve",
+    routeId: null,
+    kind: "routeMemory",
+    threshold: 4,
+    label: "Route Memory: Two-Launch Reserve",
+    beforeText: "Route Loop protects one launch cost from Max Rate refinery.",
+    afterText: "Route Loop protects two launch costs before refining Power or Light.",
+    effectText: "Auto-refinery keeps twice the selected route launch reserve.",
+    effect: { type: "routeReserveMultiplier", multiplier: 2 }
+  }
+];
 
 export const PROJECTS: Record<string, ProjectDef> = {
   pumphouse_clock: {

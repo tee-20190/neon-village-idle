@@ -224,8 +224,29 @@ describe("first-cycle cleanup truthfulness", () => {
 
     expect(screen.getAllByText("Export").length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Forecast:/).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Gear Stair Survey unlock/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Sump Light Filter/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Now").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Breakpoint").length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Future Sump returns also bring a small Light sample/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Bottleneck:/).length).toBeGreaterThan(0);
+  });
+
+  it("shows route-memory breakpoint text after per-route breakpoints are filed", () => {
+    render(
+      <RoutePanel
+        state={{
+          ...initialState(),
+          r: { ...initialState().r, scrap: 120, power: 30 },
+          completedRoutes: { sump_dive: 3 },
+          projects: { ...initialState().projects, coil_ledger: true }
+        }}
+        dispatch={vi.fn()}
+      />
+    );
+
+    expect(screen.getAllByText(/Route Memory: Two-Launch Reserve/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/protects one launch cost/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/protects two launch costs/).length).toBeGreaterThan(0);
   });
 
   it("clears a reviewed route-return summary from sim state", () => {

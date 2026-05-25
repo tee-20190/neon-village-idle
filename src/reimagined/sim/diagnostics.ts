@@ -21,6 +21,10 @@ import {
   routeRewardPreview,
   startRoute
 } from "./engine";
+import {
+  nextRouteBreakpointForRoute,
+  routeBreakpointsCrossedByReturn
+} from "./routeBreakpoints";
 import type { GameState, ResourceId, Resources, RouteDef } from "./types";
 
 export type PlanningHorizon = "short" | "overnight" | "climb";
@@ -42,6 +46,9 @@ export interface RouteThresholdForecast {
   progress: number;
   forecastProgress: number;
   note: string;
+  beforeText?: string;
+  afterText?: string;
+  effectText?: string;
 }
 
 export interface RouteForecast {
@@ -208,6 +215,13 @@ export function getRouteReturnAutopsy(state: GameState): RouteReturnAutopsy | nu
     label: "Route memory",
     detail: `${summary.completedCount} ${summary.routeLabel} return${summary.completedCount === 1 ? "" : "s"} filed this run.`
   });
+
+  for (const breakpoint of routeBreakpointsCrossedByReturn(state, summary.routeId)) {
+    contributions.push({
+      label: "Breakpoint unlocked",
+      detail: `${breakpoint.label}: ${breakpoint.effectText}`
+    });
+  }
 
   return {
     headline: `${summary.routeLabel} landed ${formatRewardLine(summary.reward)}.`,
@@ -417,6 +431,27 @@ function pickRouteThreshold(
 ): RouteThresholdForecast {
   const candidates: (RouteThresholdForecast & { priority: number })[] = [];
   const currentReturns = state.completedRoutes[route.id] ?? 0;
+  const nextBreakpoint = nextRouteBreakpointForRoute(state, route.id);
+  if (nextBreakpoint) {
+    candidates.push(withPriority(
+      {
+        label: nextBreakpoint.label,
+        resource: "returns",
+        current: nextBreakpoint.current,
+        target: nextBreakpoint.target,
+        after: nextBreakpoint.after,
+        progress: nextBreakpoint.progress,
+        forecastProgress: nextBreakpoint.forecastProgress,
+        beforeText: nextBreakpoint.beforeText,
+        afterText: nextBreakpoint.afterText,
+        effectText: nextBreakpoint.effectText,
+        note: nextBreakpoint.after >= nextBreakpoint.target
+          ? `${nextBreakpoint.label} unlocks after this return: ${nextBreakpoint.effectText}`
+          : `${nextBreakpoint.label}: ${nextBreakpoint.after} / ${nextBreakpoint.target} filed after this return; ${nextBreakpoint.effectText}`
+      },
+      0
+    ));
+  }
 
   for (const id of ROUTE_ORDER) {
     const target = ROUTES[id];

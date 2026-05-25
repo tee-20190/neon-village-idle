@@ -119,6 +119,35 @@ export interface RouteDef {
   firstRig?: RigId;
 }
 
+export type RouteBreakpointKind = "routeReturns" | "routeMemory";
+
+export type RouteBreakpointEffect =
+  | {
+      type: "addRouteReward";
+      resource: ResourceId;
+      amount: number;
+    }
+  | {
+      type: "routeDurationMultiplier";
+      multiplier: number;
+    }
+  | {
+      type: "routeReserveMultiplier";
+      multiplier: number;
+    };
+
+export interface RouteBreakpointDef {
+  id: string;
+  routeId: string | null;
+  kind: RouteBreakpointKind;
+  threshold: number;
+  label: string;
+  beforeText: string;
+  afterText: string;
+  effectText: string;
+  effect: RouteBreakpointEffect;
+}
+
 export interface EquipmentSeed {
   kind: EquipmentKind;
   defId: ToolId | ModId | TokenId;

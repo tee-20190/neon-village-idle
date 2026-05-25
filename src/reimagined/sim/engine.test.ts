@@ -25,6 +25,8 @@ import {
   getNextAction,
   getNextActionTarget,
   applyQaState,
+  routeDurationMs,
+  routeRewardPreview,
   saveRigFrame,
   saveLoadoutFrame,
   applyRigFrame,
@@ -45,7 +47,8 @@ import {
   ASCEND_CHARGE_THRESHOLD,
   ASCEND_HEIGHT_THRESHOLD,
   ASCEND_INSIGHT_THRESHOLD,
-  JOBS
+  JOBS,
+  ROUTES
 } from "./content";
 import type { Equipment } from "./types";
 
@@ -231,8 +234,87 @@ describe("routes and projects", () => {
     expect(forecast.expectedReward.insight).toBeCloseTo(
       s.lastRouteReturn?.reward.insight ?? 0
     );
-    expect(forecast.nextThreshold.label).toContain("Gear Stair");
-    expect(forecast.bottleneck).toContain("reaches");
+    expect(forecast.nextThreshold.label).toBe("Sump Light Filter");
+    expect(forecast.nextThreshold.beforeText).toContain("Height, and Insight only");
+    expect(forecast.bottleneck).toContain("Sump Light Filter");
+  });
+
+  it("unlocks route-return breakpoints that change future route rewards", () => {
+    const routeReady = {
+      ...initialState(),
+      r: { ...initialState().r, scrap: 120, power: 24 }
+    };
+    const beforeThreshold = {
+      ...routeReady,
+      completedRoutes: { sump_dive: 1 }
+    };
+    const atThreshold = {
+      ...routeReady,
+      completedRoutes: { sump_dive: 2 }
+    };
+
+    const before = completeRoute(startRoute(beforeThreshold, "sump_dive"));
+    const after = completeRoute(startRoute(atThreshold, "sump_dive"));
+
+    expect(before.lastRouteReturn?.reward.light ?? 0).toBe(0);
+    expect(getRouteReturnAutopsy(before)?.contributions.map((item) => item.label)).toContain(
+      "Breakpoint unlocked"
+    );
+    expect(
+      getRouteReturnAutopsy(before)?.contributions.some((item) =>
+        item.detail.includes("Sump Light Filter")
+      )
+    ).toBe(true);
+    expect(routeRewardPreview(atThreshold, "sump_dive").light).toBe(2);
+    expect(after.lastRouteReturn?.reward.light).toBe(2);
+  });
+
+  it("unlocks route-return breakpoints that change future route duration", () => {
+    const routeReady = {
+      ...initialState(),
+      r: { ...initialState().r, scrap: 140, power: 40, height: 20 }
+    };
+    const beforeThreshold = {
+      ...routeReady,
+      completedRoutes: { gear_stair: 1 }
+    };
+    const atThreshold = {
+      ...routeReady,
+      completedRoutes: { gear_stair: 2 }
+    };
+
+    expect(routeDurationMs(atThreshold, ROUTES.gear_stair)).toBeLessThan(
+      routeDurationMs(beforeThreshold, ROUTES.gear_stair)
+    );
+  });
+
+  it("unlocks route-memory breakpoints that change auto-refinery reserve behavior", () => {
+    const base = {
+      ...initialState(),
+      r: { ...initialState().r, scrap: 100, power: 9 },
+      projects: { ...initialState().projects, coil_ledger: true },
+      automation: {
+        ...initialState().automation,
+        autoRoutes: true,
+        preferredRouteId: "sump_dive"
+      },
+      refinery: {
+        ...initialState().refinery,
+        power_to_light: { enabled: true, allocation: 1 }
+      }
+    };
+    const beforeThreshold = tick(
+      { ...base, completedRoutes: { sump_dive: 3 } },
+      1000
+    );
+    const atThreshold = tick(
+      { ...base, completedRoutes: { sump_dive: 4 } },
+      1000
+    );
+
+    expect(atThreshold.r.power).toBeGreaterThan(beforeThreshold.r.power);
+    expect(atThreshold.r.light).toBeLessThan(beforeThreshold.r.light);
+    expect(atThreshold.activeRoute?.routeId).toBe("sump_dive");
   });
 
   it("lets the Workbench pressure stabilizer apply a capped route-local speed reward", () => {

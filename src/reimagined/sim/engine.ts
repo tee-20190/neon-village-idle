@@ -46,6 +46,11 @@ import {
   updateAtlasTiers,
   WORKBENCH_REWARD_CAPS
 } from "./workbench";
+import {
+  routeDurationBreakpointMultiplier,
+  routeReserveBreakpointMultiplier,
+  routeRewardBreakpointPatch
+} from "./routeBreakpoints";
 import type { CalibrationInput } from "./workbench";
 import type {
   AscensionTrait,
@@ -749,7 +754,8 @@ function routeReserveForAutomation(state: GameState): Partial<Resources> {
   if (!state.automation.autoRoutes || !state.projects.coil_ledger || state.activeRoute) {
     return {};
   }
-  return selectAutomatedRoute(state, false)?.cost ?? {};
+  const route = selectAutomatedRoute(state, false);
+  return route ? scaleResourcePatch(route.cost, routeReserveBreakpointMultiplier(state)) : {};
 }
 
 function aggregateLightMult(state: GameState): number {
@@ -910,7 +916,13 @@ export function isRouteUnlocked(state: GameState, route: RouteDef): boolean {
 }
 
 export function routeDurationMs(state: GameState, route: RouteDef): number {
-  return Math.max(4_000, Math.round(route.durationMs / routeSpeedMultiplier(state)));
+  return Math.max(
+    4_000,
+    Math.round(
+      (route.durationMs * routeDurationBreakpointMultiplier(state, route.id)) /
+        routeSpeedMultiplier(state)
+    )
+  );
 }
 
 export function routeRewardPreview(
@@ -921,7 +933,10 @@ export function routeRewardPreview(
   if (!route) return {};
   const calibration =
     state.activeRoute?.routeId === routeId ? state.activeRoute.calibration : null;
-  return scaleRouteReward(state, route.reward, calibration);
+  return addRewardPatch(
+    scaleRouteReward(state, route.reward, calibration),
+    routeRewardBreakpointPatch(state, routeId)
+  );
 }
 
 export function startRoute(state: GameState, routeId: string): GameState {
@@ -966,7 +981,10 @@ export function completeRoute(state: GameState): GameState {
 
   const calibrationState = state.activeRoute.calibration;
   const calibration = summarizeRouteCalibration(calibrationState);
-  const reward = scaleRouteReward(state, route.reward, calibrationState);
+  const reward = addRewardPatch(
+    scaleRouteReward(state, route.reward, calibrationState),
+    routeRewardBreakpointPatch(state, route.id)
+  );
   const firstClear = (state.completedRoutes[route.id] ?? 0) === 0;
   const foundEquipment = firstClear && route.firstDrop
     ? makeSeededEquipment(route.firstDrop, route.id)
@@ -1453,6 +1471,32 @@ function scaleRouteReward(
     insight: reward.insight ? reward.insight * routeMult * haulMult : undefined,
     cogs: reward.cogs
   };
+}
+
+function addRewardPatch(
+  reward: Partial<Resources>,
+  patch: Partial<Resources>
+): Partial<Resources> {
+  const next: Partial<Resources> = { ...reward };
+  for (const [resource, amount] of Object.entries(patch)) {
+    if (!amount) continue;
+    const id = resource as ResourceId;
+    next[id] = (next[id] ?? 0) + amount;
+  }
+  return next;
+}
+
+function scaleResourcePatch(
+  patch: Partial<Resources>,
+  multiplier: number
+): Partial<Resources> {
+  if (multiplier === 1) return patch;
+  const next: Partial<Resources> = {};
+  for (const [resource, amount] of Object.entries(patch)) {
+    if (!amount) continue;
+    next[resource as ResourceId] = amount * multiplier;
+  }
+  return next;
 }
 
 function makeSeededEquipment(seed: EquipmentSeed, routeId: string): Equipment {

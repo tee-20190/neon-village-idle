@@ -424,6 +424,18 @@ function RouteForecastBlock({ forecast }: { forecast: RouteForecast }) {
           <span style={{ width: `${progressPct}%` }} />
         </div>
         <div className="wta-card-meta">{threshold.note}</div>
+        {threshold.beforeText && threshold.afterText ? (
+          <div className="wta-breakpoint-copy">
+            <span>
+              <strong>Now</strong>
+              {threshold.beforeText}
+            </span>
+            <span>
+              <strong>Breakpoint</strong>
+              {threshold.afterText}
+            </span>
+          </div>
+        ) : null}
       </div>
     </div>
   );

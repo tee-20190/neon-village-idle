@@ -1087,6 +1087,29 @@
   background: rgba(132, 247, 213, 0.45);
   border-right: 1px solid rgba(132, 247, 213, 0.9);
 }
+.wta-breakpoint-copy {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.wta-breakpoint-copy span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding: 6px;
+  border: 1px solid rgba(185, 168, 255, 0.16);
+  border-radius: var(--wta-radius-sm);
+  color: var(--wta-text-soft);
+  font-size: 11px;
+  line-height: 1.35;
+  background: rgba(185, 168, 255, 0.035);
+}
+.wta-breakpoint-copy strong {
+  color: var(--wta-text-dim);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
 .wta-autopsy {
   display: grid;
   gap: 8px;
@@ -2471,6 +2494,7 @@
   .wta-impact-grid,
   .wta-mastery-grid,
   .wta-route-district,
+  .wta-breakpoint-copy,
   .wta-contract-grid,
   .wta-confirm-ledger {
     grid-template-columns: 1fr;

@@ -1551,13 +1551,43 @@ slice notes if the plan changed.
   - Visual proof 2026-05-25: `npm.cmd run visual:qa:reimagined` passed with 55
     captures, 0 errors, 0 warnings, 0 console errors, and 0 page errors.
 
-- [ ] Session 1 - Route breakpoint unlocks.
+- [x] Session 1 - Route breakpoint unlocks.
+  - Status: implemented and source-verified on current `main`, 2026-05-25.
   - Covers: SLS-2, ADV-1 follow-up, AD-3, EVO-4.
   - Player result: route rows name the next real behavior-changing breakpoint,
     not just generic affordability.
   - Scope: route-return thresholds, route memory thresholds, before/after text,
     and tests proving the threshold changes simulator behavior.
   - Stop if breakpoints are only disguised multipliers.
+  - Files changed: `src/reimagined/sim/routeBreakpoints.ts`,
+    `src/reimagined/sim/content.ts`, `src/reimagined/sim/types.ts`,
+    `src/reimagined/sim/engine.ts`, `src/reimagined/sim/diagnostics.ts`,
+    `src/reimagined/components/RoutePanel.tsx`, `src/reimagined/style.css`,
+    `src/reimagined/sim/engine.test.ts`,
+    `src/reimagined/components/firstCycleCleanup.test.tsx`, and this roadmap.
+  - Behavior 2026-05-25: route-return breakpoints now unlock future behavior:
+    Sump returns add Light after the Sump Light Filter, Gear Stair runs shorten
+    after mapped switchbacks, Riser Echo can later add Light, and a Coil
+    Ledger-backed Route Memory threshold doubles the auto-refinery launch
+    reserve. Route rows show current-vs-breakpoint text for the next real
+    breakpoint.
+  - Proof 2026-05-25: targeted breakpoint sim test passed, 3 tests; targeted
+    breakpoint component test passed, 1 test; touched sim file passed, 49
+    tests; touched component file passed, 26 tests; `npm.cmd run test` passed,
+    104 files / 801 tests; `npm.cmd run build` passed.
+  - Browser proof 2026-05-25: in-app browser at
+    `http://127.0.0.1:5173/?qaState=route-returned` showed the Sump Light
+    Filter row before the breakpoint, including current and breakpoint text,
+    no console warnings/errors, one `#root`, and no horizontal overflow.
+    In-app browser at `?qaState=ascension-ready`, after opening Routes, showed
+    the post-Sump-breakpoint forecast including Light, no Sump Light Filter as
+    the next threshold, and Gear Stair's next mapped-switchback breakpoint.
+    Mobile Playwright proof at 390x844 showed the same before/after route-row
+    assertions with no console/page errors and no horizontal overflow. A
+    saved-state browser proof showed Route Memory: Two-Launch Reserve and its
+    one-launch/two-launch text on route rows.
+  - Visual proof 2026-05-25: `npm.cmd run visual:qa:reimagined` passed with 55
+    captures, 0 errors, 0 warnings, 0 console errors, and 0 page errors.
 
 - [ ] Session 2 - Per-route loadout memory and intent save/apply.
   - Covers: ICM-2, FAPI-3, IDR-2, RG-3 template subset.
@@ -1636,9 +1666,9 @@ slice notes if the plan changed.
 
 | Status | Slices |
 |---|---|
-| Done | Session 0: ADV-1, ADV-2, CCK-3, EVO-2, FAPI-4, ICM-1, ICM-4, IDR-4, LBR-1, LBR-2, SLS-4, TAP-4, TRM-4 |
-| Next | Session 1: SLS-2, ADV-1 follow-up, AD-3, EVO-4 |
-| Queued after Session 1 | Session 2: ICM-2, FAPI-3, IDR-2, RG-3 template subset |
+| Done | Session 0: ADV-1, ADV-2, CCK-3, EVO-2, FAPI-4, ICM-1, ICM-4, IDR-4, LBR-1, LBR-2, SLS-4, TAP-4, TRM-4; Session 1: SLS-2, ADV-1 follow-up, AD-3, EVO-4 |
+| Next | Session 2: ICM-2, FAPI-3, IDR-2, RG-3 template subset |
+| Queued after Session 2 | Session 3: TAP-3, ADV-3, AD-4, TRM-3, LBR-4 |
 | Later | NGU-1, NGU-2, NGU-3, NGU-4, CCK-1, CCK-2, FAPI-1, FAPI-2, AD-1, AD-2, AD-4, CTS-1, CTS-2, CTS-3, CTS-4, LBR-3, LBR-4, RG-1, RG-2, RG-4, EVO-1, EVO-3, ADV-3, ADV-4, TAP-1, TAP-2, TAP-3, TRM-1, TRM-2, TRM-3, ICM-3, SLS-1, SLS-3, IDR-1, IDR-3 |
 | Rejected / guardrail only | Daily claims, ad pressure, paid relief, fake randomness, hidden odds, calendar FOMO, guide-required progression, backend sprawl, live ops habits, combat drift |
 
@@ -2797,16 +2827,8 @@ not exist.
 
 ## Current Next Step
 
-Session 0 is implemented and verified on current `main`. The next local pass is
-Session 1 - Route breakpoint unlocks:
-
-- SLS-2 / ADV-1 follow-up / AD-3 / EVO-4: route rows should name the next real
-  behavior-changing breakpoint, not just generic affordability.
-- Scope: route-return thresholds, route memory thresholds, before/after text,
-  and tests proving the threshold changes simulator behavior.
-- Stop if breakpoints are only disguised multipliers.
-
-Next highest-value local pass after Session 1 is implemented and played:
+Session 1 is implemented and verified on current `main`. The next local pass is
+Session 2 - per-route loadout memory and intent save/apply:
 
 - Session 2 per-route loadout memory if repeated setup is still the main
   friction; or
@@ -2814,6 +2836,6 @@ Next highest-value local pass after Session 1 is implemented and played:
   breakpoint pass.
 
 Hold deterministic anomaly windows, manual overclock, doctrine boards, and new
-long-horizon rails until the Session 1/2 route-depth passes are played. They
+long-horizon rails until the Session 2 route-depth pass is played. They
 are higher risk because they change attention, pacing, or reset strategy rather
 than only explaining the machine.
