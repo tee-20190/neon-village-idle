@@ -568,6 +568,7 @@ export interface WorkbenchState {
   };
   automation: {
     enabled: boolean;
+    lastRun: string | null;
     presets: WorkbenchPreset[];
     rules: WorkbenchAutomationRule[];
   };

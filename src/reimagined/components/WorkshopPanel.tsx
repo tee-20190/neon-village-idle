@@ -29,6 +29,12 @@ export function WorkshopPanel({
   highlightTargetId
 }: Props) {
   const builtCount = Object.values(state.projects).filter(Boolean).length;
+  const visibleProjectIds = PROJECT_ORDER.filter((id) => {
+    const project = PROJECTS[id];
+    return project && isProjectVisible(state, project);
+  });
+  const openProjectIds = visibleProjectIds.filter((id) => !state.projects[id]);
+  const builtProjectIds = visibleProjectIds.filter((id) => state.projects[id]);
 
   return (
     <div className="wta-panel-body">
@@ -45,64 +51,38 @@ export function WorkshopPanel({
           One-time fabrications. Route proof and ingredients buy permanent
           unlocks like Refinery Max Rate, route scripts, and pressure control.
         </p>
-        <div className="wta-card-grid">
-          {PROJECT_ORDER.map((id) => {
-            const project = PROJECTS[id];
-            const built = Boolean(state.projects[id]);
-            const visible = isProjectVisible(state, project);
-            const canBuild = canBuildProject(state, id);
-            const missing = getMissingCosts(state.r, project.cost);
-            const targetId = `project-${id}`;
-            if (!visible) return null;
-            return (
-              <div
+        <div className="wta-card-grid" data-region="open-projects">
+          {openProjectIds.length > 0 ? (
+            openProjectIds.map((id) => (
+              <ProjectCard
                 key={id}
-                className={objectiveClass(
-                  targetId,
-                  objectiveTargetId,
-                  highlightTargetId,
-                  `wta-card ${
-                    built ? "is-built" : canBuild ? "is-buildable" : "is-unaffordable"
-                  }`
-                )}
-                data-objective-target={targetId}
-                tabIndex={objectiveTargetId === targetId ? -1 : undefined}
-              >
-                <div className="wta-card-row">
-                  <span className="wta-card-title">{project.label}</span>
-                  <span className={`wta-card-badge ${built ? "is-online" : canBuild ? "is-ready" : ""}`}>
-                    {built ? "Online" : canBuild ? "Ready" : "Blocked"}
-                  </span>
-                </div>
-                <div className="wta-card-desc">{project.description}</div>
-                <div className="wta-card-meta">Cost: {formatResources(project.cost)}</div>
-                <div className="wta-card-meta">
-                  Effect: {projectEffectLine(state, id)}
-                </div>
-                {!built && missing.length > 0 && (
-                  <div className="wta-missing-costs">
-                    {missing.map((line) => (
-                      <span key={line.resource}>{formatMissingLine(line)}</span>
-                    ))}
-                  </div>
-                )}
-                <div className="wta-card-row">
-                  <span className="wta-card-meta">
-                    Visible at: {project.unlockResource ?? "start"}{" "}
-                    {project.unlockResource ? fmt(project.unlockAmount, 0) : ""}
-                  </span>
-                  <button
-                    className={`wta-card-button ${objectiveTargetId === targetId ? "is-primary-action" : ""}`}
-                    disabled={built || !canBuild}
-                    onClick={() => dispatch((s) => buildProject(s, id))}
-                  >
-                    {built ? "Built" : "Build"}
-                  </button>
-                </div>
-              </div>
-            );
-          })}
+                id={id}
+                state={state}
+                dispatch={dispatch}
+                objectiveTargetId={objectiveTargetId}
+                highlightTargetId={highlightTargetId}
+              />
+            ))
+          ) : (
+            <p className="wta-empty">No visible project needs a build decision right now.</p>
+          )}
         </div>
+        {builtProjectIds.length > 0 ? (
+          <details className="wta-solved-surface" data-region="built-projects">
+            <summary>Filed infrastructure ({builtProjectIds.length})</summary>
+            <div className="wta-solved-list">
+              {builtProjectIds.map((id) => (
+                <div key={id} className="wta-solved-row">
+                  <div>
+                    <strong>{PROJECTS[id].label}</strong>
+                    <span>{projectEffectLine(state, id)}</span>
+                  </div>
+                  <span className="wta-card-badge is-online">Online</span>
+                </div>
+              ))}
+            </div>
+          </details>
+        ) : null}
       </section>
 
       <section className="wta-panel-section" id="wta-workshop-rigs">
@@ -178,6 +158,69 @@ export function WorkshopPanel({
           })}
         </div>
       </section>
+    </div>
+  );
+}
+
+function ProjectCard({
+  id,
+  state,
+  dispatch,
+  objectiveTargetId,
+  highlightTargetId
+}: {
+  id: string;
+  state: GameState;
+  dispatch: (action: GameAction) => void;
+  objectiveTargetId?: string;
+  highlightTargetId?: string | null;
+}) {
+  const project = PROJECTS[id];
+  const canBuild = canBuildProject(state, id);
+  const missing = getMissingCosts(state.r, project.cost);
+  const targetId = `project-${id}`;
+  return (
+    <div
+      className={objectiveClass(
+        targetId,
+        objectiveTargetId,
+        highlightTargetId,
+        `wta-card ${canBuild ? "is-buildable" : "is-unaffordable"}`
+      )}
+      data-objective-target={targetId}
+      tabIndex={objectiveTargetId === targetId ? -1 : undefined}
+    >
+      <div className="wta-card-row">
+        <span className="wta-card-title">{project.label}</span>
+        <span className={`wta-card-badge ${canBuild ? "is-ready" : ""}`}>
+          {canBuild ? "Ready" : "Blocked"}
+        </span>
+      </div>
+      <div className="wta-card-desc">{project.description}</div>
+      <div className="wta-card-meta">Cost: {formatResources(project.cost)}</div>
+      <div className="wta-card-meta">
+        Effect: {projectEffectLine(state, id)}
+      </div>
+      {missing.length > 0 && (
+        <div className="wta-missing-costs">
+          {missing.map((line) => (
+            <span key={line.resource}>{formatMissingLine(line)}</span>
+          ))}
+        </div>
+      )}
+      <div className="wta-card-row">
+        <span className="wta-card-meta">
+          Visible at: {project.unlockResource ?? "start"}{" "}
+          {project.unlockResource ? fmt(project.unlockAmount, 0) : ""}
+        </span>
+        <button
+          className={`wta-card-button ${objectiveTargetId === targetId ? "is-primary-action" : ""}`}
+          disabled={!canBuild}
+          onClick={() => dispatch((s) => buildProject(s, id))}
+        >
+          Build
+        </button>
+      </div>
     </div>
   );
 }

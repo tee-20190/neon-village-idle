@@ -24,8 +24,10 @@ import {
   refineryRateMultiplier,
   getNextAction,
   getNextActionTarget,
+  getPanelReadinessCue,
   applyQaState,
   applyRouteLoadoutMemory,
+  isRouteCardPruned,
   routeDurationMs,
   routeRewardPreview,
   saveRouteLoadoutMemory,
@@ -33,8 +35,11 @@ import {
   saveLoadoutFrame,
   applyRigFrame,
   startRoute,
+  shouldSurfaceRouteReturnNotice,
   tick,
   toggleAutoRoutes,
+  toggleWorkbenchAutomation,
+  toggleWorkbenchAutomationRule,
   upgradeCost
 } from "./engine";
 import { saveState, loadState, clearSave } from "./save";
@@ -52,7 +57,7 @@ import {
   JOBS,
   ROUTES
 } from "./content";
-import type { Equipment } from "./types";
+import type { Equipment, GameState } from "./types";
 
 describe("WTA sim - initial state", () => {
   it("has one fixer named Tib, zero resources, title not yet seen", () => {
@@ -242,7 +247,7 @@ describe("routes and projects", () => {
   });
 
   it("forecasts saved route kit deltas and only applies them through explicit intent", () => {
-    let s = {
+    let s: GameState = {
       ...initialState(),
       r: { ...initialState().r, scrap: 400, power: 140, height: 20 },
       rigs: {
@@ -268,7 +273,7 @@ describe("routes and projects", () => {
   });
 
   it("uses the applied route kit snapshot for completion and names it in return autopsy", () => {
-    let s = {
+    let s: GameState = {
       ...initialState(),
       r: { ...initialState().r, scrap: 400, power: 140, height: 20 },
       rigs: {
@@ -801,7 +806,7 @@ describe("next action guidance", () => {
     s = startRoute(s, "sump_dive");
     s = completeRoute(s);
 
-    expect(getNextAction(s)).toBe("Route returned. Review rewards and inspect any recovered gear.");
+    expect(getNextAction(s)).toContain("First-clear gear and rig proof");
     expect(getNextActionTarget(s).targetId).toBe("route-return");
   });
 
@@ -885,6 +890,110 @@ describe("next action guidance", () => {
     expect(getNextAction(s)).toBe("Turn II remembered. Spend Cogs, then restart The Works.");
     expect(getNextActionTarget(s).panel).toBe("ascend");
   });
+
+  it("does not surface a trivial repeat route return as a readiness cue", () => {
+    let s: GameState = {
+      ...dismissTitle(initialState()),
+      r: { ...initialState().r, scrap: 100, power: 20 },
+      completedRoutes: { sump_dive: 5 },
+      lifetime: { ...initialState().lifetime, routes: 5 }
+    };
+    s = completeRoute(startRoute(s, "sump_dive"));
+
+    expect(s.lastRouteReturn?.completedCount).toBe(6);
+    expect(shouldSurfaceRouteReturnNotice(s)).toBe(false);
+    expect(getNextActionTarget(s).priority).not.toBe("route-return");
+  });
+
+  it("surfaces route returns when the return crosses a real breakpoint", () => {
+    let s: GameState = {
+      ...dismissTitle(initialState()),
+      r: { ...initialState().r, scrap: 100, power: 20 },
+      completedRoutes: { sump_dive: 1 },
+      lifetime: { ...initialState().lifetime, routes: 1 }
+    };
+    s = completeRoute(startRoute(s, "sump_dive"));
+
+    expect(shouldSurfaceRouteReturnNotice(s)).toBe(true);
+    expect(getNextActionTarget(s).priority).toBe("route-return");
+    expect(getNextActionTarget(s).text).toContain("Sump Light Filter");
+  });
+
+  it("points saved route-kit guidance only at measurable route payoff", () => {
+    let s = {
+      ...dismissTitle(initialState()),
+      r: { ...initialState().r, scrap: 400, power: 140, height: 20 },
+      rigs: {
+        ...initialState().rigs,
+        inventoryIds: [...initialState().rigs.inventoryIds, "coilBasket" as const]
+      }
+    };
+    s = equipRig(s, "coilBasket");
+    s = saveRouteLoadoutMemory(s, "gear_stair");
+    s = equipRig(s, "salvageYoke");
+
+    const objective = getNextActionTarget(s);
+
+    expect(objective.priority).toBe("route-kit");
+    expect(objective.targetId).toBe("route-kit-gear_stair");
+    expect(objective.text).toContain("real payoff");
+  });
+
+  it("marks solved tabs quietly and prunes solved route cards only after value is exhausted", () => {
+    const workshopDone = {
+      ...initialState(),
+      projects: { ...initialState().projects, pumphouse_clock: true }
+    };
+    expect(getPanelReadinessCue(workshopDone, "workshop").status).toBe("complete");
+
+    const routeSolved = {
+      ...initialState(),
+      r: { ...initialState().r, power: 4, height: 20 },
+      completedRoutes: { sump_dive: 6 }
+    };
+    expect(isRouteCardPruned(routeSolved, "sump_dive")).toBe(true);
+
+    const routeStillTeaching = {
+      ...routeSolved,
+      completedRoutes: { sump_dive: 1 }
+    };
+    expect(isRouteCardPruned(routeStillTeaching, "sump_dive")).toBe(false);
+  });
+});
+
+describe("earned automation hygiene", () => {
+  it("does not let unmastered Workbench rules toggle early", () => {
+    const s = initialState();
+    const next = toggleWorkbenchAutomationRule(s, "high_pressure_safe_venting");
+
+    expect(next.workbench.automation.rules[0].enabled).toBe(
+      s.workbench.automation.rules[0].enabled
+    );
+  });
+
+  it("records the supervised Workbench rule that fired", () => {
+    let s = {
+      ...dismissTitle(initialState()),
+      r: { ...initialState().r, scrap: 100, power: 20 },
+      workbench: {
+        ...initialState().workbench,
+        operator: {
+          ...initialState().workbench.operator,
+          puzzleMastery: {
+            ...initialState().workbench.operator.puzzleMastery,
+            pressure_stabilizer: 2
+          }
+        }
+      }
+    };
+    s = startRoute(s, "sump_dive");
+    s = toggleWorkbenchAutomation(s);
+    s = tick(s, 100);
+
+    expect(s.activeRoute?.calibration.slotsUsed).toBe(1);
+    expect(s.workbench.automation.lastRun).toContain("fired");
+    expect(s.workbench.automation.lastRun).toContain("Preset");
+  });
 });
 
 describe("reimagined QA states", () => {
@@ -898,6 +1007,15 @@ describe("reimagined QA states", () => {
     );
     expect(applyQaState("route-returned").lastRouteReturn?.routeLabel).toBe(
       "Sump Salvage Dive"
+    );
+    expect(isRouteCardPruned(applyQaState("session3-routes-pruned"), "sump_dive")).toBe(
+      true
+    );
+    expect(getPanelReadinessCue(applyQaState("session3-workshop-pruned"), "workshop").status).toBe(
+      "complete"
+    );
+    expect(applyQaState("session3-workbench-automation").workbench.automation.lastRun).toContain(
+      "Preset"
     );
     expect(applyQaState("cycle2").cycle).toBe(2);
     expect(applyQaState("cycle2").ascension.turns).toBeGreaterThan(0);

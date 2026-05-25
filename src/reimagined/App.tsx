@@ -6,7 +6,8 @@ import {
   dismissTitle,
   getNextActionTarget,
   manualWork,
-  setPanel
+  setPanel,
+  shouldSurfaceRouteReturnNotice
 } from "./sim/engine";
 import { Stage } from "./components/Stage";
 import { ResourceBar } from "./components/ResourceBar";
@@ -44,6 +45,10 @@ export default function ReimaginedApp() {
   const [dismissedRouteReturnKey, setDismissedRouteReturnKey] = useState<string | null>(null);
   const [routeReturnNoticeOpen, setRouteReturnNoticeOpen] = useState(false);
   const objective = useMemo(() => getNextActionTarget(state), [state]);
+  const routeReturnHasPayoff = useMemo(
+    () => shouldSurfaceRouteReturnNotice(state),
+    [state]
+  );
   const highlightTargetId = objectivePulse?.targetId ?? null;
   const routeReturnKey = state.lastRouteReturn
     ? `${state.lastRouteReturn.routeId}:${state.lastRouteReturn.completedCount}`
@@ -59,7 +64,7 @@ export default function ReimaginedApp() {
   }, [routeReturnKey]);
 
   useEffect(() => {
-    if (!routeReturnKey) {
+    if (!routeReturnKey || !routeReturnHasPayoff) {
       setRouteReturnNoticeOpen(false);
       return;
     }
@@ -71,7 +76,7 @@ export default function ReimaginedApp() {
       setRouteReturnNoticeOpen(false);
     }, 10_000);
     return () => window.clearTimeout(timeout);
-  }, [dismissedRouteReturnKey, routeReturnKey]);
+  }, [dismissedRouteReturnKey, routeReturnHasPayoff, routeReturnKey]);
 
   useEffect(() => {
     if (!routeReturnNoticeOpen) return;

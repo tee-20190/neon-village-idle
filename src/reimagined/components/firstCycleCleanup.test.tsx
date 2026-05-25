@@ -13,6 +13,7 @@ import { Stage } from "./Stage";
 import { StatsPanel } from "./StatsPanel";
 import { isRefineryTabUnlocked, isWorkshopTabUnlocked, Tabs } from "./Tabs";
 import { WorkbenchPanel } from "./WorkbenchPanel";
+import { WorkshopPanel } from "./WorkshopPanel";
 import { WorksPanel } from "./WorksPanel";
 import {
   applyQaState,
@@ -20,6 +21,7 @@ import {
   completeRoute,
   dismissTitle,
   equipRig,
+  getNextActionTarget,
   initialState,
   manualWork,
   saveRouteLoadoutMemory,
@@ -85,6 +87,22 @@ describe("first-cycle cleanup truthfulness", () => {
     expect(screen.queryByRole("tab", { name: "Charge" })).toBeNull();
     expect(screen.queryByRole("tab", { name: "Ascend" })).toBeNull();
     expect(screen.queryByRole("tab", { name: "Stats" })).toBeNull();
+  });
+
+  it("keeps soft Workbench route-wait guidance out of orange tab-badge pressure", () => {
+    let state = dismissTitle(initialState());
+    state = { ...state, r: { ...state.r, scrap: 100, power: 20 } };
+    state = startRoute(state, "sump_dive");
+
+    const objective = getNextActionTarget(state);
+    const { container } = render(
+      <Tabs state={state} objective={objective} onSelect={vi.fn()} />
+    );
+    const workbench = screen.getByRole("tab", { name: "Workbench" });
+
+    expect(workbench.className).toContain("is-cue-soft");
+    expect(workbench.className).not.toContain("is-objective-tab");
+    expect(container.querySelector(".wta-tab-badge")).toBeNull();
   });
 
   it("keeps Upgrades before jobs in the first Works viewport", () => {
@@ -264,7 +282,7 @@ describe("first-cycle cleanup truthfulness", () => {
   });
 
   it("shows player-visible route kit save/apply controls and forecast text", () => {
-    let state = {
+    let state: GameState = {
       ...initialState(),
       r: { ...initialState().r, scrap: 400, power: 140, height: 20 },
       rigs: {
@@ -293,6 +311,45 @@ describe("first-cycle cleanup truthfulness", () => {
 
     expect(screen.getByText(/Applied kit forecast:/)).toBeTruthy();
     expect(screen.getAllByText(/Tib Frame A/).length).toBeGreaterThan(0);
+  });
+
+  it("hides route kit convenience until the route loop has been learned or saved", () => {
+    render(
+      <RoutePanel
+        state={{
+          ...initialState(),
+          r: { ...initialState().r, scrap: 100, power: 20 }
+        }}
+        dispatch={vi.fn()}
+      />
+    );
+
+    expect(
+      screen.queryByRole("button", { name: "Save current kit for Sump Salvage Dive" })
+    ).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Apply saved kit for Sump Salvage Dive" })
+    ).toBeNull();
+  });
+
+  it("moves solved route clutter into filed routes without deleting dispatch access", () => {
+    const { container } = render(
+      <RoutePanel
+        state={{
+          ...initialState(),
+          r: { ...initialState().r, scrap: 500, power: 160, height: 20 },
+          completedRoutes: { sump_dive: 6 }
+        }}
+        dispatch={vi.fn()}
+      />
+    );
+
+    const activeChoices = container.querySelector('[data-region="active-route-choices"]');
+    const filedRoutes = container.querySelector('[data-region="filed-routes"]');
+
+    expect(activeChoices?.textContent).not.toContain("Sump Salvage Dive");
+    expect(filedRoutes?.textContent).toContain("Sump Salvage Dive");
+    expect(filedRoutes?.textContent).toContain("Dispatch");
   });
 
   it("clears a reviewed route-return summary from sim state", () => {
@@ -380,6 +437,17 @@ describe("first-cycle cleanup truthfulness", () => {
     expect(next.workbench.ledgerEntries.length).toBe(1);
   });
 
+  it("keeps Workbench automation hidden until a signal has been learned", () => {
+    let state = dismissTitle(initialState());
+    state = { ...state, r: { ...state.r, scrap: 100, power: 20 } };
+    state = startRoute(state, "sump_dive");
+
+    render(<WorkbenchPanel state={state} dispatch={vi.fn()} />);
+
+    expect(screen.queryByText("Mastery & Presets")).toBeNull();
+    expect(screen.queryByText(/If High Pressure/)).toBeNull();
+  });
+
   it("renders route returns as a small dismissible topbar notice", () => {
     let state = dismissTitle(initialState());
     state = { ...state, r: { ...state.r, scrap: 100, power: 20 } };
@@ -411,6 +479,23 @@ describe("first-cycle cleanup truthfulness", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Keep Clear" }));
     expect(onDismiss).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not open the app-level route return notice for a trivial repeat return", () => {
+    let state: GameState = {
+      ...dismissTitle(initialState()),
+      r: { ...initialState().r, scrap: 100, power: 20 },
+      completedRoutes: { sump_dive: 5 },
+      lifetime: { ...initialState().lifetime, routes: 5 },
+      activePanel: "works" as const
+    };
+    state = completeRoute(startRoute(state, "sump_dive"));
+    saveState(state);
+
+    render(<ReimaginedApp />);
+
+    expect(screen.queryByText("Route returned")).toBeNull();
+    expect(screen.getByRole("button", { name: /Hire another Fixer|Optimize jobs/ })).toBeTruthy();
   });
 
   it("keeps the Stage out of persistent route-return overlay mode after notice dismissal", () => {
@@ -459,6 +544,25 @@ describe("first-cycle cleanup truthfulness", () => {
 
     expect(screen.queryByText(/Auto-Loadout/)).toBeNull();
     expect(screen.queryByText("Automation Tier")).toBeNull();
+  });
+
+  it("moves built Workshop projects into filed infrastructure", () => {
+    const { container } = render(
+      <WorkshopPanel
+        state={{
+          ...initialState(),
+          projects: { ...initialState().projects, pumphouse_clock: true }
+        }}
+        dispatch={vi.fn()}
+      />
+    );
+
+    const openProjects = container.querySelector('[data-region="open-projects"]');
+    const builtProjects = container.querySelector('[data-region="built-projects"]');
+
+    expect(openProjects?.textContent).not.toContain("Pumphouse Clock");
+    expect(openProjects?.textContent).toContain("No visible project needs");
+    expect(builtProjects?.textContent).toContain("Pumphouse Clock");
   });
 
   it("renders Stats current-state diagnosis and horizon roadmap", () => {

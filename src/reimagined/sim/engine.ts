@@ -47,6 +47,7 @@ import {
   WORKBENCH_REWARD_CAPS
 } from "./workbench";
 import {
+  routeBreakpointsCrossedByReturn,
   routeDurationBreakpointMultiplier,
   routeReserveBreakpointMultiplier,
   routeRewardBreakpointPatch
@@ -101,6 +102,7 @@ export interface NextActionTarget {
     | "cogs"
     | "unlock"
     | "loadout"
+    | "route-kit"
     | "route"
     | "workshop"
     | "hire"
@@ -110,6 +112,14 @@ export interface NextActionTarget {
     | "wait"
     | "optimize";
   tone: "normal" | "ready" | "urgent" | "reward";
+}
+
+export interface PanelReadinessCue {
+  status: "none" | "soft" | "ready" | "reward" | "complete";
+  badge: "" | "!" | "✓";
+  label: string;
+  targetId: string | null;
+  payoff: string | null;
 }
 
 // ---------- RNG ----------
@@ -1439,7 +1449,18 @@ function maybeApplyWorkbenchAutomation(state: GameState): GameState {
   if (!rule) return state;
   const preset = state.workbench.automation.presets.find((item) => item.id === rule.presetId);
   if (!preset) return state;
-  return completeWorkbenchCalibration(state, rule.puzzleType, preset.input);
+  const tuned = completeWorkbenchCalibration(state, rule.puzzleType, preset.input);
+  if (tuned === state) return state;
+  return {
+    ...tuned,
+    workbench: mergeWorkbenchState({
+      ...tuned.workbench,
+      automation: {
+        ...tuned.workbench.automation,
+        lastRun: `${rule.label} fired with Preset: ${preset.label}. ${rule.condition}`
+      }
+    })
+  };
 }
 
 function summarizeRouteCalibration(
@@ -2153,6 +2174,11 @@ export function toggleWorkbenchAutomationRule(
   state: GameState,
   ruleId: string
 ): GameState {
+  const target = state.workbench.automation.rules.find((rule) => rule.id === ruleId);
+  if (!target) return state;
+  if (state.workbench.operator.puzzleMastery[target.puzzleType] < target.minMastery) {
+    return state;
+  }
   return {
     ...state,
     workbench: mergeWorkbenchState({
@@ -2485,12 +2511,15 @@ export function getNextActionTarget(state: GameState): NextActionTarget {
   }
 
   if (
-    state.lastRouteReturn &&
+    shouldSurfaceRouteReturnNotice(state) &&
     state.activePanel !== "routes" &&
     !(state.activePanel === "loadout" && state.inventory.length > 0)
   ) {
+    const payoff = routeReturnPayoffLine(state);
     return {
-      text: "Route returned. Review rewards and inspect any recovered gear.",
+      text: payoff
+        ? `Route returned. ${payoff}`
+        : "Route returned. Review the useful change before repeating.",
       cta: "Review rewards",
       panel: "routes",
       targetId: "route-return",
@@ -2535,6 +2564,9 @@ export function getNextActionTarget(state: GameState): NextActionTarget {
       tone: "reward"
     };
   }
+
+  const routeKitObjective = bestRouteKitObjective(state);
+  if (routeKitObjective) return routeKitObjective;
 
   const chargeRouteObjective = bestChargeRouteObjective(state);
   if (chargeRouteObjective) return chargeRouteObjective;
@@ -2613,6 +2645,195 @@ export function getNextActionTarget(state: GameState): NextActionTarget {
     priority: "optimize",
     tone: "normal"
   };
+}
+
+export function getPanelReadinessCue(
+  state: GameState,
+  panel: GameState["activePanel"],
+  objective: NextActionTarget = getNextActionTarget(state)
+): PanelReadinessCue {
+  const objectiveMatches = objective.panel === panel;
+  const softObjective =
+    objectiveMatches && (objective.priority === "wait" || objective.tone === "normal");
+  if (objectiveMatches && !softObjective) {
+    return {
+      status: objective.tone === "reward" ? "reward" : "ready",
+      badge: objective.tone === "reward" ? "!" : "!",
+      label: objective.text,
+      targetId: objective.targetId,
+      payoff: objective.text
+    };
+  }
+
+  if (panel === "workbench" && state.activeRoute) {
+    const hasOpenSlot =
+      state.activeRoute.calibration.slotsUsed < state.activeRoute.calibration.slotCapacity;
+    if (hasOpenSlot) {
+      return {
+        status: "soft",
+        badge: "",
+        label: "Live route can take one optional calibration.",
+        targetId: "workbench-tune",
+        payoff: "Calibration can improve this route without blocking idle completion."
+      };
+    }
+  }
+
+  if (panel === "workshop" && workshopHasNoOpenProject(state)) {
+    return {
+      status: "complete",
+      badge: "✓",
+      label: "Visible Workshop projects are filed.",
+      targetId: null,
+      payoff: "No buildable project is waiting on this surface."
+    };
+  }
+
+  if (panel === "routes" && shouldSurfaceRouteReturnNotice(state)) {
+    return {
+      status: "reward",
+      badge: "!",
+      label: routeReturnPayoffLine(state) ?? "Route return has a useful change.",
+      targetId: "route-return",
+      payoff: routeReturnPayoffLine(state)
+    };
+  }
+
+  return {
+    status: "none",
+    badge: "",
+    label: "No immediate value waiting.",
+    targetId: null,
+    payoff: null
+  };
+}
+
+export function shouldSurfaceRouteReturnNotice(state: GameState): boolean {
+  const summary = state.lastRouteReturn;
+  if (!summary) return false;
+  if (summary.firstClear || summary.foundEquipmentLabel || summary.foundRigLabel) {
+    return true;
+  }
+  if (summary.calibration) return true;
+  if (routeBreakpointsCrossedByReturn(state, summary.routeId).length > 0) {
+    return true;
+  }
+  if (canAscend(state) || Boolean(bestBuildableProjectId(state))) {
+    return true;
+  }
+  return false;
+}
+
+export function routeReturnPayoffLine(state: GameState): string | null {
+  const summary = state.lastRouteReturn;
+  if (!summary) return null;
+  if (summary.firstClear && (summary.foundEquipmentLabel || summary.foundRigLabel)) {
+    return "First-clear gear and rig proof are ready to inspect.";
+  }
+  if (summary.foundEquipmentLabel) return `${summary.foundEquipmentLabel} is ready to equip.`;
+  if (summary.foundRigLabel) return `${summary.foundRigLabel} is ready to inspect.`;
+  const crossed = routeBreakpointsCrossedByReturn(state, summary.routeId)[0];
+  if (crossed) return `${crossed.label} changed future route math.`;
+  const projectId = bestBuildableProjectId(state);
+  if (projectId) return `${PROJECTS[projectId].label} is now buildable.`;
+  if (canAscend(state)) {
+    return `Major Expedition is ready for +${pendingCogs(state)} Cog${pendingCogs(state) === 1 ? "" : "s"}.`;
+  }
+  if (summary.calibration) return "Workbench calibration changed this return.";
+  return null;
+}
+
+export function isRouteCardPruned(
+  state: GameState,
+  routeId: string,
+  objectiveTargetId: string | null = null
+): boolean {
+  const route = ROUTES[routeId];
+  if (!route || !isRouteUnlocked(state, route)) return false;
+  if (state.activeRoute?.routeId === routeId) return false;
+  if (state.lastRouteReturn?.routeId === routeId && shouldSurfaceRouteReturnNotice(state)) {
+    return false;
+  }
+  if (objectiveTargetId === `route-${routeId}` || objectiveTargetId === `route-kit-${routeId}`) {
+    return false;
+  }
+  if (state.routeLoadoutMemory[routeId]) return false;
+  const returns = state.completedRoutes[routeId] ?? 0;
+  if (returns < 4) return false;
+  if (routeHasPendingBreakpoint(state, routeId)) return false;
+  return hasUnlockedLaterRoute(state, routeId);
+}
+
+function bestRouteKitObjective(state: GameState): NextActionTarget | null {
+  if (state.activeRoute) return null;
+  for (let i = ROUTE_ORDER.length - 1; i >= 0; i -= 1) {
+    const routeId = ROUTE_ORDER[i];
+    const route = ROUTES[routeId];
+    if (!route || !canStartRoute(state, routeId)) continue;
+    if (!state.routeLoadoutMemory[routeId]) continue;
+    if (isRouteLoadoutMemoryApplied(state, routeId)) continue;
+    const payoff = routeKitPayoffLine(state, routeId);
+    if (!payoff) continue;
+    return {
+      text: `${route.label} has a saved kit with a real payoff: ${payoff}`,
+      cta: "Apply kit",
+      panel: "routes",
+      targetId: `route-kit-${routeId}`,
+      priority: "route-kit",
+      tone: "ready"
+    };
+  }
+  return null;
+}
+
+function routeKitPayoffLine(state: GameState, routeId: string): string | null {
+  const route = ROUTES[routeId];
+  if (!route) return null;
+  const applied = applyRouteLoadoutMemory(state, routeId);
+  if (applied === state) return null;
+  const currentReward = routeRewardPreview(state, routeId);
+  const savedReward = routeRewardPreview(applied, routeId);
+  const resourceDelta = (Object.keys(savedReward) as ResourceId[])
+    .map((resource) => ({
+      resource,
+      delta: (savedReward[resource] ?? 0) - (currentReward[resource] ?? 0)
+    }))
+    .filter((item) => item.delta > 0.1)
+    .sort((a, b) => b.delta - a.delta)[0];
+  if (resourceDelta) {
+    return `+${Math.round(resourceDelta.delta)} ${resourceDelta.resource} before dispatch.`;
+  }
+  const durationDelta = routeDurationMs(state, route) - routeDurationMs(applied, route);
+  if (durationDelta >= 1000) {
+    return `${Math.round(durationDelta / 1000)}s faster dispatch.`;
+  }
+  return null;
+}
+
+function workshopHasNoOpenProject(state: GameState): boolean {
+  const visible = PROJECT_ORDER.filter((id) => {
+    const project = PROJECTS[id];
+    return project && isProjectVisible(state, project);
+  });
+  return visible.length > 0 && visible.every((id) => state.projects[id]);
+}
+
+function routeHasPendingBreakpoint(state: GameState, routeId: string): boolean {
+  const before = state.completedRoutes[routeId] ?? 0;
+  const probe = {
+    ...state,
+    completedRoutes: { ...state.completedRoutes, [routeId]: before + 1 }
+  };
+  return routeBreakpointsCrossedByReturn(probe, routeId).length > 0;
+}
+
+function hasUnlockedLaterRoute(state: GameState, routeId: string): boolean {
+  const index = ROUTE_ORDER.indexOf(routeId);
+  if (index < 0) return false;
+  return ROUTE_ORDER.slice(index + 1).some((id) => {
+    const route = ROUTES[id];
+    return Boolean(route && isRouteUnlocked(state, route));
+  });
 }
 
 function bestWorksUpgradeObjective(state: GameState): NextActionTarget | null {
@@ -3045,6 +3266,63 @@ export function applyQaState(id: string): GameState {
       cycle: 2,
       activePanel: "works",
       firstPrompts: { ...base.firstPrompts, routes: true, workshop: true }
+    };
+  }
+
+  if (id === "session3-routes-pruned") {
+    return {
+      ...base,
+      r: {
+        ...base.r,
+        scrap: 520,
+        power: 160,
+        height: 24,
+        insight: 4
+      },
+      completedRoutes: { sump_dive: 6 },
+      lifetime: { ...base.lifetime, routes: 6 },
+      activePanel: "routes",
+      firstPrompts: { ...base.firstPrompts, routes: true }
+    };
+  }
+
+  if (id === "session3-workshop-pruned") {
+    return {
+      ...base,
+      projects: { ...base.projects, pumphouse_clock: true },
+      activePanel: "workshop",
+      firstPrompts: { ...base.firstPrompts, routes: true, workshop: true }
+    };
+  }
+
+  if (id === "session3-workbench-automation") {
+    const routeState = startRoute(
+      {
+        ...base,
+        r: { ...base.r, scrap: 120, power: 20 },
+        activePanel: "workbench",
+        firstPrompts: { ...base.firstPrompts, routes: true }
+      },
+      "sump_dive"
+    );
+    return {
+      ...routeState,
+      workbench: mergeWorkbenchState({
+        ...routeState.workbench,
+        operator: {
+          ...routeState.workbench.operator,
+          puzzleMastery: {
+            ...routeState.workbench.operator.puzzleMastery,
+            pressure_stabilizer: 2
+          }
+        },
+        automation: {
+          ...routeState.workbench.automation,
+          enabled: true,
+          lastRun:
+            "If High Pressure, apply Safe Venting fired with Preset: Steady Pressure. Route signal includes high pressure or unstable pressure drift."
+        }
+      })
     };
   }
 

@@ -5,6 +5,7 @@ import {
   clearRouteReturn,
   applyRouteLoadoutMemory,
   formatRewardLine,
+  isRouteCardPruned,
   isRouteUnlocked,
   routeDurationMs,
   saveRouteLoadoutMemory,
@@ -37,6 +38,12 @@ export function RoutePanel({
   highlightTargetId
 }: Props) {
   const activeRoute = state.activeRoute ? ROUTES[state.activeRoute.routeId] : null;
+  const routeIds = ROUTE_ORDER.filter(
+    (id) => !isRouteCardPruned(state, id, objectiveTargetId ?? null)
+  );
+  const filedRouteIds = ROUTE_ORDER.filter((id) =>
+    isRouteCardPruned(state, id, objectiveTargetId ?? null)
+  );
 
   return (
     <div className="wta-panel-body">
@@ -64,8 +71,8 @@ export function RoutePanel({
             highlightTargetId={highlightTargetId}
           />
         ) : null}
-        <div className="wta-card-grid">
-          {ROUTE_ORDER.map((id) => (
+        <div className="wta-card-grid" data-region="active-route-choices">
+          {routeIds.map((id) => (
             <RouteCard
               key={id}
               route={ROUTES[id]}
@@ -78,6 +85,21 @@ export function RoutePanel({
             />
           ))}
         </div>
+        {filedRouteIds.length > 0 ? (
+          <details className="wta-solved-surface" data-region="filed-routes">
+            <summary>Filed routes ({filedRouteIds.length})</summary>
+            <div className="wta-solved-list">
+              {filedRouteIds.map((id) => (
+                <FiledRouteRow
+                  key={id}
+                  route={ROUTES[id]}
+                  state={state}
+                  onStart={() => dispatch((s) => startRoute(s, id))}
+                />
+              ))}
+            </div>
+          </details>
+        ) : null}
       </section>
 
       <section className="wta-panel-section">
@@ -120,6 +142,11 @@ export function RoutePanel({
             </select>
           </label>
         </div>
+        <p className="wta-card-meta">
+          Route Loop only fires while no crew is out, uses the preferred route when it is viable,
+          and otherwise chooses the strongest affordable route. Max Rate keeps launch reserves
+          before draining refinery inputs.
+        </p>
       </section>
     </div>
   );
@@ -332,8 +359,9 @@ function RouteCard({
   const buttonLabel = routeButtonLabel(route, unlocked, missing);
   const forecast = getRouteForecast(state, route.id);
   const targetId = `route-${route.id}`;
+  const kitTargetId = `route-kit-${route.id}`;
   const hasSavedKit = Boolean(state.routeLoadoutMemory[route.id]);
-  const kitApplied = forecast.loadout.status === "applied";
+  const kitLearned = returns > 0 || hasSavedKit;
   const cardClass = !unlocked
     ? "is-locked"
     : canStart
@@ -376,7 +404,7 @@ function RouteCard({
         Reward: {formatRewardLine(route.reward)}
       </div>
       <RouteForecastBlock forecast={forecast} />
-      {unlocked ? (
+      {unlocked && kitLearned ? (
         <div className="wta-route-kit-actions">
           <button
             type="button"
@@ -388,7 +416,8 @@ function RouteCard({
           </button>
           <button
             type="button"
-            className={`wta-card-button ${kitApplied ? "is-primary-action" : ""}`}
+            className={`wta-card-button ${objectiveTargetId === kitTargetId ? "is-primary-action" : ""}`}
+            data-objective-target={kitTargetId}
             disabled={!hasSavedKit || Boolean(state.activeRoute)}
             onClick={onApplyKit}
           >
@@ -423,6 +452,35 @@ function RouteCard({
           {buttonLabel}
         </button>
       </div>
+    </div>
+  );
+}
+
+function FiledRouteRow({
+  route,
+  state,
+  onStart
+}: {
+  route: RouteDef;
+  state: GameState;
+  onStart: () => void;
+}) {
+  const canStart = canStartRoute(state, route.id);
+  const returns = state.completedRoutes[route.id] ?? 0;
+  return (
+    <div className="wta-solved-row">
+      <div>
+        <strong>{route.label}</strong>
+        <span>{returns} returns filed; no pending route breakpoint.</span>
+      </div>
+      <button
+        type="button"
+        className="wta-card-button"
+        disabled={!canStart}
+        onClick={onStart}
+      >
+        Dispatch
+      </button>
     </div>
   );
 }

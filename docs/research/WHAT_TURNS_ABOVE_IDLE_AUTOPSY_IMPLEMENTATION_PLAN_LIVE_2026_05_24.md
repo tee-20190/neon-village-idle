@@ -377,7 +377,7 @@ Current reconciliation note, 2026-05-25:
 - This roadmap is tracked on current `main` as the source of truth.
 - Session 0 is now implemented and verified on current `main` as of
   2026-05-25. Its evidence row lives in the Session 0 tracker entry below.
-- Future sessions should start with Session 3 and add an evidence row before
+- Future sessions should start with Session 4 and add an evidence row before
   marking the next slice cluster done.
 
 ## Intake Status
@@ -1622,13 +1622,47 @@ slice notes if the plan changed.
   - Visual proof 2026-05-25: `npm.cmd run visual:qa:reimagined` passed with 55
     captures, 0 errors, 0 warnings, 0 console errors, and 0 page errors.
 
-- [ ] Session 3 - Earned convenience and readiness hygiene.
+- [x] Session 3 - Earned convenience and readiness hygiene.
+  - Status: implemented and source-verified on current `main`, 2026-05-25.
   - Covers: TAP-3, ADV-3, AD-4, TRM-3, LBR-4.
   - Player result: the client routes attention to meaningful value and compresses
     solved loops without turning every panel into a chore light.
   - Scope: NextAction priorities, tab cues, route loop/workbench rules, solved
     surface pruning, and proof that cues map to real payoffs.
   - Stop if readiness becomes notification pressure.
+  - Files changed: `src/reimagined/sim/engine.ts`,
+    `src/reimagined/sim/types.ts`, `src/reimagined/sim/workbench.ts`,
+    `src/reimagined/App.tsx`, `src/reimagined/components/Tabs.tsx`,
+    `src/reimagined/components/RoutePanel.tsx`,
+    `src/reimagined/components/WorkshopPanel.tsx`,
+    `src/reimagined/components/WorkbenchPanel.tsx`,
+    `src/reimagined/style.css`, `src/reimagined/sim/engine.test.ts`,
+    `src/reimagined/components/firstCycleCleanup.test.tsx`, and this roadmap.
+  - Behavior 2026-05-25: NextAction now prefers route returns, saved route-kit
+    payoffs, buildable projects, and meaningful supervised workbench actions
+    over routine dispatch churn. Tab cues come from sim-owned readiness rules:
+    reward and ready cues may badge, soft wait cues do not, and completed work
+    checks off. Route-return notices are suppressed for trivial repeats, solved
+    route and Workshop clutter is filed into collapsible details, saved route-kit
+    controls only appear after the player has learned or saved that route, and
+    Workbench automation explains the simple mastered rule that fired.
+  - Proof 2026-05-25: targeted readiness/payoff, pruning, route-kit, and
+    automation sim tests passed inside `src/reimagined/sim/engine.test.ts`, 58
+    tests; targeted component tests for visible cues, filed solved surfaces, and
+    false-positive route/workbench/tab prompts passed inside
+    `src/reimagined/components/firstCycleCleanup.test.tsx`, 33 tests;
+    `npm.cmd run test` passed, 104 files / 817 tests; `npm.cmd run build`
+    passed.
+  - Browser proof 2026-05-25: in-app browser at `http://127.0.0.1:5173/`
+    checked `route-loadout`, `route-active`, `route-returned`,
+    `session3-routes-pruned`, `session3-workshop-pruned`, and
+    `session3-workbench-automation` on desktop 1280x720, plus the key soft cue,
+    filed route, and route-return states on mobile 390x844. Passes showed one
+    `#root`, no console warnings/errors, no Vite overlay, no horizontal
+    overflow, no route-return notice on routine active-route waiting, and no
+    badge on the soft Workbench calibration cue.
+  - Visual proof 2026-05-25: `npm.cmd run visual:qa:reimagined` passed with 55
+    captures, 0 errors, 0 warnings, 0 console errors, and 0 page errors.
 
 - [ ] Session 4 - Workshop and Refinery infrastructure reducers.
   - Covers: NGU-2, FAPI-2, LBR-3, ICM-3, CTS-2.
@@ -1691,10 +1725,10 @@ slice notes if the plan changed.
 
 | Status | Slices |
 |---|---|
-| Done | Session 0: ADV-1, ADV-2, CCK-3, EVO-2, FAPI-4, ICM-1, ICM-4, IDR-4, LBR-1, LBR-2, SLS-4, TAP-4, TRM-4; Session 1: SLS-2, ADV-1 follow-up, AD-3, EVO-4; Session 2: ICM-2, FAPI-3, IDR-2, RG-3 template subset |
-| Next | Session 3: TAP-3, ADV-3, AD-4, TRM-3, LBR-4 |
-| Queued after Session 3 | Session 4: NGU-2, FAPI-2, LBR-3, ICM-3, CTS-2 |
-| Later | NGU-1, NGU-2, NGU-3, NGU-4, CCK-1, CCK-2, FAPI-1, FAPI-2, AD-1, AD-2, AD-4, CTS-1, CTS-2, CTS-3, CTS-4, LBR-3, LBR-4, RG-1, RG-2, RG-4, EVO-1, EVO-3, ADV-3, ADV-4, TAP-1, TAP-2, TAP-3, TRM-1, TRM-2, TRM-3, ICM-3, SLS-1, SLS-3, IDR-1, IDR-3 |
+| Done | Session 0: ADV-1, ADV-2, CCK-3, EVO-2, FAPI-4, ICM-1, ICM-4, IDR-4, LBR-1, LBR-2, SLS-4, TAP-4, TRM-4; Session 1: SLS-2, ADV-1 follow-up, AD-3, EVO-4; Session 2: ICM-2, FAPI-3, IDR-2, RG-3 template subset; Session 3: TAP-3, ADV-3, AD-4, TRM-3, LBR-4 |
+| Next | Session 4: NGU-2, FAPI-2, LBR-3, ICM-3, CTS-2 |
+| Queued after Session 4 | Session 5: TRM-1, TRM-2, AD-2, ICM-1 follow-up, CTS-3 |
+| Later | Session 6: FAPI-1, EVO-2 follow-up, ADV-2 follow-up, CTS-2; Session 7: AD-1, RG-1, RG-2, EVO-1, SLS-3, TRM-4 follow-up, ADV-4; Session 8: NGU-3, NGU-4, CCK-2, IDR-1, RG-4; Session 9: SLS-1, TAP-1, TAP-2, CCK-1, EVO-3, IDR-3, CTS-4; Session 10: NGU-1 remaining wording, CTS-1, LBR-4 follow-up, UI Blueprint density controls, save/export trust |
 | Rejected / guardrail only | Daily claims, ad pressure, paid relief, fake randomness, hidden odds, calendar FOMO, guide-required progression, backend sprawl, live ops habits, combat drift |
 
 Each promoted slice should include:
@@ -2852,16 +2886,15 @@ not exist.
 
 ## Current Next Step
 
-Session 2 is implemented and verified on current `main`. The next local pass is
-Session 3 - earned convenience and readiness hygiene:
+Session 3 is implemented and verified on current `main`. The next local pass is
+Session 4 - Workshop and Refinery infrastructure reducers:
 
-- Session 3 if route-kit save/apply now makes repeated setup legible enough and
-  the next friction is attention routing, readiness cues, or solved-loop noise;
-  or
-- Session 4 infrastructure reducers if play shows Refinery/Workshop bottleneck
-  compression matters more than cue hygiene.
+- Session 4 if play shows Refinery/Workshop bottleneck compression matters more
+  than adding new long-horizon rails; or
+- Session 5 route directives if player friction is route purpose rather than
+  input/output pressure.
 
 Hold deterministic anomaly windows, manual overclock, doctrine boards, and new
-long-horizon rails until the Session 3 route-attention pass is played. They
+long-horizon rails until the Session 4 reducer pass is played. They
 are higher risk because they change attention, pacing, or reset strategy rather
 than only explaining the machine.

@@ -695,6 +695,19 @@
   color: var(--wta-amber);
   background: rgba(248, 217, 122, 0.055);
 }
+.wta-tabs button.is-cue-soft:not(.is-active) {
+  color: var(--wta-text);
+  background: rgba(132, 247, 213, 0.035);
+}
+.wta-tabs button.is-cue-ready:not(.is-active),
+.wta-tabs button.is-cue-reward:not(.is-active) {
+  color: var(--wta-amber);
+  background: rgba(248, 217, 122, 0.07);
+}
+.wta-tabs button.is-cue-complete:not(.is-active) {
+  color: rgba(132, 247, 213, 0.82);
+  background: rgba(132, 247, 213, 0.035);
+}
 .wta-tabs button.is-active::after {
   content: "";
   position: absolute;
@@ -717,8 +730,7 @@
   font-size: 9px;
   font-weight: 800;
   line-height: 1;
-  box-shadow: 0 0 6px var(--wta-amber);
-  animation: wta-pulse 1.4s ease-in-out infinite;
+  box-shadow: 0 0 6px rgba(248, 217, 122, 0.42);
 }
 
 @keyframes wta-pulse {
@@ -982,6 +994,49 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   gap: 10px;
+}
+.wta-solved-surface {
+  margin-top: 10px;
+  border: 1px solid rgba(132, 247, 213, 0.14);
+  border-radius: var(--wta-radius-sm);
+  background: rgba(132, 247, 213, 0.03);
+}
+.wta-solved-surface > summary {
+  cursor: pointer;
+  padding: 8px 10px;
+  color: var(--wta-text-soft);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.wta-solved-list {
+  display: grid;
+  gap: 6px;
+  padding: 0 10px 10px;
+}
+.wta-solved-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px;
+  border: 1px solid rgba(132, 247, 213, 0.1);
+  border-radius: var(--wta-radius-sm);
+  background: rgba(0, 0, 0, 0.14);
+}
+.wta-solved-row > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.wta-solved-row strong {
+  color: var(--wta-text);
+  font-size: 12px;
+}
+.wta-solved-row span {
+  color: var(--wta-text-dim);
+  font-size: 11px;
+  line-height: 1.35;
 }
 .wta-panel-subnav {
   position: sticky;
@@ -2264,6 +2319,17 @@
   background: rgba(6, 8, 16, 0.36);
   color: var(--wta-text-soft);
   cursor: pointer;
+}
+.wta-rule-button {
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+  padding: 7px 8px;
+  text-align: left;
+}
+.wta-rule-button small {
+  color: var(--wta-text-dim);
+  font-size: 10px;
 }
 .wta-choice-grid button.is-selected,
 .wta-kit-grid label.is-selected,

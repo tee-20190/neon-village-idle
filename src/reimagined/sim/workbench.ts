@@ -115,6 +115,7 @@ export function createInitialWorkbenchState(): WorkbenchState {
     },
     automation: {
       enabled: false,
+      lastRun: null,
       presets: WORKBENCH_PRESETS.map(copyPreset),
       rules: WORKBENCH_AUTOMATION_RULES.map((rule) => ({ ...rule }))
     },
@@ -254,6 +255,10 @@ export function mergeWorkbenchState(raw: Partial<WorkbenchState> | undefined): W
     },
     automation: {
       enabled: Boolean(raw.automation?.enabled),
+      lastRun:
+        typeof raw.automation?.lastRun === "string"
+          ? raw.automation.lastRun
+          : null,
       presets: Array.isArray(raw.automation?.presets)
         ? raw.automation.presets.map(copyPreset)
         : fresh.automation.presets,

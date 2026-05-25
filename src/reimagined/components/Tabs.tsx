@@ -1,5 +1,5 @@
 import type { GameState } from "../sim/types";
-import type { NextActionTarget } from "../sim/engine";
+import { getPanelReadinessCue, type NextActionTarget } from "../sim/engine";
 
 interface Props {
   state: GameState;
@@ -13,7 +13,6 @@ const TABS: {
   group: "core" | "progression" | "systems" | "meta";
   unlock: (s: GameState) => boolean;
   hideWhenLocked?: boolean;
-  pulseFlag?: keyof GameState["firstPrompts"];
 }[] = [
   {
     id: "works",
@@ -25,8 +24,7 @@ const TABS: {
     id: "routes",
     label: "Routes",
     group: "core",
-    unlock: (s) => s.r.power >= 4 || s.r.height > 0 || s.lifetime.routes > 0,
-    pulseFlag: "routes"
+    unlock: (s) => s.r.power >= 4 || s.r.height > 0 || s.lifetime.routes > 0
   },
   {
     id: "workbench",
@@ -40,16 +38,14 @@ const TABS: {
     label: "Refinery",
     group: "core",
     unlock: isRefineryTabUnlocked,
-    hideWhenLocked: true,
-    pulseFlag: "refinery"
+    hideWhenLocked: true
   },
   {
     id: "workshop",
     label: "Workshop",
     group: "progression",
     unlock: isWorkshopTabUnlocked,
-    hideWhenLocked: true,
-    pulseFlag: "workshop"
+    hideWhenLocked: true
   },
   {
     id: "light",
@@ -77,8 +73,7 @@ const TABS: {
     label: "Ascend",
     group: "progression",
     unlock: (s) => s.r.charge >= 100 || s.ascension.count > 0,
-    hideWhenLocked: true,
-    pulseFlag: "ascend"
+    hideWhenLocked: true
   },
   {
     id: "stats",
@@ -132,26 +127,27 @@ export function Tabs({ state, onSelect, objective }: Props) {
               {tabs.map((tab) => {
                 const unlocked = tab.unlock(state);
                 const isActive = state.activePanel === tab.id;
-                const isObjective = objective?.panel === tab.id;
-                const pulse =
-                  (tab.pulseFlag &&
-                    unlocked &&
-                    !isActive &&
-                    state.firstPrompts[tab.pulseFlag]) ||
-                  (isObjective && unlocked && !isActive);
+                const isObjective = objective ? objective.panel === tab.id : false;
+                const isLoudObjective =
+                  isObjective && objective
+                    ? objective.priority !== "wait" && objective.tone !== "normal"
+                    : false;
+                const cue = getPanelReadinessCue(state, tab.id, objective);
+                const showCue = unlocked && !isActive && cue.status !== "none";
                 return (
                   <button
                     key={tab.id}
                     role="tab"
                     aria-selected={isActive}
-                    className={`${isActive ? "is-active" : ""} ${unlocked ? "" : "is-locked"} ${isObjective ? "is-objective-tab" : ""}`}
+                    title={cue.status === "none" ? undefined : cue.label}
+                    className={`${isActive ? "is-active" : ""} ${unlocked ? "" : "is-locked"} ${isLoudObjective ? "is-objective-tab" : ""} ${showCue ? `is-cue-${cue.status}` : ""}`}
                     disabled={!unlocked}
                     onClick={() => unlocked && onSelect(tab.id)}
                   >
                     {tab.label}
-                    {pulse ? (
-                      <span className="wta-tab-badge" aria-hidden="true">
-                        {isObjective ? "1" : ""}
+                    {showCue && cue.badge ? (
+                      <span className="wta-tab-badge" aria-hidden="true" title={cue.payoff ?? cue.label}>
+                        {cue.badge}
                       </span>
                     ) : null}
                   </button>

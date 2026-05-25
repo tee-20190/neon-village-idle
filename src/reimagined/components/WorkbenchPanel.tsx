@@ -536,9 +536,19 @@ function AutomationCard({
   state: GameState;
   dispatch: (action: GameAction) => void;
 }) {
-  const hasMasteredRule = state.workbench.automation.rules.some(
+  const learnedRules = state.workbench.automation.rules.filter(
     (rule) => state.workbench.operator.puzzleMastery[rule.puzzleType] >= rule.minMastery
   );
+  const trainingRules = state.workbench.automation.rules.filter(
+    (rule) => state.workbench.operator.puzzleMastery[rule.puzzleType] < rule.minMastery
+  );
+  const hasMasteredRule = learnedRules.length > 0;
+  const hasAnyMastery =
+    state.workbench.sessions.length > 0 ||
+    Object.values(state.workbench.operator.puzzleMastery).some((level) => level > 0);
+  if (!hasAnyMastery && !hasMasteredRule && !state.workbench.automation.enabled) {
+    return null;
+  }
   return (
     <div className="wta-card">
       <div className="wta-card-row">
@@ -559,17 +569,54 @@ function AutomationCard({
           </span>
         ))}
       </div>
-      <div className="wta-stack">
-        {state.workbench.automation.rules.map((rule) => (
-          <button
-            key={rule.id}
-            className={`wta-rule-button ${rule.enabled ? "is-on" : ""}`}
-            onClick={() => dispatch((s) => toggleWorkbenchAutomationRule(s, rule.id))}
-          >
-            {rule.label}
-          </button>
-        ))}
+      <div className="wta-card-desc">
+        Presets unlock only after the matching signal has been filed enough times.
+        When automation fires, it spends one live route slot and records what it did.
       </div>
+      {state.workbench.automation.lastRun ? (
+        <div className="wta-card-meta">Last rule: {state.workbench.automation.lastRun}</div>
+      ) : null}
+      <div className="wta-stack">
+        {learnedRules.length > 0 ? (
+          learnedRules.map((rule) => {
+            const preset = state.workbench.automation.presets.find(
+              (item) => item.id === rule.presetId
+            );
+            return (
+              <button
+                key={rule.id}
+                className={`wta-rule-button ${rule.enabled ? "is-on" : ""}`}
+                title={`${rule.condition} Preset: ${preset?.label ?? rule.presetId}.`}
+                onClick={() => dispatch((s) => toggleWorkbenchAutomationRule(s, rule.id))}
+              >
+                <span>{rule.label}</span>
+                <small>{preset ? `Preset: ${preset.label}` : "Preset missing"}</small>
+              </button>
+            );
+          })
+        ) : (
+          <span className="wta-card-meta">
+            No learned rule is ready. File two clean matching signals before this runs itself.
+          </span>
+        )}
+      </div>
+      {trainingRules.length > 0 && hasAnyMastery ? (
+        <details className="wta-solved-surface">
+          <summary>Training rules ({trainingRules.length})</summary>
+          <div className="wta-solved-list">
+            {trainingRules.map((rule) => (
+              <div key={rule.id} className="wta-solved-row">
+                <div>
+                  <strong>{rule.label}</strong>
+                  <span>
+                    Lv {state.workbench.operator.puzzleMastery[rule.puzzleType]} / {rule.minMastery} before automation.
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </details>
+      ) : null}
     </div>
   );
 }
