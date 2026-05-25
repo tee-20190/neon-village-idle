@@ -4,6 +4,8 @@ import {
   ASCEND_INSIGHT_THRESHOLD,
   PROJECTS,
   PROJECT_ORDER,
+  ROUTE_DIRECTIVES,
+  ROUTE_FAMILIES,
   ROUTES,
   ROUTE_ORDER
 } from "./content";
@@ -22,7 +24,10 @@ import {
   pendingCogs,
   pendingTurns,
   routeDurationMs,
+  routeReadinessBonus,
+  routeReadinessEffectLine,
   routeRewardPreview,
+  selectedRouteDirectiveId,
   startRoute
 } from "./engine";
 import {
@@ -38,6 +43,7 @@ import type { GameState, ResourceId, Resources, RouteDef } from "./types";
 export type PlanningHorizon = "short" | "overnight" | "climb";
 
 export interface RouteDistrictProfile {
+  district: string;
   primaryExport: string;
   secondaryDiscovery: string;
   bottleneck: string;
@@ -65,6 +71,13 @@ export interface RouteForecast {
   durationMs: number;
   expectedReward: Partial<Resources>;
   expectedRewardLine: string;
+  directive: {
+    label: string;
+    purpose: string;
+    effectText: string;
+    returnText: string;
+    readinessText: string | null;
+  };
   bottleneck: string;
   nextThreshold: RouteThresholdForecast;
   loadout: RouteLoadoutForecast;
@@ -133,10 +146,17 @@ export interface AscensionPreview {
     turnsDelta: number;
     note: string;
   } | null;
+  readiness: {
+    stacks: number;
+    cap: number;
+    effectLine: string;
+    bonusLine: string;
+  } | null;
 }
 
 const ROUTE_DISTRICTS: Record<string, RouteDistrictProfile> = {
   sump_dive: {
+    district: "Sump Works",
     primaryExport: "Height proof and early Insight",
     secondaryDiscovery: "Salvage Sense and Coil Basket on first clear",
     bottleneck: "Scrap and Power launch cost",
@@ -144,6 +164,7 @@ const ROUTE_DISTRICTS: Record<string, RouteDistrictProfile> = {
     interaction: "First proof wakes Refinery and Workshop context."
   },
   gear_stair: {
+    district: "Gear Stair",
     primaryExport: "Charge, Height, and route proof",
     secondaryDiscovery: "Stair Compass on first clear",
     bottleneck: "Power launch cost and Charge bank",
@@ -151,6 +172,7 @@ const ROUTE_DISTRICTS: Record<string, RouteDistrictProfile> = {
     interaction: "Compass rigs and Workbench stability improve the climb."
   },
   riser_echo: {
+    district: "Riser Vents",
     primaryExport: "Charge surge and expedition proof",
     secondaryDiscovery: "Arc Lamp Cage on first clear",
     bottleneck: "Light launch cost and expedition thresholds",
@@ -165,10 +187,17 @@ export function getRouteForecast(state: GameState, routeId: string): RouteForeca
   const nextThreshold = route
     ? pickRouteThreshold(state, route, reward)
     : emptyThreshold();
+  const directiveId = selectedRouteDirectiveId(state, routeId);
+  const directive = ROUTE_DIRECTIVES[directiveId] ?? ROUTE_DIRECTIVES.survey;
+  const readinessText =
+    route && directive.readinessStacks > 0
+      ? ROUTE_FAMILIES[route.family].readinessText
+      : null;
 
   return {
     routeId,
     district: ROUTE_DISTRICTS[routeId] ?? {
+      district: route?.district ?? "Route district",
       primaryExport: "Route proof",
       secondaryDiscovery: "No unique discovery recorded",
       bottleneck: "Launch cost",
@@ -178,6 +207,13 @@ export function getRouteForecast(state: GameState, routeId: string): RouteForeca
     durationMs: route ? routeDurationMs(state, route) : 0,
     expectedReward: reward,
     expectedRewardLine: formatRewardLine(reward),
+    directive: {
+      label: directive.label,
+      purpose: directive.purpose,
+      effectText: directive.effectText,
+      returnText: directive.returnText,
+      readinessText
+    },
     bottleneck: route ? routeBottleneck(state, route, reward, nextThreshold) : "Route unavailable.",
     nextThreshold,
     loadout: route ? routeLoadoutForecast(state, route, reward) : emptyLoadoutForecast()
@@ -225,6 +261,20 @@ export function getRouteReturnAutopsy(state: GameState): RouteReturnAutopsy | nu
     contributions.push({
       label: "Route kit memory",
       detail: summary.loadoutIntent.detail
+    });
+  }
+
+  contributions.push({
+    label: "Directive",
+    detail: `${summary.directive.label}: ${summary.directive.returnText}`
+  });
+
+  if (summary.readiness) {
+    contributions.push({
+      label: "Readiness stack",
+      detail:
+        `${summary.readiness.familyLabel} ${summary.readiness.total}/${summary.readiness.cap}. ` +
+        `${summary.readiness.effectText}`
     });
   }
 
@@ -502,6 +552,7 @@ export function previewAscension(state: GameState): AscensionPreview {
   const turns = pendingTurns(state);
   const post = canAscend(state) ? ascend(state) : null;
   const oneMoreRoute = oneMoreRoutePreview(state);
+  const readiness = routeReadinessPreview(state);
   return {
     canAscend: canAscend(state),
     reward: {
@@ -551,7 +602,8 @@ export function previewAscension(state: GameState): AscensionPreview {
     postExpedition: post
       ? getNextActionTarget(post).text
       : missingAscensionLine(state),
-    oneMoreRoute
+    oneMoreRoute,
+    readiness
   };
 }
 
@@ -690,6 +742,17 @@ function currentBestThreshold(state: GameState): string {
   const routeId = bestStartableRouteId(state) ?? bestRouteForAscensionGap(state);
   if (routeId) return getRouteForecast(state, routeId).nextThreshold.note;
   return missingAscensionLine(state);
+}
+
+function routeReadinessPreview(state: GameState): AscensionPreview["readiness"] {
+  const effectLine = routeReadinessEffectLine(state);
+  if (!effectLine) return null;
+  return {
+    stacks: state.routeReadiness.stacks.length,
+    cap: state.routeReadiness.cap,
+    effectLine,
+    bonusLine: formatRewardLine(routeReadinessBonus(state))
+  };
 }
 
 function bestStartableRouteId(state: GameState): string | null {

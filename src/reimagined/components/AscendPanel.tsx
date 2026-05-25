@@ -108,6 +108,13 @@ export function AscendPanel({
               <span>{preview.oneMoreRoute.note}</span>
             </div>
           ) : null}
+          {preview.readiness ? (
+            <div className="wta-ascend-preview-note">
+              <strong>Route readiness</strong>
+              <span>{preview.readiness.effectLine}</span>
+              <span>Consumed when this Major Expedition begins.</span>
+            </div>
+          ) : null}
           <div className="wta-card-meta">After expedition: {preview.postExpedition}</div>
         </div>
       </section>

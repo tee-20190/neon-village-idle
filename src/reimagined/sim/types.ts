@@ -118,6 +118,8 @@ export interface RouteDef {
   id: string;
   label: string;
   description: string;
+  family: RouteFamilyId;
+  district: string;
   durationMs: number;
   cost: Partial<Resources>;
   reward: Partial<Resources>;
@@ -125,6 +127,52 @@ export interface RouteDef {
   unlockAmount: number;
   firstDrop?: EquipmentSeed;
   firstRig?: RigId;
+}
+
+export type RouteFamilyId = "sump" | "gear" | "riser";
+
+export type RouteDirectiveId =
+  | "survey"
+  | "materials"
+  | "proof"
+  | "expeditionPrep";
+
+export interface RouteDirectiveDef {
+  id: RouteDirectiveId;
+  label: string;
+  shortLabel: string;
+  purpose: string;
+  effectText: string;
+  returnText: string;
+  rewardMultipliers: Partial<Record<ResourceId, number>>;
+  readinessStacks: number;
+}
+
+export interface RouteReadinessStack {
+  family: RouteFamilyId;
+  routeId: string;
+  routeLabel: string;
+}
+
+export interface RouteReadinessState {
+  stacks: RouteReadinessStack[];
+  cap: number;
+}
+
+export interface RouteDirectiveSummary {
+  id: RouteDirectiveId;
+  label: string;
+  effectText: string;
+  returnText: string;
+}
+
+export interface RouteReadinessReturnSummary {
+  gained: number;
+  total: number;
+  cap: number;
+  familyLabel: string;
+  effectText: string;
+  useRule: string;
 }
 
 export type RouteBreakpointKind = "routeReturns" | "routeMemory";
@@ -345,6 +393,7 @@ export interface RouteCalibrationState {
 
 export interface ActiveRoute {
   routeId: string;
+  directiveId: RouteDirectiveId;
   durationMs: number;
   msRemaining: number;
   calibration: RouteCalibrationState;
@@ -375,6 +424,8 @@ export interface RouteReturnSummary {
   foundRigLabel: string | null;
   calibration: RouteCalibrationSummary | null;
   loadoutIntent: RouteLoadoutSummary | null;
+  directive: RouteDirectiveSummary;
+  readiness: RouteReadinessReturnSummary | null;
 }
 
 export interface CertifiedRouteReturnSnapshot {
@@ -631,6 +682,8 @@ export interface GameState {
   loadoutFrames: Record<LoadoutFrameId, LoadoutFrameSnapshot>;
   activeLoadoutFrame: LoadoutFrameId;
   routeLoadoutMemory: Record<string, RouteLoadoutMemory>;
+  routeDirectives: Record<string, RouteDirectiveId>;
+  routeReadiness: RouteReadinessState;
   // Upgrades: per-upgrade purchase count
   upgrades: Record<string, number>;
   projects: Record<string, boolean>;

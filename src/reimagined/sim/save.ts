@@ -11,9 +11,11 @@ import type {
   RigFrame,
   RigState,
   RouteCalibrationSummary,
+  RouteDirectiveId,
   RouteLoadoutEffects,
   RouteLoadoutMemory,
   RouteLoadoutSummary,
+  RouteReadinessReturnSummary,
   RouteReturnSummary
 } from "./types";
 
@@ -94,6 +96,8 @@ function migrate(raw: unknown): GameState | null {
       data.routeLoadoutMemory,
       fresh.routeLoadoutMemory
     ),
+    routeDirectives: migrateRouteDirectives(data.routeDirectives),
+    routeReadiness: migrateRouteReadiness(data.routeReadiness, fresh.routeReadiness),
     refinery: migrateRefinery(data.refinery, fresh.refinery),
     projects: migrateProjects(data.projects, fresh.projects),
     completedRoutes: {
@@ -237,6 +241,7 @@ function migrateActiveRoute(raw: unknown): GameState["activeRoute"] {
   ) {
     return {
       routeId: route.routeId,
+      directiveId: migrateRouteDirectiveId(route.directiveId),
       durationMs: route.durationMs,
       msRemaining: route.msRemaining,
       calibration: mergeRouteCalibration(route.calibration, route.routeId),
@@ -266,7 +271,86 @@ function migrateLastRouteReturn(raw: unknown): GameState["lastRouteReturn"] {
     foundEquipmentLabel: summary.foundEquipmentLabel ?? null,
     foundRigLabel: summary.foundRigLabel ?? null,
     calibration: migrateRouteCalibrationSummary(summary.calibration),
-    loadoutIntent: migrateRouteLoadoutSummary(summary.loadoutIntent)
+    loadoutIntent: migrateRouteLoadoutSummary(summary.loadoutIntent),
+    directive: {
+      id: migrateRouteDirectiveId(summary.directive?.id),
+      label:
+        typeof summary.directive?.label === "string"
+          ? summary.directive.label
+          : "Balanced survey",
+      effectText:
+        typeof summary.directive?.effectText === "string"
+          ? summary.directive.effectText
+          : "No modifier. Preserves the current first-session route feel.",
+      returnText:
+        typeof summary.directive?.returnText === "string"
+          ? summary.directive.returnText
+          : "Balanced survey kept the route on its standard payout table."
+    },
+    readiness: migrateRouteReadinessReturn(summary.readiness)
+  };
+}
+
+function migrateRouteDirectiveId(raw: unknown): RouteDirectiveId {
+  return raw === "materials" || raw === "proof" || raw === "expeditionPrep"
+    ? raw
+    : "survey";
+}
+
+function migrateRouteDirectives(raw: unknown): GameState["routeDirectives"] {
+  if (!raw || typeof raw !== "object") return {};
+  const out: GameState["routeDirectives"] = {};
+  for (const [routeId, value] of Object.entries(raw as Record<string, unknown>)) {
+    out[routeId] = migrateRouteDirectiveId(value);
+  }
+  return out;
+}
+
+function migrateRouteReadiness(
+  raw: unknown,
+  fresh: GameState["routeReadiness"]
+): GameState["routeReadiness"] {
+  if (!raw || typeof raw !== "object") return fresh;
+  const data = raw as Partial<GameState["routeReadiness"]>;
+  const stacks = Array.isArray(data.stacks)
+    ? data.stacks.flatMap((stack) => {
+        if (!stack || typeof stack !== "object") return [];
+        const item = stack as Partial<GameState["routeReadiness"]["stacks"][number]>;
+        if (
+          item.family !== "sump" &&
+          item.family !== "gear" &&
+          item.family !== "riser"
+        ) {
+          return [];
+        }
+        return [{
+          family: item.family,
+          routeId: typeof item.routeId === "string" ? item.routeId : "sump_dive",
+          routeLabel: typeof item.routeLabel === "string" ? item.routeLabel : "Route"
+        }];
+      })
+    : [];
+  return {
+    cap: typeof data.cap === "number" && data.cap > 0 ? data.cap : fresh.cap,
+    stacks: stacks.slice(-fresh.cap)
+  };
+}
+
+function migrateRouteReadinessReturn(
+  raw: unknown
+): RouteReadinessReturnSummary | null {
+  if (!raw || typeof raw !== "object") return null;
+  const data = raw as Partial<RouteReadinessReturnSummary>;
+  if (typeof data.gained !== "number" || typeof data.total !== "number") {
+    return null;
+  }
+  return {
+    gained: data.gained,
+    total: data.total,
+    cap: typeof data.cap === "number" ? data.cap : 2,
+    familyLabel: typeof data.familyLabel === "string" ? data.familyLabel : "Route district",
+    effectText: typeof data.effectText === "string" ? data.effectText : "Readiness affected the next Major Expedition reward.",
+    useRule: typeof data.useRule === "string" ? data.useRule : "Consumed on the next Major Expedition."
   };
 }
 

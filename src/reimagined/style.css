@@ -1104,7 +1104,7 @@
 }
 .wta-route-district {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
   gap: 6px;
 }
 .wta-route-district span,
@@ -1135,6 +1135,29 @@
   border: 1px solid rgba(255, 202, 122, 0.16);
   border-radius: var(--wta-radius-sm);
   background: rgba(255, 202, 122, 0.035);
+}
+.wta-route-directive,
+.wta-route-directive-return {
+  display: grid;
+  gap: 5px;
+  padding: 7px;
+  border: 1px solid rgba(185, 168, 255, 0.2);
+  border-radius: var(--wta-radius-sm);
+  background: rgba(185, 168, 255, 0.04);
+}
+.wta-route-directive-return strong {
+  color: var(--wta-violet);
+  font-size: 12px;
+}
+.wta-route-directive-return span {
+  color: var(--wta-text-soft);
+  font-size: 12px;
+  line-height: 1.35;
+}
+.wta-directive-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 .wta-route-kit-actions {
   display: flex;

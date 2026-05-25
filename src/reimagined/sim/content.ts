@@ -8,8 +8,12 @@ import type {
   RefineryRecipe,
   RigId,
   RigItem,
+  Resources,
   RouteBreakpointDef,
+  RouteDirectiveDef,
+  RouteDirectiveId,
   RouteDef,
+  RouteFamilyId,
   ToolId,
   TokenId,
   UpgradeDef
@@ -265,6 +269,8 @@ export const ROUTES: Record<string, RouteDef> = {
     id: "sump_dive",
     label: "Sump Salvage Dive",
     description: "A short crew run below the conveyor. Good first route proof.",
+    family: "sump",
+    district: "Sump Works",
     durationMs: 14_000,
     cost: { scrap: 35, power: 4 },
     reward: { scrap: 18, power: 5, height: 12, insight: 2 },
@@ -282,6 +288,8 @@ export const ROUTES: Record<string, RouteDef> = {
     id: "gear_stair",
     label: "Gear Stair Survey",
     description: "Map a safe stair through exposed teeth for Height and Charge.",
+    family: "gear",
+    district: "Gear Stair",
     durationMs: 24_000,
     cost: { scrap: 90, power: 18 },
     reward: { scrap: 40, power: 8, charge: 16, height: 34, insight: 5 },
@@ -299,6 +307,8 @@ export const ROUTES: Record<string, RouteDef> = {
     id: "riser_echo",
     label: "Riser Echo Run",
     description: "Longer climb into the Risers. The major expedition meter jumps.",
+    family: "riser",
+    district: "Riser Vents",
     durationMs: 38_000,
     cost: { power: 55, light: 24 },
     reward: { scrap: 75, charge: 42, height: 70, insight: 10 },
@@ -315,6 +325,93 @@ export const ROUTES: Record<string, RouteDef> = {
 };
 
 export const ROUTE_ORDER: string[] = ["sump_dive", "gear_stair", "riser_echo"];
+
+export const ROUTE_DIRECTIVE_ORDER: RouteDirectiveId[] = [
+  "survey",
+  "materials",
+  "proof",
+  "expeditionPrep"
+];
+
+export const ROUTE_DIRECTIVES: Record<RouteDirectiveId, RouteDirectiveDef> = {
+  survey: {
+    id: "survey",
+    label: "Balanced survey",
+    shortLabel: "Survey",
+    purpose: "Run the route for its normal district payload.",
+    effectText: "No modifier. Preserves the current first-session route feel.",
+    returnText: "Balanced survey kept the route on its standard payout table.",
+    rewardMultipliers: {},
+    readinessStacks: 0
+  },
+  materials: {
+    id: "materials",
+    label: "Material haul",
+    shortLabel: "Haul",
+    purpose: "Bias this route toward immediate Scrap, Power, and Light recovery.",
+    effectText: "+20% Scrap/Power/Light; -8% Height/Insight/Charge.",
+    returnText: "Material haul shifted value into immediate Works resources.",
+    rewardMultipliers: {
+      scrap: 1.2,
+      power: 1.2,
+      light: 1.2,
+      charge: 0.92,
+      height: 0.92,
+      insight: 0.92
+    },
+    readinessStacks: 0
+  },
+  proof: {
+    id: "proof",
+    label: "Route proof",
+    shortLabel: "Proof",
+    purpose: "Bias this route toward thresholds, route proof, and climb resources.",
+    effectText: "+12% Height/Insight/Charge; -8% Scrap/Power/Light.",
+    returnText: "Route proof shifted value toward threshold and climb progress.",
+    rewardMultipliers: {
+      scrap: 0.92,
+      power: 0.92,
+      light: 0.92,
+      charge: 1.12,
+      height: 1.12,
+      insight: 1.12
+    },
+    readinessStacks: 0
+  },
+  expeditionPrep: {
+    id: "expeditionPrep",
+    label: "Expedition prep",
+    shortLabel: "Prep",
+    purpose: "File a capped district readiness stack for the next Major Expedition reward.",
+    effectText: "Normal route reward; +1 readiness stack, capped at 2, consumed by Major Expedition.",
+    returnText: "Expedition prep filed a capped readiness stack for the next Major Expedition.",
+    rewardMultipliers: {},
+    readinessStacks: 1
+  }
+};
+
+export const ROUTE_READINESS_CAP = 2;
+
+export const ROUTE_FAMILIES: Record<
+  RouteFamilyId,
+  { label: string; readinessBonus: Partial<Resources>; readinessText: string }
+> = {
+  sump: {
+    label: "Sump Works",
+    readinessBonus: { height: 18, insight: 1 },
+    readinessText: "+18 effective Height and +1 effective Insight on the next Major Expedition reward."
+  },
+  gear: {
+    label: "Gear Stair",
+    readinessBonus: { charge: 45 },
+    readinessText: "+45 effective Charge on the next Major Expedition reward."
+  },
+  riser: {
+    label: "Riser Vents",
+    readinessBonus: { charge: 72, insight: 2 },
+    readinessText: "+72 effective Charge and +2 effective Insight on the next Major Expedition reward."
+  }
+};
 
 export const ROUTE_BREAKPOINTS: RouteBreakpointDef[] = [
   {

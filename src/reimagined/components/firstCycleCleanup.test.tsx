@@ -26,6 +26,7 @@ import {
   manualWork,
   runRefineryBatch,
   saveRouteLoadoutMemory,
+  setRouteDirective,
   startRoute
 } from "../sim/engine";
 import { clearSave, saveState } from "../sim/save";
@@ -264,6 +265,47 @@ describe("first-cycle cleanup truthfulness", () => {
     expect(screen.getAllByText(/Bottleneck:/).length).toBeGreaterThan(0);
   });
 
+  it("shows route directive controls and updates the bounded payoff before dispatch", () => {
+    render(
+      <RoutePanelHarness
+        initial={{
+          ...initialState(),
+          r: { ...initialState().r, scrap: 100, power: 20 }
+        }}
+      />
+    );
+
+    expect(screen.getAllByText("Route purpose").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Balanced survey").length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Expected payoff: No modifier/).length).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getAllByRole("button", { name: "Proof" })[0]);
+
+    expect(screen.getAllByText("Route proof").length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/\+12% Height\/Insight\/Charge/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Forecast:/).length).toBeGreaterThan(0);
+  });
+
+  it("attributes expedition prep directives and readiness stacks in the return summary", () => {
+    let state: GameState = {
+      ...dismissTitle(initialState()),
+      r: { ...initialState().r, scrap: 220, power: 18, height: 10 },
+      completedRoutes: { gear_stair: 5 },
+      lifetime: { ...initialState().lifetime, routes: 5 },
+      activePanel: "routes"
+    };
+    state = setRouteDirective(state, "gear_stair", "expeditionPrep");
+    state = completeRoute(startRoute(state, "gear_stair"));
+
+    render(<RoutePanel state={state} dispatch={vi.fn()} />);
+
+    expect(screen.getByText("Directive: Expedition prep")).toBeTruthy();
+    expect(screen.getAllByText(/Expedition prep filed a capped readiness stack/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Readiness stack").length).toBeGreaterThan(0);
+    expect(screen.getByText(/Gear Stair: 1\/2/)).toBeTruthy();
+    expect(screen.getByText(/Consumed on the next Major Expedition reward/)).toBeTruthy();
+  });
+
   it("shows route-memory breakpoint text after per-route breakpoints are filed", () => {
     render(
       <RoutePanel
@@ -497,6 +539,26 @@ describe("first-cycle cleanup truthfulness", () => {
 
     expect(screen.queryByText("Route returned")).toBeNull();
     expect(screen.getByRole("button", { name: /Hire another Fixer|Optimize jobs/ })).toBeTruthy();
+  });
+
+  it("keeps prep readiness out of app-level route-return and tab badge pressure", () => {
+    let state: GameState = {
+      ...dismissTitle(initialState()),
+      r: { ...initialState().r, scrap: 220, power: 18, height: 10 },
+      completedRoutes: { gear_stair: 5 },
+      lifetime: { ...initialState().lifetime, routes: 5 },
+      activePanel: "routes"
+    };
+    state = setRouteDirective(state, "gear_stair", "expeditionPrep");
+    state = completeRoute(startRoute(state, "gear_stair"));
+    saveState(state);
+
+    render(<ReimaginedApp />);
+
+    expect(screen.queryByText("Route returned")).toBeNull();
+    const routesTab = screen.getByRole("tab", { name: "Routes" });
+    expect(routesTab.className).not.toContain("is-cue-reward");
+    expect(routesTab.textContent).not.toContain("!");
   });
 
   it("keeps the Stage out of persistent route-return overlay mode after notice dismissal", () => {

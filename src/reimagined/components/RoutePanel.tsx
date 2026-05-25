@@ -1,5 +1,5 @@
-import { ROUTES, ROUTE_ORDER } from "../sim/content";
-import type { GameState, RouteDef } from "../sim/types";
+import { ROUTE_DIRECTIVES, ROUTE_DIRECTIVE_ORDER, ROUTES, ROUTE_ORDER } from "../sim/content";
+import type { GameState, RouteDef, RouteDirectiveId } from "../sim/types";
 import {
   canStartRoute,
   clearRouteReturn,
@@ -8,7 +8,9 @@ import {
   isRouteCardPruned,
   isRouteUnlocked,
   routeDurationMs,
+  routeRewardPreview,
   saveRouteLoadoutMemory,
+  setRouteDirective,
   setPanel,
   setPreferredRoute,
   startRoute,
@@ -81,6 +83,9 @@ export function RoutePanel({
               objectiveTargetId={objectiveTargetId}
               highlightTargetId={highlightTargetId}
               onStart={() => dispatch((s) => startRoute(s, id))}
+              onSetDirective={(directiveId) =>
+                dispatch((s) => setRouteDirective(s, id, directiveId))
+              }
               onSaveKit={() => dispatch((s) => saveRouteLoadoutMemory(s, id))}
               onApplyKit={() => dispatch((s) => applyRouteLoadoutMemory(s, id))}
             />
@@ -227,6 +232,21 @@ function LastRouteReturn({
           ) : null}
         </div>
       )}
+      <div className="wta-route-directive-return">
+        <strong>Directive: {summary.directive.label}</strong>
+        <span>{summary.directive.returnText}</span>
+        <span>{summary.directive.effectText}</span>
+      </div>
+      {summary.readiness ? (
+        <div className="wta-route-directive-return">
+          <strong>Readiness stack</strong>
+          <span>
+            {summary.readiness.familyLabel}: {summary.readiness.total}/{summary.readiness.cap}
+          </span>
+          <span>{summary.readiness.effectText}</span>
+          <span>{summary.readiness.useRule}</span>
+        </div>
+      ) : null}
       {(summary.foundEquipmentLabel || summary.foundRigLabel) && (
         <div className="wta-stack wta-recovered-stack">
           {summary.foundEquipmentLabel && (
@@ -308,7 +328,15 @@ function ActiveRoute({
       <div className="wta-progress is-route">
         <div style={{ width: `${Math.max(0, Math.min(1, progress)) * 100}%` }} />
       </div>
-      <div className="wta-card-meta">Expected haul: {formatRewardLine(route.reward)}</div>
+      <div className="wta-card-meta">
+        Expected haul: {formatRewardLine(routeRewardPreview(state, route.id))}
+      </div>
+      {state.activeRoute?.directiveId ? (
+        <div className="wta-card-meta">
+          Directive: {ROUTE_DIRECTIVES[state.activeRoute.directiveId].label} -{" "}
+          {ROUTE_DIRECTIVES[state.activeRoute.directiveId].effectText}
+        </div>
+      ) : null}
       {state.activeRoute?.loadoutIntent ? (
         <div className="wta-card-meta">
           Route kit: {state.activeRoute.loadoutIntent.detail}
@@ -342,6 +370,7 @@ function RouteCard({
   objectiveTargetId,
   highlightTargetId,
   onStart,
+  onSetDirective,
   onSaveKit,
   onApplyKit
 }: {
@@ -350,6 +379,7 @@ function RouteCard({
   objectiveTargetId?: string;
   highlightTargetId?: string | null;
   onStart: () => void;
+  onSetDirective: (directiveId: RouteDirectiveId) => void;
   onSaveKit: () => void;
   onApplyKit: () => void;
 }) {
@@ -415,6 +445,12 @@ function RouteCard({
         Reward: {formatRewardLine(route.reward)}
       </div>
       <RouteForecastBlock forecast={forecast} />
+      <RouteDirectivePicker
+        route={route}
+        forecast={forecast}
+        selectedId={state.routeDirectives[route.id] ?? "survey"}
+        onSelect={onSetDirective}
+      />
       {unlocked && kitLearned ? (
         <div className="wta-route-kit-actions">
           <button
@@ -504,6 +540,10 @@ function RouteForecastBlock({ forecast }: { forecast: RouteForecast }) {
     <div className="wta-route-forecast">
       <div className="wta-route-district">
         <span>
+          <strong>District</strong>
+          {forecast.district.district}
+        </span>
+        <span>
           <strong>Export</strong>
           {forecast.district.primaryExport}
         </span>
@@ -543,6 +583,48 @@ function RouteForecastBlock({ forecast }: { forecast: RouteForecast }) {
             </span>
           </div>
         ) : null}
+      </div>
+    </div>
+  );
+}
+
+function RouteDirectivePicker({
+  route,
+  forecast,
+  selectedId,
+  onSelect
+}: {
+  route: RouteDef;
+  forecast: RouteForecast;
+  selectedId: RouteDirectiveId;
+  onSelect: (directiveId: RouteDirectiveId) => void;
+}) {
+  return (
+    <div className="wta-route-directive">
+      <div className="wta-card-row">
+        <span className="wta-card-meta">Route purpose</span>
+        <span className="wta-card-badge is-online">{forecast.directive.label}</span>
+      </div>
+      <div className="wta-card-meta">{forecast.directive.purpose}</div>
+      <div className="wta-card-meta">Expected payoff: {forecast.directive.effectText}</div>
+      {forecast.directive.readinessText ? (
+        <div className="wta-card-meta">Readiness: {forecast.directive.readinessText}</div>
+      ) : null}
+      <div className="wta-directive-options" role="group" aria-label={`Route purpose for ${route.label}`}>
+        {ROUTE_DIRECTIVE_ORDER.map((id) => {
+          const directive = ROUTE_DIRECTIVES[id];
+          return (
+            <button
+              key={id}
+              type="button"
+              className={`wta-card-button ${selectedId === id ? "is-primary-action" : ""}`}
+              onClick={() => onSelect(id)}
+              title={directive.purpose}
+            >
+              {directive.shortLabel}
+            </button>
+          );
+        })}
       </div>
     </div>
   );

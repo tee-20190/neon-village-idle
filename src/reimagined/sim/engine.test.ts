@@ -29,11 +29,14 @@ import {
   applyRouteLoadoutMemory,
   isRouteCardPruned,
   routeDurationMs,
+  routeReadinessBonus,
+  routeReadinessEffectLine,
   routeRewardPreview,
   saveRouteLoadoutMemory,
   saveRigFrame,
   saveLoadoutFrame,
   applyRigFrame,
+  setRouteDirective,
   startRoute,
   shouldSurfaceRouteReturnNotice,
   tick,
@@ -73,7 +76,7 @@ describe("WTA sim - initial state", () => {
     expect(s.fixers[0].name).toBe("Tib");
     expect(s.r.scrap).toBe(0);
     expect(s.hasSeenTitle).toBe(false);
-    expect(s.v).toBe(7);
+    expect(s.v).toBe(8);
     expect(s.cycle).toBe(1);
     expect(s.settings.reducedMotion).toBe(false);
     expect(s.rigs.inventoryIds).toContain("lanternGovernor");
@@ -251,6 +254,73 @@ describe("routes and projects", () => {
     expect(forecast.nextThreshold.label).toBe("Sump Light Filter");
     expect(forecast.nextThreshold.beforeText).toContain("Height, and Insight only");
     expect(forecast.bottleneck).toContain("Sump Light Filter");
+  });
+
+  it("applies selected route directives to bounded reward previews and return summaries", () => {
+    const ready = {
+      ...initialState(),
+      r: { ...initialState().r, scrap: 120, power: 24 }
+    };
+    const base = routeRewardPreview(ready, "sump_dive");
+    const haulState = setRouteDirective(ready, "sump_dive", "materials");
+    const proofState = setRouteDirective(ready, "sump_dive", "proof");
+    const haul = routeRewardPreview(haulState, "sump_dive");
+    const proof = routeRewardPreview(proofState, "sump_dive");
+
+    expect(haul.scrap ?? 0).toBeGreaterThan(base.scrap ?? 0);
+    expect(haul.height ?? 0).toBeLessThan(base.height ?? 0);
+    expect(proof.height ?? 0).toBeGreaterThan(base.height ?? 0);
+    expect(proof.power ?? 0).toBeLessThan(base.power ?? 0);
+
+    const returned = completeRoute(startRoute(proofState, "sump_dive"));
+    expect(returned.lastRouteReturn?.directive.label).toBe("Route proof");
+    expect(returned.lastRouteReturn?.directive.returnText).toContain("threshold");
+    expect(returned.lastRouteReturn?.reward.height ?? 0).toBeCloseTo(proof.height ?? 0);
+    expect(getRouteReturnAutopsy(returned)?.contributions.map((item) => item.label)).toContain(
+      "Directive"
+    );
+  });
+
+  it("caps expedition prep readiness, makes its payoff inspectable, and consumes it on ascent", () => {
+    let s = setRouteDirective(
+      {
+        ...initialState(),
+        r: {
+          ...initialState().r,
+          scrap: 900,
+          power: 260,
+          charge: 550,
+          height: ASCEND_HEIGHT_THRESHOLD,
+          insight: ASCEND_INSIGHT_THRESHOLD
+        },
+        completedRoutes: { gear_stair: 5 },
+        lifetime: { ...initialState().lifetime, routes: 5 }
+      },
+      "gear_stair",
+      "expeditionPrep"
+    );
+
+    s = completeRoute(startRoute(s, "gear_stair"));
+    s = { ...s, r: { ...s.r, scrap: 900, power: 260 } };
+    s = completeRoute(startRoute(s, "gear_stair"));
+    s = { ...s, r: { ...s.r, scrap: 900, power: 260 } };
+    s = completeRoute(startRoute(s, "gear_stair"));
+
+    expect(s.routeReadiness.stacks).toHaveLength(2);
+    expect(routeReadinessBonus(s).charge).toBe(90);
+    expect(routeReadinessEffectLine(s)).toContain("2/2 readiness");
+    expect(s.lastRouteReturn?.readiness?.total).toBe(2);
+
+    const withoutReadiness: GameState = {
+      ...s,
+      routeReadiness: { ...s.routeReadiness, stacks: [] }
+    };
+    expect(canAscend(s)).toBe(true);
+    expect(pendingCogs(s)).toBeGreaterThan(pendingCogs(withoutReadiness));
+
+    const next = ascend(s);
+    expect(next.routeReadiness.stacks).toHaveLength(0);
+    expect(next.r.cogs).toBeGreaterThan(pendingCogs(withoutReadiness));
   });
 
   it("forecasts saved route kit deltas and only applies them through explicit intent", () => {
@@ -656,7 +726,14 @@ describe("payoff truthfulness", () => {
         foundEquipmentLabel: null,
         foundRigLabel: null,
         calibration: null,
-        loadoutIntent: null
+        loadoutIntent: null,
+        directive: {
+          id: "survey",
+          label: "Balanced survey",
+          effectText: "No modifier. Preserves the current first-session route feel.",
+          returnText: "Balanced survey kept the route on its standard payout table."
+        },
+        readiness: null
       }
     };
 
@@ -754,7 +831,7 @@ describe("save / load", () => {
     localStorage.setItem("wta_combined_prototype_v1", JSON.stringify(legacy));
     const loaded = loadState();
     expect(loaded).not.toBeNull();
-    expect(loaded!.v).toBe(7);
+    expect(loaded!.v).toBe(8);
     expect(loaded!.r.scrap).toBe(77);
     expect(loaded!.settings.sound).toBe(true);
     expect(loaded!.ascension.turns).toBe(0);
@@ -776,7 +853,7 @@ describe("save / load", () => {
     const loaded = loadState();
 
     expect(loaded).not.toBeNull();
-    expect(loaded!.v).toBe(7);
+    expect(loaded!.v).toBe(8);
     expect(loaded!.r.scrap).toBe(88);
     expect(loaded!.routeLoadoutMemory).toEqual({});
     expect(loaded!.infrastructure.bestRouteReturn).toBeNull();
@@ -1029,6 +1106,28 @@ describe("next action guidance", () => {
     expect(s.lastRouteReturn?.completedCount).toBe(6);
     expect(shouldSurfaceRouteReturnNotice(s)).toBe(false);
     expect(getNextActionTarget(s).priority).not.toBe("route-return");
+  });
+
+  it("does not turn a capped prep stack into a route-return or tab urgency cue by itself", () => {
+    let s: GameState = setRouteDirective(
+      {
+        ...dismissTitle(initialState()),
+        r: { ...initialState().r, scrap: 220, power: 18, height: 10 },
+        completedRoutes: { gear_stair: 5 },
+        lifetime: { ...initialState().lifetime, routes: 5 },
+        activePanel: "routes"
+      },
+      "gear_stair",
+      "expeditionPrep"
+    );
+    s = completeRoute(startRoute(s, "gear_stair"));
+    const objective = getNextActionTarget(s);
+    const cue = getPanelReadinessCue(s, "routes", objective);
+
+    expect(s.lastRouteReturn?.readiness?.gained).toBe(1);
+    expect(shouldSurfaceRouteReturnNotice(s)).toBe(false);
+    expect(objective.priority).not.toBe("route-return");
+    expect(cue.status).not.toBe("reward");
   });
 
   it("surfaces route returns when the return crosses a real breakpoint", () => {

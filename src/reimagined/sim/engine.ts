@@ -19,6 +19,9 @@ import {
   RARITY_WEIGHTS,
   RECIPES,
   RIGS,
+  ROUTE_DIRECTIVES,
+  ROUTE_FAMILIES,
+  ROUTE_READINESS_CAP,
   ROUTES,
   ROUTE_ORDER,
   STARTER_RIG_IDS,
@@ -83,10 +86,14 @@ import type {
   RigFrameId,
   RigId,
   RouteDef,
+  RouteDirectiveId,
+  RouteDirectiveSummary,
+  RouteFamilyId,
   RouteCalibrationState,
   RouteCalibrationSummary,
   RouteLoadoutEffects,
   RouteLoadoutMemory,
+  RouteReadinessReturnSummary,
   RouteLoadoutSnapshot,
   RouteLoadoutSummary,
   ToolId,
@@ -95,7 +102,7 @@ import type {
   WorkbenchMemoryChoiceId
 } from "./types";
 
-export const CURRENT_SCHEMA = 7;
+export const CURRENT_SCHEMA = 8;
 
 export interface NextActionTarget {
   text: string;
@@ -186,6 +193,8 @@ export function initialState(): GameState {
     },
     activeLoadoutFrame: "A",
     routeLoadoutMemory: {},
+    routeDirectives: {},
+    routeReadiness: { stacks: [], cap: ROUTE_READINESS_CAP },
     upgrades: {},
     projects: {},
     rigs: {
@@ -959,13 +968,20 @@ export function routeRewardPreview(
 ): Partial<Resources> {
   const route = ROUTES[routeId];
   if (!route) return {};
+  const directiveId =
+    state.activeRoute?.routeId === routeId
+      ? state.activeRoute.directiveId
+      : selectedRouteDirectiveId(state, routeId);
   const calibration =
     state.activeRoute?.routeId === routeId ? state.activeRoute.calibration : null;
   const loadoutEffects =
     state.activeRoute?.routeId === routeId ? state.activeRoute.loadoutEffects : null;
-  return addRewardPatch(
-    scaleRouteReward(state, route.reward, calibration, loadoutEffects),
-    routeRewardBreakpointPatch(state, routeId)
+  return applyRouteDirectiveReward(
+    addRewardPatch(
+      scaleRouteReward(state, route.reward, calibration, loadoutEffects),
+      routeRewardBreakpointPatch(state, routeId)
+    ),
+    directiveId
   );
 }
 
@@ -974,11 +990,13 @@ export function startRoute(state: GameState, routeId: string): GameState {
   if (!route || !canStartRoute(state, routeId)) return state;
   const durationMs = routeDurationMs(state, route);
   const loadoutIntent = routeLoadoutForDispatch(state, routeId);
+  const directiveId = selectedRouteDirectiveId(state, routeId);
   return appendLog(
     {
       ...payCost(state, effectiveRouteCost(state, route.cost)),
       activeRoute: {
         routeId,
+        directiveId,
         durationMs,
         msRemaining: durationMs,
         calibration: createRouteCalibration(
@@ -991,7 +1009,7 @@ export function startRoute(state: GameState, routeId: string): GameState {
       }
     },
     "action",
-    `${route.label} departed.`
+    `${route.label} departed for ${ROUTE_DIRECTIVES[directiveId].shortLabel}.`
   );
 }
 
@@ -1014,14 +1032,19 @@ export function completeRoute(state: GameState): GameState {
 
   const calibrationState = state.activeRoute.calibration;
   const calibration = summarizeRouteCalibration(calibrationState);
-  const reward = addRewardPatch(
-    scaleRouteReward(
-      state,
-      route.reward,
-      calibrationState,
-      state.activeRoute.loadoutEffects
+  const directiveId = state.activeRoute.directiveId;
+  const directive = ROUTE_DIRECTIVES[directiveId] ?? ROUTE_DIRECTIVES.survey;
+  const reward = applyRouteDirectiveReward(
+    addRewardPatch(
+      scaleRouteReward(
+        state,
+        route.reward,
+        calibrationState,
+        state.activeRoute.loadoutEffects
+      ),
+      routeRewardBreakpointPatch(state, route.id)
     ),
-    routeRewardBreakpointPatch(state, route.id)
+    directive.id
   );
   const firstClear = (state.completedRoutes[route.id] ?? 0) === 0;
   const foundEquipment = firstClear && route.firstDrop
@@ -1042,7 +1065,11 @@ export function completeRoute(state: GameState): GameState {
       height: state.lifetime.height + (reward.height ?? 0),
       insight: state.lifetime.insight + (reward.insight ?? 0),
       routes: state.lifetime.routes + 1
-    },
+    }
+  };
+  const readiness = applyRouteReadinessForReturn(next, route, directive.id);
+  next = {
+    ...readiness.state,
     lastRouteReturn: {
       routeId: route.id,
       routeLabel: route.label,
@@ -1052,7 +1079,9 @@ export function completeRoute(state: GameState): GameState {
       foundEquipmentLabel: foundEquipment ? equipmentLabel(foundEquipment) : null,
       foundRigLabel,
       calibration,
-      loadoutIntent: state.activeRoute.loadoutIntent
+      loadoutIntent: state.activeRoute.loadoutIntent,
+      directive: routeDirectiveSummary(directive.id),
+      readiness: readiness.summary
     }
   };
   next = recordBestRouteReturn(next, next.lastRouteReturn);
@@ -1542,6 +1571,122 @@ function addRewardPatch(
     next[id] = (next[id] ?? 0) + amount;
   }
   return next;
+}
+
+export function selectedRouteDirectiveId(
+  state: GameState,
+  routeId: string
+): RouteDirectiveId {
+  const saved = state.routeDirectives[routeId];
+  return saved && ROUTE_DIRECTIVES[saved] ? saved : "survey";
+}
+
+export function setRouteDirective(
+  state: GameState,
+  routeId: string,
+  directiveId: RouteDirectiveId
+): GameState {
+  if (!ROUTES[routeId] || !ROUTE_DIRECTIVES[directiveId]) return state;
+  return {
+    ...state,
+    routeDirectives: {
+      ...state.routeDirectives,
+      [routeId]: directiveId
+    }
+  };
+}
+
+export function routeDirectiveSummary(
+  directiveId: RouteDirectiveId
+): RouteDirectiveSummary {
+  const directive = ROUTE_DIRECTIVES[directiveId] ?? ROUTE_DIRECTIVES.survey;
+  return {
+    id: directive.id,
+    label: directive.label,
+    effectText: directive.effectText,
+    returnText: directive.returnText
+  };
+}
+
+function applyRouteDirectiveReward(
+  reward: Partial<Resources>,
+  directiveId: RouteDirectiveId
+): Partial<Resources> {
+  const directive = ROUTE_DIRECTIVES[directiveId] ?? ROUTE_DIRECTIVES.survey;
+  const next: Partial<Resources> = { ...reward };
+  for (const [resource, multiplier] of Object.entries(directive.rewardMultipliers)) {
+    const id = resource as ResourceId;
+    const amount = next[id];
+    if (typeof amount !== "number") continue;
+    next[id] = amount * (multiplier ?? 1);
+  }
+  return next;
+}
+
+function applyRouteReadinessForReturn(
+  state: GameState,
+  route: RouteDef,
+  directiveId: RouteDirectiveId
+): { state: GameState; summary: RouteReadinessReturnSummary | null } {
+  const directive = ROUTE_DIRECTIVES[directiveId] ?? ROUTE_DIRECTIVES.survey;
+  if (directive.readinessStacks <= 0) {
+    return { state, summary: null };
+  }
+  const existing = state.routeReadiness?.stacks ?? [];
+  const added = Array.from({ length: directive.readinessStacks }, () => ({
+    family: route.family,
+    routeId: route.id,
+    routeLabel: route.label
+  }));
+  const stacks = [...existing, ...added].slice(-ROUTE_READINESS_CAP);
+  const next = {
+    ...state,
+    routeReadiness: {
+      cap: ROUTE_READINESS_CAP,
+      stacks
+    }
+  };
+  return {
+    state: next,
+    summary: {
+      gained: added.length,
+      total: stacks.length,
+      cap: ROUTE_READINESS_CAP,
+      familyLabel: ROUTE_FAMILIES[route.family].label,
+      effectText: ROUTE_FAMILIES[route.family].readinessText,
+      useRule: "Consumed on the next Major Expedition reward; no reminder fires just because it exists."
+    }
+  };
+}
+
+export function routeReadinessBonus(state: GameState): Partial<Resources> {
+  const bonus: Partial<Resources> = {};
+  for (const stack of state.routeReadiness.stacks) {
+    const familyBonus = ROUTE_FAMILIES[stack.family]?.readinessBonus ?? {};
+    for (const [resource, amount] of Object.entries(familyBonus)) {
+      if (!amount) continue;
+      const id = resource as ResourceId;
+      bonus[id] = (bonus[id] ?? 0) + amount;
+    }
+  }
+  return bonus;
+}
+
+export function routeReadinessEffectLine(state: GameState): string | null {
+  const stacks = state.routeReadiness.stacks;
+  if (stacks.length === 0) return null;
+  const bonus = routeReadinessBonus(state);
+  return `${stacks.length}/${state.routeReadiness.cap} readiness: ${formatRewardLine(bonus)} effective Expedition reward progress.`;
+}
+
+function effectiveExpeditionResources(state: GameState): Resources {
+  const bonus = routeReadinessBonus(state);
+  return {
+    ...state.r,
+    charge: state.r.charge + (bonus.charge ?? 0),
+    height: state.r.height + (bonus.height ?? 0),
+    insight: state.r.insight + (bonus.insight ?? 0)
+  };
 }
 
 function makeSeededEquipment(seed: EquipmentSeed, routeId: string): Equipment {
@@ -2228,9 +2373,10 @@ export function canAscend(state: GameState): boolean {
 
 export function pendingCogs(state: GameState): number {
   if (!canAscend(state)) return 0;
-  const chargeCogs = Math.floor(state.r.charge / ASCEND_CHARGE_THRESHOLD);
+  const effective = effectiveExpeditionResources(state);
+  const chargeCogs = Math.floor(effective.charge / ASCEND_CHARGE_THRESHOLD);
   const routeCogs =
-    Math.floor(state.r.height / 180) + Math.floor(state.r.insight / 24);
+    Math.floor(effective.height / 180) + Math.floor(effective.insight / 24);
   const windowBonus = state.projects.gearwell_window ? 1 : 0;
   const base = Math.max(1, chargeCogs + routeCogs + windowBonus);
   const cogMult = state.fixers.reduce(
@@ -2242,10 +2388,11 @@ export function pendingCogs(state: GameState): number {
 
 export function pendingTurns(state: GameState): number {
   if (!canAscend(state)) return 0;
+  const effective = effectiveExpeditionResources(state);
   return Math.max(
     1,
-    Math.floor(state.r.height / ASCEND_HEIGHT_THRESHOLD) +
-      Math.floor(state.r.insight / ASCEND_INSIGHT_THRESHOLD)
+    Math.floor(effective.height / ASCEND_HEIGHT_THRESHOLD) +
+      Math.floor(effective.insight / ASCEND_INSIGHT_THRESHOLD)
   );
 }
 
