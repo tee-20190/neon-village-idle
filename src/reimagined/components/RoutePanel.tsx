@@ -30,6 +30,15 @@ import {
 import { WORKS_POSTURES } from "../sim/worksPosture";
 import { formatRouteFeedEffect, formatRouteFeedPotential } from "../sim/routeFeeds";
 import { effectiveRouteCost, routeCostReducerBreakdown } from "../sim/infrastructure";
+import {
+  acknowledgeRouteAnomaly,
+  activeRouteAnomaly,
+  attentionPressureAuditRows,
+  manualOverclockPreview,
+  manualOverclockRoute,
+  routeDurationChamberSummary
+} from "../sim/activeTexture";
+import { deriveAutomationComposerRows } from "../sim/automationComposer";
 
 interface Props {
   state: GameState;
@@ -51,6 +60,7 @@ export function RoutePanel({
   const filedRouteIds = ROUTE_ORDER.filter((id) =>
     isRouteCardPruned(state, id, objectiveTargetId ?? null)
   );
+  const automationRows = deriveAutomationComposerRows(state);
 
   return (
     <div className="wta-panel-body">
@@ -64,6 +74,7 @@ export function RoutePanel({
           <ActiveRoute
             state={state}
             route={activeRoute}
+            dispatch={dispatch}
             objectiveTargetId={objectiveTargetId}
             highlightTargetId={highlightTargetId}
           />
@@ -71,6 +82,7 @@ export function RoutePanel({
           <p className="wta-empty">No crew is out. Pick the strongest affordable route.</p>
         )}
         <RouteTopologyStrip topology={getRouteTopology(state)} />
+        <RouteTexturePanel state={state} dispatch={dispatch} />
         {state.lastRouteReturn ? (
           <LastRouteReturn
             state={state}
@@ -158,6 +170,18 @@ export function RoutePanel({
           and otherwise chooses the strongest affordable route. Max Rate keeps launch reserves
           before draining refinery inputs.
         </p>
+        <details className="wta-solved-surface" data-region="automation-composer">
+          <summary>Automation composer</summary>
+          <div className="wta-contract-list">
+            {automationRows.map((row) => (
+              <span key={row.id}>
+                <strong>{row.label}</strong>
+                {row.detail}
+                <small>Status: {row.status}; source: {row.source}</small>
+              </span>
+            ))}
+          </div>
+        </details>
       </section>
     </div>
   );
@@ -367,11 +391,13 @@ function RouteTopologyStrip({ topology }: { topology: RouteTopology }) {
 function ActiveRoute({
   state,
   route,
+  dispatch,
   objectiveTargetId,
   highlightTargetId
 }: {
   state: GameState;
   route: RouteDef;
+  dispatch: (action: GameAction) => void;
   objectiveTargetId?: string;
   highlightTargetId?: string | null;
 }) {
@@ -379,6 +405,7 @@ function ActiveRoute({
     state.activeRoute === null
       ? 0
       : 1 - state.activeRoute.msRemaining / Math.max(1, state.activeRoute.durationMs);
+  const overclock = manualOverclockPreview(state);
 
   const targetId = `route-active-${route.id}`;
   return (
@@ -410,7 +437,7 @@ function ActiveRoute({
           {ROUTE_DIRECTIVES[state.activeRoute.directiveId].effectText}
         </div>
       ) : null}
-      {state.activeRoute?.worksPostureId ? (
+      {state.activeRoute?.worksPostureId && state.activeRoute.worksPostureId !== "balanced" ? (
         <div className="wta-card-meta">
           Works posture locked at launch: {WORKS_POSTURES[state.activeRoute.worksPostureId].label}
         </div>
@@ -438,6 +465,61 @@ function ActiveRoute({
             : ""}
         </div>
       )}
+      <div className="wta-card-row">
+        <span className="wta-card-meta">{overclock.reason}</span>
+        <button
+          type="button"
+          className="wta-card-button"
+          disabled={!overclock.available}
+          onClick={() => dispatch((s) => manualOverclockRoute(s))}
+        >
+          Manual overclock: {overclock.label}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function RouteTexturePanel({
+  state,
+  dispatch
+}: {
+  state: GameState;
+  dispatch: (action: GameAction) => void;
+}) {
+  const anomaly = activeRouteAnomaly(state);
+  const chamber = routeDurationChamberSummary(state);
+  const auditRows = attentionPressureAuditRows(state);
+  return (
+    <div className="wta-route-feed-line" data-region="route-active-texture">
+      <strong>Route Duration Chamber</strong>
+      <span>{chamber.detail}</span>
+      <span>
+        Shared grammar: route duration, Sump family only, level {chamber.level}/{chamber.cap}.
+      </span>
+      {anomaly ? (
+        <div className="wta-route-directive-return" data-region="route-anomaly">
+          <strong>{anomaly.label}</strong>
+          <span>{anomaly.detail}</span>
+          <span>{anomaly.floor}</span>
+          <span>{anomaly.ceiling}</span>
+          <button
+            type="button"
+            className="wta-card-button"
+            onClick={() => dispatch((s) => acknowledgeRouteAnomaly(s))}
+          >
+            File anomaly context
+          </button>
+        </div>
+      ) : null}
+      <details>
+        <summary>Attention pressure audit</summary>
+        <div className="wta-stack">
+          {auditRows.map((row) => (
+            <span key={row}>{row}</span>
+          ))}
+        </div>
+      </details>
     </div>
   );
 }
@@ -464,7 +546,7 @@ function RouteCard({
   const unlocked = isRouteUnlocked(state, route);
   const canStart = canStartRoute(state, route.id);
   const returns = state.completedRoutes[route.id] ?? 0;
-  const effectiveCost = effectiveRouteCost(state, route.cost);
+  const effectiveCost = effectiveRouteCost(state, route.cost, route);
   const missing = getMissingCosts(state.r, effectiveCost);
   const buttonLabel = routeButtonLabel(route, unlocked, missing);
   const forecast = getRouteForecast(state, route.id);

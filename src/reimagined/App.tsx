@@ -28,6 +28,7 @@ import { NextActionBar } from "./components/NextActionBar";
 import { OfflineModal } from "./components/OfflineModal";
 import { SettingsMenu } from "./components/SettingsMenu";
 import type { PanelId } from "./sim/types";
+import { latestWorksAudioCueKey } from "./sim/audioHooks";
 
 export default function ReimaginedApp() {
   const {
@@ -53,6 +54,10 @@ export default function ReimaginedApp() {
   const routeReturnKey = state.lastRouteReturn
     ? `${state.lastRouteReturn.routeId}:${state.lastRouteReturn.completedCount}`
     : null;
+  const audioCueKey =
+    state.settings.sound && !state.settings.quietMode
+      ? latestWorksAudioCueKey(state)
+      : null;
 
   useEffect(() => {
     document.title = "What Turns Above";
@@ -64,7 +69,7 @@ export default function ReimaginedApp() {
   }, [routeReturnKey]);
 
   useEffect(() => {
-    if (!routeReturnKey || !routeReturnHasPayoff) {
+    if (!routeReturnKey || !routeReturnHasPayoff || state.settings.quietMode) {
       setRouteReturnNoticeOpen(false);
       return;
     }
@@ -76,7 +81,7 @@ export default function ReimaginedApp() {
       setRouteReturnNoticeOpen(false);
     }, 10_000);
     return () => window.clearTimeout(timeout);
-  }, [dismissedRouteReturnKey, routeReturnHasPayoff, routeReturnKey]);
+  }, [dismissedRouteReturnKey, routeReturnHasPayoff, routeReturnKey, state.settings.quietMode]);
 
   useEffect(() => {
     if (!routeReturnNoticeOpen) return;
@@ -145,7 +150,13 @@ export default function ReimaginedApp() {
   }, [objectivePulse, state.activePanel]);
 
   return (
-    <div className="wta-root">
+    <div
+      className="wta-root"
+      data-density={state.settings.densityMode}
+      data-quiet-mode={state.settings.quietMode ? "true" : undefined}
+      data-capture-mode={state.settings.captureMode ? "true" : undefined}
+      data-audio-cue-key={audioCueKey ?? undefined}
+    >
       <ResourceBar
         state={state}
         onHardReset={hardReset}

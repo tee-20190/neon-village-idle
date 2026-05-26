@@ -15,6 +15,7 @@ import { fmt } from "../format";
 import type { GameAction } from "../useGame";
 import { InfrastructureForecastCard } from "./InfrastructureForecastCard";
 import { formatMissingLine, formatResources, getMissingCosts } from "./resourceText";
+import { deriveOperatorFrameIdentity } from "../sim/operatorIdentity";
 
 interface Props {
   state: GameState;
@@ -36,6 +37,7 @@ export function WorkshopPanel({
   });
   const openProjectIds = visibleProjectIds.filter((id) => !state.projects[id]);
   const builtProjectIds = visibleProjectIds.filter((id) => state.projects[id]);
+  const operatorRows = deriveOperatorFrameIdentity(state);
 
   return (
     <div className="wta-panel-body">
@@ -103,6 +105,18 @@ export function WorkshopPanel({
           Global gear modifies the whole crew. Lamp, Press, and Compass slots
           affect Light, salvage, Charge, and route speed.
         </p>
+        <div className="wta-card is-built" data-region="operator-frame-identity">
+          <div className="wta-card-title">Operator / Frame Identity</div>
+          <div className="wta-contract-list">
+            {operatorRows.map((row) => (
+              <span key={row.label}>
+                <strong>{row.label}</strong>
+                {row.detail}
+                <small>{row.proof}</small>
+              </span>
+            ))}
+          </div>
+        </div>
         <div className="wta-frame-row">
           {(["A", "B"] as const).map((frame) => {
             const isActive = state.rigs.activeFrame === frame;
@@ -279,6 +293,9 @@ function projectEffectLine(state: GameState, projectId: string): string {
   }
   if (projectId === "route_memory") {
     return "Route return counts and the last return card persist into the next cycle.";
+  }
+  if (projectId === "charge_condenser") {
+    return "Light-to-Charge channel runs 20% faster; this is Refinery v2, not a new currency.";
   }
   return "Permanent cycle infrastructure.";
 }

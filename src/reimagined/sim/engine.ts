@@ -77,15 +77,30 @@ import {
   WORKS_POSTURE_ORDER,
   worksPostureEffectText,
   worksPostureHistoryMetric,
+  worksPostureLamplightRelief,
   worksPostureRefineryRateBonus,
   worksPostureReturnSummary,
+  worksPostureRouteCostMultiplier,
   worksPostureRouteDurationMultiplier,
   worksPostureRouteProofBonus,
   worksPostureSelectionWarning,
   worksPostureWorkbenchSlotBonus,
+  worksPostureWithUnlock,
   type WorksPostureDefinition,
   type WorksPostureHistoryMetric
 } from "./worksPosture";
+import {
+  advanceWorksLedgerRouteReturn,
+  applyWorksLedgerExpedition,
+  createInitialWorksLedgerState,
+  worksLedgerExpeditionPreview,
+  worksRailDurationMultiplier,
+  worksResidueStarterResources
+} from "./worksLedger";
+import {
+  createInitialWorksTextureState,
+  routeDurationChamberMultiplier
+} from "./activeTexture";
 import type { CalibrationInput } from "./workbench";
 import type {
   AscensionTrait,
@@ -127,7 +142,7 @@ import type {
   WorksPostureId
 } from "./types";
 
-export const CURRENT_SCHEMA = 10;
+export const CURRENT_SCHEMA = 15;
 
 export interface NextActionTarget {
   text: string;
@@ -268,6 +283,8 @@ export function initialState(): GameState {
     infrastructure: createInitialInfrastructureState(),
     workbench: createInitialWorkbenchState(),
     worksPosture: createInitialWorksPostureState(),
+    worksLedger: createInitialWorksLedgerState(),
+    worksTexture: createInitialWorksTextureState(),
     refinery: {
       scrap_to_power: { enabled: false, allocation: 0.2 },
       power_to_light: { enabled: false, allocation: 0.25 }
@@ -309,7 +326,13 @@ export function initialState(): GameState {
       workshop: false,
       ascend: false
     },
-    settings: { reducedMotion: false, sound: true },
+    settings: {
+      reducedMotion: false,
+      sound: true,
+      densityMode: "standard",
+      quietMode: false,
+      captureMode: false
+    },
     cycle: 1
   };
 }
@@ -905,7 +928,8 @@ function runCharge(state: GameState, dtMs: number): GameState {
     1
   );
   const rigMult = 1 + rigBoostFor(state).chargeYield;
-  const baseDrain = 0.5 * upgradeMult * aggMods * rigMult;
+  const condenserMult = state.projects.charge_condenser ? 1.2 : 1;
+  const baseDrain = 0.5 * upgradeMult * aggMods * rigMult * condenserMult;
   const drain = Math.min(state.r.light, baseDrain * seconds);
   const gained = drain * 0.18;
   return {
@@ -992,7 +1016,7 @@ export function canStartRoute(state: GameState, routeId: string): boolean {
   const route = ROUTES[routeId];
   if (!route || state.activeRoute) return false;
   if (!isRouteUnlocked(state, route)) return false;
-  return canAffordCost(state.r, effectiveRouteCost(state, route.cost));
+  return canAffordCost(state.r, effectiveRouteCost(state, route.cost, route));
 }
 
 export function isRouteUnlocked(state: GameState, route: RouteDef): boolean {
@@ -1014,6 +1038,8 @@ export function routeDurationMs(state: GameState, route: RouteDef): number {
         loadoutDuration *
         routeDurationBreakpointMultiplier(state, route.id) *
         routeFeedDurationMultiplier(state, route.id) *
+        worksRailDurationMultiplier(state) *
+        routeDurationChamberMultiplier(state, route) *
         worksPostureRouteDurationMultiplier(state, postureId)
       ) /
         routeSpeedMultiplier(state)
@@ -1060,7 +1086,7 @@ export function startRoute(state: GameState, routeId: string): GameState {
   const directiveId = selectedRouteDirectiveId(state, routeId);
   return appendLog(
     {
-      ...payCost(state, effectiveRouteCost(state, route.cost)),
+      ...payCost(state, effectiveRouteCost(state, route.cost, route)),
       activeRoute: {
         routeId,
         directiveId,
@@ -1139,6 +1165,10 @@ export function completeRoute(state: GameState): GameState {
       insight: state.lifetime.insight + (reward.insight ?? 0),
       routes: state.lifetime.routes + 1
     }
+  };
+  next = {
+    ...next,
+    worksLedger: advanceWorksLedgerRouteReturn(next, route)
   };
   const feedChains = [
     ...routeFeedChainsAdvancedByReturn(state, next, route.id),
@@ -2465,15 +2495,17 @@ export function selectWorksPosture(
   postureId: WorksPostureId
 ): GameState {
   if (!isWorksPostureId(postureId) || !canUseWorksPosture(state)) return state;
-  if (state.worksPosture.selectedId === postureId) return state;
+  if (postureId === "balanced") return clearWorksPosture(state);
+  if (state.worksPosture.active === postureId) return state;
   const def = WORKS_POSTURES[postureId];
   return appendLog(
     {
       ...state,
       worksPosture: {
-        selectedId: postureId,
-        changedAtCycle: state.cycle,
-        changeCount: state.worksPosture.changeCount + 1
+        ...worksPostureWithUnlock(state),
+        active: postureId,
+        retunesThisExpedition: state.worksPosture.retunesThisExpedition + 1,
+        lastRetunedAtExpedition: state.ascension.count
       }
     },
     "milestone",
@@ -2482,14 +2514,15 @@ export function selectWorksPosture(
 }
 
 export function clearWorksPosture(state: GameState): GameState {
-  if (!state.worksPosture.selectedId) return state;
+  if (state.worksPosture.active === "balanced") return state;
   return appendLog(
     {
       ...state,
       worksPosture: {
-        selectedId: null,
-        changedAtCycle: state.cycle,
-        changeCount: state.worksPosture.changeCount + 1
+        ...worksPostureWithUnlock(state),
+        active: "balanced",
+        retunesThisExpedition: state.worksPosture.retunesThisExpedition + 1,
+        lastRetunedAtExpedition: state.ascension.count
       }
     },
     "milestone",
@@ -2525,7 +2558,7 @@ export function getWorksPosturePreview(
     label: def.label,
     shortLabel: def.shortLabel,
     priority: def.priority,
-    selected: state.worksPosture.selectedId === postureId && canUseWorksPosture(state),
+    selected: state.worksPosture.active === postureId && canUseWorksPosture(state),
     unlocked: canUseWorksPosture(state),
     summary: def.summary,
     history: worksPostureHistoryMetric(state, postureId),
@@ -2541,10 +2574,19 @@ export function getWorksPosturePreview(
         detail: "Counterfactual uses the same route preview and duration functions as dispatch."
       },
       {
+        label: "Light launch pressure",
+        before: `x${formatRate(worksPostureRouteCostMultiplier(before, "light"))}`,
+        after: `x${formatRate(worksPostureRouteCostMultiplier(after, "light"))}`,
+        detail:
+          worksPostureLamplightRelief(after, postureId) > 0
+            ? "Applies only to Light route costs while the visible Light/Charge stability condition holds."
+            : "Balanced unless Lamplight sees enough Light and Charge stability."
+      },
+      {
         label: "Workbench route slots",
         before: `${beforeSlots} optional`,
         after: `${afterSlots} optional`,
-        detail: "Applies only when a new route is launched."
+        detail: "No Session 7 posture adds Workbench slots."
       },
       {
         label: "Refinery throughput",
@@ -2564,7 +2606,7 @@ function withWorksPostureForPreview(
     ...state,
     worksPosture: {
       ...state.worksPosture,
-      selectedId: postureId
+      active: postureId
     }
   };
 }
@@ -2625,12 +2667,19 @@ export function ascend(state: GameState): GameState {
   if (!canAscend(state)) return state;
   const gained = pendingCogs(state);
   const gainedTurns = pendingTurns(state);
+  const ledgerPreview = worksLedgerExpeditionPreview(state);
+  const worksLedger = applyWorksLedgerExpedition(state);
+  const residueStarter = worksResidueStarterResources(worksLedger);
   const fresh = initialState();
   const keptEquipment = collectAllEquipment(state);
-  return {
+  const next: GameState = {
     ...fresh,
     v: state.v,
-    r: { ...fresh.r, cogs: state.r.cogs + gained },
+    r: {
+      ...fresh.r,
+      ...residueStarter,
+      cogs: state.r.cogs + gained
+    },
     inventory: keptEquipment,
     loadoutFrames: { ...state.loadoutFrames },
     activeLoadoutFrame: state.activeLoadoutFrame,
@@ -2672,20 +2721,32 @@ export function ascend(state: GameState): GameState {
       state.ascension.count + 1,
       gainedTurns
     ),
-    worksPosture: { ...state.worksPosture },
+    worksPosture: {
+      ...state.worksPosture,
+      retunesThisExpedition: 0
+    },
+    worksLedger,
+    worksTexture: {
+      ...state.worksTexture,
+      overclockUsedInCycle: 0
+    },
     rigs: state.rigs,
     settings: state.settings,
     log: trimLog([
       ...state.log,
       makeLog(
         "ascend",
-        `Major Expedition complete. +${gained} Cogs, +${gainedTurns} Turns Above.`,
+        `Major Expedition complete. +${gained} Cogs, +${gainedTurns} Turns Above. ${ledgerPreview.railSummary} ${ledgerPreview.residueSummary}`,
         state.t
       )
     ]),
     hasSeenTitle: true,
     activePanel: state.activePanel,
     cycle: state.cycle + 1
+  };
+  return {
+    ...next,
+    worksPosture: worksPostureWithUnlock(next)
   };
 }
 
@@ -2825,6 +2886,30 @@ export function toggleSound(state: GameState): GameState {
   return {
     ...state,
     settings: { ...state.settings, sound: !state.settings.sound }
+  };
+}
+
+export function setDensityMode(
+  state: GameState,
+  densityMode: GameState["settings"]["densityMode"]
+): GameState {
+  return {
+    ...state,
+    settings: { ...state.settings, densityMode }
+  };
+}
+
+export function toggleQuietMode(state: GameState): GameState {
+  return {
+    ...state,
+    settings: { ...state.settings, quietMode: !state.settings.quietMode }
+  };
+}
+
+export function toggleCaptureMode(state: GameState): GameState {
+  return {
+    ...state,
+    settings: { ...state.settings, captureMode: !state.settings.captureMode }
   };
 }
 
@@ -3366,7 +3451,7 @@ function bestChargeRouteObjective(state: GameState): NextActionTarget | null {
   return {
     text: `${route.label} is the ${chargeLabel}. Bank ${missingCostText(
       state,
-      effectiveRouteCost(state, route.cost)
+      effectiveRouteCost(state, route.cost, route)
     )}, then dispatch it; passive Light is only supplemental.`,
     cta: "Open Routes",
     panel: "routes",
@@ -3792,11 +3877,23 @@ export function applyQaState(id: string): GameState {
       },
       completedRoutes: { sump_dive: 3, gear_stair: 3, riser_echo: 1 },
       projects: { pumphouse_clock: true, coil_ledger: true, route_memory: true },
+      infrastructure: {
+        bestRouteReturn: {
+          routeId: "gear_stair",
+          routeLabel: "Gear Stair Survey",
+          reward: { scrap: 48, power: 8, charge: 16, height: 34, insight: 5 },
+          score: 80,
+          completedCount: 3,
+          filedAtCycle: 1
+        }
+      },
       ascension: { count: 1, perks: { scrapBonus: 1 }, turns: 2 },
       worksPosture: {
-        selectedId: "route_charter",
-        changedAtCycle: 2,
-        changeCount: 1
+        unlocked: true,
+        active: "survey",
+        unlockedIds: ["survey", "lamplight", "foundry"],
+        retunesThisExpedition: 1,
+        lastRetunedAtExpedition: 1
       },
       cycle: 2,
       activePanel: "ascend",
@@ -3807,6 +3904,141 @@ export function applyQaState(id: string): GameState {
         workshop: true,
         ascend: true
       }
+    };
+  }
+
+  if (id === "closed-beta-ready" || id === "quiet-hours" || id === "capture-mode") {
+    const settings = {
+      ...base.settings,
+      quietMode: id === "quiet-hours",
+      captureMode: id === "capture-mode"
+    };
+    return {
+      ...base,
+      hasSeenTitle: true,
+      r: {
+        ...base.r,
+        scrap: 520,
+        power: 180,
+        light: 180,
+        charge: ASCEND_CHARGE_THRESHOLD,
+        height: ASCEND_HEIGHT_THRESHOLD,
+        insight: ASCEND_INSIGHT_THRESHOLD,
+        cogs: 3
+      },
+      lifetime: {
+        ...base.lifetime,
+        scrap: 3600,
+        power: 900,
+        height: 620,
+        insight: 98,
+        routes: 12,
+        ascends: 1,
+        timePlayedMs: 42 * 60_000
+      },
+      completedRoutes: {
+        sump_dive: 4,
+        gear_stair: 3,
+        riser_echo: 3,
+        crown_intake: 2
+      },
+      projects: {
+        pumphouse_clock: true,
+        coil_ledger: true,
+        route_memory: true,
+        charge_condenser: true
+      },
+      infrastructure: {
+        bestRouteReturn: {
+          routeId: "crown_intake",
+          routeLabel: "Crown Intake Sounding",
+          reward: { light: 28, charge: 98, height: 130, insight: 20 },
+          score: 276,
+          completedCount: 2,
+          filedAtCycle: 2
+        }
+      },
+      ascension: { count: 1, perks: { scrapBonus: 1, chargeRate: 1 }, turns: 3 },
+      worksPosture: {
+        unlocked: true,
+        active: "survey",
+        unlockedIds: ["survey", "lamplight", "foundry"],
+        retunesThisExpedition: 1,
+        lastRetunedAtExpedition: 1
+      },
+      worksLedger: {
+        railXp: 245,
+        residue: 10,
+        routeFamilyMastery: { sump: 2, crown: 1 },
+        atlasClues: {
+          sump_pressure: "proven",
+          route_memory: "proven",
+          calibration_rail: "proven",
+          residue: "proven"
+        },
+        lastRailSource: "Major Expedition 1: +145 Calibration Rail XP; level 1 -> 2.",
+        lastResidueSource: "Major Expedition 1: +10 capped residue, now 10/24."
+      },
+      worksTexture: {
+        ...base.worksTexture,
+        acknowledgedAnomalyAtRouteCount: 12,
+        overclockUsedInCycle: 0
+      },
+      routeReadiness: {
+        ...base.routeReadiness,
+        stacks: [
+          {
+            routeId: "crown_intake",
+            routeLabel: "Crown Intake Sounding",
+            family: "crown"
+          },
+          {
+            routeId: "riser_echo",
+            routeLabel: "Riser Echo Run",
+            family: "riser"
+          }
+        ]
+      },
+      lastRouteReturn: {
+        routeId: "crown_intake",
+        routeLabel: "Crown Intake Sounding",
+        reward: { light: 28, charge: 98, height: 130, insight: 20 },
+        completedCount: 2,
+        filedAtCycle: 2,
+        firstClear: false,
+        foundEquipmentLabel: null,
+        foundRigLabel: null,
+        calibration: null,
+        loadoutIntent: null,
+        directive: routeDirectiveSummary("expeditionPrep"),
+        readiness: {
+          gained: 1,
+          total: 2,
+          cap: 2,
+          familyLabel: "Crown Intake",
+          effectText:
+            "Crown Intake readiness is capped and consumed by the next Major Expedition.",
+          useRule:
+            "Expedition prep route directive files readiness and Major Expedition consumes it."
+        },
+        worksPosture: {
+          id: "survey",
+          label: "Survey Posture",
+          effectText: "Route proof priority.",
+          sourceMetric: "route rewards"
+        },
+        feedChains: []
+      },
+      cycle: 2,
+      activePanel: "stats",
+      firstPrompts: {
+        ...base.firstPrompts,
+        routes: true,
+        refinery: true,
+        workshop: true,
+        ascend: true
+      },
+      settings
     };
   }
 

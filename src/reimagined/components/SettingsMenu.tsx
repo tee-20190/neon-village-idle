@@ -1,6 +1,13 @@
+import { useMemo, useState } from "react";
 import type { GameState } from "../sim/types";
-import { STORAGE_KEY } from "../sim/save";
-import { toggleReducedMotion, toggleSound } from "../sim/engine";
+import { buildSaveExportBundle, STORAGE_KEY } from "../sim/save";
+import {
+  setDensityMode,
+  toggleCaptureMode,
+  toggleQuietMode,
+  toggleReducedMotion,
+  toggleSound
+} from "../sim/engine";
 import type { GameAction } from "../useGame";
 
 interface Props {
@@ -18,7 +25,32 @@ export function SettingsMenu({
   dispatch,
   onHardReset
 }: Props) {
+  const [copyStatus, setCopyStatus] = useState<string | null>(null);
+  const exportBundle = useMemo(() => buildSaveExportBundle(state), [state]);
+
   if (!open) return null;
+
+  const copyExport = () => {
+    const write = navigator.clipboard?.writeText(exportBundle.json);
+    if (!write) {
+      setCopyStatus("Clipboard unavailable. Export checksum is still visible.");
+      return;
+    }
+    void write
+      .then(() => setCopyStatus("Export copied with checksum."))
+      .catch(() => setCopyStatus("Clipboard blocked. Export checksum is still visible."));
+  };
+
+  const downloadBackup = () => {
+    const blob = new Blob([exportBundle.json], { type: "application/json" });
+    const href = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = href;
+    anchor.download = exportBundle.filename;
+    anchor.click();
+    URL.revokeObjectURL(href);
+    setCopyStatus("Backup file prepared with checksum.");
+  };
 
   return (
     <div className="wta-settings-overlay" onClick={onClose}>
@@ -47,6 +79,71 @@ export function SettingsMenu({
             {state.settings.sound ? "ON" : "OFF"}
           </button>
         </div>
+        <div className="wta-settings-row">
+          <div>
+            <span>Quiet Hours</span>
+            <div className="wta-settings-meta">
+              Dims noncritical motion and stops automatic route-return popups.
+            </div>
+          </div>
+          <button
+            className={`wta-toggle ${state.settings.quietMode ? "is-on" : ""}`}
+            onClick={() => dispatch((s) => toggleQuietMode(s))}
+          >
+            {state.settings.quietMode ? "ON" : "OFF"}
+          </button>
+        </div>
+        <div className="wta-settings-row">
+          <div>
+            <span>Capture mode</span>
+            <div className="wta-settings-meta">
+              Stabilizes presentation for screenshots without changing the sim.
+            </div>
+          </div>
+          <button
+            className={`wta-toggle ${state.settings.captureMode ? "is-on" : ""}`}
+            onClick={() => dispatch((s) => toggleCaptureMode(s))}
+          >
+            {state.settings.captureMode ? "ON" : "OFF"}
+          </button>
+        </div>
+        <div className="wta-settings-row">
+          <span>Panel density</span>
+          <div className="wta-segmented" role="group" aria-label="Panel density">
+            {(["standard", "compact"] as const).map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                className={state.settings.densityMode === mode ? "is-on" : ""}
+                aria-pressed={state.settings.densityMode === mode}
+                onClick={() => dispatch((s) => setDensityMode(s, mode))}
+              >
+                {mode === "standard" ? "Standard" : "Compact"}
+              </button>
+            ))}
+          </div>
+        </div>
+        <hr className="wta-settings-hr" />
+        <div className="wta-settings-row">
+          <div>
+            <span>Save/export trust</span>
+            <div className="wta-settings-meta">
+              Schema v{state.v}; checksum <code>{exportBundle.checksum}</code>
+            </div>
+            <div className="wta-settings-meta">{exportBundle.filename}</div>
+          </div>
+          <button className="wta-card-button" onClick={copyExport}>
+            Copy export
+          </button>
+          <button className="wta-card-button" onClick={downloadBackup}>
+            Download backup
+          </button>
+        </div>
+        <div className="wta-settings-meta">
+          Migration defaults are local and deterministic; missing v15 display
+          settings load as OFF without altering resources or route proof.
+        </div>
+        {copyStatus ? <div className="wta-settings-meta">{copyStatus}</div> : null}
         <hr className="wta-settings-hr" />
         <div className="wta-settings-row">
           <button

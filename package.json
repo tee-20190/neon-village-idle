@@ -13,6 +13,7 @@
     "first-cycle:proof": "vite-node scripts/first-cycle-proof.ts",
     "screenshots:hub": "vite-node scripts/capture-hub-screenshots.ts",
     "screenshots:interlock": "vite-node scripts/capture-interlock-screenshots.ts",
+    "balance:reimagined": "vite-node scripts/reimagined-balance-proof.ts",
     "balance:sim": "vite-node scripts/balance-sim.ts",
     "balance:sim:forced-upgrades": "vite-node scripts/balance-sim.ts --forced-upgrades",
     "steam:achievements": "vite-node scripts/export-steam-achievements.ts"

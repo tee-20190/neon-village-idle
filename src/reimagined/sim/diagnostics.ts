@@ -49,6 +49,7 @@ import {
   selectedWorksPostureId,
   worksPostureReturnSummary
 } from "./worksPosture";
+import { worksLedgerExpeditionPreview, worksRailProgress } from "./worksLedger";
 import type { GameState, ResourceId, Resources, RouteDef } from "./types";
 
 export type PlanningHorizon = "short" | "overnight" | "climb";
@@ -227,6 +228,13 @@ export interface PreviewRow {
   detail: string;
 }
 
+export interface MajorExpeditionCompletionReport {
+  title: string;
+  ceremony: string;
+  rows: PreviewRow[];
+  nextStep: string;
+}
+
 const ROUTE_DISTRICTS: Record<string, RouteDistrictProfile> = {
   sump_dive: {
     district: "Sump Works",
@@ -254,6 +262,15 @@ const ROUTE_DISTRICTS: Record<string, RouteDistrictProfile> = {
     nextUnlock: "Major Expedition value and stronger Light ceiling pressure",
     interaction: "Light, Charge, and route payload scaling all show in the return.",
     leverage: "Riser pressure stabilizes Gear Stair cadence while pushing expedition thresholds."
+  },
+  crown_intake: {
+    district: "Crown Intake",
+    primaryExport: "High-route Charge, Height, and Insight proof",
+    secondaryDiscovery: "Veil Gyroscope on first clear",
+    bottleneck: "Light, Charge, and high-route proof cost",
+    nextUnlock: "Charge Condenser and stronger expedition readiness",
+    interaction: "Crown proof loops back into Major Expedition planning without adding combat or a map.",
+    leverage: "Crown Soundings add a top-rail readiness stack and route-memory breakpoint."
   }
 };
 
@@ -277,6 +294,10 @@ const PROJECT_TOPOLOGY: Record<string, { sourceDistrict: string; relationship: s
   route_memory: {
     sourceDistrict: "Riser Vents",
     relationship: "Deep route proof preserves filed route history through Major Expedition."
+  },
+  charge_condenser: {
+    sourceDistrict: "Crown Intake",
+    relationship: "High-route proof makes the existing Light-to-Charge channel run cleaner."
   }
 };
 
@@ -855,6 +876,8 @@ export function previewAscension(state: GameState): AscensionPreview {
   const routeMemoryPreserved = Boolean(
     state.projects.route_memory && state.infrastructure.bestRouteReturn
   );
+  const ledgerPreview = worksLedgerExpeditionPreview(state);
+  const rail = worksRailProgress(state);
   const postReducer = post ? routeCostReducerBreakdown(post) : null;
   const postWithoutCertifiedReturn = post
     ? routeCostReducerBreakdown({
@@ -888,9 +911,13 @@ export function previewAscension(state: GameState): AscensionPreview {
       },
       {
         label: "Works posture",
-        detail: state.worksPosture.selectedId
-          ? "The selected route/workbench/refinery posture carries through and can be cleared or switched next cycle."
+        detail: state.worksPosture.active !== "balanced"
+          ? "The selected route/stability/refinery posture carries through and can be cleared or switched next cycle."
           : "No posture is selected; next cycle stays neutral unless you choose one after enough proof."
+      },
+      {
+        label: "Works Ledger rail",
+        detail: `Calibration Rail level ${rail.level}/${rail.cap} and capped residue stay with the Ledger. Current route-duration trim: ${Math.round((1 - rail.durationMultiplier) * 1000) / 10}%.`
       },
       {
         label: "Route Memory project",
@@ -923,6 +950,12 @@ export function previewAscension(state: GameState): AscensionPreview {
           : "Charge, Height, and Insight will convert once all expedition thresholds are ready."
       },
       {
+        label: "Ledger permanence",
+        detail: canAscend(state)
+          ? `${ledgerPreview.railSummary} ${ledgerPreview.residueSummary}`
+          : "The Calibration Rail and residue preview appear once the expedition thresholds are ready."
+      },
+      {
         label: "Filed readiness",
         detail: readiness
           ? `${readiness.stacks}/${readiness.cap} route-readiness stack${readiness.stacks === 1 ? "" : "s"} are counted in the reward and then cleared.`
@@ -950,6 +983,12 @@ export function previewAscension(state: GameState): AscensionPreview {
         detail: state.projects.route_memory
           ? `${routeMemoryCount(state)} filed route return${routeMemoryCount(state) === 1 ? "" : "s"} remain available for route-memory breakpoints.`
           : "Filed route returns are cycle-local until Route Memory is built."
+      },
+      {
+        label: "Capped residue",
+        detail: canAscend(state) && ledgerPreview.residueAfter > 0
+          ? `Next cycle starts with ${ledgerPreview.starterResources.scrap ?? 0} Scrap and ${ledgerPreview.starterResources.power ?? 0} Power from residue. There is no claim button or timing window.`
+          : "No residue starter buffer yet; overflow is capped and only files during Major Expedition."
       }
     ],
     postResetProofRows: [
@@ -969,7 +1008,7 @@ export function previewAscension(state: GameState): AscensionPreview {
       },
       {
         label: "Posture remains optional",
-        detail: proofState.worksPosture.selectedId
+        detail: proofState.worksPosture.active !== "balanced"
           ? "The selected Works posture is visible in Ascend and Stats, but it does not create a Next Action or tab badge by itself."
           : "Neutral posture has no hidden penalty and creates no Next Action or tab badge."
       }
@@ -979,6 +1018,39 @@ export function previewAscension(state: GameState): AscensionPreview {
       : missingAscensionLine(state),
     oneMoreRoute,
     readiness
+  };
+}
+
+export function majorExpeditionCompletionReport(
+  state: GameState
+): MajorExpeditionCompletionReport | null {
+  if (state.ascension.count <= 0) return null;
+  const lastAscend = [...state.log].reverse().find((entry) => entry.kind === "ascend");
+  const rail = worksRailProgress(state);
+  const diagnostics = getWorksDiagnostics(state);
+  const cogs = Math.floor(state.r.cogs);
+  return {
+    title: `Major Expedition ${state.ascension.count} complete`,
+    ceremony:
+      lastAscend?.text ??
+      `Turn ${Math.max(1, state.ascension.turns)} is remembered in The Works.`,
+    rows: [
+      {
+        label: "Remembered proof",
+        detail: `${state.ascension.turns} Turns Above and ${cogs} Cog${cogs === 1 ? "" : "s"} are available after the reset.`
+      },
+      {
+        label: "Ledger permanence",
+        detail: `Calibration Rail level ${rail.level}/${rail.cap}, ${state.worksLedger.residue} capped residue, and ${state.lifetime.ascends} lifetime expedition${state.lifetime.ascends === 1 ? "" : "s"} are filed.`
+      },
+      {
+        label: "Route Memory",
+        detail: state.projects.route_memory
+          ? "Route counts, latest return, and best certified return stayed attached to The Works."
+          : "Route proof reset because Route Memory is not built yet."
+      }
+    ],
+    nextStep: `Next bottleneck: ${diagnostics.bottleneck.label}. ${diagnostics.bottleneck.detail}`
   };
 }
 
@@ -1097,7 +1169,7 @@ function routeBottleneck(
     const missing = Math.max(0, route.unlockAmount - state.r[route.unlockResource]);
     return `Route locked by ${formatAmount(missing)} ${formatResourceName(route.unlockResource)}.`;
   }
-  const missingCost = missingCostParts(state, effectiveRouteCost(state, route.cost));
+  const missingCost = missingCostParts(state, effectiveRouteCost(state, route.cost, route));
   if (missingCost.length > 0) {
     return `Launch cost missing ${formatList(missingCost)}.`;
   }

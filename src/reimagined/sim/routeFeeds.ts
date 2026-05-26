@@ -42,6 +42,20 @@ export const ROUTE_FEED_CHAINS: RouteFeedChainDef[] = [
     durationReductionPerStack: 0.03,
     effectText: "Every two Sump Salvage Dive returns prime the lower pumps that shorten Gear Stair Survey by 3%, capped at 6%.",
     topologyText: "Filed Sump proof primes the lower Gear Stair approach instead of becoming dead starter-route history."
+  },
+  {
+    id: "crown_intake_riser_lens",
+    sourceRouteId: "crown_intake",
+    targetRouteId: "riser_echo",
+    label: "Crown return lens",
+    sourceDistrict: "Crown Intake",
+    targetDistrict: "Riser Vents",
+    bottleneck: "upper-riser charge turbulence",
+    returnsPerStack: 1,
+    maxStacks: 2,
+    durationReductionPerStack: 0.05,
+    effectText: "Each Crown Intake return stabilizes Riser Echo Run by 5%, capped at 10%.",
+    topologyText: "High-route proof loops back down into the Riser approach instead of becoming a detached top-zone map."
   }
 ];
 

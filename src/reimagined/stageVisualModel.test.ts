@@ -80,6 +80,7 @@ describe("stage visual model", () => {
     expect(returnedModel.phase).toBe("routeReturned");
     expect(returnedModel.lastReturnLabel).toBe("Sump Salvage Dive");
     expect(returnedModel.routeMemoryMarks).toBeGreaterThan(0);
+    expect(returnedModel.museumMilestones).toBeGreaterThan(0);
     expect(returnedModel.returnMemoryMarkIndex).toBe(
       returnedModel.routeMemoryMarks - 1
     );

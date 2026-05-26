@@ -1,11 +1,14 @@
 // Save/load to localStorage with versioned migrations.
 
 import { CURRENT_SCHEMA, initialState } from "./engine";
+import { normalizeWorksTextureState } from "./activeTexture";
 import { createInitialInfrastructureState } from "./infrastructure";
 import { mergeRouteCalibration, mergeWorkbenchState } from "./workbench";
-import { WORKS_POSTURES, normalizeWorksPosture, isWorksPostureId } from "./worksPosture";
+import { normalizeWorksLedgerState } from "./worksLedger";
+import { WORKS_POSTURES, coerceWorksPostureId, normalizeWorksPosture } from "./worksPosture";
 import type {
   CertifiedRouteReturnSnapshot,
+  DensityMode,
   GameState,
   LoadoutFrameId,
   LoadoutFrameSnapshot,
@@ -69,6 +72,33 @@ export function clearSave(): void {
   }
 }
 
+export interface SaveExportBundle {
+  filename: string;
+  checksum: string;
+  json: string;
+}
+
+export function buildSaveExportBundle(state: GameState): SaveExportBundle {
+  const exportedAt = new Date().toISOString();
+  const payload = {
+    title: "What Turns Above local save export",
+    storageKey: STORAGE_KEY,
+    schemaVersion: CURRENT_SCHEMA,
+    exportedAt,
+    migrationNote:
+      "Import by replacing the local save key with this state after verifying the schema and checksum.",
+    state
+  };
+  const withoutChecksum = stableJson(payload);
+  const checksum = checksum32(withoutChecksum);
+  const json = stableJson({ ...payload, checksum });
+  return {
+    filename: `what-turns-above-save-v${CURRENT_SCHEMA}-${exportedAt.slice(0, 10)}.json`,
+    checksum,
+    json
+  };
+}
+
 function migrate(raw: unknown): GameState | null {
   if (!raw || typeof raw !== "object") return null;
   const data = raw as Record<string, unknown>;
@@ -111,6 +141,8 @@ function migrate(raw: unknown): GameState | null {
     infrastructure: migrateInfrastructure(data.infrastructure),
     workbench: mergeWorkbenchState(data.workbench as Partial<GameState["workbench"]>),
     worksPosture: normalizeWorksPosture(data.worksPosture),
+    worksLedger: normalizeWorksLedgerState(data.worksLedger),
+    worksTexture: normalizeWorksTextureState(data.worksTexture),
     ascension: {
       ...fresh.ascension,
       ...((data.ascension as Partial<GameState["ascension"]>) ?? {}),
@@ -141,10 +173,7 @@ function migrate(raw: unknown): GameState | null {
       ...fresh.firstPrompts,
       ...((data.firstPrompts as Partial<GameState["firstPrompts"]>) ?? {})
     },
-    settings: {
-      ...fresh.settings,
-      ...((data.settings as Partial<GameState["settings"]>) ?? {})
-    },
+    settings: migrateSettings(data.settings, fresh.settings),
     cycle: typeof data.cycle === "number" ? data.cycle : 1
   };
 
@@ -153,6 +182,53 @@ function migrate(raw: unknown): GameState | null {
   }
 
   return migrated;
+}
+
+function migrateSettings(
+  raw: unknown,
+  fresh: GameState["settings"]
+): GameState["settings"] {
+  const data = raw && typeof raw === "object"
+    ? (raw as Partial<GameState["settings"]>)
+    : {};
+  return {
+    reducedMotion:
+      typeof data.reducedMotion === "boolean"
+        ? data.reducedMotion
+        : fresh.reducedMotion,
+    sound: typeof data.sound === "boolean" ? data.sound : fresh.sound,
+    densityMode: migrateDensityMode(data.densityMode, fresh.densityMode),
+    quietMode: typeof data.quietMode === "boolean" ? data.quietMode : fresh.quietMode,
+    captureMode:
+      typeof data.captureMode === "boolean" ? data.captureMode : fresh.captureMode
+  };
+}
+
+function migrateDensityMode(raw: unknown, fallback: DensityMode): DensityMode {
+  return raw === "compact" || raw === "standard" ? raw : fallback;
+}
+
+function stableJson(value: unknown): string {
+  return JSON.stringify(value, stableReplacer, 2);
+}
+
+function stableReplacer(_key: string, value: unknown): unknown {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return value;
+  return Object.keys(value as Record<string, unknown>)
+    .sort()
+    .reduce<Record<string, unknown>>((acc, key) => {
+      acc[key] = (value as Record<string, unknown>)[key];
+      return acc;
+    }, {});
+}
+
+function checksum32(value: string): string {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < value.length; i += 1) {
+    hash ^= value.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return (hash >>> 0).toString(16).padStart(8, "0");
 }
 
 function migrateInfrastructure(raw: unknown): GameState["infrastructure"] {
@@ -245,9 +321,7 @@ function migrateActiveRoute(raw: unknown): GameState["activeRoute"] {
     return {
       routeId: route.routeId,
       directiveId: migrateRouteDirectiveId(route.directiveId),
-      worksPostureId: isWorksPostureId(route.worksPostureId)
-        ? route.worksPostureId
-        : null,
+      worksPostureId: coerceWorksPostureId(route.worksPostureId),
       durationMs: route.durationMs,
       msRemaining: route.msRemaining,
       calibration: mergeRouteCalibration(route.calibration, route.routeId),
@@ -261,6 +335,7 @@ function migrateActiveRoute(raw: unknown): GameState["activeRoute"] {
 function migrateLastRouteReturn(raw: unknown): GameState["lastRouteReturn"] {
   if (!raw || typeof raw !== "object") return null;
   const summary = raw as Partial<RouteReturnSummary>;
+  const worksPostureId = coerceWorksPostureId(summary.worksPosture?.id);
   if (
     typeof summary.routeId !== "string" ||
     typeof summary.routeLabel !== "string" ||
@@ -296,19 +371,16 @@ function migrateLastRouteReturn(raw: unknown): GameState["lastRouteReturn"] {
           : "Balanced survey kept the route on its standard payout table."
     },
     readiness: migrateRouteReadinessReturn(summary.readiness),
-    worksPosture: isWorksPostureId(summary.worksPosture?.id)
+    worksPosture: worksPostureId
       ? {
-          id: summary.worksPosture.id,
-          label:
-            typeof summary.worksPosture.label === "string"
-              ? summary.worksPosture.label
-              : WORKS_POSTURES[summary.worksPosture.id].label,
+          id: worksPostureId,
+          label: WORKS_POSTURES[worksPostureId].label,
           effectText:
-            typeof summary.worksPosture.effectText === "string"
+            typeof summary.worksPosture?.effectText === "string"
               ? summary.worksPosture.effectText
               : "Works posture changed this route forecast.",
           sourceMetric:
-            typeof summary.worksPosture.sourceMetric === "string"
+            typeof summary.worksPosture?.sourceMetric === "string"
               ? summary.worksPosture.sourceMetric
               : "Filed source metric"
         }
@@ -374,7 +446,8 @@ function migrateRouteReadiness(
         if (
           item.family !== "sump" &&
           item.family !== "gear" &&
-          item.family !== "riser"
+          item.family !== "riser" &&
+          item.family !== "crown"
         ) {
           return [];
         }

@@ -3,9 +3,10 @@
 **Single entry point for the What Turns Above docs tree.** Read this first; every
 other doc is reachable from here.
 
-Last updated: 2026-05-24 (**OFFICIAL CURRENT STATE:** the combined **What
-Turns Above** prototype is the playable game baseline, accepted on `main`
-through `8542fee Fix route loop refinery active pacing`. Default runtime enters
+Last updated: 2026-05-25 (**OFFICIAL CURRENT STATE:** the combined **What
+Turns Above** prototype is the playable game baseline, and this working tree
+includes the expanded local roadmap implementation through Sessions 8-10 and
+the repo-doable post-10 production checklist. Default runtime enters
 `src/reimagined/App.tsx` through `src/main.tsx`; the previous app is legacy
 reference through `?legacy=1`. The most important project document is now
 [`research/WHAT_TURNS_ABOVE_IDLE_AUTOPSY_IMPLEMENTATION_PLAN_LIVE_2026_05_24.md`](research/WHAT_TURNS_ABOVE_IDLE_AUTOPSY_IMPLEMENTATION_PLAN_LIVE_2026_05_24.md):
@@ -29,10 +30,11 @@ execution work, also read `AGENTS.md`, `AI_TEAM_OPERATING_MODEL.md`, and
 
 ---
 
-## Current official state (2026-05-24)
+## Current official state (2026-05-25)
 
-The current playable game is the combined What Turns Above prototype on `main`,
-accepted through `8542fee Fix route loop refinery active pacing`.
+The current playable game is the combined What Turns Above prototype in
+`src/reimagined/`. This working tree adds the 2026-05-25 expanded roadmap
+implementation on top of the earlier accepted `main` baseline.
 
 The code baseline is:
 
@@ -40,6 +42,8 @@ The code baseline is:
 - `?legacy=1` mounts the previous app for reference and legacy visual QA.
 - `src/reimagined/sim/` is the current pure TypeScript sim core.
 - `scripts/first-cycle-proof.ts` is the current first-cycle milestone harness.
+- `scripts/reimagined-balance-proof.ts` is the current deterministic WTA
+  balance/proof harness for the expanded roadmap layer.
 - `scripts/visual-qa-reimagined.ts` is the current prototype visual QA matrix.
 - `scripts/visual-qa.ts` remains the legacy production matrix through
   `?legacy=1`.
@@ -63,20 +67,29 @@ early tab simplification, crank anti-spam tuning, a real Turns Above cycle-2
 speed hook, the full optional Workbench / Calibration Layer with five short
 puzzles, capped route-local speed/quality/choice/stability/preview outcomes,
 operator gear identity, prestige memory choices, Atlas fragments, mastery
-automation, and a state-reactive Gearwell Stage with route spine, reservoirs,
+automation, one bounded Works Posture slot with Balanced, Survey, Lamplight,
+and Foundry states after Route Memory proves machine memory, and a
+state-reactive Gearwell Stage with route spine, reservoirs,
 rig sockets, title art, Pumphouse panel plate, route-return raster backplate,
 project plates, route-return stamp, ascend-ready charge posture, and
 cycle-memory marks.
 
-The next useful milestone is repeated Antigravity / Gemini 3.5 Flash surrogate
-first-cycle playtesting, using
-[`research/ANTIGRAVITY_FIRST_CYCLE_SURROGATE_PROTOCOL_2026_05_22.md`](research/ANTIGRAVITY_FIRST_CYCLE_SURROGATE_PROTOCOL_2026_05_22.md)
-and the first-cycle script in
-[`research/FIRST_CYCLE_OVERHAUL_2026_05_22.md`](research/FIRST_CYCLE_OVERHAUL_2026_05_22.md).
-Fix only the sharpest Codex-verified feel, balance, readability, and UX issues
-before adding broad systems, art waves, or architecture. Before asking GPT to
-judge repo state from its GitHub connector, merge/push this branch to `main` or
-explicitly provide the branch diff/context.
+The 2026-05-25 expanded roadmap layer adds The Works Ledger, one slow
+Calibration Rail, capped expedition residue, bounded Sump mastery, Atlas clue
+proof, deterministic anomalies, Gearwell anomaly reflection, manual overclock,
+Route Duration Chamber, attention-pressure audit, allocation grammar, formula
+source rows, density controls, checksumed save export, Progression Museum,
+audio hook keys, first Major Expedition completion report, glossary coverage,
+Crown Intake route family, Charge Condenser, Operator / Frame Identity,
+automation composer v3, Quiet Hours / Dim Machine Mode, Capture mode,
+mobile/Steam Deck readability proof, local QA instrumentation, dark-pattern
+audit, and closed-beta readiness truth rows. It remains local-first and does
+not claim public deployed URL proof, final external assets, or human fun.
+
+The next useful milestone is external validation: public/live-link smoke on a
+deployed URL, real human closed-beta playtest evidence, and final manual visual
+or audio asset production. Fix only Codex-verified issues from those gates
+before adding more systems.
 
 ---
 
@@ -257,19 +270,19 @@ Read only for "why did we change direction?" archaeology. Do not act on. Each fi
 
 ---
 
-## Current critical path (2026-05-22)
+## Current critical path (2026-05-25)
 
 **OFFICIAL BASELINE:** the combined What Turns Above prototype is the current
 game. Work from `src/reimagined/` first. The near-term critical path is:
 
-1. High-volume Antigravity / Gemini 3.5 Flash surrogate first-cycle batches
-   against the first-cycle-overhaul plus Gearwell Visual Identity Proof build.
-2. Focused feel, balance, readability, and UX fixes surfaced by repeated,
-   Codex-verified surrogate blockers.
-3. Keep `main` green through the automated verification floor before expensive
-   model reviews or external testing.
-4. Only after that, re-rank deeper systems such as B5-style rig math, automation,
-   audio, visual assets, or public live-link proof.
+1. Run public/live-link proof on a deployed URL; localhost proof is not enough
+   for a public readiness claim.
+2. Run real closed-beta human playtests and record friction against the
+   deterministic Wall -> diagnosis -> repair -> remembered proof contract.
+3. Produce or approve the remaining manual visual/audio assets using the
+   existing repo hooks and QA states.
+4. Keep the automated verification floor green before any model review,
+   deployment, or external testing claim.
 
 ## Historical critical path (2026-05-19)
 

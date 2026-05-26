@@ -321,10 +321,29 @@ export const ROUTES: Record<string, RouteDef> = {
       strength: 1.85
     },
     firstRig: "arcLamp"
+  },
+  crown_intake: {
+    id: "crown_intake",
+    label: "Crown Intake Sounding",
+    description: "Send a small crew up the intake rail to test what the Crown lets back down.",
+    family: "crown",
+    district: "Crown Intake",
+    durationMs: 54_000,
+    cost: { light: 70, charge: 50, height: 130, insight: 18 },
+    reward: { light: 28, charge: 88, height: 130, insight: 20 },
+    unlockResource: "light",
+    unlockAmount: 120,
+    firstDrop: {
+      kind: "token",
+      defId: "amberCog",
+      rarity: "exotic",
+      strength: 2.2
+    },
+    firstRig: "veilGyroscope"
   }
 };
 
-export const ROUTE_ORDER: string[] = ["sump_dive", "gear_stair", "riser_echo"];
+export const ROUTE_ORDER: string[] = ["sump_dive", "gear_stair", "riser_echo", "crown_intake"];
 
 export const ROUTE_DIRECTIVE_ORDER: RouteDirectiveId[] = [
   "survey",
@@ -410,6 +429,11 @@ export const ROUTE_FAMILIES: Record<
     label: "Riser Vents",
     readinessBonus: { charge: 72, insight: 2 },
     readinessText: "+72 effective Charge and +2 effective Insight on the next Major Expedition reward."
+  },
+  crown: {
+    label: "Crown Intake",
+    readinessBonus: { charge: 120, height: 35, insight: 3 },
+    readinessText: "+120 effective Charge, +35 effective Height, and +3 effective Insight on the next Major Expedition reward."
   }
 };
 
@@ -446,6 +470,17 @@ export const ROUTE_BREAKPOINTS: RouteBreakpointDef[] = [
     afterText: "Future Riser Echo returns bleed stabilized Light back to the Works.",
     effectText: "+4 Light on future Riser Echo Run returns.",
     effect: { type: "addRouteReward", resource: "light", amount: 4 }
+  },
+  {
+    id: "crown_intake_lens",
+    routeId: "crown_intake",
+    kind: "routeReturns",
+    threshold: 2,
+    label: "Crown Intake Lens",
+    beforeText: "Crown Intake returns are raw high-route proof.",
+    afterText: "Future Crown Intake Soundings send cleaner Charge back down the rail.",
+    effectText: "+10 Charge on future Crown Intake Sounding returns.",
+    effect: { type: "addRouteReward", resource: "charge", amount: 10 }
   },
   {
     id: "route_memory_refinery_reserve",
@@ -500,6 +535,14 @@ export const PROJECTS: Record<string, ProjectDef> = {
     cost: { insight: 20, charge: 80 },
     unlockResource: "charge",
     unlockAmount: 360
+  },
+  charge_condenser: {
+    id: "charge_condenser",
+    label: "Charge Condenser",
+    description: "Refinery v2 hardware: the Light-to-Charge channel runs cleaner once the Light channel is proven.",
+    cost: { light: 110, charge: 70, insight: 18 },
+    unlockResource: "light",
+    unlockAmount: 110
   }
 };
 
@@ -508,7 +551,8 @@ export const PROJECT_ORDER: string[] = [
   "coil_ledger",
   "gearwell_window",
   "pressure_throttle",
-  "route_memory"
+  "route_memory",
+  "charge_condenser"
 ];
 
 export const RIGS: Record<RigId, RigItem> = {

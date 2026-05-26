@@ -27,6 +27,10 @@ import type {
   RouteCalibrationState,
   WorkbenchMemoryChoiceId
 } from "../sim/types";
+import {
+  deriveWorksAtlasClueRows,
+  deriveWorksLedgerEntries
+} from "../sim/worksLedger";
 import { fmtDuration } from "../format";
 import type { GameAction } from "../useGame";
 
@@ -210,9 +214,12 @@ export function WorkbenchPanel({
 }
 
 function PostureStatusCard({ state }: { state: GameState }) {
-  const postureId = state.worksPosture.selectedId;
-  if (!postureId) return null;
+  const postureId = state.worksPosture.active;
+  if (postureId === "balanced") return null;
   const preview = getWorksPosturePreview(state, postureId);
+  if (!preview.unlocked) return null;
+  const workbenchDelta = preview.deltas.find((delta) => delta.label === "Workbench route slots");
+  if (!workbenchDelta || workbenchDelta.before === workbenchDelta.after) return null;
   return (
     <div className="wta-card is-posture-mini">
       <div className="wta-card-row">
@@ -221,7 +228,7 @@ function PostureStatusCard({ state }: { state: GameState }) {
       </div>
       <div className="wta-card-desc">{preview.effectText}</div>
       <div className="wta-card-meta">
-        Workbench slots now: {preview.deltas[1]?.after ?? "unchanged"}
+        Workbench slots now: {workbenchDelta.after}
       </div>
       <div className="wta-card-meta">Switch or clear it from Major Expedition.</div>
     </div>
@@ -643,11 +650,16 @@ function AutomationCard({
 }
 
 function AtlasTeaser({ state }: { state: GameState }) {
+  const clueRows = deriveWorksAtlasClueRows(state).filter((row) => row.status !== "hidden");
   return (
     <div className="wta-card">
       <div className="wta-card-row">
         <span className="wta-card-title">Ascension Atlas</span>
-        <span className="wta-card-meta">Fragments</span>
+        <span className="wta-card-meta">
+          {clueRows.length > 0
+            ? `${clueRows.filter((row) => row.status === "proven").length}/${clueRows.length} proven`
+            : "Fragments"}
+        </span>
       </div>
       <div className="wta-atlas-stack">
         {state.workbench.atlas.tiers.map((tier) => (
@@ -664,21 +676,43 @@ function AtlasTeaser({ state }: { state: GameState }) {
       <div className="wta-card-desc">
         {state.workbench.atlas.lastFlicker ?? "Above The Works: signal unreadable."}
       </div>
+      {clueRows.length > 0 ? (
+        <details className="wta-solved-surface" data-region="atlas-clue-ledger">
+          <summary>Atlas clue ledger</summary>
+          <div className="wta-contract-list">
+            {clueRows.map((row) => (
+              <span key={row.id}>
+                <strong>{row.label} - {row.status}</strong>
+                {row.status === "proven" ? row.proof : row.clue}
+              </span>
+            ))}
+          </div>
+        </details>
+      ) : null}
     </div>
   );
 }
 
 function WorkbenchLedger({ state }: { state: GameState }) {
-  const entries = state.workbench.ledgerEntries.slice(-5).reverse();
+  const workbenchEntries = state.workbench.ledgerEntries.slice(-3).reverse();
+  const worksEntries = deriveWorksLedgerEntries(state).slice(0, 4);
   return (
     <div className="wta-card">
       <div className="wta-card-row">
-        <span className="wta-card-title">Ledger</span>
-        <span className="wta-card-meta">{state.workbench.ledgerEntries.length} marks</span>
+        <span className="wta-card-title">The Works Ledger</span>
+        <span className="wta-card-meta">
+          {worksEntries.length + state.workbench.ledgerEntries.length} proofs
+        </span>
       </div>
       <div className="wta-stack">
-        {entries.length > 0 ? (
-          entries.map((entry) => (
+        {worksEntries.length > 0 ? (
+          worksEntries.map((entry) => (
+            <span key={entry.id} className="wta-card-meta">
+              <strong>{entry.label}:</strong> {entry.detail}
+            </span>
+          ))
+        ) : workbenchEntries.length > 0 ? (
+          workbenchEntries.map((entry) => (
             <span key={entry.id} className="wta-card-meta">
               {entry.text}
             </span>

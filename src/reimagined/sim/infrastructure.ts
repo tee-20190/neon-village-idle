@@ -8,7 +8,11 @@ import {
   ROUTE_ORDER
 } from "./content";
 import { routeReserveBreakpointMultiplier } from "./routeBreakpoints";
-import { worksPostureRefineryRateBonus } from "./worksPosture";
+import {
+  worksPostureRefineryRateBonus,
+  worksPostureRouteCostMultiplier
+} from "./worksPosture";
+import { worksMasteryRouteCostMultiplier } from "./worksLedger";
 import type {
   CertifiedRouteReturnSnapshot,
   GameState,
@@ -180,17 +184,23 @@ export function routeCostReducerBreakdown(
 
 export function effectiveRouteCost(
   state: GameState,
-  cost: Partial<Resources>
+  cost: Partial<Resources>,
+  route: RouteDef | null = null
 ): Partial<Resources> {
   const reducer = routeCostReducerBreakdown(state).current;
-  if (reducer <= 0) return cost;
+  const masteryMult = worksMasteryRouteCostMultiplier(state, route);
+  if (reducer <= 0 && masteryMult >= 1) return cost;
   const out: Partial<Resources> = {};
   for (const [resource, amount] of Object.entries(cost)) {
     const id = resource as ResourceId;
     const value = amount ?? 0;
-    out[id] = ROUTE_COST_REDUCED_RESOURCES.has(id)
-      ? Math.max(1, Math.ceil(value * (1 - reducer)))
+    const mastered = ROUTE_COST_REDUCED_RESOURCES.has(id)
+      ? Math.max(1, Math.ceil(value * masteryMult))
       : value;
+    const reduced = ROUTE_COST_REDUCED_RESOURCES.has(id)
+      ? Math.max(1, Math.ceil(mastered * (1 - reducer)))
+      : mastered;
+    out[id] = Math.max(1, Math.ceil(reduced * worksPostureRouteCostMultiplier(state, id)));
   }
   return out;
 }
@@ -202,7 +212,7 @@ export function routeLaunchReserve(state: GameState): Partial<Resources> {
   const route = selectAutomatedRouteForReserve(state);
   return route
     ? scaleResourcePatch(
-        effectiveRouteCost(state, route.cost),
+        effectiveRouteCost(state, route.cost, route),
         routeReserveBreakpointMultiplier(state)
       )
     : {};
@@ -279,9 +289,9 @@ export function getInfrastructureForecast(state: GameState): InfrastructureForec
           routeId: targetRoute.id,
           routeLabel: targetRoute.label,
           baseCost: targetRoute.cost,
-          reducedCost: effectiveRouteCost(state, targetRoute.cost),
+          reducedCost: effectiveRouteCost(state, targetRoute.cost, targetRoute),
           costLine: `${formatCost(targetRoute.cost)} -> ${formatCost(
-            effectiveRouteCost(state, targetRoute.cost)
+            effectiveRouteCost(state, targetRoute.cost, targetRoute)
           )}`
         }
       : null,
@@ -345,13 +355,13 @@ function infrastructureRecommendation(
   if (
     targetRoute &&
     batchPreview?.canRun &&
-    !canAffordCost(state.r, effectiveRouteCost(state, targetRoute.cost)) &&
+    !canAffordCost(state.r, effectiveRouteCost(state, targetRoute.cost, targetRoute)) &&
     canAffordCost(
       applyResourceDelta(state.r, {
         [batchPreview.inputResource]: -batchPreview.inputAmount,
         [batchPreview.outputResource]: batchPreview.outputAmount
       }),
-      effectiveRouteCost(state, targetRoute.cost)
+      effectiveRouteCost(state, targetRoute.cost, targetRoute)
     )
   ) {
     return {
@@ -378,7 +388,7 @@ function infrastructureRecommendation(
       label: `Compress ${targetRoute.label} launch cost`,
       detail: `Current reducer ${formatPercent(routeCostReducerBreakdown(state).current)}: ${formatCost(
         targetRoute.cost
-      )} -> ${formatCost(effectiveRouteCost(state, targetRoute.cost))}.`
+      )} -> ${formatCost(effectiveRouteCost(state, targetRoute.cost, targetRoute))}.`
     };
   }
 
@@ -394,7 +404,7 @@ function pickInfrastructureRoute(state: GameState): RouteDef | null {
   const missingCostRoute = [...ROUTE_ORDER].reverse().find((id) => {
     const route = ROUTES[id];
     if (!route || !isRouteUnlocked(state, route)) return false;
-    return !canAffordCost(state.r, effectiveRouteCost(state, route.cost));
+    return !canAffordCost(state.r, effectiveRouteCost(state, route.cost, route));
   });
   if (missingCostRoute) return ROUTES[missingCostRoute];
 
@@ -409,7 +419,7 @@ function bestBatchForRoute(
   state: GameState,
   route: RouteDef
 ): RefineryBatchPreview | null {
-  const missing = missingCostResources(state.r, effectiveRouteCost(state, route.cost));
+  const missing = missingCostResources(state.r, effectiveRouteCost(state, route.cost, route));
   if (missing.length === 0) return null;
   const previews = RECIPE_ORDER.map((id) => getRefineryBatchPreview(state, id))
     .filter((preview): preview is RefineryBatchPreview => Boolean(preview))

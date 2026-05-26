@@ -129,7 +129,7 @@ export interface RouteDef {
   firstRig?: RigId;
 }
 
-export type RouteFamilyId = "sump" | "gear" | "riser";
+export type RouteFamilyId = "sump" | "gear" | "riser" | "crown";
 
 export type RouteDirectiveId =
   | "survey"
@@ -175,15 +175,14 @@ export interface RouteReadinessReturnSummary {
   useRule: string;
 }
 
-export type WorksPostureId =
-  | "route_charter"
-  | "bench_steward"
-  | "refinery_governor";
+export type WorksPostureId = "balanced" | "survey" | "lamplight" | "foundry";
 
 export interface WorksPostureState {
-  selectedId: WorksPostureId | null;
-  changedAtCycle: number;
-  changeCount: number;
+  unlocked: boolean;
+  active: WorksPostureId;
+  unlockedIds: WorksPostureId[];
+  retunesThisExpedition: number;
+  lastRetunedAtExpedition: number;
 }
 
 export interface WorksPostureReturnSummary {
@@ -191,6 +190,27 @@ export interface WorksPostureReturnSummary {
   label: string;
   effectText: string;
   sourceMetric: string;
+}
+
+export type WorksAtlasClueStatus = "hidden" | "hinted" | "proven";
+export type WorksAtlasClueId =
+  | "sump_pressure"
+  | "route_memory"
+  | "calibration_rail"
+  | "residue";
+
+export interface WorksLedgerState {
+  railXp: number;
+  residue: number;
+  routeFamilyMastery: Partial<Record<RouteFamilyId, number>>;
+  atlasClues: Partial<Record<WorksAtlasClueId, WorksAtlasClueStatus>>;
+  lastRailSource: string | null;
+  lastResidueSource: string | null;
+}
+
+export interface WorksTextureState {
+  acknowledgedAnomalyAtRouteCount: number;
+  overclockUsedInCycle: number;
 }
 
 export interface RouteFeedChainDef {
@@ -570,9 +590,14 @@ export interface ManualWorkState {
   lastPower: number;
 }
 
+export type DensityMode = "standard" | "compact";
+
 export interface SettingsState {
   reducedMotion: boolean;
   sound: boolean;
+  densityMode: DensityMode;
+  quietMode: boolean;
+  captureMode: boolean;
 }
 
 export interface CalibrationPuzzleDefinition {
@@ -746,6 +771,8 @@ export interface GameState {
   infrastructure: InfrastructureState;
   workbench: WorkbenchState;
   worksPosture: WorksPostureState;
+  worksLedger: WorksLedgerState;
+  worksTexture: WorksTextureState;
   // Refinery: per-recipe enabled flag and allocation 0..1 of its capacity
   refinery: Record<string, { enabled: boolean; allocation: number }>;
   // Light soft cap stage (recomputed)

@@ -44,7 +44,10 @@ export function Stage({
     0.5,
     80
   );
-  const gearDuration = mapRange(machineSpeed, 0.5, 80, 30, 3);
+  const presentationQuiet =
+    state.settings.reducedMotion || state.settings.quietMode || state.settings.captureMode;
+  const visualMachineSpeed = presentationQuiet ? Math.min(machineSpeed, 8) : machineSpeed;
+  const gearDuration = mapRange(visualMachineSpeed, 0.5, 80, 30, 3);
   const fixerDots = useMemo(() => buildFixerDots(state), [state.fixers, state.t]);
   const manualPreview = manualWorkPreview(state);
   const activeRouteText = model.activeRouteLabel
@@ -62,11 +65,14 @@ export function Stage({
 
   return (
     <div
-      className={`wta-stage ${state.settings.reducedMotion ? "reduced-motion" : ""}`}
+      className={`wta-stage ${state.settings.reducedMotion ? "reduced-motion" : ""} ${state.settings.quietMode ? "is-quiet" : ""} ${state.settings.captureMode ? "is-capture" : ""}`}
       aria-label="The Works diorama"
       data-state={model.activeRouteLabel ? "route-active" : visualPhase}
       data-phase={visualPhase}
       data-route-progress={model.routeProgress.toFixed(2)}
+      data-museum-milestones={model.museumMilestones}
+      data-quiet-mode={state.settings.quietMode ? "true" : undefined}
+      data-capture-mode={state.settings.captureMode ? "true" : undefined}
     >
       <svg viewBox="0 0 480 640" preserveAspectRatio="xMidYMid slice">
         <defs>
@@ -144,6 +150,7 @@ export function Stage({
           phase={visualPhase}
           showReturnEvent={showReturnEvent}
         />
+        <GearwellAnomalyCue model={model} />
 
         <g opacity="0.72" transform="translate(0, 366)">
           <Gear cx={74} cy={10} r={38} teeth={12} duration={gearDuration * 1.8} fill="#0a0f1a" stroke="#1c2a3e" />
@@ -402,6 +409,32 @@ function RouteMemoryMarks({
           </g>
         );
       })}
+    </g>
+  );
+}
+
+function GearwellAnomalyCue({ model }: { model: StageVisualModel }) {
+  if (!model.anomalyActive) return null;
+  return (
+    <g
+      className="wta-stage-anomaly"
+      data-region="gearwell-anomaly"
+      aria-hidden="true"
+      pointerEvents="none"
+      transform={`translate(${ROUTE_X - 54}, ${ROUTE_BASE - 188})`}
+    >
+      <title>{`Anomaly filed from ${model.anomalyRouteLabel ?? "route proof"}`}</title>
+      <path
+        d="M -22 18 C -8 -16 20 -18 32 7 S 14 38 -12 34"
+        fill="none"
+        stroke="#84f7d5"
+        strokeWidth="1.4"
+        strokeDasharray="4 5"
+        opacity="0.72"
+      />
+      <circle cx="4" cy="12" r="22" fill="#84f7d5" opacity="0.08" filter="url(#softblur)" />
+      <path d="M -8 2 L 6 13 L 20 -4" fill="none" stroke="#fff2c0" strokeWidth="1.6" />
+      <path d="M -16 26 H 24" stroke="#79d9ff" strokeWidth="1" opacity="0.54" />
     </g>
   );
 }

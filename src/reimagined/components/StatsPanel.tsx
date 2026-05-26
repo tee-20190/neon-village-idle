@@ -9,6 +9,22 @@ import {
 } from "../sim/diagnostics";
 import { getWorksPosturePreview } from "../sim/engine";
 import { routeCostReducerBreakdown } from "../sim/infrastructure";
+import { worksPostureFitRecommendation } from "../sim/worksPosture";
+import {
+  deriveWorksLedgerEntries,
+  worksLedgerDefinitionRows
+} from "../sim/worksLedger";
+import {
+  deriveAllocationGrammarRows,
+  deriveFormulaSourceRows,
+  deriveSaveTrustRows
+} from "../sim/trust";
+import { STORAGE_KEY } from "../sim/save";
+import { deriveProgressionMuseumExhibits } from "../sim/progressionMuseum";
+import { deriveWorksAudioHooks } from "../sim/audioHooks";
+import { deriveDarkPatternAuditRows } from "../sim/darkPatternAudit";
+import { deriveClosedBetaReadinessRows } from "../sim/closedBetaReadiness";
+import { deriveQaInstrumentationRows } from "../sim/qaInstrumentation";
 
 interface Props {
   state: GameState;
@@ -24,9 +40,21 @@ export function StatsPanel({ state }: Props) {
   const routeCompression = routeCostReducerBreakdown(state);
   const works = getWorksDiagnostics(state);
   const plan = getPlannerRecommendation(state, horizon);
-  const posture = state.worksPosture.selectedId
-    ? getWorksPosturePreview(state, state.worksPosture.selectedId)
+  const posturePreview = state.worksPosture.active !== "balanced"
+    ? getWorksPosturePreview(state, state.worksPosture.active)
     : null;
+  const posture = posturePreview?.unlocked ? posturePreview : null;
+  const postureFit = worksPostureFitRecommendation(state);
+  const ledgerEntries = deriveWorksLedgerEntries(state);
+  const glossaryRows = worksLedgerDefinitionRows();
+  const allocationRows = deriveAllocationGrammarRows(state);
+  const formulaRows = deriveFormulaSourceRows(state);
+  const saveTrustRows = deriveSaveTrustRows(state, STORAGE_KEY);
+  const museumRows = deriveProgressionMuseumExhibits(state);
+  const audioHooks = deriveWorksAudioHooks(state);
+  const darkPatternRows = deriveDarkPatternAuditRows(state);
+  const closedBetaRows = deriveClosedBetaReadinessRows(state);
+  const qaRows = deriveQaInstrumentationRows();
 
   return (
     <div className="wta-panel-body">
@@ -81,6 +109,46 @@ export function StatsPanel({ state }: Props) {
         </div>
       </section>
 
+      <section className="wta-panel-section" data-region="trust-drawers">
+        <h2>Trust Drawers <span className="wta-pill">sources</span></h2>
+        <details className="wta-solved-surface" open={state.settings.densityMode !== "compact"}>
+          <summary>Shared allocation grammar</summary>
+          <div className="wta-contract-list">
+            {allocationRows.map((row) => (
+              <span key={row.label}>
+                <strong>{row.label}</strong>
+                {row.detail}
+                <small>Source: {row.source}</small>
+              </span>
+            ))}
+          </div>
+        </details>
+        <details className="wta-solved-surface">
+          <summary>Formula source drawers</summary>
+          <div className="wta-contract-list">
+            {formulaRows.map((row) => (
+              <span key={row.label}>
+                <strong>{row.label}</strong>
+                {row.detail}
+                <small>Source: {row.source}</small>
+              </span>
+            ))}
+          </div>
+        </details>
+        <details className="wta-solved-surface">
+          <summary>Save/export trust</summary>
+          <div className="wta-contract-list">
+            {saveTrustRows.map((row) => (
+              <span key={row.label}>
+                <strong>{row.label}</strong>
+                {row.detail}
+                <small>Source: {row.source}</small>
+              </span>
+            ))}
+          </div>
+        </details>
+      </section>
+
       <section className="wta-panel-section" data-objective-target="stats-cycle">
         <h2>Current Advantage</h2>
         <div className="wta-card-grid">
@@ -125,14 +193,149 @@ export function StatsPanel({ state }: Props) {
             <div className="wta-card-desc">
               {posture
                 ? `${posture.label}: ${posture.effectText}`
-                : "Neutral. No route/workbench/refinery priority is selected."}
+                : "Neutral. No route/stability/refinery priority is selected."}
             </div>
             <div className="wta-card-meta">
               {posture
                 ? `Source: ${posture.history.label} ${posture.history.value}; switch or clear from Major Expedition.`
                 : "Neutral posture creates no Next Action or tab badge."}
             </div>
+            <div className="wta-card-meta">{postureFit.line}</div>
+            <div className="wta-card-meta">{postureFit.caveat}</div>
           </div>
+        </div>
+      </section>
+
+      <section className="wta-panel-section" data-region="works-ledger">
+        <h2>The Works Ledger <span className="wta-pill">proof anchor</span></h2>
+        <p>
+          One permanent home for what The Works has actually proven. Atlas
+          explains it; Workshop and Workbench act on it.
+        </p>
+        <div className="wta-card-grid">
+          {(ledgerEntries.length > 0 ? ledgerEntries.slice(0, 6) : glossaryRows.slice(0, 3)).map((entry) => (
+            <div key={entry.id} className="wta-card">
+              <div className="wta-card-row">
+                <span className="wta-card-title">{entry.label}</span>
+                <span className="wta-card-meta">{entry.permanence}</span>
+              </div>
+              <div className="wta-card-desc">{entry.detail}</div>
+              <div className="wta-card-meta">Source: {entry.source}</div>
+            </div>
+          ))}
+        </div>
+        <details className="wta-solved-surface">
+          <summary>Terms used by the Ledger</summary>
+          <div className="wta-contract-list">
+            {glossaryRows.map((entry) => (
+              <span key={entry.id}>
+                <strong>{entry.label}</strong>
+                {entry.detail}
+              </span>
+            ))}
+          </div>
+        </details>
+        <details className="wta-solved-surface">
+          <summary>Works Glossary</summary>
+          <div className="wta-contract-list">
+            {glossaryRows.map((entry) => (
+              <span key={`glossary-${entry.id}`}>
+                <strong>{entry.label}</strong>
+                {entry.detail}
+                <small>Surface: {entry.source}</small>
+              </span>
+            ))}
+          </div>
+        </details>
+      </section>
+
+      <section className="wta-panel-section" data-region="progression-museum">
+        <h2>Progression Museum <span className="wta-pill">stage proof</span></h2>
+        <p>
+          Mechanical milestones that have changed what The Works can show. This
+          is an index of proof, not a second map.
+        </p>
+        <div className="wta-card-grid">
+          {museumRows.map((row) => (
+            <div key={row.id} className={`wta-card ${row.status !== "locked" ? "is-built" : ""}`}>
+              <div className="wta-card-row">
+                <span className="wta-card-title">{row.label}</span>
+                <span className="wta-card-meta">{row.status}</span>
+              </div>
+              <div className="wta-card-desc">{row.detail}</div>
+              <div className="wta-card-meta">Proof: {row.proof}</div>
+              <div className="wta-card-meta">Stage cue: {row.stageCue}</div>
+            </div>
+          ))}
+        </div>
+        <details className="wta-solved-surface">
+          <summary>Audio identity hooks</summary>
+          <div className="wta-contract-list">
+            {audioHooks.map((hook) => (
+              <span key={hook.id}>
+                <strong>{hook.label}</strong>
+                {hook.trigger}
+                <small>{hook.hookKey ? `Hook: ${hook.hookKey}` : "Hook waiting for proof"}</small>
+                <small>{hook.assetStatus}</small>
+                <small>{hook.restraint}</small>
+              </span>
+            ))}
+          </div>
+        </details>
+      </section>
+
+      <section className="wta-panel-section" data-region="closed-beta-readiness">
+        <h2>Closed-Beta Readiness <span className="wta-pill">truth</span></h2>
+        <p>
+          Local proof rows and exact blockers. This section separates repo-ready
+          work from deployed-link, final-asset, and human playtest evidence.
+        </p>
+        <div className="wta-card-grid">
+          {closedBetaRows.map((row) => (
+            <div
+              key={row.id}
+              className={`wta-card ${row.status === "ready" ? "is-built" : ""}`}
+            >
+              <div className="wta-card-row">
+                <span className="wta-card-title">{row.label}</span>
+                <span className="wta-card-meta">{row.status}</span>
+              </div>
+              <div className="wta-card-desc">{row.detail}</div>
+              <div className="wta-card-meta">Proof: {row.proof}</div>
+            </div>
+          ))}
+        </div>
+        <details className="wta-solved-surface" data-region="local-qa-instrumentation">
+          <summary>Local QA instrumentation</summary>
+          <div className="wta-contract-list">
+            {qaRows.map((row) => (
+              <span key={row.id}>
+                <strong>{row.label}</strong>
+                {row.query}
+                <small>{row.expectedSelector}</small>
+                <small>{row.purpose}</small>
+              </span>
+            ))}
+          </div>
+        </details>
+      </section>
+
+      <section className="wta-panel-section" data-region="dark-pattern-audit">
+        <h2>Dark-Pattern Audit <span className="wta-pill">guardrails</span></h2>
+        <div className="wta-card-grid">
+          {darkPatternRows.map((row) => (
+            <div
+              key={row.id}
+              className={`wta-card ${row.status === "pass" ? "is-built" : ""}`}
+            >
+              <div className="wta-card-row">
+                <span className="wta-card-title">{row.label}</span>
+                <span className="wta-card-meta">{row.status}</span>
+              </div>
+              <div className="wta-card-desc">{row.detail}</div>
+              <div className="wta-card-meta">Proof: {row.proof}</div>
+            </div>
+          ))}
         </div>
       </section>
 

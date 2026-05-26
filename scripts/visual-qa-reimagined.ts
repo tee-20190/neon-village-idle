@@ -219,6 +219,24 @@ const STATES: readonly StateSpec[] = [
     waitForSelector: '.wta-stage[data-phase="cycleMemory"]'
   },
   {
+    id: "combined-closed-beta-readiness",
+    label: "Combined prototype closed-beta readiness",
+    query: { qaState: "closed-beta-ready" },
+    waitForSelector: '[data-region="closed-beta-readiness"]'
+  },
+  {
+    id: "combined-quiet-hours",
+    label: "Combined prototype Quiet Hours",
+    query: { qaState: "quiet-hours" },
+    waitForSelector: '[data-quiet-mode="true"]'
+  },
+  {
+    id: "combined-capture-mode",
+    label: "Combined prototype capture mode",
+    query: { qaState: "capture-mode" },
+    waitForSelector: '[data-capture-mode="true"]'
+  },
+  {
     id: "combined-reduced-motion",
     label: "Combined prototype reduced-motion route",
     query: { qaState: "route-active" },

@@ -27,6 +27,10 @@ export function RefineryPanel({
   objectiveTargetId,
   highlightTargetId
 }: Props) {
+  const foundryPosture =
+    state.worksPosture.active === "foundry"
+      ? getWorksPosturePreview(state, "foundry")
+      : null;
   return (
     <div className="wta-panel-body">
       <section className="wta-panel-section">
@@ -45,7 +49,7 @@ export function RefineryPanel({
             {state.automation.autoRefinery ? "Max Rate - ON" : "Max Rate - OFF"}
           </button>
         )}
-        {state.worksPosture.selectedId ? (
+        {foundryPosture?.unlocked ? (
           <div className="wta-card is-posture-mini">
             <div className="wta-card-row">
               <span className="wta-card-title">Works posture</span>
@@ -54,7 +58,7 @@ export function RefineryPanel({
               </span>
             </div>
             <div className="wta-card-desc">
-              {getWorksPosturePreview(state, state.worksPosture.selectedId).effectText}
+              {foundryPosture.effectText}
             </div>
             <div className="wta-card-meta">Clear or switch it from Major Expedition.</div>
           </div>

@@ -318,6 +318,32 @@ describe("first-cycle cleanup truthfulness", () => {
     expect(screen.getAllByText(/Bottleneck:/).length).toBeGreaterThan(0);
   });
 
+  it("surfaces Crown Intake and the automation composer as existing route grammar", () => {
+    render(
+      <RoutePanel
+        state={{
+          ...initialState(),
+          hasSeenTitle: true,
+          r: {
+            ...initialState().r,
+            scrap: 1_000,
+            power: 500,
+            light: 240,
+            charge: 220,
+            height: 160,
+            insight: 40
+          }
+        }}
+        dispatch={vi.fn()}
+      />
+    );
+
+    expect(screen.getAllByText(/Crown Intake Sounding/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Crown Intake/).length).toBeGreaterThan(0);
+    expect(screen.getByText("Automation composer")).toBeTruthy();
+    expect(screen.getByText("Route Loop")).toBeTruthy();
+  });
+
   it("shows compact route topology and capped feed-chain context on route surfaces", () => {
     render(
       <RoutePanel
@@ -356,6 +382,44 @@ describe("first-cycle cleanup truthfulness", () => {
     expect(screen.getAllByText(/Sump proof primes Gear Stair/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/1\/2, -5% route time/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/exposed-stair timer/).length).toBeGreaterThan(0);
+  });
+
+  it("shows deterministic route anomalies as optional filed context", () => {
+    const dispatch = vi.fn();
+    const state: GameState = {
+      ...initialState(),
+      completedRoutes: { sump_dive: 4 },
+      lifetime: { ...initialState().lifetime, routes: 4 }
+    };
+
+    render(<RoutePanel state={state} dispatch={dispatch} />);
+
+    expect(screen.getByText("Deterministic route anomaly")).toBeTruthy();
+    expect(screen.getByText(/No reward is lost while it waits/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "File anomaly context" }));
+
+    const action = dispatch.mock.calls[0][0];
+    expect(action(state).worksTexture.acknowledgedAnomalyAtRouteCount).toBe(4);
+  });
+
+  it("shows manual overclock only as a capped active-route convenience", () => {
+    const dispatch = vi.fn();
+    const ready: GameState = {
+      ...initialState(),
+      cycle: 5,
+      r: { ...initialState().r, scrap: 100, power: 20 }
+    };
+    const state = startRoute(ready, "sump_dive");
+
+    render(<RoutePanel state={state} dispatch={dispatch} />);
+
+    expect(screen.getByText(/grants no unique reward/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Manual overclock:/ }));
+
+    const action = dispatch.mock.calls[0][0];
+    expect(action(state).activeRoute?.msRemaining).toBeLessThan(
+      state.activeRoute?.msRemaining ?? 0
+    );
   });
 
   it("shows locked station context without pretending the station is a new task", () => {
@@ -762,6 +826,20 @@ describe("first-cycle cleanup truthfulness", () => {
     expect(container.querySelector(".wta-stage")?.getAttribute("data-phase")).toBe("routeReturned");
   });
 
+  it("renders Gearwell anomaly cues as non-interactive visual state", () => {
+    const state: GameState = {
+      ...dismissTitle(initialState()),
+      completedRoutes: { sump_dive: 4 },
+      lifetime: { ...initialState().lifetime, routes: 4 }
+    };
+
+    const { container } = render(<Stage state={state} />);
+    const anomaly = container.querySelector('[data-region="gearwell-anomaly"]');
+
+    expect(anomaly).not.toBeNull();
+    expect(anomaly?.getAttribute("pointer-events") ?? anomaly?.getAttribute("pointerEvents")).toBe("none");
+  });
+
   it("does not surface Auto-Loadout or its no-op perk promise", () => {
     render(
       <AscendPanel
@@ -796,6 +874,29 @@ describe("first-cycle cleanup truthfulness", () => {
     expect(openProjects?.textContent).not.toContain("Pumphouse Clock");
     expect(openProjects?.textContent).toContain("No visible project needs");
     expect(builtProjects?.textContent).toContain("Pumphouse Clock");
+  });
+
+  it("renders Charge Condenser and Operator / Frame Identity as Workshop v2 surfaces", () => {
+    render(
+      <WorkshopPanel
+        state={{
+          ...initialState(),
+          hasSeenTitle: true,
+          r: {
+            ...initialState().r,
+            light: 130,
+            charge: 90,
+            insight: 24
+          }
+        }}
+        dispatch={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText("Charge Condenser")).toBeTruthy();
+    expect(screen.getAllByText(/Light-to-Charge channel/).length).toBeGreaterThan(0);
+    expect(screen.getByText("Operator / Frame Identity")).toBeTruthy();
+    expect(screen.getByText("Kettle-9")).toBeTruthy();
   });
 
   it("renders player-visible Workshop forecast and capped reducer math", () => {
@@ -929,6 +1030,10 @@ describe("first-cycle cleanup truthfulness", () => {
 
     expect(screen.getAllByText("Machine Remembers").length).toBeGreaterThan(0);
     expect(screen.getAllByText(/still certified in The Works Ledger/).length).toBeGreaterThan(0);
+    expect(screen.getByRole("heading", { name: /Major Expedition 1 complete/ })).toBeTruthy();
+    expect(screen.getByText("Completion report")).toBeTruthy();
+    expect(screen.getAllByText("Ledger permanence").length).toBeGreaterThan(0);
+    expect(screen.getByText(/Next bottleneck:/)).toBeTruthy();
     expect(shouldSurfaceRouteReturnNotice(post)).toBe(false);
     expect(objective.priority).not.toBe("route-return");
     expect(routeCue.status).not.toBe("reward");

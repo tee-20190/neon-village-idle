@@ -401,6 +401,27 @@
   display: block;
 }
 
+.wta-root[data-quiet-mode="true"] {
+  --wta-line: rgba(132, 247, 213, 0.18);
+  --wta-line-strong: rgba(132, 247, 213, 0.42);
+}
+
+.wta-root[data-capture-mode="true"] {
+  --wta-shadow: 0 6px 18px rgba(0, 0, 0, 0.34);
+}
+
+.wta-stage.is-quiet {
+  filter: saturate(0.84) brightness(0.82);
+}
+
+.wta-stage.is-capture svg * {
+  animation-play-state: paused !important;
+}
+
+.wta-root[data-capture-mode="true"] .wta-route-return-notice {
+  display: none;
+}
+
 .wta-stage-overlay {
   position: absolute;
   inset: 0;
@@ -995,6 +1016,17 @@
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   gap: 10px;
 }
+.wta-root[data-density="compact"] .wta-panel-section {
+  padding-block: 10px;
+}
+.wta-root[data-density="compact"] .wta-card-grid,
+.wta-root[data-density="compact"] .wta-stack {
+  gap: 6px;
+}
+.wta-root[data-density="compact"] .wta-card,
+.wta-root[data-density="compact"] .wta-recipe {
+  padding: 8px;
+}
 .wta-solved-surface {
   margin-top: 10px;
   border: 1px solid rgba(132, 247, 213, 0.14);
@@ -1229,6 +1261,12 @@
   color: var(--wta-text-dim);
   font-size: 10px;
   letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.wta-contract-list small {
+  color: var(--wta-text-dim);
+  font-size: 10px;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 .wta-route-threshold {
@@ -2249,7 +2287,7 @@
   color: var(--wta-text-dim);
   font-style: normal;
 }
-.wta-settings-card { width: min(100%, 380px); }
+.wta-settings-card { width: min(100%, 460px); }
 .wta-settings-title {
   margin: 0 0 4px;
   color: var(--wta-mint);

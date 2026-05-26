@@ -34,6 +34,10 @@ direction.
   reopened by the user.
 - Combat drift is rejected unless later reframed as a clearly non-combat
   optimizer abstraction.
+- New systems must reinterpret existing route / Workshop / Refinery / Workbench
+  / expedition surfaces. A slice that only adds another panel or checklist is
+  secondary unless it helps the player name a bottleneck, repair it, and later
+  see remembered proof.
 
 ## WTA Identity Contract
 
@@ -1781,32 +1785,133 @@ slice notes if the plan changed.
 - [x] Session 7 - Doctrine / Works specialization draft.
   - Covers: AD-1, RG-1, RG-2, EVO-1, SLS-3, TRM-4 follow-up, ADV-4.
   - Player result: after enough proof, the player can choose a reversible
-    next-cycle posture that changes route/workbench/refinery priorities.
+    next-cycle Works Posture that changes route/stability/refinery priorities.
   - Scope: tiny slot budget, explicit delta preview, humane retune, bounded
     history-stat formulas, and safe-spend warnings.
-  - Behavior 2026-05-25: Works Posture is now one free, reversible slot unlocked
-    after the first Major Expedition. Route Charter, Bench Steward, and Refinery
-    Governor preview exact route, Workbench-slot, and refinery-throughput deltas
-    before selection, attribute their bounded formulas to existing history
-    stats, carry through saves and Major Expedition reset, and can be switched
-    or cleared without spending Cogs, Charge, Light, route memory, or permanent
-    resources. Route launches snapshot the active posture so later switching
-    does not rewrite an in-flight dispatch.
-  - Proof landed: targeted sim tests cover selection, switching, clearing,
-    save/load migration/defaults, route/workbench/refinery counterfactual
-    deltas, active-route posture snapshots, and no false-positive NextAction/tab
-    urgency from informational posture state. Targeted component tests cover the
-    preview/readability surface, selected-state clarity, undo/switch copy, and
-    Workbench/Refinery/Stats attribution. Full `npm.cmd run test`,
-    `npm.cmd run build`, `npm.cmd run visual:qa:reimagined`, and in-app browser
-    desktop plus 390x844 mobile proof passed.
+  - Behavior 2026-05-25: Works Posture is one free, reversible slot with
+    `balanced` as the no-effect state. The active choices are Survey Posture,
+    Lamplight Posture, and Foundry Posture. It unlocks only after a Major
+    Expedition and a Route Memory-preserved best certified return prove that the
+    machine has remembered something. Survey adds capped route-proof lift from
+    filed route returns; Lamplight adds capped Light launch-pressure relief only
+    while visible Light/Charge stability holds; Foundry adds a small capped
+    Refinery throughput lift from built Workshop projects. Route launches
+    snapshot the active posture so later switching does not rewrite an in-flight
+    dispatch.
+  - Save/migration 2026-05-25: reimagined save schema is v11 for the posture
+    shape: `unlocked`, `active`, `unlockedIds`, `retunesThisExpedition`, and
+    `lastRetunedAtExpedition`. Missing or unknown posture state falls back to
+    `balanced`; legacy Route Charter / Bench Steward / Refinery Governor ids map
+    safely to Survey / Lamplight / Foundry.
+  - Proof landed: targeted sim tests cover Balanced no-op behavior, unlock
+    proof gating, selection/switch/clear, save/load migration/defaults,
+    Survey/Lamplight/Foundry counterfactual deltas, active-route posture
+    snapshots, and no false-positive NextAction/tab urgency from informational
+    posture state. Targeted component tests cover the preview/readability
+    surface, selected-state clarity, undo/switch copy, and restrained
+    Refinery/Stats attribution. Full `npm.cmd run test`, `npm.cmd run build`,
+    `npm.cmd run visual:qa:reimagined`, and in-app browser desktop plus 390x844
+    mobile proof passed on the corrected posture contract.
+  - Continuation pass 1, 2026-05-25: Session 7.1/7.2/7.3 stabilization added
+    posture fit wording and an in-client comprehension check. Stats can name a
+    bottleneck-fit posture while saying other postures remain viable, and the
+    Major Expedition posture surface now carries the expected playtest questions
+    and answers. Proof: `npm.cmd run test -- src/reimagined/components/WorksPosture.test.tsx src/reimagined/sim/engine.test.ts`
+    passed with 87 tests.
+  - Continuation pass 2, 2026-05-25: Session 8.1 added The Works Ledger as the
+    single proof anchor vocabulary and first UI surface. `src/reimagined/sim/worksLedger.ts`
+    derives route, Route Memory, calibration, expedition, and posture proof
+    rows from existing state; Stats and Workbench both render the same ledger
+    concept instead of a disconnected new board. Proof: `npm.cmd run test --
+    src/reimagined/sim/worksLedger.test.ts src/reimagined/components/WorksPosture.test.tsx`
+    passed with 6 tests after correcting the fixture to include a real
+    calibration mark.
+  - Continuation pass 3, 2026-05-25: Session 8.2/8.3 added one schema-migrated
+    `worksLedger` permanence state: Calibration Rail XP, capped residue, and
+    source strings. Major Expedition files rail XP from expedition proof, caps
+    residue at 24, carries residue into next-cycle Scrap/Power starter buffer,
+    and applies a tiny disclosed route-duration trim from the rail. There are
+    no timers, claim buttons, harvest windows, hidden odds, or broad multiplier
+    board. Proof: `npm.cmd run test -- src/reimagined/sim/worksLedger.test.ts
+    src/reimagined/sim/engine.test.ts src/reimagined/components/WorksPosture.test.tsx`
+    passed with 91 tests.
+  - Continuation pass 4, 2026-05-25: Session 8.4/8.5 added bounded Sump
+    Pressure Mastery and Atlas clue ledger v1. Mastery advances only from
+    repeated Sump returns, caps at five levels, and trims only Sump launch cost;
+    Gear and Riser routes do not inherit the benefit. Atlas clue rows are
+    deterministic `hidden`/`hinted`/`proven` rows derived from Ledger state and
+    shown inside the existing Workbench Atlas surface. Proof: `npm.cmd run test
+    -- src/reimagined/sim/worksLedger.test.ts src/reimagined/sim/engine.test.ts
+    src/reimagined/components/WorksPosture.test.tsx` passed with 93 tests.
+  - Continuation pass 5, 2026-05-25: Session 9.1/9.2/9.3/9.4/9.5 added
+    `worksTexture` schema v13, deterministic route anomaly windows, non-clickable
+    Gearwell anomaly visuals, one optional manual overclock per cycle, a
+    Sump-only Route Duration Chamber, and an attention-pressure audit surface.
+    The anomaly copy explicitly says no reward is lost, no harvest window
+    exists, and Stage owns no progression math. Proof: `npm.cmd run test --
+    src/reimagined/sim/activeTexture.test.ts src/reimagined/sim/worksLedger.test.ts
+    src/reimagined/sim/engine.test.ts src/reimagined/components/firstCycleCleanup.test.tsx
+    src/reimagined/components/WorksPosture.test.tsx` passed with 147 tests.
+  - Continuation pass 6, 2026-05-25: Session 10.1/10.2/10.3/10.4 added
+    shared allocation grammar rows, formula source drawers, compact density
+    mode, and save/export trust UX. Save schema is now v14 because settings
+    migrate `densityMode`; the Settings menu can copy a checksumed JSON export
+    that discloses local save slot, schema, and checksum metadata. Proof:
+    `npm.cmd run test --
+    src/reimagined/sim/trust.test.ts src/reimagined/sim/engine.test.ts
+    src/reimagined/components/WorksPosture.test.tsx` passed with 94 tests.
+  - Continuation pass 7, 2026-05-25: Session 10.5/10.6 added a Progression
+    Museum proof index and audio identity hooks. The museum derives at least
+    three visible milestones from route, Workshop, Route Memory, Major
+    Expedition, and Ledger proof, and Stage exposes the milestone count as
+    reflected state only. Audio is hook-only: route return, project completion,
+    and Major Expedition cue keys are exposed without claiming final assets or
+    forcing audio nags. Proof: `npm.cmd run test --
+    src/reimagined/sim/progressionMuseum.test.ts src/reimagined/sim/audioHooks.test.ts
+    src/reimagined/stageVisualModel.test.ts src/reimagined/components/WorksPosture.test.tsx`
+    passed with 11 tests.
+  - Continuation pass 8, 2026-05-25: First Major Expedition completion now has
+    a post-reset completion report that names remembered proof, Ledger
+    permanence, Route Memory status, and the next bottleneck from live
+    diagnostics. The glossary was expanded with Major Expedition, Works
+    Posture, Route Duration Chamber, Manual overclock, Progression Museum, and
+    Audio hook terms. Proof: `npm.cmd run test --
+    src/reimagined/sim/engine.test.ts src/reimagined/components/firstCycleCleanup.test.tsx
+    src/reimagined/components/WorksPosture.test.tsx src/reimagined/sim/worksLedger.test.ts`
+    passed with 146 tests.
+  - Continuation pass 9, 2026-05-25: Added the Crown Intake route family,
+    Crown-to-Riser route feed proof, Crown Expedition readiness, the Charge
+    Condenser Refinery v2 project, Operator / Frame Identity, and Automation
+    composer v3 as existing route / Workshop / Refinery / Workbench grammar.
+    Works Posture v2 was deliberately not expanded because the bounded posture
+    slot still needs fresh playtest evidence before more doctrine surface is
+    justified. Proof: `npm.cmd run test --
+    src/reimagined/sim/engine.test.ts src/reimagined/sim/operatorIdentity.test.ts
+    src/reimagined/sim/automationComposer.test.ts
+    src/reimagined/components/firstCycleCleanup.test.tsx` passed with 144
+    tests.
+  - Continuation pass 10, 2026-05-25: Added schema v15 presentation settings
+    for Quiet Hours and Capture mode, local closed-beta readiness rows,
+    dark-pattern audit rows, expanded reimagined visual QA states, and a
+    deterministic WTA balance/proof harness. These rows explicitly separate
+    repo-ready local proof from public deployed URL proof, final external
+    asset production, and human playtest evidence. Full local proof:
+    `npm.cmd run test` passed 113 files / 892 tests, `npm.cmd run build`
+    passed, `npm.cmd run balance:reimagined` passed 22/22 deterministic
+    checks, `npm.cmd run balance:sim` passed the long balance harness,
+    `npm.cmd run visual:qa:reimagined` passed 80 captures with 0 errors,
+    warnings, console errors, or page errors, `npm.cmd run visual:qa` passed
+    95 captures with 0 errors, warnings, console errors, or page errors,
+    in-app browser proof passed the desktop closed-beta state and 390x844
+    mobile capture-mode state with no console warnings/errors or horizontal
+    overflow, and `git diff --check` passed.
   - Completion note: Session 7 is checked off for a bounded posture layer only.
     Do not expand it into a doctrine board, anomaly window, or irreversible
     build rail without fresh playtest evidence that this tiny slot is readable
     and useful.
   - Stop if doctrine choices require an external guide or create dead runs.
 
-- [ ] Session 8 - Long-horizon permanent rails and overflow.
+- [x] Session 8 - Long-horizon permanent rails and overflow.
   - Covers: NGU-3, NGU-4, CCK-2, IDR-1, RG-4.
   - Player result: capped permanent projects and mastery give a durable long-tail
     goal without adding broad new systems.
@@ -1814,7 +1919,7 @@ slice notes if the plan changed.
     clue explainability, and reset persistence tests.
   - Stop if the rail is flat account power with no decision.
 
-- [ ] Session 9 - Optional active texture: anomalies and manual overclock.
+- [x] Session 9 - Optional active texture: anomalies and manual overclock.
   - Covers: SLS-1, TAP-1, TAP-2, CCK-1, EVO-3, IDR-3, CTS-4.
   - Player result: occasional bounded route/machine incidents add agency without
     making open-browser vigilance optimal.
@@ -1822,7 +1927,7 @@ slice notes if the plan changed.
     capped contribution, and return/offline attribution.
   - Stop if ignoring the mechanic feels punishing.
 
-- [ ] Session 10 - Final density, polish, and trust pass.
+- [x] Session 10 - Final density, polish, and trust pass.
   - Covers: NGU-1 remaining wording, CTS-1, LBR-4 follow-up, UI Blueprint
     density controls, save/export trust, and any proof debt from prior sessions.
   - Player result: the now-deeper game remains readable, local-first, and
@@ -1831,15 +1936,56 @@ slice notes if the plan changed.
     feedback, save/export clarity, full build/test/browser proof.
   - Stop if this becomes a broad redesign instead of cleanup.
 
+### Expanded Post-Session-7 Slice Queue
+
+Sessions 8-10 shipped through these smaller implementation slices:
+
+- Session 7.1 - Works Posture copy pass: every card must be explainable in one
+  sentence, remove math walls, and keep "reversible" plus "future dispatches"
+  visible.
+- Session 7.2 - Bottleneck-fit recommendation restraint: Stats may say a posture
+  fits a bottleneck, but must not imply one correct build.
+- Session 7.3 - Playtest gate script: add QA states and comprehension checks:
+  What is your posture, what does it change, and can you change it later?
+- Session 8.1 - Define The Works Ledger as the single permanent proof anchor.
+- Session 8.2 - Add one slow permanent rail only, with tiny per-level value and
+  occasional behavior-changing milestones.
+- Session 8.3 - Add capped ambient overflow as bounded expedition residue, not
+  cap babysitting or harvest windows.
+- Session 8.4 - Add bounded mastery v1 against one known bottleneck; no flat
+  account multiplier board.
+- Session 8.5 - Add Atlas clue ledger v1 so deterministic clues are readable
+  in-game without save-reader or wiki expectations.
+- Session 9.1 - Deterministic route anomaly scaffold: sim-owned windows with
+  visible floors/ceilings, no stage click target yet.
+- Session 9.2 - Gearwell anomaly visuals: Stage renders sim state and owns no
+  progression math.
+- Session 9.3 - Manual overclock v1: one bounded touch, optional by design, with
+  offline remaining competitive.
+- Session 9.4 - Route Duration Chamber prototype for one route family only,
+  capped and disclosed offline.
+- Session 9.5 - Attention pressure audit before any active texture ships.
+- Session 10.1 - Shared allocation grammar: reserve, flow, strain, proof,
+  memory, channel, and stability.
+- Session 10.2 - Formula source drawers for route reward, Light/Charge,
+  Cogs/Turns, refinery output, posture effect, and offline settlement.
+- Session 10.3 - Solved-surface density controls that collapse clutter without
+  hiding first-session required actions.
+- Session 10.4 - Save/export trust pass as product design, not settings polish.
+- Session 10.5 - Gearwell progression museum v1 with at least three mechanical
+  milestones visibly changing The Works.
+- Session 10.6 - Audio identity v1 for route return, project completion, and
+  Major Expedition stings without audio nags.
+
 ### Slice Status Index
 
 | Status | Slices |
 |---|---|
-| Done | Session 0: ADV-1, ADV-2, CCK-3, EVO-2, FAPI-4, ICM-1, ICM-4, IDR-4, LBR-1, LBR-2, SLS-4, TAP-4, TRM-4; Session 1: SLS-2, ADV-1 follow-up, AD-3, EVO-4; Session 2: ICM-2, FAPI-3, IDR-2, RG-3 template subset; Session 3: TAP-3, ADV-3, AD-4, TRM-3, LBR-4; Session 4: NGU-2, FAPI-2, LBR-3, ICM-3, CTS-2; Session 5: TRM-1, TRM-2, AD-2, ICM-1 follow-up, CTS-3 for the current route/project roster; Session 6: FAPI-1, EVO-2 follow-up, ADV-2 follow-up, CTS-2 follow-up; Session 7: AD-1, RG-1, RG-2, EVO-1, SLS-3, TRM-4 follow-up, ADV-4 |
-| Partial on `main` | None for Sessions 0-7. Future route families, Workshop stations, preservation tiers, or posture layers should reopen equivalent coverage when they are added. |
-| Next | Session 8 long-horizon permanent rails and overflow: NGU-3, NGU-4, CCK-2, IDR-1, RG-4 |
-| Queued after Session 8 | Session 9: SLS-1, TAP-1, TAP-2, CCK-1, EVO-3, IDR-3, CTS-4 |
-| Later | Session 10: NGU-1 remaining wording, CTS-1, LBR-4 follow-up, UI Blueprint density controls, save/export trust |
+| Done | Session 0: ADV-1, ADV-2, CCK-3, EVO-2, FAPI-4, ICM-1, ICM-4, IDR-4, LBR-1, LBR-2, SLS-4, TAP-4, TRM-4; Session 1: SLS-2, ADV-1 follow-up, AD-3, EVO-4; Session 2: ICM-2, FAPI-3, IDR-2, RG-3 template subset; Session 3: TAP-3, ADV-3, AD-4, TRM-3, LBR-4; Session 4: NGU-2, FAPI-2, LBR-3, ICM-3, CTS-2; Session 5: TRM-1, TRM-2, AD-2, ICM-1 follow-up, CTS-3 for the current route/project roster; Session 6: FAPI-1, EVO-2 follow-up, ADV-2 follow-up, CTS-2 follow-up; Session 7: AD-1, RG-1, RG-2, EVO-1, SLS-3, TRM-4 follow-up, ADV-4; Session 8: Works Ledger v1, one slow Calibration Rail, capped residue, bounded Sump mastery, Atlas clue ledger; Session 9: deterministic anomalies, Gearwell anomaly visuals, manual overclock, Route Duration Chamber, attention-pressure audit; Session 10: allocation grammar, formula drawers, density controls, save/export trust, Progression Museum, audio hooks, first Major Expedition completion report, glossary; post-10 local production roadmap: Crown Intake route family, Workshop/Refinery v2 Charge Condenser, Operator/frame identity, automation composer v3, Quiet Hours / Dim Machine Mode, mobile/Steam Deck readability proof, local QA instrumentation, balance proof harness, capture mode, migration/backup UX, dark-pattern audit, and closed-beta readiness truth surface. |
+| Partial on `main` | None for repo-doable local roadmap work. Works Posture v2 was intentionally not expanded because fresh playtest evidence is needed before adding more doctrine surface. |
+| Next | Public/live-link smoke on a deployed URL, final external/manual visual and audio asset production, and real human closed-beta playtest evidence. |
+| Queued after local roadmap | Fix only Codex-verified issues from deployed/live proof, human playtest evidence, or fresh surrogate blockers. |
+| Later | No additional local systems are queued until those external gates produce evidence. |
 | Rejected / guardrail only | Daily claims, ad pressure, paid relief, fake randomness, hidden odds, calendar FOMO, guide-required progression, backend sprawl, live ops habits, combat drift |
 
 Each promoted slice should include:
@@ -2103,14 +2249,14 @@ decisions with a single best button.
 
 ### AD-1: Doctrine-Led Major Expedition V2
 
-Player outcome: after a Major Expedition, the player chooses a clear doctrine
-for the next cycle. Each doctrine favors a different macro-goal such as faster
-Charge, richer route proof, safer Workbench calibration, stronger refinery
-conversion, or better gear recovery.
+Player outcome: after a Major Expedition, the player chooses a clear
+player-facing **Works Posture** for the next cycle. Each posture favors a
+different macro-goal such as route proof, visible Light/Charge stability, or
+stronger refinery conversion.
 
-In scope: small doctrine choice surface, reversible mutually exclusive choices,
-clear preview, post-reset route/workbench recommendation, sim-owned effects on
-existing systems.
+In scope: small Works Posture choice surface, reversible mutually exclusive
+choices, clear preview, post-reset route/stability/refinery recommendation,
+sim-owned effects on existing systems.
 
 Out of scope: massive study tree, hard-to-respec punishment, copied prestige
 nouns, external-math requirements.
@@ -2344,17 +2490,17 @@ Kill criteria: important state becomes unreachable or opaque.
 ### RG-1: Limited-Slot Doctrine Draft
 
 Player outcome: after a Major Expedition, the player selects a small number of
-doctrine slots from a persistent unlock pool. The selected slots define what the
-next cycle values and how route/workbench/refinery priorities shift.
+posture slots from a persistent unlock pool. The selected slots define what the
+next cycle values and how route/stability/refinery priorities shift.
 
 In scope: small draft budget, persistent unlock pool, low-punishment respec,
-plain-language tradeoff preview, and route-return summaries that show doctrine
+plain-language tradeoff preview, and route-return summaries that show posture
 contributions.
 
 Out of scope: massive research tree, tiny icon grid, hidden unlocks, dead-run
 punishment.
 
-Proof: at least three draft combinations produce visibly different priorities;
+Proof: at least three posture choices produce visibly different priorities;
 a suboptimal draft is slower but viable; a new player can understand the choice
 from in-game text.
 
@@ -3015,16 +3161,19 @@ not exist.
 
 ## Current Next Step
 
-Sessions 0-7 are now checked off on current `main`. Session 7 added one bounded
-Works Posture slot after the first Major Expedition: the player can preview,
-select, switch, or clear a route/workbench/refinery priority without spending
-resources, creating tab/NextAction urgency, or committing to a guide-required
-build.
+Sessions 0-7 are now checked off on current `main`. Session 7's corrected
+contract is one bounded Works Posture slot after the machine has actually
+remembered a certified route return through Route Memory: the player can keep
+Balanced no-op posture or switch among Survey, Lamplight, and Foundry without
+spending resources, creating tab/NextAction urgency, or committing to a
+guide-required build.
 
-The next local pass should move to Session 8 long-horizon permanent rails and
-overflow only if fresh playtest evidence says the post-Session-7 posture layer
-is readable enough to support one capped durable rail. Otherwise, do a narrow
-feel/readability repair against the freshest surrogate or human friction.
+The next local pass should be Session 7.1/7.2/7.3 stabilization if posture
+copy, bottleneck-fit wording, or comprehension proof is weak. Move to Session 8
+long-horizon permanent rails and overflow only if fresh playtest evidence says
+the post-Session-7 posture layer is readable enough to support one capped
+durable rail. Otherwise, do a narrow feel/readability repair against the
+freshest surrogate or human friction.
 
 Hold deterministic anomaly windows and manual overclock until Session 9 at the
 earliest. They are higher risk because they change attention, pacing, or reset

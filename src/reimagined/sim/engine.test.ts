@@ -39,10 +39,13 @@ import {
   saveLoadoutFrame,
   applyRigFrame,
   selectWorksPosture,
+  setDensityMode,
   setRouteDirective,
   startRoute,
   shouldSurfaceRouteReturnNotice,
   tick,
+  toggleCaptureMode,
+  toggleQuietMode,
   runRefineryBatch,
   toggleAutoRoutes,
   toggleWorkbenchAutomation,
@@ -55,13 +58,14 @@ import {
   getRefineryBatchPreview,
   routeCostReducerBreakdown
 } from "./infrastructure";
-import { saveState, loadState, clearSave } from "./save";
+import { buildSaveExportBundle, saveState, loadState, clearSave } from "./save";
 import { simulateOffline } from "./offline";
 import {
   getRouteForecast,
   getRouteReturnAutopsy,
   getRouteTopology,
   getWorksDiagnostics,
+  majorExpeditionCompletionReport,
   previewAscension
 } from "./diagnostics";
 import {
@@ -81,9 +85,12 @@ describe("WTA sim - initial state", () => {
     expect(s.fixers[0].name).toBe("Tib");
     expect(s.r.scrap).toBe(0);
     expect(s.hasSeenTitle).toBe(false);
-    expect(s.v).toBe(10);
+    expect(s.v).toBe(15);
     expect(s.cycle).toBe(1);
     expect(s.settings.reducedMotion).toBe(false);
+    expect(s.settings.densityMode).toBe("standard");
+    expect(s.settings.quietMode).toBe(false);
+    expect(s.settings.captureMode).toBe(false);
     expect(s.rigs.inventoryIds).toContain("lanternGovernor");
     expect(s.workbench.operator.callsign).toBe("Kettle-9");
     expect(s.refinery.scrap_to_power.allocation).toBe(0.2);
@@ -222,6 +229,27 @@ describe("charge & ascend", () => {
     expect(s.ascension.perks.scrapBonus).toBe(1);
   });
 
+  it("makes Charge Condenser a real Refinery v2 rate upgrade", () => {
+    const baseState: GameState = {
+      ...initialState(),
+      charging: true,
+      r: { ...initialState().r, light: 100 }
+    };
+    const base = tick(baseState, 1000, defaultRng(1));
+    const condenser = tick(
+      {
+        ...baseState,
+        projects: { ...baseState.projects, charge_condenser: true }
+      },
+      1000,
+      defaultRng(1)
+    );
+
+    expect(condenser.r.charge).toBeGreaterThan(base.r.charge);
+    expect(condenser.r.light).toBeLessThan(base.r.light);
+    expect(condenser.chargeRate).toBeGreaterThan(base.chargeRate);
+  });
+
   it("preserves certified route compression through Route Memory and resets temporary state", () => {
     let s = routeMemoryAscensionReadyState();
     const certified = s.infrastructure.bestRouteReturn;
@@ -252,6 +280,109 @@ describe("charge & ascend", () => {
     expect(preserved.current).toBeGreaterThan(projectOnly.current);
     expect(preservedCost.scrap ?? 0).toBeLessThanOrEqual(projectOnlyCost.scrap ?? 0);
     expect(preservedCost.power ?? 0).toBeLessThanOrEqual(projectOnlyCost.power ?? 0);
+  });
+
+  it("files slow Calibration Rail progress and capped residue through Major Expedition", () => {
+    const readyBase = routeMemoryAscensionReadyState();
+    const ready: GameState = {
+      ...readyBase,
+      r: {
+        ...readyBase.r,
+        charge: ASCEND_CHARGE_THRESHOLD * 3,
+        height: ASCEND_HEIGHT_THRESHOLD * 2,
+        insight: ASCEND_INSIGHT_THRESHOLD * 2
+      },
+      worksLedger: {
+        railXp: 96,
+        residue: 23,
+        routeFamilyMastery: {},
+        atlasClues: {},
+        lastRailSource: "fixture",
+        lastResidueSource: "fixture"
+      }
+    };
+    const preRailDuration = routeDurationMs(
+      { ...ready, worksLedger: initialState().worksLedger },
+      ROUTES.sump_dive
+    );
+
+    const post = ascend(ready);
+
+    expect(post.worksLedger.railXp).toBeGreaterThan(ready.worksLedger.railXp);
+    expect(post.worksLedger.residue).toBe(24);
+    expect(post.r.scrap).toBeGreaterThan(0);
+    expect(post.r.power).toBeGreaterThan(0);
+    expect(post.worksLedger.lastRailSource).toContain("Calibration Rail XP");
+    expect(post.worksLedger.lastResidueSource).toContain("24/24");
+    expect(routeDurationMs(post, ROUTES.sump_dive)).toBeLessThan(preRailDuration);
+  });
+
+  it("advances bounded Sump mastery and Atlas proof through repeated route returns", () => {
+    let state: GameState = {
+      ...initialState(),
+      hasSeenTitle: true,
+      r: { ...initialState().r, scrap: 500, power: 80 }
+    };
+
+    state = completeRoute(startRoute(state, "sump_dive"));
+    state = {
+      ...state,
+      r: { ...state.r, scrap: 500, power: 80 }
+    };
+    state = completeRoute(startRoute(state, "sump_dive"));
+
+    const baselineCost = effectiveRouteCost(
+      { ...state, worksLedger: initialState().worksLedger },
+      ROUTES.sump_dive.cost,
+      ROUTES.sump_dive
+    );
+    const masteredCost = effectiveRouteCost(state, ROUTES.sump_dive.cost, ROUTES.sump_dive);
+
+    expect(state.worksLedger.routeFamilyMastery.sump).toBe(1);
+    expect(state.worksLedger.atlasClues.sump_pressure).toBe("proven");
+    expect(masteredCost.scrap ?? 0).toBeLessThan(baselineCost.scrap ?? 0);
+    expect(effectiveRouteCost(state, ROUTES.gear_stair.cost, ROUTES.gear_stair)).toEqual(
+      effectiveRouteCost(
+        { ...state, worksLedger: initialState().worksLedger },
+        ROUTES.gear_stair.cost,
+        ROUTES.gear_stair
+      )
+    );
+  });
+
+  it("opens the Crown Intake route family as high-route proof without adding a detached map", () => {
+    let state: GameState = {
+      ...initialState(),
+      hasSeenTitle: true,
+      r: {
+        ...initialState().r,
+        scrap: 1_000,
+        power: 500,
+        light: 240,
+        charge: 220,
+        height: 160,
+        insight: 40
+      }
+    };
+    const baseCharge = routeRewardPreview(state, "crown_intake").charge ?? 0;
+
+    expect(canStartRoute(state, "crown_intake")).toBe(true);
+    state = completeRoute(startRoute(state, "crown_intake"));
+
+    expect(state.lastRouteReturn?.routeLabel).toBe("Crown Intake Sounding");
+    expect(state.lastRouteReturn?.foundRigLabel).toBe("Veil Gyroscope");
+    expect(state.rigs.inventoryIds).toContain("veilGyroscope");
+
+    state = {
+      ...state,
+      r: { ...state.r, light: 240, charge: 220, height: 160, insight: 40 }
+    };
+    state = completeRoute(startRoute(state, "crown_intake"));
+
+    expect(routeRewardPreview(state, "crown_intake").charge ?? 0).toBe(baseCharge + 10);
+    expect(getRouteForecast(state, "riser_echo").feedChains[0].sourceDistrict).toBe(
+      "Crown Intake"
+    );
   });
 
   it("does not preserve certified route compression without Route Memory", () => {
@@ -356,6 +487,16 @@ function worksPostureReadyState(): GameState {
     },
     completedRoutes: { sump_dive: 3, gear_stair: 3, riser_echo: 1 },
     projects: { pumphouse_clock: true, coil_ledger: true, route_memory: true },
+    infrastructure: {
+      bestRouteReturn: {
+        routeId: "gear_stair",
+        routeLabel: "Gear Stair Survey",
+        reward: { scrap: 48, power: 8, charge: 16, height: 34, insight: 5 },
+        score: 80,
+        completedCount: 3,
+        filedAtCycle: 1
+      }
+    },
     ascension: { count: 1, perks: {}, turns: 2 },
     cycle: 2
   };
@@ -364,64 +505,86 @@ function worksPostureReadyState(): GameState {
 describe("Session 7 Works posture", () => {
   it("selects, switches, and clears one reversible posture slot", () => {
     const ready = worksPostureReadyState();
-    const selected = selectWorksPosture(ready, "route_charter");
-    const switched = selectWorksPosture(selected, "bench_steward");
+    const selected = selectWorksPosture(ready, "survey");
+    const switched = selectWorksPosture(selected, "lamplight");
     const cleared = clearWorksPosture(switched);
 
-    expect(selectWorksPosture(initialState(), "route_charter").worksPosture.selectedId).toBeNull();
-    expect(selected.worksPosture.selectedId).toBe("route_charter");
-    expect(selected.worksPosture.changeCount).toBe(1);
-    expect(switched.worksPosture.selectedId).toBe("bench_steward");
-    expect(switched.worksPosture.changeCount).toBe(2);
-    expect(cleared.worksPosture.selectedId).toBeNull();
-    expect(cleared.worksPosture.changeCount).toBe(3);
+    expect(selectWorksPosture(initialState(), "survey").worksPosture.active).toBe("balanced");
+    expect(selected.worksPosture.active).toBe("survey");
+    expect(selected.worksPosture.retunesThisExpedition).toBe(1);
+    expect(switched.worksPosture.active).toBe("lamplight");
+    expect(switched.worksPosture.retunesThisExpedition).toBe(2);
+    expect(cleared.worksPosture.active).toBe("balanced");
+    expect(cleared.worksPosture.retunesThisExpedition).toBe(3);
   });
 
-  it("previews and applies route-charter counterfactual route value", () => {
+  it("keeps Balanced posture behavior identical to no posture", () => {
     const ready = worksPostureReadyState();
-    const preview = getWorksPosturePreview(ready, "route_charter");
-    const selected = selectWorksPosture(ready, "route_charter");
+    const balanced: GameState = {
+      ...ready,
+      worksPosture: {
+        unlocked: true,
+        active: "balanced",
+        unlockedIds: ["survey", "lamplight", "foundry"],
+        retunesThisExpedition: 0,
+        lastRetunedAtExpedition: 0
+      }
+    };
 
-    expect(preview.deltas[0].label).toContain("Riser Echo Run");
+    expect(routeRewardPreview(balanced, "riser_echo")).toEqual(
+      routeRewardPreview(ready, "riser_echo")
+    );
+    expect(effectiveRouteCost(balanced, ROUTES.riser_echo.cost)).toEqual(
+      effectiveRouteCost(ready, ROUTES.riser_echo.cost)
+    );
+    expect(refineryRateMultiplier(balanced)).toBe(refineryRateMultiplier(ready));
+  });
+
+  it("previews and applies Survey route-proof value with route dispatch snapshotting", () => {
+    const ready = worksPostureReadyState();
+    const preview = getWorksPosturePreview(ready, "survey");
+    const selected = selectWorksPosture(ready, "survey");
+
+    expect(preview.deltas[0].label).toContain("forecast");
     expect(preview.deltas[0].before).not.toBe(preview.deltas[0].after);
     expect(routeRewardPreview(selected, "riser_echo").charge ?? 0).toBeGreaterThan(
       routeRewardPreview(ready, "riser_echo").charge ?? 0
     );
-    expect(routeDurationMs(selected, ROUTES.riser_echo)).toBeLessThan(
-      routeDurationMs(ready, ROUTES.riser_echo)
-    );
+    expect(routeDurationMs(selected, ROUTES.riser_echo)).toBe(routeDurationMs(ready, ROUTES.riser_echo));
 
     const launched = startRoute(selected, "riser_echo");
-    const switched = selectWorksPosture(launched, "refinery_governor");
+    const switched = selectWorksPosture(launched, "foundry");
     const returned = completeRoute(switched);
 
-    expect(launched.activeRoute?.worksPostureId).toBe("route_charter");
-    expect(returned.lastRouteReturn?.worksPosture?.label).toBe("Route Charter");
+    expect(launched.activeRoute?.worksPostureId).toBe("survey");
+    expect(returned.lastRouteReturn?.worksPosture?.label).toBe("Survey Posture");
     expect(getRouteReturnAutopsy(returned)?.contributions.map((item) => item.label)).toContain(
       "Works posture"
     );
   });
 
-  it("applies bench and refinery postures to their exact existing surfaces", () => {
+  it("applies Lamplight and Foundry postures to their exact existing surfaces", () => {
     const ready = worksPostureReadyState();
-    const bench = startRoute(selectWorksPosture(ready, "bench_steward"), "gear_stair");
-    const refinery = selectWorksPosture(ready, "refinery_governor");
+    const lamplight = selectWorksPosture(ready, "lamplight");
+    const foundry = selectWorksPosture(ready, "foundry");
     const baseBatch = getRefineryBatchPreview(ready, "scrap_to_power");
-    const postureBatch = getRefineryBatchPreview(refinery, "scrap_to_power");
+    const postureBatch = getRefineryBatchPreview(foundry, "scrap_to_power");
 
-    expect(bench.activeRoute?.calibration.slotCapacity).toBe(6);
-    expect(refineryRateMultiplier(refinery)).toBeGreaterThan(refineryRateMultiplier(ready));
+    expect(effectiveRouteCost(lamplight, ROUTES.riser_echo.cost).light ?? 0).toBeLessThan(
+      effectiveRouteCost(ready, ROUTES.riser_echo.cost).light ?? 0
+    );
+    expect(refineryRateMultiplier(foundry)).toBeGreaterThan(refineryRateMultiplier(ready));
     expect(postureBatch?.outputAmount ?? 0).toBeGreaterThan(baseBatch?.outputAmount ?? 0);
   });
 
   it("round-trips and migrates posture state through save/load", () => {
     clearSave();
-    const selected = selectWorksPosture(worksPostureReadyState(), "refinery_governor");
+    const selected = selectWorksPosture(worksPostureReadyState(), "foundry");
     saveState(selected);
     const loaded = loadState();
 
-    expect(loaded?.worksPosture.selectedId).toBe("refinery_governor");
-    expect(loaded?.worksPosture.changeCount).toBe(1);
+    expect(loaded?.worksPosture.active).toBe("foundry");
+    expect(loaded?.worksPosture.retunesThisExpedition).toBe(1);
 
     clearSave();
     const legacy = {
@@ -433,9 +596,47 @@ describe("Session 7 Works posture", () => {
     localStorage.setItem("wta_combined_prototype_v2", JSON.stringify(legacy));
 
     const migrated = loadState();
-    expect(migrated?.v).toBe(10);
-    expect(migrated?.worksPosture.selectedId).toBeNull();
+    expect(migrated?.v).toBe(15);
+    expect(migrated?.worksPosture.active).toBe("balanced");
+    expect(migrated?.worksLedger.railXp).toBe(0);
+    expect(migrated?.worksLedger.residue).toBe(0);
+    expect(migrated?.worksTexture.acknowledgedAnomalyAtRouteCount).toBe(0);
+
     clearSave();
+    const legacyPosture = {
+      ...worksPostureReadyState(),
+      worksPosture: {
+        selectedId: "bench_steward",
+        changedAtCycle: 2,
+        changeCount: 1
+      }
+    } as Record<string, unknown>;
+    localStorage.setItem("wta_combined_prototype_v2", JSON.stringify(legacyPosture));
+
+    const migratedPosture = loadState();
+    expect(migratedPosture?.worksPosture.active).toBe("lamplight");
+    expect(migratedPosture?.worksPosture.unlockedIds).toEqual([
+      "survey",
+      "lamplight",
+      "foundry"
+    ]);
+    clearSave();
+  });
+
+  it("unlocks only after Route Memory preserves certified proof through a Major Expedition", () => {
+    const almostReady: GameState = {
+      ...worksPostureReadyState(),
+      cycle: 1,
+      ascension: { count: 0, perks: {}, turns: 0 }
+    };
+    const noRouteMemory: GameState = {
+      ...worksPostureReadyState(),
+      projects: { pumphouse_clock: true, coil_ledger: true }
+    };
+
+    expect(getWorksPosturePreview(almostReady, "survey").unlocked).toBe(false);
+    expect(getWorksPosturePreview(noRouteMemory, "survey").unlocked).toBe(false);
+    expect(getWorksPosturePreview(worksPostureReadyState(), "survey").unlocked).toBe(true);
   });
 
   it("does not create NextAction or tab urgency from informational posture state alone", () => {
@@ -445,9 +646,11 @@ describe("Session 7 Works posture", () => {
       ascension: { count: 1, perks: {}, turns: 1 },
       cycle: 2,
       worksPosture: {
-        selectedId: "bench_steward",
-        changedAtCycle: 2,
-        changeCount: 1
+        unlocked: true,
+        active: "lamplight",
+        unlockedIds: ["survey", "lamplight", "foundry"],
+        retunesThisExpedition: 1,
+        lastRetunedAtExpedition: 1
       }
     };
     const objective = getNextActionTarget(postureOnly);
@@ -564,6 +767,29 @@ describe("routes and projects", () => {
     const next = ascend(s);
     expect(next.routeReadiness.stacks).toHaveLength(0);
     expect(next.r.cogs).toBeGreaterThan(pendingCogs(withoutReadiness));
+  });
+
+  it("lets Crown Intake readiness contribute capped Expedition proof", () => {
+    let state: GameState = {
+      ...initialState(),
+      hasSeenTitle: true,
+      r: {
+        ...initialState().r,
+        light: 240,
+        charge: 220,
+        height: 160,
+        insight: 40
+      }
+    };
+    state = setRouteDirective(state, "crown_intake", "expeditionPrep");
+    state = completeRoute(startRoute(state, "crown_intake"));
+
+    expect(state.routeReadiness.stacks[0]).toMatchObject({
+      routeId: "crown_intake",
+      family: "crown"
+    });
+    expect(routeReadinessBonus(state)).toEqual({ charge: 120, height: 35, insight: 3 });
+    expect(routeReadinessEffectLine(state)).toContain("1/2 readiness");
   });
 
   it("lets Riser Echo feed a capped Gear Stair cadence bonus with attribution", () => {
@@ -1167,6 +1393,34 @@ describe("payoff truthfulness", () => {
     expect(next.lastRouteReturn?.routeLabel).toBe("Sump Salvage Dive");
   });
 
+  it("derives a first Major Expedition completion report from post-reset truth", () => {
+    const next = ascend({
+      ...initialState(),
+      r: {
+        ...initialState().r,
+        charge: ASCEND_CHARGE_THRESHOLD,
+        height: ASCEND_HEIGHT_THRESHOLD,
+        insight: ASCEND_INSIGHT_THRESHOLD
+      },
+      projects: { route_memory: true },
+      infrastructure: {
+        bestRouteReturn: {
+          routeId: "sump_dive",
+          routeLabel: "Sump Salvage Dive",
+          reward: { height: 12, insight: 2 },
+          score: 18,
+          completedCount: 3,
+          filedAtCycle: 1
+        }
+      }
+    });
+    const report = majorExpeditionCompletionReport(next);
+
+    expect(report?.title).toBe("Major Expedition 1 complete");
+    expect(report?.rows.map((row) => row.label)).toContain("Ledger permanence");
+    expect(report?.nextStep).toContain("Next bottleneck:");
+  });
+
   it("makes Turns Above a real second-cycle yield hook", () => {
     const before = initialState();
     const after = {
@@ -1255,13 +1509,54 @@ describe("save / load", () => {
     localStorage.setItem("wta_combined_prototype_v1", JSON.stringify(legacy));
     const loaded = loadState();
     expect(loaded).not.toBeNull();
-    expect(loaded!.v).toBe(10);
+    expect(loaded!.v).toBe(15);
     expect(loaded!.r.scrap).toBe(77);
     expect(loaded!.settings.sound).toBe(true);
+    expect(loaded!.settings.densityMode).toBe("standard");
+    expect(loaded!.settings.quietMode).toBe(false);
+    expect(loaded!.settings.captureMode).toBe(false);
     expect(loaded!.ascension.turns).toBe(0);
     expect(loaded!.projects.pumphouse_clock).toBe(true);
     expect(loaded!.workbench.operator.equippedGear.gloves).toBe("canvas_gloves");
     clearSave();
+  });
+
+  it("round-trips migrated density settings and builds a checksum export", () => {
+    clearSave();
+    const state = setDensityMode(
+      {
+        ...dismissTitle(initialState()),
+        r: { ...initialState().r, scrap: 12 }
+      },
+      "compact"
+    );
+    saveState(state);
+    const loaded = loadState();
+    const bundle = buildSaveExportBundle(state);
+    const parsed = JSON.parse(bundle.json) as {
+      checksum: string;
+      schemaVersion: number;
+      storageKey: string;
+      state: GameState;
+    };
+
+    expect(loaded?.settings.densityMode).toBe("compact");
+    expect(parsed.schemaVersion).toBe(15);
+    expect(parsed.checksum).toBe(bundle.checksum);
+    expect(parsed.storageKey).toBe("wta_combined_prototype_v2");
+    expect(parsed.state.settings.densityMode).toBe("compact");
+    clearSave();
+  });
+
+  it("toggles Quiet Hours and capture mode as presentation-only settings", () => {
+    const state = dismissTitle(initialState());
+    const quiet = toggleQuietMode(state);
+    const capture = toggleCaptureMode(quiet);
+
+    expect(quiet.settings.quietMode).toBe(true);
+    expect(quiet.r).toEqual(state.r);
+    expect(capture.settings.captureMode).toBe(true);
+    expect(capture.completedRoutes).toEqual(state.completedRoutes);
   });
 
   it("migrates schema v5 saves without route loadout memory into the new empty shape", () => {
@@ -1277,7 +1572,7 @@ describe("save / load", () => {
     const loaded = loadState();
 
     expect(loaded).not.toBeNull();
-    expect(loaded!.v).toBe(10);
+    expect(loaded!.v).toBe(15);
     expect(loaded!.r.scrap).toBe(88);
     expect(loaded!.routeLoadoutMemory).toEqual({});
     expect(loaded!.infrastructure.bestRouteReturn).toBeNull();

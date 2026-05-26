@@ -19,7 +19,8 @@ import {
 } from "../sim/engine";
 import { fmt } from "../format";
 import type { GameAction } from "../useGame";
-import { previewAscension } from "../sim/diagnostics";
+import { majorExpeditionCompletionReport, previewAscension } from "../sim/diagnostics";
+import { worksPostureComprehensionChecks } from "../sim/worksPosture";
 import type { WorksPostureId } from "../sim/types";
 
 interface Props {
@@ -37,8 +38,10 @@ export function AscendPanel({
 }: Props) {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const preview = previewAscension(state);
+  const completionReport = majorExpeditionCompletionReport(state);
   const posturePreviews = getWorksPosturePreviews(state);
   const postureUnlocked = posturePreviews.some((item) => item.unlocked);
+  const postureChecks = postureUnlocked ? worksPostureComprehensionChecks(state) : [];
   const pending = preview.reward.cogs;
   const turns = preview.reward.turns;
   const canAsc = canAscend(state);
@@ -129,6 +132,25 @@ export function AscendPanel({
         </div>
       </section>
 
+      {completionReport ? (
+        <section className="wta-panel-section" data-region="major-expedition-complete">
+          <h2>{completionReport.title} <span className="wta-pill">remembered</span></h2>
+          <div className="wta-card is-built">
+            <div className="wta-card-title">Completion report</div>
+            <div className="wta-card-desc">{completionReport.ceremony}</div>
+            <div className="wta-contract-list">
+              {completionReport.rows.map((row) => (
+                <span key={row.label}>
+                  <strong>{row.label}</strong>
+                  {row.detail}
+                </span>
+              ))}
+            </div>
+            <div className="wta-card-meta">{completionReport.nextStep}</div>
+          </div>
+        </section>
+      ) : null}
+
       <section className="wta-panel-section">
         <h2>Expedition Preview</h2>
         <div className="wta-contract-grid">
@@ -173,7 +195,7 @@ export function AscendPanel({
         </section>
       )}
 
-      {postureUnlocked || state.worksPosture.selectedId ? (
+      {postureUnlocked ? (
         <section className="wta-panel-section" data-region="works-posture">
           <h2>Works Posture <span className="wta-pill">one slot</span></h2>
           <p>
@@ -237,13 +259,24 @@ export function AscendPanel({
                         dispatch((s) => selectWorksPosture(s, item.id as WorksPostureId))
                       }
                     >
-                      {state.worksPosture.selectedId ? "Switch posture" : "Select posture"}
+                      {state.worksPosture.active !== "balanced" ? "Switch posture" : "Select posture"}
                     </button>
                   )}
                 </div>
               </div>
             ))}
           </div>
+          <details className="wta-card is-posture-qa" data-region="works-posture-qa">
+            <summary>Posture comprehension check</summary>
+            <div className="wta-contract-list">
+              {postureChecks.map((check) => (
+                <span key={check.question}>
+                  <strong>{check.question}</strong>
+                  {check.expectedAnswer}
+                </span>
+              ))}
+            </div>
+          </details>
         </section>
       ) : null}
 
