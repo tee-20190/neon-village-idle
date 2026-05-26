@@ -115,6 +115,7 @@ import {
 import {
   canCompleteWatershed,
   createInitialWatershedState,
+  pendingWatershedEchoes,
   pendingWatershedProofMarks,
   watershedRouteCompressionMultiplier
 } from "./watershed";
@@ -2914,6 +2915,7 @@ export function completeWatershed(state: GameState): GameState {
   if (!canCompleteWatershed(state)) return state;
   const fresh = initialState();
   const keptEquipment = collectAllEquipment(state);
+  const gainedEchoes = pendingWatershedEchoes(state);
   return {
     ...fresh,
     v: state.v,
@@ -2948,14 +2950,18 @@ export function completeWatershed(state: GameState): GameState {
     watershed: {
       count: state.watershed.count + 1,
       proofMarks: state.watershed.proofMarks + pendingWatershedProofMarks(state),
-      echoes: state.watershed.echoes,
+      echoes: state.watershed.echoes + gainedEchoes,
       lastCompletedAtCycle: state.cycle
     },
     lifetime: { ...state.lifetime },
     selectedFixerId: state.selectedFixerId,
     log: trimLog([
       ...state.log,
-      makeLog("system", "Watershed proof filed. The lower routes are compressed.", state.t)
+      makeLog(
+        "system",
+        `Watershed proof filed. The lower routes are compressed.${gainedEchoes > 0 ? " +1 Echo filed." : ""}`,
+        state.t
+      )
     ])
   };
 }
@@ -3948,6 +3954,48 @@ export function applyQaState(id: string): GameState {
         ...base.firstPrompts,
         routes: true,
         refinery: true,
+        ascend: true
+      }
+    };
+  }
+
+  if (id === "watershed-ready") {
+    return {
+      ...base,
+      hasSeenTitle: true,
+      r: {
+        ...base.r,
+        scrap: 2_000,
+        power: 900,
+        light: 260,
+        charge: 620,
+        height: 340,
+        insight: 100,
+        cogs: 7
+      },
+      completedRoutes: {
+        sump_dive: 3,
+        gear_stair: 3,
+        riser_echo: 1,
+        crown_intake: 1
+      },
+      projects: {
+        coil_ledger: true,
+        route_memory: true
+      },
+      conditions: {
+        activeId: null,
+        completed: { no_crank: true, heavy_gear: true },
+        seals: { no_crank: 1, heavy_gear: 1 }
+      },
+      ascension: { count: 2, perks: {}, turns: 4 },
+      cycle: 3,
+      activePanel: "ascend",
+      firstPrompts: {
+        ...base.firstPrompts,
+        routes: true,
+        refinery: true,
+        workshop: true,
         ascend: true
       }
     };

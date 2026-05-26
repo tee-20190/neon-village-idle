@@ -233,7 +233,7 @@ Immediate ticket order:
 13. Add BigNumber/Decimal resource spike branch. **Done 2026-05-26:** the
     Above Engine spike wraps resources as finite mantissa/exponent values,
     proves `1e420`-scale cost/reward/save formatting after Watershed, and keeps
-    Echoes locked until a narrow reward slice is implemented.
+    Echo rewards gated behind executable proof.
 14. Add two post-proof route nodes: one Sump and one Gear. **Done 2026-05-26:**
     Pressure Drain and Switchback Relay add route-return unlocks, authored
     first-clear payoffs, route feed chains, topology status, and tests.
@@ -253,6 +253,9 @@ Additional full-map local tickets completed from the imported plan:
 - Above Engine proof visibility. **Done 2026-05-26:** Ascend/Watershed UI shows
   locked/pass/fail status for the high-ceiling number proof so Echo-scale
   claims remain gated by executable evidence.
+- Narrow Echo reward. **Done 2026-05-26:** when a Watershed-ready state passes
+  the Above Engine proof, Watershed now files one Echo and Echoes add a small
+  tested compression layer to tier 1 and tier 2 routes.
 
 ## Missing Locks Before More Scope
 
@@ -3310,10 +3313,10 @@ full-game tuning pass deliberately stretches the first Major Expedition to
 60-120 minutes. The current local build proves the systems and contracts; it
 does not yet prove final full-game pacing or human fun.
 
-Next repo-doable target after verification is a narrow Echo reward slice only if
-the Above Engine proof stays green under the full ladder. Do not implement full
-cycle scripting/automator or claim NGU-tier endless depth until Echoes have a
-legible post-Watershed use and balance proof.
+All currently identified repo-doable full-map items are implemented through the
+narrow Echo reward. Do not implement full cycle scripting/automator or claim
+NGU-tier endless depth until external playtest evidence and later content
+density justify that layer.
 
 External validation remains stronger than internal harnesses. Public/live-link
 smoke, real human closed-beta playtest evidence, and high-volume surrogate

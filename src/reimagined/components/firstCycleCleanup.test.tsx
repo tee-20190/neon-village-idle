@@ -938,6 +938,8 @@ describe("first-cycle cleanup truthfulness", () => {
     const watershed = container.querySelector('[data-region="watershed-proof"]');
 
     expect(watershed?.textContent).toContain("Watershed ready");
+    expect(watershed?.textContent).toContain("one Echo");
+    expect(watershed?.textContent).toContain("Above Engine proof passed");
     expect(watershed?.textContent).toContain("Route family proof");
     expect(watershed?.textContent).toContain("Proof marks");
     expect(screen.getByRole("button", { name: "Hold Watershed" })).toBeTruthy();

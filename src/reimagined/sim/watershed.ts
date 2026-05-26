@@ -1,3 +1,4 @@
+import { aboveEngineSpikeReport } from "./aboveEngineSpike";
 import { ROUTES, ROUTE_ORDER } from "./content";
 import type { GameState, RouteDef, RouteFamilyId, WatershedState } from "./types";
 
@@ -84,11 +85,14 @@ export function watershedReadinessReport(state: GameState): WatershedReadinessRe
     }
   ];
   const ready = rows.every((row) => row.met);
+  const pendingEchoes = ready ? pendingWatershedEchoes(state) : 0;
   return {
     ready,
     title: ready ? "Watershed ready" : "Watershed proof",
     summary: ready
-      ? "The Gearwell can open a new face; Echoes stay locked until Above Engine proof passes."
+      ? pendingEchoes > 0
+        ? "The Gearwell can open a new face and file an Echo because Above Engine proof passes."
+        : "The Gearwell can open a new face; Echoes stay locked until Above Engine proof passes."
       : "A later chapter reset is visible, but it still needs route-family proof, Seals, and repeated Major Expeditions.",
     rows,
     kept: [
@@ -98,10 +102,14 @@ export function watershedReadinessReport(state: GameState): WatershedReadinessRe
       "Current resources, active route, route readiness stacks, current jobs, and active Condition"
     ],
     converted: [
-      "Watershed proof files one permanent proof mark; Echoes remain locked pending Above Engine proof"
+      pendingEchoes > 0
+        ? "Watershed proof files one permanent proof mark and one Echo"
+        : "Watershed proof files one permanent proof mark; Echoes remain locked pending Above Engine proof"
     ],
     newlyEasier: [
-      "Tier 1 and Tier 2 routes start compressed after Watershed so the opening loop changes."
+      pendingEchoes > 0
+        ? "Tier 1 and Tier 2 routes start compressed after Watershed, then Echoes add another small compression layer."
+        : "Tier 1 and Tier 2 routes start compressed after Watershed so the opening loop changes."
     ]
   };
 }
@@ -114,12 +122,32 @@ export function pendingWatershedProofMarks(state: GameState): number {
   return canCompleteWatershed(state) ? 1 : 0;
 }
 
+export function pendingWatershedEchoes(state: GameState): number {
+  if (!hasWatershedRequirements(state)) return 0;
+  const previewState: GameState = {
+    ...state,
+    watershed: {
+      ...state.watershed,
+      count: Math.max(1, state.watershed.count + 1)
+    }
+  };
+  return aboveEngineSpikeReport(previewState).passed ? 1 : 0;
+}
+
 export function watershedRouteCompressionMultiplier(
   state: GameState,
   route: RouteDef
 ): number {
   if (state.watershed.count <= 0 || route.tier > 2) return 1;
-  return Math.pow(0.88, state.watershed.count);
+  return Math.pow(0.88, state.watershed.count) * Math.pow(0.97, state.watershed.echoes);
+}
+
+function hasWatershedRequirements(state: GameState): boolean {
+  return (
+    state.ascension.count >= WATERSHED_MAJOR_EXPEDITIONS_REQUIRED &&
+    completedRouteFamilies(state).length >= WATERSHED_ROUTE_FAMILIES_REQUIRED.length &&
+    completedSealCount(state) >= WATERSHED_SEALS_REQUIRED
+  );
 }
 
 function completedRouteFamilies(state: GameState): RouteFamilyId[] {

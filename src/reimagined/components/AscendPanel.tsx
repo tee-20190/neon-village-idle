@@ -53,7 +53,17 @@ export function AscendPanel({
   const completionReport = majorExpeditionCompletionReport(state);
   const secondRunReport = secondRunComparisonReport(state);
   const watershedReport = watershedReadinessReport(state);
-  const aboveEngineReport = aboveEngineSpikeReport(state);
+  const aboveEngineReport = aboveEngineSpikeReport(
+    watershedReport.ready
+      ? {
+          ...state,
+          watershed: {
+            ...state.watershed,
+            count: Math.max(1, state.watershed.count + 1)
+          }
+        }
+      : state
+  );
   const posturePreviews = getWorksPosturePreviews(state);
   const postureUnlocked = posturePreviews.some((item) => item.unlocked);
   const postureChecks = postureUnlocked ? worksPostureComprehensionChecks(state) : [];
@@ -246,7 +256,8 @@ export function AscendPanel({
           </div>
           <div className="wta-card-row">
             <span className="wta-card-meta">
-              Proof marks {state.watershed.proofMarks}; Echoes {state.watershed.echoes} locked
+              Proof marks {state.watershed.proofMarks}; Echoes {state.watershed.echoes}{" "}
+              {state.watershed.echoes > 0 ? "active" : "locked"}
             </span>
             <button
               type="button"

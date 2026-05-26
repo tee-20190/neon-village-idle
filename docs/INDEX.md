@@ -103,7 +103,10 @@ conditions, inventory pressure and auto-salvage spec, Pressure Drain,
 Switchback Relay, Gearwell state checklist, Conditions/Seals, Watershed proof,
 and an Above Engine BigNumber spike. Current reimagined pacing remains
 explicitly classified as prototype-compressed rather than full-game 60-120
-minute tuning. The next validation milestone is still external evidence:
+minute tuning. The post-proof Echo layer is deliberately narrow: Watershed files
+Echoes only after the high-ceiling resource proof passes, and Echoes add small
+tier 1-2 route compression rather than a full new economy. The next validation
+milestone is still external evidence:
 public/live-link smoke on a deployed URL, real human closed-beta playtest
 evidence, and final manual visual or audio asset production. Fix only
 Codex-verified issues from those gates before adding broader systems.

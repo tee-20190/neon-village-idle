@@ -104,7 +104,7 @@ export function aboveEngineSpikeReport(state: GameState): AboveEngineSpikeReport
       : "The post-Watershed spike found an overflow or affordability failure.",
     rows,
     nextAction: passed
-      ? "Echoes can move from locked concept to a narrow implemented reward in the next slice."
+      ? "Echoes are safe to award as a narrow post-Watershed compression reward."
       : "Keep Echoes locked until the failed proof row is fixed."
   };
 }

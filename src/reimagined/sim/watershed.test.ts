@@ -8,6 +8,7 @@ import {
 } from "./engine";
 import {
   canCompleteWatershed,
+  pendingWatershedEchoes,
   watershedReadinessReport
 } from "./watershed";
 import type { GameState } from "./types";
@@ -36,7 +37,7 @@ describe("Watershed proof", () => {
 
     expect(next.watershed.count).toBe(1);
     expect(next.watershed.proofMarks).toBe(1);
-    expect(next.watershed.echoes).toBe(0);
+    expect(next.watershed.echoes).toBe(1);
     expect(next.conditions.activeId).toBeNull();
     expect(next.conditions.completed.no_crank).toBe(true);
     expect(next.completedRoutes.crown_intake).toBe(1);
@@ -44,6 +45,30 @@ describe("Watershed proof", () => {
     expect(next.r.scrap).toBe(0);
     expect(next.r.cogs).toBe(ready.r.cogs);
     expect(routeDurationMs(next, ROUTES.sump_dive)).toBeLessThan(beforeDuration);
+  });
+
+  it("awards Echoes only after Watershed requirements can pass the Above Engine proof", () => {
+    const ready = watershedReadyState();
+    const withoutProof = {
+      ...ready,
+      completedRoutes: { sump_dive: 3, gear_stair: 3, riser_echo: 1 }
+    };
+
+    expect(pendingWatershedEchoes(initialState())).toBe(0);
+    expect(pendingWatershedEchoes(withoutProof)).toBe(0);
+    expect(pendingWatershedEchoes(ready)).toBe(1);
+
+    const first = completeWatershed(ready);
+    const second = completeWatershed({
+      ...ready,
+      watershed: first.watershed
+    });
+
+    expect(first.watershed.echoes).toBe(1);
+    expect(second.watershed.echoes).toBe(2);
+    expect(routeDurationMs(second, ROUTES.sump_dive)).toBeLessThan(
+      routeDurationMs(first, ROUTES.sump_dive)
+    );
   });
 });
 

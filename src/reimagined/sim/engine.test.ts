@@ -73,6 +73,7 @@ import {
   previewAscension,
   secondRunComparisonReport
 } from "./diagnostics";
+import { canCompleteWatershed } from "./watershed";
 import {
   ASCEND_CHARGE_THRESHOLD,
   ASCEND_HEIGHT_THRESHOLD,
@@ -2112,5 +2113,6 @@ describe("reimagined QA states", () => {
     expect(applyQaState("cycle2").cycle).toBe(2);
     expect(applyQaState("cycle2").ascension.turns).toBeGreaterThan(0);
     expect(applyQaState("post-ascension").cycle).toBe(2);
+    expect(canCompleteWatershed(applyQaState("watershed-ready"))).toBe(true);
   });
 });

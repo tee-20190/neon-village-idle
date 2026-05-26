@@ -210,7 +210,7 @@ Ranked shipping blockers:
 2. Route topology, Conditions/Seals, Watershed, inventory pressure, automation stop rules, and high-ceiling number proof could become paper systems if not tied to executable sim/UI tests.
 3. Local implementation could be mistaken for Steam EA readiness without deployed URL proof, human playtest evidence, final assets, or platform setup.
 
-Resolved top blocker: the repo-doable full-map lock is implemented locally in `src/reimagined/`: first-cycle telemetry export, prototype-compressed pacing classification, route registry/topology/autopsy, Major Expedition ceremony, Route Memory primer, second-run comparison, automation audit/reserves/stop conditions, inventory pressure and auto-salvage spec, Pressure Drain, Switchback Relay, Gearwell state checklist, five Conditions with Seals, Watershed proof, and an isolated Above Engine high-ceiling resource spike. This is still local proof only. It does not satisfy public-link, human-fun, final-asset, Steamworks, or packaging readiness.
+Resolved top blocker: the repo-doable full-map lock is implemented locally in `src/reimagined/`: first-cycle telemetry export, prototype-compressed pacing classification, route registry/topology/autopsy, Major Expedition ceremony, Route Memory primer, second-run comparison, automation audit/reserves/stop conditions, inventory pressure and auto-salvage spec, Pressure Drain, Switchback Relay, Gearwell state checklist, five Conditions with Seals, Watershed proof, an isolated Above Engine high-ceiling resource spike, and a narrow Echo reward that compresses early routes after proof. This is still local proof only. It does not satisfy public-link, human-fun, final-asset, Steamworks, or packaging readiness.
 
 ## Verification
 

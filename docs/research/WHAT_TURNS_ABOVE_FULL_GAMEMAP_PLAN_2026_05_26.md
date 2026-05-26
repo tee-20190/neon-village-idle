@@ -48,13 +48,13 @@ The imported plan has now been implemented locally through its repo-doable proof
 - Phase 4 route expansion: Pressure Drain and Switchback Relay add one post-proof Sump route and one post-proof Gear route.
 - Phase 5 Conditions/Seals: five starter Conditions mutate actual route/manual/resource behavior and award durable Seals.
 - Phase 6 Watershed: second-prestige proof exists with requirements, reset contract, preserved identity, proof marks, and early-route compression.
-- Phase 7 Above Engine proof: resources can be wrapped as mantissa/exponent values and tested at `1e420` scale after Watershed without JSON overflow.
+- Phase 7 Above Engine proof: resources can be wrapped as mantissa/exponent values and tested at `1e420` scale after Watershed without JSON overflow; a narrow Echo reward now files from Watershed proof and compresses tier 1-2 route openers.
 
 Still not claimed:
 
 - Final 60-120 minute first-Major-Expedition pacing.
 - 12-16 route EA content density.
-- Full Echo reward economy.
+- Full Echo reward economy beyond the narrow route-compression reward.
 - Whole-cycle scripting/automator.
 - Deployed public URL proof, human playtest proof, final assets, or Steam EA readiness.
 
