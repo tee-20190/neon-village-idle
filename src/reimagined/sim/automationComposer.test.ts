@@ -23,7 +23,12 @@ describe("automation composer", () => {
 
     state = toggleAutoRoutes(toggleAutoRefinery(state));
     const running = deriveAutomationComposerRows(state);
-    expect(running.find((row) => row.id === "route_loop")?.status).toBe("running");
-    expect(running.find((row) => row.id === "refinery_max")?.status).toBe("running");
+    const routeLoop = running.find((row) => row.id === "route_loop");
+    const refinery = running.find((row) => row.id === "refinery_max");
+    expect(routeLoop?.status).toBe("running");
+    expect(routeLoop?.whyUnlocked).toContain("Coil Ledger");
+    expect(routeLoop?.nextStopCondition.length).toBeGreaterThan(0);
+    expect(refinery?.status).toBe("running");
+    expect(refinery?.lastFired).toContain("enabled refinery lines");
   });
 });

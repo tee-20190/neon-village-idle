@@ -524,11 +524,11 @@ function MemoryChoiceCard({
 }) {
   if (!state.workbench.pendingMemoryChoice && !state.workbench.selectedMemory) return null;
   return (
-    <div className="wta-card is-memory-choice">
+    <div className="wta-card is-memory-choice" data-region="route-memory-primer">
       <div className="wta-card-row">
-        <span className="wta-card-title">Came Back Changed</span>
+        <span className="wta-card-title">Route Memory Primer</span>
         <span className="wta-card-meta">
-          {state.workbench.pendingMemoryChoice ? "choose memory" : "filed"}
+          {state.workbench.pendingMemoryChoice ? "choose first memory" : "filed"}
         </span>
       </div>
       {state.workbench.pendingMemoryChoice ? (
@@ -541,7 +541,8 @@ function MemoryChoiceCard({
                   dispatch((s) => chooseWorkbenchMemory(s, choice))
                 }
               >
-                {WORKBENCH_MEMORY_CHOICES[choice].label}
+                <span>{WORKBENCH_MEMORY_CHOICES[choice].label}</span>
+                <small>{WORKBENCH_MEMORY_CHOICES[choice].description}</small>
               </button>
             )
           )}

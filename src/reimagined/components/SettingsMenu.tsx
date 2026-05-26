@@ -140,7 +140,7 @@ export function SettingsMenu({
           </button>
         </div>
         <div className="wta-settings-meta">
-          Migration defaults are local and deterministic; missing v15 display
+          Migration defaults are local and deterministic; missing v18 display
           settings load as OFF without altering resources or route proof.
         </div>
         {copyStatus ? <div className="wta-settings-meta">{copyStatus}</div> : null}

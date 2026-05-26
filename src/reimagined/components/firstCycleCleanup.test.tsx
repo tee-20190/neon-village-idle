@@ -1,10 +1,11 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import ReimaginedApp from "../App";
 import { AscendPanel } from "./AscendPanel";
 import { ChargePanel } from "./ChargePanel";
+import { LoadoutPanel } from "./LoadoutPanel";
 import { OfflineModal } from "./OfflineModal";
 import { RefineryPanel } from "./RefineryPanel";
 import { ResourceBar } from "./ResourceBar";
@@ -34,14 +35,17 @@ import {
 } from "../sim/engine";
 import { clearSave, saveState } from "../sim/save";
 import { simulateOffline } from "../sim/offline";
-import type { GameState } from "../sim/types";
+import type { Equipment, GameState } from "../sim/types";
 import {
   ASCEND_CHARGE_THRESHOLD,
   ASCEND_HEIGHT_THRESHOLD,
-  ASCEND_INSIGHT_THRESHOLD
+  ASCEND_INSIGHT_THRESHOLD,
+  PROJECT_ORDER,
+  ROUTE_ORDER
 } from "../sim/content";
 
 afterEach(() => {
+  vi.useRealTimers();
   cleanup();
   clearSave();
 });
@@ -840,6 +844,20 @@ describe("first-cycle cleanup truthfulness", () => {
     expect(anomaly?.getAttribute("pointer-events") ?? anomaly?.getAttribute("pointerEvents")).toBe("none");
   });
 
+  it("renders the Gearwell state checklist marks from derived route, project, and reset truth", () => {
+    const { container } = render(<Stage state={applyQaState("workshop")} />);
+    const stage = container.querySelector(".wta-stage");
+    const checklist = container.querySelector('[data-region="gearwell-state-checklist"]');
+
+    expect(stage?.getAttribute("data-gearwell-checklist-complete")).toBe("true");
+    expect(checklist?.getAttribute("data-route-marks")).toBe(String(ROUTE_ORDER.length));
+    expect(checklist?.getAttribute("data-project-marks")).toBe(String(PROJECT_ORDER.length));
+    expect(checklist?.getAttribute("data-reset-marks")).toBe("2");
+    expect(checklist?.querySelector('[data-mark-id="route:sump_dive"]')).not.toBeNull();
+    expect(checklist?.querySelector('[data-mark-id="reset:major-expedition"]')).not.toBeNull();
+    expect(checklist?.querySelector('[data-mark-id="reset:watershed"]')).not.toBeNull();
+  });
+
   it("does not surface Auto-Loadout or its no-op perk promise", () => {
     render(
       <AscendPanel
@@ -855,6 +873,74 @@ describe("first-cycle cleanup truthfulness", () => {
 
     expect(screen.queryByText(/Auto-Loadout/)).toBeNull();
     expect(screen.queryByText("Automation Tier")).toBeNull();
+  });
+
+  it("renders inventory pressure and the non-destructive Auto-Salvage spec", () => {
+    const routeDrop: Equipment = {
+      id: "route_sump_dive_salvage",
+      kind: "mod",
+      defId: "salvage",
+      rarity: "uncommon",
+      strength: 1.1
+    };
+    const bestWrench: Equipment = {
+      id: "best_wrench",
+      kind: "tool",
+      defId: "wrench",
+      rarity: "uncommon",
+      strength: 1.25
+    };
+    const weakWrenches: Equipment[] = Array.from({ length: 16 }, (_, index) => ({
+      id: `weak_wrench_${index}`,
+      kind: "tool",
+      defId: "wrench",
+      rarity: "common",
+      strength: 0.85 + index * 0.005
+    }));
+    const state: GameState = {
+      ...initialState(),
+      inventory: [routeDrop, bestWrench, ...weakWrenches]
+    };
+
+    const { container } = render(<LoadoutPanel state={state} dispatch={vi.fn()} />);
+    const pressure = container.querySelector('[data-region="inventory-pressure"]');
+
+    expect(pressure?.textContent).toContain("Inventory Pressure");
+    expect(pressure?.textContent).toContain("Auto-Salvage spec");
+    expect(pressure?.textContent).toContain("Protected:");
+    expect(pressure?.textContent).toContain("Safe candidates:");
+    expect(container.textContent).toContain("Safe duplicate");
+    expect(container.textContent).toContain("Protected");
+  });
+
+  it("renders Watershed proof contract in the Ascend surface", () => {
+    const state: GameState = {
+      ...initialState(),
+      ascension: { count: 2, perks: {}, turns: 4 },
+      conditions: {
+        activeId: null,
+        completed: { no_crank: true, heavy_gear: true },
+        seals: { no_crank: 1, heavy_gear: 1 }
+      },
+      completedRoutes: {
+        sump_dive: 3,
+        gear_stair: 3,
+        riser_echo: 1,
+        crown_intake: 1
+      },
+      projects: {
+        coil_ledger: true,
+        route_memory: true
+      }
+    };
+
+    const { container } = render(<AscendPanel state={state} dispatch={vi.fn()} />);
+    const watershed = container.querySelector('[data-region="watershed-proof"]');
+
+    expect(watershed?.textContent).toContain("Watershed ready");
+    expect(watershed?.textContent).toContain("Route family proof");
+    expect(watershed?.textContent).toContain("Proof marks");
+    expect(screen.getByRole("button", { name: "Hold Watershed" })).toBeTruthy();
   });
 
   it("moves built Workshop projects into filed infrastructure", () => {
@@ -1003,12 +1089,38 @@ describe("first-cycle cleanup truthfulness", () => {
       />
     );
 
-    expect(screen.getByText("Converted")).toBeTruthy();
+    expect(screen.getAllByText("Converted").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Newly easier").length).toBeGreaterThan(0);
     expect(screen.getByText("Post-reset proof")).toBeTruthy();
     expect(screen.getByText("Certified return")).toBeTruthy();
     expect(screen.getAllByText(/launch-cost compression/).length).toBeGreaterThan(0);
     expect(screen.getByText(/still certified in The Works Ledger/)).toBeTruthy();
+  });
+
+  it("runs Major Expedition through a visible ceremony state machine before reset", async () => {
+    vi.useFakeTimers();
+    const dispatch = vi.fn();
+    const state = routeMemoryCompressionReadyState();
+    render(
+      <AscendPanel
+        state={{ ...state, settings: { ...state.settings, reducedMotion: true } }}
+        dispatch={dispatch}
+      />
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Begin Major Expedition" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "Begin Major Expedition" }).at(-1)!);
+
+    expect(screen.getByRole("dialog", { name: "Departing The Works" })).toBeTruthy();
+    expect(screen.getByText("Above the Gearwell")).toBeTruthy();
+    expect(screen.getByText("Returned to The Works")).toBeTruthy();
+    expect(screen.getByText("Memory mark filed")).toBeTruthy();
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Complete ceremony" }));
+    });
+
+    expect(dispatch).toHaveBeenCalledTimes(1);
   });
 
   it("shows post-reset machine memory without stale Next Action or tab badge pressure", () => {

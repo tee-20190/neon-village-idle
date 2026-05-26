@@ -71,6 +71,8 @@ export function Stage({
       data-phase={visualPhase}
       data-route-progress={model.routeProgress.toFixed(2)}
       data-museum-milestones={model.museumMilestones}
+      data-gearwell-checklist-complete={model.gearwellChecklistComplete ? "true" : "false"}
+      data-gearwell-marks={model.gearwellMarks.length}
       data-quiet-mode={state.settings.quietMode ? "true" : undefined}
       data-capture-mode={state.settings.captureMode ? "true" : undefined}
     >
@@ -150,6 +152,7 @@ export function Stage({
           phase={visualPhase}
           showReturnEvent={showReturnEvent}
         />
+        <GearwellStateChecklistMarks model={model} />
         <GearwellAnomalyCue model={model} />
 
         <g opacity="0.72" transform="translate(0, 366)">
@@ -411,6 +414,105 @@ function RouteMemoryMarks({
       })}
     </g>
   );
+}
+
+function GearwellStateChecklistMarks({ model }: { model: StageVisualModel }) {
+  const routeMarks = model.gearwellMarks.filter((mark) => mark.kind === "route");
+  const projectMarks = model.gearwellMarks.filter((mark) => mark.kind === "project");
+  const resetMarks = model.gearwellMarks.filter((mark) => mark.kind === "reset");
+
+  return (
+    <g
+      data-region="gearwell-state-checklist"
+      data-route-marks={routeMarks.length}
+      data-project-marks={projectMarks.length}
+      data-reset-marks={resetMarks.length}
+      aria-hidden="true"
+      pointerEvents="none"
+    >
+      <g transform="translate(38, 170)">
+        {routeMarks.map((mark, index) => (
+          <g
+            key={mark.id}
+            data-mark-id={mark.id}
+            data-hook={mark.hook}
+            data-status={mark.status}
+            transform={`translate(0, ${index * 18})`}
+          >
+            <title>{`${mark.label}: ${mark.source}`}</title>
+            <circle
+              cx="0"
+              cy="0"
+              r={mark.status === "active" ? 5.5 : 4}
+              fill={stageMarkFill(mark.status)}
+              stroke={stageMarkStroke(mark.status)}
+              strokeWidth="1"
+              opacity={stageMarkOpacity(mark.status)}
+            />
+            <path d="M 7 0 H 24" stroke={stageMarkStroke(mark.status)} strokeWidth="1" opacity={stageMarkOpacity(mark.status) * 0.74} />
+          </g>
+        ))}
+      </g>
+      <g transform="translate(42, 514)">
+        {projectMarks.map((mark, index) => (
+          <rect
+            key={mark.id}
+            data-mark-id={mark.id}
+            data-hook={mark.hook}
+            data-status={mark.status}
+            x={index * 13}
+            y="0"
+            width="8"
+            height="8"
+            rx="2"
+            fill={stageMarkFill(mark.status)}
+            stroke={stageMarkStroke(mark.status)}
+            opacity={stageMarkOpacity(mark.status)}
+          >
+            <title>{`${mark.label}: ${mark.source}`}</title>
+          </rect>
+        ))}
+      </g>
+      {resetMarks.map((mark, index) => (
+        <g
+          key={mark.id}
+          data-mark-id={mark.id}
+          data-hook={mark.hook}
+          data-status={mark.status}
+          transform={`translate(418, ${132 + index * 24})`}
+        >
+          <title>{`${mark.label}: ${mark.source}`}</title>
+          <path
+            d="M 0 -9 L 8 0 L 0 9 L -8 0 Z"
+            fill={stageMarkFill(mark.status)}
+            stroke={stageMarkStroke(mark.status)}
+            strokeWidth="1.2"
+            opacity={stageMarkOpacity(mark.status)}
+          />
+        </g>
+      ))}
+    </g>
+  );
+}
+
+function stageMarkFill(status: string): string {
+  if (status === "active") return "#fff2c0";
+  if (status === "lit") return "#84f7d5";
+  if (status === "ready") return "#f8d97a";
+  return "#121a28";
+}
+
+function stageMarkStroke(status: string): string {
+  if (status === "active") return "#fff2c0";
+  if (status === "lit") return "#84f7d5";
+  if (status === "ready") return "#ffca7a";
+  return "#334155";
+}
+
+function stageMarkOpacity(status: string): number {
+  if (status === "dark") return 0.48;
+  if (status === "ready") return 0.78;
+  return 0.94;
 }
 
 function GearwellAnomalyCue({ model }: { model: StageVisualModel }) {

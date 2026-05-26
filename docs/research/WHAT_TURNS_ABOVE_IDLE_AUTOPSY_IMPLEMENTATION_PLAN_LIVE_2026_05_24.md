@@ -4,6 +4,11 @@ Status: LIVE source-of-truth roadmap, opened 2026-05-24. Keep this document as
 the canonical checklist until every accepted implementation slice is checked
 off.
 
+Update 2026-05-26: the full game-map / implementation plan was imported as
+[`WHAT_TURNS_ABOVE_FULL_GAMEMAP_PLAN_2026_05_26.md`](WHAT_TURNS_ABOVE_FULL_GAMEMAP_PLAN_2026_05_26.md)
+and distilled into the Full Game Map Lock below. That imported plan is a source
+input; this live roadmap remains the authoritative ordering surface.
+
 Purpose: accumulate Codex-adjudicated findings from the 14-game GPT 5.5 Pro
 Extended idle autopsy program into a concrete implementation plan for **What
 Turns Above**.
@@ -116,6 +121,138 @@ Steam capsule sentence candidate:
 
 **Descend into The Works, decode the machine beneath the sky, and build an
 idle engine that shows you every bottleneck it asks you to solve.**
+
+## Full Game Map Lock 2026-05-26
+
+Status: accepted roadmap overlay from
+[`WHAT_TURNS_ABOVE_FULL_GAMEMAP_PLAN_2026_05_26.md`](WHAT_TURNS_ABOVE_FULL_GAMEMAP_PLAN_2026_05_26.md).
+Use this section to rank future work before adding new content.
+
+Core verdict:
+
+**What Turns Above should not become "an idle game with many tabs."** It should
+become a **vertical Gearwell optimizer**: the map is the machine, routes are
+proof, equipment changes route identity, the Workbench gives optional active
+tuning, and each Major Expedition compresses the previous cycle into permanent
+memory.
+
+Implementation rule:
+
+Expand the existing grammar. Do not bolt on unrelated systems. Every new feature
+must deepen at least one of these WTA verbs:
+
+- crank / repair
+- dispatch / route
+- refine / charge
+- calibrate / tune
+- remember / compress
+- ascend / reveal
+
+Full map bands:
+
+| Band | Target time | Map tier | Core unlock | What the player learns |
+|---:|---:|---|---|---|
+| 0 | 0-5 min | The Works | Hand Crank, first Fixer, Pick Scrap | Touch machine -> get resource -> hire help. |
+| 1 | 5-20 min | Sump Works | First route, first drop, first rig | Routes are timed proof missions, not just loot timers. |
+| 2 | 20-75 min | Gear Stair | Refinery, Light, Charge, Workshop | Scrap -> Power -> Light -> Charge is the first conversion lattice. |
+| 3 | 60-120 min | Riser Vents | First Major Expedition | Cash in Charge plus route proof; keep memory and Cogs. |
+| 4 | 2-6 hr | Remembered Works | Route Memory primer, first automation | The second run is easier because the machine remembers. |
+| 5 | 6-20 hr | Crown Intake | Route directives, route feed chains, stronger loadouts | Builds diverge by haul, proof, expedition prep, pressure, and kit memory. |
+| 6 | 20-60 hr | Rainline Stations | Conditions and Seals | Challenges mutate known routes and award permanent relief. |
+| 7 | 60-150 hr | Watershed | Second prestige layer | The map opens a new face; previous routes become compressed openers. |
+| 8 | 150+ hr | Above Engine | Automator, high-ceiling numbers, route scripting | Endgame becomes cycle planning, not manual chore repetition. |
+
+Phase order:
+
+1. Lock the current first cycle with telemetry, replayable proof, and deliberate
+   first Major Expedition timing.
+2. Make route returns authored through topology, return autopsy, first-clear
+   intel, and Major Expedition departure/return ceremony.
+3. Add a small Route Memory primer after the first Major Expedition instead of
+   opening a giant tree.
+4. Expand earned automation as pain relief after the relevant pain is understood.
+5. Grow the route map toward 12-16 routes only when each route family has a
+   unique bottleneck and visual payoff.
+6. Add Conditions and Seals after automation exists.
+7. Add Watershed as a second prestige layer that changes the map face, not just
+   a bigger Major Expedition.
+8. Add Above Engine / automator depth only after high-ceiling number proof.
+
+Critical technical proof:
+
+Before late-game systems claim NGU-tier endless ascension, run a branch spike
+that wraps `Resources` and cost math in a Decimal/BigNumber layer while keeping
+timers and progress as ordinary numbers. Verify save migration, formatting,
+tests, balance sims, and offline settlement before touching the wider game. If
+that proof fails, choose a finite banded prestige model and stop promising
+unbounded number depth.
+
+Immediate ticket order:
+
+1. Add first-cycle telemetry export. **Done 2026-05-26:** `npm.cmd run
+   first-cycle:proof` now writes
+   `test-results/first-cycle-proof/latest/telemetry.json` with objective
+   transitions, route launches/returns, idle-without-route time, manual clicks,
+   automation toggles, reset readiness, and ascension completion.
+2. Reconcile first Major Expedition timing: prototype speed vs full-game
+   60-120 minute target. **Done 2026-05-26:** the proof classifies the current
+   reimagined build as `prototype-compressed` (roughly five to eight minutes to
+   first Major Expedition readiness), not as full-game 60-120 minute pacing.
+   Future full-game content claims still need a later full-game tuning pass.
+3. Add route node registry fields: tier, family, bottleneck, visual hook, next
+   unlock, first-clear project hook. **Done 2026-05-26:** `RouteDef` now owns
+   these authored fields and route topology/forecast/autopsy surfaces read from
+   the registry instead of loose UI copy.
+4. Add Route Topology summary inside Routes. **Done 2026-05-26:** Routes now
+   expose topology rows, district/stage hooks, next unlock hints, route feed
+   chains, and proof-gated unlock status.
+5. Make Route Return Autopsy the default post-return surface. **Done
+   2026-05-26:** route returns feed the autopsy/notice path with last-return
+   deltas, certified records, first-clear payoffs, and next-route hints.
+6. Add Major Expedition ceremony state machine. **Done 2026-05-26:** Major
+   Expedition now runs an in-panel ceremony before dispatching the reset, with a
+   completion report after return.
+7. Add first Route Memory primer choices. **Done 2026-05-26:** Remembered
+   Hands, Remembered Route, and Remembered Light apply concrete second-run
+   modifiers for job speed, route cost/speed, quality, stability, preview, and
+   Light setup.
+8. Add second-run comparison report. **Done 2026-05-26:** Ascend now shows a
+   before/after second-run report derived from sim state.
+9. Add automation audit panel. **Done 2026-05-26:** automation rows explain
+   why a rule is unlocked, what fired last, and what stop condition applies.
+10. Add Auto-Refinery reserve UI. **Done 2026-05-26:** the Refinery exposes
+    max-rate route launch reserves instead of silently starving route costs.
+11. Add Route Loop stop conditions and best-affordable fallback display.
+    **Done 2026-05-26:** Route Loop can prefer the best affordable route or a
+    preferred route with fallback, and can stop at Major Expedition readiness,
+    next breakpoint, or never.
+12. Add inventory pressure tests and auto-salvage design spec. **Done
+    2026-05-26:** inventory pressure is reported without deleting items; the
+    auto-salvage spec protects equipped gear, saved frames, first-clear route
+    gear, rare/exotic gear, and best-known copies.
+13. Add BigNumber/Decimal resource spike branch. **Done 2026-05-26:** the
+    Above Engine spike wraps resources as finite mantissa/exponent values,
+    proves `1e420`-scale cost/reward/save formatting after Watershed, and keeps
+    Echoes locked until a narrow reward slice is implemented.
+14. Add two post-proof route nodes: one Sump and one Gear. **Done 2026-05-26:**
+    Pressure Drain and Switchback Relay add route-return unlocks, authored
+    first-clear payoffs, route feed chains, topology status, and tests.
+15. Add visual Gearwell state checklist so every major route/project/reset
+    leaves a derived stage mark. **Done 2026-05-26:** the Stage now renders
+    sim-derived marks for route, project, Major Expedition, and Watershed proof.
+
+Additional full-map local tickets completed from the imported plan:
+
+- Conditions and Seals. **Done 2026-05-26:** five starter Conditions mutate
+  route costs, duration, rewards, loadout value, Light caps, and manual-crank
+  availability; completed Conditions file Seals with permanent relief.
+- Watershed proof. **Done 2026-05-26:** Watershed requires two Major
+  Expeditions, all route-family proof, and two Seals; the reset preserves deep
+  identity, clears temporary state, files proof marks, and compresses early
+  routes.
+- Above Engine proof visibility. **Done 2026-05-26:** Ascend/Watershed UI shows
+  locked/pass/fail status for the high-ceiling number proof so Echo-scale
+  claims remain gated by executable evidence.
 
 ## Missing Locks Before More Scope
 
@@ -3161,20 +3298,24 @@ not exist.
 
 ## Current Next Step
 
-Sessions 0-7 are now checked off on current `main`. Session 7's corrected
-contract is one bounded Works Posture slot after the machine has actually
-remembered a certified route return through Route Memory: the player can keep
-Balanced no-op posture or switch among Survey, Lamplight, and Foundry without
-spending resources, creating tab/NextAction urgency, or committing to a
-guide-required build.
+The 2026-05-26 full game-map lock is now locally implemented through the
+repo-doable proof layer: first-cycle telemetry, route registry/topology/autopsy,
+Major Expedition ceremony, Route Memory primer, second-run comparison,
+automation audit/reserves/stop conditions, inventory pressure/auto-salvage spec,
+two route expansions, Gearwell state checklist, Conditions/Seals, Watershed,
+and the Above Engine BigNumber spike.
 
-The next local pass should be Session 7.1/7.2/7.3 stabilization if posture
-copy, bottleneck-fit wording, or comprehension proof is weak. Move to Session 8
-long-horizon permanent rails and overflow only if fresh playtest evidence says
-the post-Session-7 posture layer is readable enough to support one capped
-durable rail. Otherwise, do a narrow feel/readability repair against the
-freshest surrogate or human friction.
+Keep the current runtime labeled as prototype-compressed until a later
+full-game tuning pass deliberately stretches the first Major Expedition to
+60-120 minutes. The current local build proves the systems and contracts; it
+does not yet prove final full-game pacing or human fun.
 
-Hold deterministic anomaly windows and manual overclock until Session 9 at the
-earliest. They are higher risk because they change attention, pacing, or reset
-strategy rather than only extending durable proof.
+Next repo-doable target after verification is a narrow Echo reward slice only if
+the Above Engine proof stays green under the full ladder. Do not implement full
+cycle scripting/automator or claim NGU-tier endless depth until Echoes have a
+legible post-Watershed use and balance proof.
+
+External validation remains stronger than internal harnesses. Public/live-link
+smoke, real human closed-beta playtest evidence, and high-volume surrogate
+first-cycle friction should continue to override roadmap confidence when they
+find concrete comprehension or pacing failures.

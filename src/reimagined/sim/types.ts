@@ -119,12 +119,19 @@ export interface RouteDef {
   label: string;
   description: string;
   family: RouteFamilyId;
+  tier: number;
   district: string;
   durationMs: number;
   cost: Partial<Resources>;
   reward: Partial<Resources>;
   unlockResource: ResourceId | null;
   unlockAmount: number;
+  unlockRouteId?: string;
+  unlockRouteReturns?: number;
+  bottleneckText: string;
+  nextUnlockHint: string;
+  visualStateHook: string;
+  firstClearProjectHook?: string;
   firstDrop?: EquipmentSeed;
   firstRig?: RigId;
 }
@@ -560,6 +567,33 @@ export interface AscendState {
   turns: number;
 }
 
+export type RouteLoopMode = "bestAffordable" | "preferredThenFallback";
+
+export type RouteLoopStopCondition =
+  | "majorExpeditionReady"
+  | "nextBreakpoint"
+  | "never";
+
+export type RouteConditionId =
+  | "blackout"
+  | "no_crank"
+  | "heavy_gear"
+  | "quiet_refinery"
+  | "thin_air";
+
+export interface RouteConditionState {
+  activeId: RouteConditionId | null;
+  completed: Partial<Record<RouteConditionId, boolean>>;
+  seals: Partial<Record<RouteConditionId, number>>;
+}
+
+export interface WatershedState {
+  count: number;
+  proofMarks: number;
+  echoes: number;
+  lastCompletedAtCycle: number | null;
+}
+
 export interface AutomationFlags {
   // Auto-redispatch fixers when their job completes (post-A1)
   autoPatrol: boolean;
@@ -570,6 +604,8 @@ export interface AutomationFlags {
   // Dispatches the preferred route when the Coil Ledger project is built.
   autoRoutes: boolean;
   preferredRouteId: string;
+  routeLoopMode: RouteLoopMode;
+  routeLoopStopCondition: RouteLoopStopCondition;
 }
 
 export interface PressureMode {
@@ -672,6 +708,10 @@ export interface WorkbenchPersistentModifiers {
   qualityBonus: number;
   stabilityBonus: number;
   previewBonus: number;
+  jobSpeedBonus: number;
+  routeCostBonus: number;
+  routeSpeedBonus: number;
+  lightMemoryBonus: number;
 }
 
 export interface WorkbenchAutomationRule {
@@ -782,8 +822,10 @@ export interface GameState {
   chargeRate: number;
   // Ascension
   ascension: AscendState;
+  watershed: WatershedState;
   // Automation flags
   automation: AutomationFlags;
+  conditions: RouteConditionState;
   // Pressure mode
   pressure: PressureMode;
   manual: ManualWorkState;

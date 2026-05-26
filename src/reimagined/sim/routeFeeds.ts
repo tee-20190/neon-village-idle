@@ -44,6 +44,34 @@ export const ROUTE_FEED_CHAINS: RouteFeedChainDef[] = [
     topologyText: "Filed Sump proof primes the lower Gear Stair approach instead of becoming dead starter-route history."
   },
   {
+    id: "pressure_drain_switchback_feed",
+    sourceRouteId: "pressure_drain",
+    targetRouteId: "switchback_relay",
+    label: "Pressure drain relay feed",
+    sourceDistrict: "Sump Works",
+    targetDistrict: "Gear Stair",
+    bottleneck: "side-relay launch prep",
+    returnsPerStack: 1,
+    maxStacks: 2,
+    durationReductionPerStack: 0.04,
+    effectText: "Each Pressure Drain return vents the side relay that shortens Switchback Relay by 4%, capped at 8%.",
+    topologyText: "Second Sump route proof turns into Gear route speed instead of another flat recovery payout."
+  },
+  {
+    id: "switchback_relay_gear_return",
+    sourceRouteId: "switchback_relay",
+    targetRouteId: "gear_stair",
+    label: "Switchback return marks",
+    sourceDistrict: "Gear Stair",
+    targetDistrict: "Gear Stair",
+    bottleneck: "main-stair return route",
+    returnsPerStack: 1,
+    maxStacks: 2,
+    durationReductionPerStack: 0.04,
+    effectText: "Each Switchback Relay return paints back a safer main Gear Stair route by 4%, capped at 8%.",
+    topologyText: "The side relay improves the original Gear route rather than replacing it."
+  },
+  {
     id: "crown_intake_riser_lens",
     sourceRouteId: "crown_intake",
     targetRouteId: "riser_echo",

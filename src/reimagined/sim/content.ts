@@ -270,12 +270,17 @@ export const ROUTES: Record<string, RouteDef> = {
     label: "Sump Salvage Dive",
     description: "A short crew run below the conveyor. Good first route proof.",
     family: "sump",
+    tier: 1,
     district: "Sump Works",
     durationMs: 14_000,
     cost: { scrap: 35, power: 4 },
     reward: { scrap: 18, power: 5, height: 12, insight: 2 },
     unlockResource: "power",
     unlockAmount: 4,
+    bottleneckText: "Scrap and Power launch cost",
+    nextUnlockHint: "Gear Stair at 10 Height, Pumphouse Clock at 2 Insight",
+    visualStateHook: "stage.route.sump-spine",
+    firstClearProjectHook: "pumphouse_clock",
     firstDrop: {
       kind: "mod",
       defId: "salvage",
@@ -284,17 +289,47 @@ export const ROUTES: Record<string, RouteDef> = {
     },
     firstRig: "coilBasket"
   },
+  pressure_drain: {
+    id: "pressure_drain",
+    label: "Pressure Drain",
+    description: "Reopen the Sump pressure gutter after enough starter proof is filed.",
+    family: "sump",
+    tier: 1,
+    district: "Sump Works",
+    durationMs: 18_000,
+    cost: { scrap: 70, power: 8 },
+    reward: { scrap: 92, power: 26, height: 18, insight: 3 },
+    unlockResource: null,
+    unlockAmount: 0,
+    unlockRouteId: "sump_dive",
+    unlockRouteReturns: 2,
+    bottleneckText: "Two filed Sump returns and a small Scrap/Power reserve",
+    nextUnlockHint: "Pressure Throttle context and a safer Gear relay setup",
+    visualStateHook: "stage.route.pressure-drain-gauge",
+    firstClearProjectHook: "pressure_throttle",
+    firstDrop: {
+      kind: "tool",
+      defId: "battery",
+      rarity: "uncommon",
+      strength: 1.45
+    }
+  },
   gear_stair: {
     id: "gear_stair",
     label: "Gear Stair Survey",
     description: "Map a safe stair through exposed teeth for Height and Charge.",
     family: "gear",
+    tier: 2,
     district: "Gear Stair",
     durationMs: 24_000,
     cost: { scrap: 90, power: 18 },
     reward: { scrap: 40, power: 8, charge: 16, height: 34, insight: 5 },
     unlockResource: "height",
     unlockAmount: 10,
+    bottleneckText: "Power launch cost and Charge bank",
+    nextUnlockHint: "Riser Echo at 7 Insight, Major Expedition at 300 Charge",
+    visualStateHook: "stage.route.gear-stair-relay",
+    firstClearProjectHook: "coil_ledger",
     firstDrop: {
       kind: "tool",
       defId: "coil",
@@ -303,17 +338,47 @@ export const ROUTES: Record<string, RouteDef> = {
     },
     firstRig: "stairCompass"
   },
+  switchback_relay: {
+    id: "switchback_relay",
+    label: "Switchback Relay",
+    description: "Run the mapped side relay once Gear Stair has enough filed proof.",
+    family: "gear",
+    tier: 2,
+    district: "Gear Stair",
+    durationMs: 30_000,
+    cost: { scrap: 140, power: 32, charge: 20 },
+    reward: { scrap: 45, power: 16, charge: 52, height: 54, insight: 8 },
+    unlockResource: null,
+    unlockAmount: 0,
+    unlockRouteId: "gear_stair",
+    unlockRouteReturns: 2,
+    bottleneckText: "Two filed Gear Stair returns plus a Charge launch stake",
+    nextUnlockHint: "Route Loop project hook and Riser Echo preparation",
+    visualStateHook: "stage.route.switchback-relay-lanterns",
+    firstClearProjectHook: "coil_ledger",
+    firstDrop: {
+      kind: "mod",
+      defId: "stride",
+      rarity: "rare",
+      strength: 1.65
+    }
+  },
   riser_echo: {
     id: "riser_echo",
     label: "Riser Echo Run",
     description: "Longer climb into the Risers. The major expedition meter jumps.",
     family: "riser",
+    tier: 3,
     district: "Riser Vents",
     durationMs: 38_000,
     cost: { power: 55, light: 24 },
     reward: { scrap: 75, charge: 42, height: 70, insight: 10 },
     unlockResource: "insight",
     unlockAmount: 7,
+    bottleneckText: "Light launch cost and expedition thresholds",
+    nextUnlockHint: "Route Memory, Major Expedition value, and stronger Light ceiling pressure",
+    visualStateHook: "stage.route.riser-echo-lattice",
+    firstClearProjectHook: "route_memory",
     firstDrop: {
       kind: "token",
       defId: "ironCog",
@@ -327,12 +392,17 @@ export const ROUTES: Record<string, RouteDef> = {
     label: "Crown Intake Sounding",
     description: "Send a small crew up the intake rail to test what the Crown lets back down.",
     family: "crown",
+    tier: 4,
     district: "Crown Intake",
     durationMs: 54_000,
     cost: { light: 70, charge: 50, height: 130, insight: 18 },
     reward: { light: 28, charge: 88, height: 130, insight: 20 },
     unlockResource: "light",
     unlockAmount: 120,
+    bottleneckText: "Light, Charge, and high-route proof cost",
+    nextUnlockHint: "Charge Condenser, stronger expedition readiness, and future Watershed prep",
+    visualStateHook: "stage.route.crown-intake-hum",
+    firstClearProjectHook: "charge_condenser",
     firstDrop: {
       kind: "token",
       defId: "amberCog",
@@ -343,7 +413,14 @@ export const ROUTES: Record<string, RouteDef> = {
   }
 };
 
-export const ROUTE_ORDER: string[] = ["sump_dive", "gear_stair", "riser_echo", "crown_intake"];
+export const ROUTE_ORDER: string[] = [
+  "sump_dive",
+  "pressure_drain",
+  "gear_stair",
+  "switchback_relay",
+  "riser_echo",
+  "crown_intake"
+];
 
 export const ROUTE_DIRECTIVE_ORDER: RouteDirectiveId[] = [
   "survey",
@@ -459,6 +536,28 @@ export const ROUTE_BREAKPOINTS: RouteBreakpointDef[] = [
     afterText: "Future Gear Stair Surveys follow mapped switchbacks.",
     effectText: "Gear Stair Survey route time is 12% shorter.",
     effect: { type: "routeDurationMultiplier", multiplier: 0.88 }
+  },
+  {
+    id: "pressure_drain_gauge",
+    routeId: "pressure_drain",
+    kind: "routeReturns",
+    threshold: 2,
+    label: "Pressure Drain Gauge",
+    beforeText: "Pressure Drain is just a recovery route through the lower gutter.",
+    afterText: "Future Pressure Drain returns carry a measured Power recovery sample.",
+    effectText: "+4 Power on future Pressure Drain returns.",
+    effect: { type: "addRouteReward", resource: "power", amount: 4 }
+  },
+  {
+    id: "switchback_relay_lanterns",
+    routeId: "switchback_relay",
+    kind: "routeReturns",
+    threshold: 2,
+    label: "Switchback Relay Lanterns",
+    beforeText: "Switchback Relay uses the whole side-stair timer.",
+    afterText: "Future Switchback Relay runs follow lit relay marks.",
+    effectText: "Switchback Relay route time is 10% shorter.",
+    effect: { type: "routeDurationMultiplier", multiplier: 0.9 }
   },
   {
     id: "riser_echo_baffle",

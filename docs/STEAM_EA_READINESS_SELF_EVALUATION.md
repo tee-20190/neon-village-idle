@@ -203,9 +203,26 @@ Added 2026-05-16: the current command-console build includes a committed Signal 
 
 This is not a new Steam-readiness pass condition and does not replace human playtesting. Treat it as a feel/attention test inside the existing first-session command-console gate: keep it only if testers read it as useful agency during a wait, and revise or remove it if it feels like another chore or distracts from route return, project payoff, equip payoff, or the next action.
 
+## Iteration 21: What Turns Above Full-Map Local Proof
+
+Ranked shipping blockers:
+1. The 2026-05-26 full-map plan was source truth but not yet implemented in the local WTA prototype.
+2. Route topology, Conditions/Seals, Watershed, inventory pressure, automation stop rules, and high-ceiling number proof could become paper systems if not tied to executable sim/UI tests.
+3. Local implementation could be mistaken for Steam EA readiness without deployed URL proof, human playtest evidence, final assets, or platform setup.
+
+Resolved top blocker: the repo-doable full-map lock is implemented locally in `src/reimagined/`: first-cycle telemetry export, prototype-compressed pacing classification, route registry/topology/autopsy, Major Expedition ceremony, Route Memory primer, second-run comparison, automation audit/reserves/stop conditions, inventory pressure and auto-salvage spec, Pressure Drain, Switchback Relay, Gearwell state checklist, five Conditions with Seals, Watershed proof, and an isolated Above Engine high-ceiling resource spike. This is still local proof only. It does not satisfy public-link, human-fun, final-asset, Steamworks, or packaging readiness.
+
 ## Verification
 
 Passed:
+- `npm.cmd run test` - 122 files, 921 tests for the full current repo.
+- `npm.cmd run first-cycle:proof` - exports telemetry JSON and classifies the current WTA first cycle as prototype-compressed.
+- `npm.cmd run balance:reimagined` - 24/24 deterministic WTA balance/proof checks passed.
+- `npm.cmd run balance:sim` - legacy/full sim balance harness passed first-Major-Expedition, Watershed, finite-cap, visual-state, archive, and condition checks.
+- `npm.cmd run build` - TypeScript and Vite production build.
+- Browser proof at `http://127.0.0.1:5173/` - Ascend/Watershed/Above Engine, route topology/Conditions/automation, inventory pressure, and Gearwell checklist surfaces loaded with no console errors; screenshots saved under `test-results/browser-proof/`.
+- `npm.cmd run visual:qa` - 95 captures, 0 errors, 0 warnings, 0 console errors, 0 page errors.
+- `git diff --check` - no whitespace errors.
 - `npm.cmd test` - 90 files, 598 tests.
 - `npm.cmd run build` - TypeScript and Vite production build.
 - `npm.cmd run balance:sim` - Steam-relevant progression, finite-cap, prestige, and visible-reaction metrics pass.

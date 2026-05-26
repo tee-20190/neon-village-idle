@@ -88,7 +88,11 @@ const DEFAULT_GEAR = {
 const DEFAULT_PERSISTENT_MODIFIERS: WorkbenchPersistentModifiers = {
   qualityBonus: 0,
   stabilityBonus: 0,
-  previewBonus: 0
+  previewBonus: 0,
+  jobSpeedBonus: 0,
+  routeCostBonus: 0,
+  routeSpeedBonus: 0,
+  lightMemoryBonus: 0
 };
 
 export function createInitialWorkbenchState(): WorkbenchState {
@@ -272,7 +276,11 @@ export function mergeWorkbenchState(raw: Partial<WorkbenchState> | undefined): W
     persistentModifiers: {
       qualityBonus: clamp(raw.persistentModifiers?.qualityBonus ?? 0, 0, 0.06),
       stabilityBonus: clamp(raw.persistentModifiers?.stabilityBonus ?? 0, 0, 0.06),
-      previewBonus: clamp(raw.persistentModifiers?.previewBonus ?? 0, 0, 1)
+      previewBonus: clamp(raw.persistentModifiers?.previewBonus ?? 0, 0, 1),
+      jobSpeedBonus: clamp(raw.persistentModifiers?.jobSpeedBonus ?? 0, 0, 0.18),
+      routeCostBonus: clamp(raw.persistentModifiers?.routeCostBonus ?? 0, 0, 0.08),
+      routeSpeedBonus: clamp(raw.persistentModifiers?.routeSpeedBonus ?? 0, 0, 0.12),
+      lightMemoryBonus: clamp(raw.persistentModifiers?.lightMemoryBonus ?? 0, 0, 0.18)
     }
   };
 }
@@ -580,12 +588,16 @@ export function applyWorkbenchMemoryChoice(
   const modifiers = { ...workbench.persistentModifiers };
   if (choice === "steady_hands") {
     modifiers.stabilityBonus = clamp(modifiers.stabilityBonus + 0.02, 0, 0.06);
+    modifiers.jobSpeedBonus = clamp(modifiers.jobSpeedBonus + 0.08, 0, 0.18);
   }
   if (choice === "atlas_listener") {
     modifiers.previewBonus = clamp(modifiers.previewBonus + 0.25, 0, 1);
+    modifiers.lightMemoryBonus = clamp(modifiers.lightMemoryBonus + 0.06, 0, 0.18);
   }
   if (choice === "route_tailor") {
     modifiers.qualityBonus = clamp(modifiers.qualityBonus + 0.02, 0, 0.06);
+    modifiers.routeCostBonus = clamp(modifiers.routeCostBonus + 0.04, 0, 0.08);
+    modifiers.routeSpeedBonus = clamp(modifiers.routeSpeedBonus + 0.04, 0, 0.12);
   }
   const text = `Memory choice: ${choiceDef.label}. ${choiceDef.description}`;
   const ledgerEntry = makeWorkbenchLedgerEntry({

@@ -20,6 +20,7 @@ import {
   equipRig,
   initialState,
   manualWork,
+  getNextActionTarget,
   rigBoostFor,
   routeDurationMs,
   saveLoadoutFrame,
@@ -44,6 +45,11 @@ import {
   ROUTES,
   UPGRADES
 } from "../src/reimagined/sim/content";
+import {
+  summarizeFirstCycleTelemetry,
+  type FirstCycleTelemetryEvent,
+  type FirstCycleTelemetrySummary
+} from "../src/reimagined/sim/firstCycleTelemetry";
 import type { GameState, JobDef, Resources, RouteDef } from "../src/reimagined/sim/types";
 
 interface Profile {
@@ -68,6 +74,10 @@ interface Milestone {
 interface ProfileReport {
   readonly profile: Profile;
   readonly milestones: Milestone[];
+  readonly telemetry: {
+    readonly events: FirstCycleTelemetryEvent[];
+    readonly summary: FirstCycleTelemetrySummary;
+  };
   readonly final: {
     readonly atMs: number;
     readonly clicks: number;
@@ -129,9 +139,36 @@ const REQUIRED_MILESTONES = [
 async function main() {
   const reports = PROFILES.map(runProfile);
   await mkdir(OUTPUT_DIR, { recursive: true });
+  const generatedAt = new Date().toISOString();
   await writeFile(
     resolve(OUTPUT_DIR, "report.json"),
-    `${JSON.stringify({ generatedAt: new Date().toISOString(), reports }, null, 2)}\n`
+    `${JSON.stringify({ generatedAt, reports }, null, 2)}\n`
+  );
+  await writeFile(
+    resolve(OUTPUT_DIR, "telemetry.json"),
+    `${JSON.stringify({
+      generatedAt,
+      proofContract: {
+        eventKinds: [
+          "objective-transition",
+          "route-launch",
+          "route-return",
+          "idle-window",
+          "manual-click",
+          "automation-toggle",
+          "reset-readiness",
+          "ascension-complete"
+        ],
+        fullGameTarget: "First Major Expedition readiness in 60-120 minutes.",
+        prototypeTarget: "Fast local proof may remain prototype-compressed when explicitly labeled."
+      },
+      profiles: reports.map((report) => ({
+        profile: report.profile,
+        summary: report.telemetry.summary,
+        milestones: report.milestones,
+        events: report.telemetry.events
+      }))
+    }, null, 2)}\n`
   );
   const summary = makeSummary(reports);
   await writeFile(resolve(OUTPUT_DIR, "summary.md"), summary);
@@ -142,12 +179,15 @@ function runProfile(profile: Profile): ProfileReport {
   let state = dismissTitle(initialState());
   const rng = defaultRng(seedFor(profile.id));
   const milestones: Milestone[] = [];
+  const telemetryEvents: FirstCycleTelemetryEvent[] = [];
   const seen = new Set<string>();
+  let lastObjectiveKey: string | null = null;
   let clicks = 0;
   let nextClickAt = profile.clickEveryMs ?? Number.POSITIVE_INFINITY;
   let cycle2Started = false;
   let cycle2StartRoutes = 0;
   let finalMs = profile.maxMs;
+  let idleWithoutRouteMs = 0;
 
   const mark = (id: string, label: string, atMs: number, detail?: string) => {
     if (seen.has(id)) return;
@@ -163,18 +203,62 @@ function runProfile(profile: Profile): ProfileReport {
     });
   };
 
+  const record = (event: FirstCycleTelemetryEvent) => {
+    telemetryEvents.push(event);
+  };
+
+  const observeObjective = (atMs: number) => {
+    const objective = getNextActionTarget(state);
+    const key = [
+      objective.priority,
+      objective.panel,
+      objective.targetId,
+      objective.cta,
+      objective.text
+    ].join("|");
+    if (key === lastObjectiveKey) return;
+    lastObjectiveKey = key;
+    record({
+      kind: "objective-transition",
+      atMs,
+      cycle: state.cycle,
+      detail: `${objective.cta}: ${objective.text}`,
+      panel: objective.panel,
+      targetId: objective.targetId
+    });
+  };
+
   mark("entered-works", "Entered The Works", 0);
+  observeObjective(0);
 
   for (let elapsed = 0; elapsed <= profile.maxMs; elapsed += STEP_MS) {
     while (elapsed >= nextClickAt) {
       state = manualWork(state);
       clicks += 1;
+      record({
+        kind: "manual-click",
+        atMs: elapsed,
+        cycle: state.cycle,
+        detail: `Hand Crank click ${clicks}`,
+        count: clicks,
+        resources: {
+          scrap: state.manual.lastScrap,
+          power: state.manual.lastPower
+        }
+      });
       nextClickAt += profile.clickEveryMs ?? Number.POSITIVE_INFINITY;
     }
 
-    state = performPlayerActions(state, profile, elapsed, mark);
+    state = applyPlayerActionsWithTelemetry(state, profile, elapsed, mark, record);
+    observeObjective(elapsed);
+    if (!state.activeRoute && !canAscend(state)) idleWithoutRouteMs += STEP_MS;
+    const beforeTick = state;
     state = tick(state, STEP_MS, rng);
-    state = performPlayerActions(state, profile, elapsed + STEP_MS, mark);
+    recordRouteReturn(beforeTick, state, elapsed + STEP_MS, record);
+    recordRouteLaunch(beforeTick, state, elapsed + STEP_MS, record);
+    observeObjective(elapsed + STEP_MS);
+    state = applyPlayerActionsWithTelemetry(state, profile, elapsed + STEP_MS, mark, record);
+    observeObjective(elapsed + STEP_MS);
 
     observeMilestones(state, elapsed + STEP_MS, clicks, mark);
 
@@ -203,9 +287,14 @@ function runProfile(profile: Profile): ProfileReport {
   }
 
   const missing = REQUIRED_MILESTONES.filter((id) => !seen.has(id));
+  const telemetrySummary = summarizeFirstCycleTelemetry(telemetryEvents, idleWithoutRouteMs);
   return {
     profile,
     milestones,
+    telemetry: {
+      events: telemetryEvents,
+      summary: telemetrySummary
+    },
     final: {
       atMs: finalMs,
       clicks,
@@ -237,6 +326,129 @@ function performPlayerActions(
   next = dispatchIdleFixers(next);
 
   return next;
+}
+
+function applyPlayerActionsWithTelemetry(
+  state: GameState,
+  profile: Profile,
+  elapsed: number,
+  mark: (id: string, label: string, atMs: number, detail?: string) => void,
+  record: (event: FirstCycleTelemetryEvent) => void
+): GameState {
+  const before = state;
+  const wasReady = canAscend(before);
+  const next = performPlayerActions(before, profile, elapsed, mark);
+
+  recordRouteLaunch(before, next, elapsed, record);
+
+  recordAutomationToggles(before, next, elapsed, record);
+
+  if (wasReady) {
+    record({
+      kind: "reset-readiness",
+      atMs: elapsed,
+      cycle: before.cycle,
+      detail: `Major Expedition ready with ${ASCEND_CHARGE_THRESHOLD} Charge, ${ASCEND_HEIGHT_THRESHOLD} Height, and ${ASCEND_INSIGHT_THRESHOLD} Insight.`,
+      resources: {
+        charge: before.r.charge,
+        height: before.r.height,
+        insight: before.r.insight
+      }
+    });
+  }
+
+  if (next.ascension.count > before.ascension.count) {
+    record({
+      kind: "ascension-complete",
+      atMs: elapsed,
+      cycle: next.cycle,
+      detail: `Major Expedition completed; cycle ${next.cycle} began with ${Math.floor(next.r.cogs)} Cogs.`,
+      count: next.ascension.count,
+      resources: {
+        cogs: next.r.cogs,
+        scrap: next.r.scrap,
+        power: next.r.power
+      }
+    });
+  }
+
+  return next;
+}
+
+function recordRouteReturn(
+  before: GameState,
+  after: GameState,
+  elapsed: number,
+  record: (event: FirstCycleTelemetryEvent) => void
+) {
+  if (!before.activeRoute) return;
+  const summary = after.lastRouteReturn;
+  if (!summary) return;
+  const beforeCount = before.completedRoutes[summary.routeId] ?? 0;
+  const afterCount = after.completedRoutes[summary.routeId] ?? 0;
+  if (afterCount <= beforeCount) return;
+  record({
+    kind: "route-return",
+    atMs: elapsed,
+    cycle: after.cycle,
+    detail: `${summary.routeLabel} returned with ${formatRewardLineForTelemetry(summary.reward)}.`,
+    routeId: summary.routeId,
+    routeLabel: summary.routeLabel,
+    count: summary.completedCount,
+    resources: summary.reward
+  });
+}
+
+function recordRouteLaunch(
+  before: GameState,
+  after: GameState,
+  elapsed: number,
+  record: (event: FirstCycleTelemetryEvent) => void
+) {
+  const active = after.activeRoute;
+  if (!active) return;
+  const previous = before.activeRoute;
+  const launched =
+    !previous ||
+    previous.routeId !== active.routeId ||
+    active.msRemaining > previous.msRemaining;
+  if (!launched) return;
+  const route = ROUTES[active.routeId];
+  record({
+    kind: "route-launch",
+    atMs: elapsed,
+    cycle: after.cycle,
+    detail: route
+      ? `${route.label} launched for ${formatDuration(active.durationMs)}.`
+      : `${active.routeId} launched.`,
+    routeId: active.routeId,
+    routeLabel: route?.label,
+    resources: route?.cost
+  });
+}
+
+function recordAutomationToggles(
+  before: GameState,
+  after: GameState,
+  elapsed: number,
+  record: (event: FirstCycleTelemetryEvent) => void
+) {
+  const flags: ("autoPatrol" | "autoLoadout" | "autoRefinery" | "autoRoutes")[] = [
+    "autoPatrol",
+    "autoLoadout",
+    "autoRefinery",
+    "autoRoutes"
+  ];
+  for (const flag of flags) {
+    if (before.automation[flag] === after.automation[flag]) continue;
+    record({
+      kind: "automation-toggle",
+      atMs: elapsed,
+      cycle: after.cycle,
+      detail: `${flag} ${after.automation[flag] ? "enabled" : "disabled"}.`,
+      targetId: flag
+    });
+  }
 }
 
 function buyEarlyUpgrades(
@@ -471,6 +683,13 @@ function compareNumber(
   return `${label} ${fmtVal(before)} -> ${fmtVal(after)}`;
 }
 
+function formatRewardLineForTelemetry(reward: Partial<Resources>): string {
+  const parts = Object.entries(reward)
+    .filter(([, amount]) => (amount ?? 0) > 0)
+    .map(([resource, amount]) => `${round(amount ?? 0)} ${resource}`);
+  return parts.length ? parts.join(", ") : "no resource reward";
+}
+
 function manageAutomation(state: GameState): GameState {
   let next = state;
   if (next.projects.pumphouse_clock && !next.automation.autoRefinery) {
@@ -601,6 +820,20 @@ function makeSummary(reports: ProfileReport[]): string {
     const r = report.final.resources;
     lines.push(
       `| ${report.profile.label} | ${formatDuration(report.final.atMs)} | ${report.final.clicks} | ${report.final.cycle} | ${report.final.ascensions} | ${round(r.scrap)} | ${round(r.power)} | ${round(r.light)} | ${round(r.charge)} | ${round(r.height)} | ${round(r.insight)} |`
+    );
+  }
+
+  lines.push("", "## Telemetry Export", "");
+  lines.push(`- JSON: ${resolve(OUTPUT_DIR, "telemetry.json")}`);
+  lines.push("- Captures objective transitions, route launches/returns, idle-without-route time, manual clicks, automation toggles, reset readiness, and ascension completion.");
+
+  lines.push("", "## First Major Expedition Pacing", "");
+  lines.push("| Profile | Readiness | Mode | Verdict | Next action |");
+  lines.push("|---|---:|---|---|---|");
+  for (const report of reports) {
+    const pacing = report.telemetry.summary.pacing;
+    lines.push(
+      `| ${report.profile.label} | ${pacing.readyAtMs === null ? "not reached" : formatDuration(pacing.readyAtMs)} | ${pacing.mode} | ${pacing.verdict} | ${pacing.nextAction} |`
     );
   }
 

@@ -109,7 +109,7 @@ export const CALIBRATION_PUZZLES: Record<
     scoringRules: [
       "Correct phrases reveal Atlas fragments early.",
       "Nearby phrases still add a ledger preview.",
-      "Atlas Listener memories improve future preview strength."
+      "Remembered Light improves future preview strength."
     ],
     validRouteTags: ["route", "atlas", "signal"],
     rewardCategories: ["preview", "cosmetic"],
@@ -328,15 +328,15 @@ export const WORKBENCH_MEMORY_CHOICES: Record<
   { label: string; description: string }
 > = {
   steady_hands: {
-    label: "Steady Hands",
-    description: "Future stability rewards start slightly stronger."
+    label: "Remembered Hands",
+    description: "First Fixer routine work runs faster, and future stability rewards start slightly stronger."
   },
   atlas_listener: {
-    label: "Atlas Listener",
-    description: "Decode previews reveal Atlas silhouettes earlier."
+    label: "Remembered Light",
+    description: "Light reroutes cleaner in the next cycle, and decode previews reveal Atlas silhouettes earlier."
   },
   route_tailor: {
-    label: "Route Tailor",
-    description: "Future route quality rewards start slightly stronger."
+    label: "Remembered Route",
+    description: "Known route setup trims launch cost and route duration, with stronger future route-quality rewards."
   }
 };

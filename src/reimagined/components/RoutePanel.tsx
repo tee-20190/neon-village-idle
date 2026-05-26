@@ -1,16 +1,26 @@
 import { ROUTE_DIRECTIVES, ROUTE_DIRECTIVE_ORDER, ROUTES, ROUTE_ORDER } from "../sim/content";
-import type { GameState, RouteDef, RouteDirectiveId } from "../sim/types";
+import type {
+  GameState,
+  RouteDef,
+  RouteDirectiveId,
+  RouteConditionId,
+  RouteLoopMode,
+  RouteLoopStopCondition
+} from "../sim/types";
 import {
   canStartRoute,
   clearRouteReturn,
   applyRouteLoadoutMemory,
   formatRewardLine,
+  getRouteLoopDecision,
   isRouteCardPruned,
   isRouteUnlocked,
   routeDurationMs,
   routeRewardPreview,
   saveRouteLoadoutMemory,
   setRouteDirective,
+  setRouteLoopMode,
+  setRouteLoopStopCondition,
   setPanel,
   setPreferredRoute,
   startRoute,
@@ -39,6 +49,11 @@ import {
   routeDurationChamberSummary
 } from "../sim/activeTexture";
 import { deriveAutomationComposerRows } from "../sim/automationComposer";
+import {
+  activateRouteCondition,
+  clearActiveRouteCondition,
+  routeConditionRows
+} from "../sim/routeConditions";
 
 interface Props {
   state: GameState;
@@ -61,6 +76,8 @@ export function RoutePanel({
     isRouteCardPruned(state, id, objectiveTargetId ?? null)
   );
   const automationRows = deriveAutomationComposerRows(state);
+  const conditionRows = routeConditionRows(state);
+  const routeLoop = getRouteLoopDecision(state);
 
   return (
     <div className="wta-panel-body">
@@ -164,20 +181,99 @@ export function RoutePanel({
               ))}
             </select>
           </label>
+          <label className="wta-select">
+            Route Loop mode
+            <select
+              value={state.automation.routeLoopMode}
+              onChange={(event) =>
+                dispatch((s) =>
+                  setRouteLoopMode(s, event.target.value as RouteLoopMode)
+                )
+              }
+            >
+              <option value="bestAffordable">Best affordable</option>
+              <option value="preferredThenFallback">Preferred then fallback</option>
+            </select>
+          </label>
+          <label className="wta-select">
+            Stop condition
+            <select
+              value={state.automation.routeLoopStopCondition}
+              onChange={(event) =>
+                dispatch((s) =>
+                  setRouteLoopStopCondition(
+                    s,
+                    event.target.value as RouteLoopStopCondition
+                  )
+                )
+              }
+            >
+              <option value="majorExpeditionReady">Major Expedition ready</option>
+              <option value="nextBreakpoint">Next route-memory breakpoint</option>
+              <option value="never">No stop</option>
+            </select>
+          </label>
         </div>
         <p className="wta-card-meta">
-          Route Loop only fires while no crew is out, uses the preferred route when it is viable,
-          and otherwise chooses the strongest affordable route. Max Rate keeps launch reserves
-          before draining refinery inputs.
+          {routeLoop.modeLabel}. {routeLoop.fallbackLine} Next stop:{" "}
+          {routeLoop.stopReason ?? routeLoop.stopConditionLabel}. Max Rate keeps
+          launch reserves before draining refinery inputs.
         </p>
-        <details className="wta-solved-surface" data-region="automation-composer">
-          <summary>Automation composer</summary>
+        <details className="wta-solved-surface" data-region="conditions-seals-panel">
+          <summary>
+            <span>Conditions / Seals</span>
+            <span className="wta-card-meta">
+              {conditionRows.filter((row) => row.status === "sealed").length}/{conditionRows.length} sealed
+            </span>
+          </summary>
+          <div className="wta-contract-list">
+            {conditionRows.map((row) => (
+              <div key={row.id} className="wta-contract-row">
+                <strong>{row.label}</strong>
+                <span>{row.ruleText}</span>
+                <small>Unlock: {row.unlockText}</small>
+                <small>Seal: {row.sealText}</small>
+                <div className="wta-card-row">
+                  <span className="wta-card-meta">Status: {row.status}</span>
+                  {row.status === "active" ? (
+                    <button
+                      type="button"
+                      className="wta-card-button"
+                      onClick={() => dispatch((s) => clearActiveRouteCondition(s))}
+                    >
+                      Clear
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="wta-card-button"
+                      disabled={row.status !== "ready"}
+                      onClick={() =>
+                        dispatch((s) => activateRouteCondition(s, row.id as RouteConditionId))
+                      }
+                    >
+                      {row.status === "sealed" ? "Sealed" : "Activate"}
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </details>
+        <details className="wta-solved-surface" data-region="automation-audit-panel">
+          <summary>
+            <span>Automation audit</span>
+            <span className="wta-card-meta">Automation composer</span>
+          </summary>
           <div className="wta-contract-list">
             {automationRows.map((row) => (
               <span key={row.id}>
                 <strong>{row.label}</strong>
                 {row.detail}
                 <small>Status: {row.status}; source: {row.source}</small>
+                <small>Unlock: {row.whyUnlocked}</small>
+                <small>Last fired: {row.lastFired}</small>
+                <small>Stop: {row.nextStopCondition}</small>
               </span>
             ))}
           </div>
@@ -349,10 +445,14 @@ function RouteTopologyStrip({ topology }: { topology: RouteTopology }) {
           <span key={node.routeId} className="wta-route-topology-node" data-status={node.state}>
             <strong>{node.district}</strong>
             {node.routeLabel}
+            <small>Tier {node.tier}; stage {node.visualStateHook}</small>
             <small>Status: {node.status}</small>
             <small>Bottleneck: {node.bottleneck}</small>
             <small>Station: {node.stationContext}</small>
             <small>Next: {node.nextUnlock}</small>
+            {node.firstClearProjectHook ? (
+              <small>First-clear hook: {node.firstClearProjectHook}</small>
+            ) : null}
           </span>
         ))}
       </div>

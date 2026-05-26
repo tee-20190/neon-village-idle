@@ -10,6 +10,7 @@ import {
   selectFixer,
   unequipItem
 } from "../sim/engine";
+import { inventoryPressureReport } from "../sim/inventoryPressure";
 import type { GameAction } from "../useGame";
 
 interface Props {
@@ -28,6 +29,9 @@ export function LoadoutPanel({
   const fixer = state.fixers.find((f) => f.id === state.selectedFixerId) ?? state.fixers[0];
   if (!fixer) return null;
   const bestGear = pickBestEquipment(state, fixer.id);
+  const pressure = inventoryPressureReport(state);
+  const safeCandidateIds = new Set(pressure.safeCandidates.map((item) => item.id));
+  const protectedIds = new Set(pressure.protectedIds);
 
   return (
     <div className="wta-panel-body">
@@ -125,6 +129,38 @@ export function LoadoutPanel({
 
       <section className="wta-panel-section">
         <h2>Inventory <span className="wta-pill">{state.inventory.length}</span></h2>
+        {state.inventory.length > 0 && (
+          <div
+            className={`wta-card wta-inventory-pressure is-${pressure.status}`}
+            data-region="inventory-pressure"
+          >
+            <div className="wta-card-row">
+              <span className="wta-card-title">Inventory Pressure</span>
+              <span className="wta-card-badge">{pressure.status}</span>
+            </div>
+            <div className="wta-card-desc">
+              {pressure.count}/{pressure.pressureAt} slots before hard pressure. {pressure.nextAction}
+            </div>
+            <div className="wta-pressure-grid">
+              <span>Protected: {pressure.protectedIds.length}</span>
+              <span>Safe candidates: {pressure.safeCandidates.length}</span>
+              <span>Duplicate groups: {pressure.duplicateGroups.length}</span>
+            </div>
+            <div className="wta-card-desc">
+              <strong>Auto-Salvage spec:</strong> {pressure.autoSalvage.unlockLine}{" "}
+              {pressure.autoSalvage.ruleLine} {pressure.autoSalvage.protectedLine}
+            </div>
+            {pressure.safeCandidates.length > 0 && (
+              <div className="wta-pressure-candidates" aria-label="Safe salvage candidates">
+                {pressure.safeCandidates.slice(0, 4).map((item) => (
+                  <span key={item.id}>
+                    {equipmentLabel(item)} x{item.strength.toFixed(2)}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
         {state.inventory.length === 0 ? (
           <p className="wta-empty">No drops yet. Send fixers on deeper hauls to find gear.</p>
         ) : (
@@ -139,6 +175,12 @@ export function LoadoutPanel({
                   <span className="wta-card-meta">
                     {eq.rarity} {eq.kind} - x{eq.strength.toFixed(2)} strength
                   </span>
+                  {safeCandidateIds.has(eq.id) && (
+                    <span className="wta-card-badge is-ready">Safe duplicate</span>
+                  )}
+                  {protectedIds.has(eq.id) && (
+                    <span className="wta-card-badge">Protected</span>
+                  )}
                   <span className="wta-card-desc">{equipmentDescription(eq)}</span>
                   <span className="wta-card-meta">
                     Equip preview: {equipmentCompareLine(state, fixer.id, eq)}

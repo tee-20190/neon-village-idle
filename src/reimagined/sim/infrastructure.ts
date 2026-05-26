@@ -13,6 +13,10 @@ import {
   worksPostureRouteCostMultiplier
 } from "./worksPosture";
 import { worksMasteryRouteCostMultiplier } from "./worksLedger";
+import {
+  routeConditionCostMultiplier,
+  routeConditionLightSoftCapBonus
+} from "./routeConditions";
 import type {
   CertifiedRouteReturnSnapshot,
   GameState,
@@ -171,6 +175,15 @@ export function routeCostReducerBreakdown(
     });
   }
 
+  const rememberedRoute = state.workbench.persistentModifiers.routeCostBonus;
+  if (rememberedRoute > 0) {
+    contributions.push({
+      label: "Remembered Route",
+      value: rememberedRoute,
+      detail: `Route Memory primer trims launch cost by ${formatPercent(rememberedRoute)}.`
+    });
+  }
+
   const raw = contributions.reduce((sum, item) => sum + item.value, 0);
   const current = Math.min(ROUTE_COST_REDUCER_CAP, raw);
   return {
@@ -189,7 +202,8 @@ export function effectiveRouteCost(
 ): Partial<Resources> {
   const reducer = routeCostReducerBreakdown(state).current;
   const masteryMult = worksMasteryRouteCostMultiplier(state, route);
-  if (reducer <= 0 && masteryMult >= 1) return cost;
+  const conditionMult = route ? routeConditionCostMultiplier(state, route) : 1;
+  if (reducer <= 0 && masteryMult >= 1 && conditionMult === 1) return cost;
   const out: Partial<Resources> = {};
   for (const [resource, amount] of Object.entries(cost)) {
     const id = resource as ResourceId;
@@ -200,7 +214,14 @@ export function effectiveRouteCost(
     const reduced = ROUTE_COST_REDUCED_RESOURCES.has(id)
       ? Math.max(1, Math.ceil(mastered * (1 - reducer)))
       : mastered;
-    out[id] = Math.max(1, Math.ceil(reduced * worksPostureRouteCostMultiplier(state, id)));
+    out[id] = Math.max(
+      1,
+      Math.ceil(
+        reduced *
+          worksPostureRouteCostMultiplier(state, id) *
+          conditionMult
+      )
+    );
   }
   return out;
 }
@@ -307,8 +328,9 @@ export function refineryRateMultiplier(state: GameState): number {
 export function effectiveLightCaps(state: GameState): { threshold: number; retain: number }[] {
   const lift =
     (state.upgrades.light_softcap ?? 0) +
-    (state.ascension.perks.lightSoftCap ?? 0);
-  const factor = Math.pow(1.5, lift);
+    (state.ascension.perks.lightSoftCap ?? 0) +
+    routeConditionLightSoftCapBonus(state);
+  const factor = Math.pow(1.5, lift) * (1 + state.workbench.persistentModifiers.lightMemoryBonus);
   return LIGHT_SOFTCAPS.map((cap) => ({ ...cap, threshold: cap.threshold * factor }));
 }
 
@@ -451,7 +473,12 @@ function selectAutomatedRouteForReserve(state: GameState): RouteDef | null {
 }
 
 function isRouteUnlocked(state: GameState, route: RouteDef): boolean {
-  return route.unlockResource === null || state.r[route.unlockResource] >= route.unlockAmount;
+  const resourceUnlocked =
+    route.unlockResource === null || state.r[route.unlockResource] >= route.unlockAmount;
+  const routeProofUnlocked =
+    !route.unlockRouteId ||
+    (state.completedRoutes[route.unlockRouteId] ?? 0) >= (route.unlockRouteReturns ?? 1);
+  return resourceUnlocked && routeProofUnlocked;
 }
 
 function isRecipeUnlocked(state: GameState, recipe: RefineryRecipe): boolean {
@@ -511,7 +538,7 @@ function scaleResourcePatch(
 }
 
 function aggregateLightMult(state: GameState): number {
-  let mult = 1;
+  let mult = 1 + state.workbench.persistentModifiers.lightMemoryBonus;
   for (const f of state.fixers) {
     const lightMult = loadoutLightMult(f.loadout.mod?.defId ?? null);
     mult *= 1 + (lightMult - 1) / Math.max(1, state.fixers.length);

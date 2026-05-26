@@ -5,6 +5,8 @@ import { normalizeWorksTextureState } from "./activeTexture";
 import { createInitialInfrastructureState } from "./infrastructure";
 import { mergeRouteCalibration, mergeWorkbenchState } from "./workbench";
 import { normalizeWorksLedgerState } from "./worksLedger";
+import { normalizeRouteConditionState } from "./routeConditions";
+import { normalizeWatershedState } from "./watershed";
 import { WORKS_POSTURES, coerceWorksPostureId, normalizeWorksPosture } from "./worksPosture";
 import type {
   CertifiedRouteReturnSnapshot,
@@ -156,10 +158,9 @@ function migrate(raw: unknown): GameState | null {
           ? ((data.ascension as { turns: number }).turns)
           : 0
     },
-    automation: {
-      ...fresh.automation,
-      ...((data.automation as Partial<GameState["automation"]>) ?? {})
-    },
+    automation: migrateAutomation(data.automation, fresh.automation),
+    conditions: normalizeRouteConditionState(data.conditions),
+    watershed: normalizeWatershedState(data.watershed),
     pressure: {
       ...fresh.pressure,
       ...((data.pressure as Partial<GameState["pressure"]>) ?? {})
@@ -182,6 +183,36 @@ function migrate(raw: unknown): GameState | null {
   }
 
   return migrated;
+}
+
+function migrateAutomation(
+  raw: unknown,
+  fresh: GameState["automation"]
+): GameState["automation"] {
+  const data = raw && typeof raw === "object"
+    ? (raw as Partial<GameState["automation"]>)
+    : {};
+  return {
+    ...fresh,
+    autoPatrol: typeof data.autoPatrol === "boolean" ? data.autoPatrol : fresh.autoPatrol,
+    autoLoadout: typeof data.autoLoadout === "boolean" ? data.autoLoadout : fresh.autoLoadout,
+    autoRefinery:
+      typeof data.autoRefinery === "boolean" ? data.autoRefinery : fresh.autoRefinery,
+    autoRoutes: typeof data.autoRoutes === "boolean" ? data.autoRoutes : fresh.autoRoutes,
+    preferredRouteId:
+      typeof data.preferredRouteId === "string" ? data.preferredRouteId : fresh.preferredRouteId,
+    routeLoopMode:
+      data.routeLoopMode === "preferredThenFallback" ||
+      data.routeLoopMode === "bestAffordable"
+        ? data.routeLoopMode
+        : fresh.routeLoopMode,
+    routeLoopStopCondition:
+      data.routeLoopStopCondition === "majorExpeditionReady" ||
+      data.routeLoopStopCondition === "nextBreakpoint" ||
+      data.routeLoopStopCondition === "never"
+        ? data.routeLoopStopCondition
+        : fresh.routeLoopStopCondition
+  };
 }
 
 function migrateSettings(

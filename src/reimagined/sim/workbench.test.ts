@@ -124,6 +124,8 @@ describe("Workbench full calibration layer", () => {
     expect(state.workbench.pendingMemoryChoice).toBe(false);
     expect(state.workbench.selectedMemory).toBe("route_tailor");
     expect(state.workbench.persistentModifiers.qualityBonus).toBeGreaterThan(0);
+    expect(state.workbench.persistentModifiers.routeCostBonus).toBeGreaterThan(0);
+    expect(state.workbench.persistentModifiers.routeSpeedBonus).toBeGreaterThan(0);
   });
 
   it("auto-calibrates mastered low-tier signals from enabled rules", () => {

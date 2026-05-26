@@ -13,7 +13,8 @@ import {
 import {
   ASCEND_CHARGE_THRESHOLD,
   ASCEND_HEIGHT_THRESHOLD,
-  ASCEND_INSIGHT_THRESHOLD
+  ASCEND_INSIGHT_THRESHOLD,
+  ROUTES
 } from "./content";
 
 describe("Works Ledger derivation", () => {
@@ -96,35 +97,13 @@ describe("Works Ledger derivation", () => {
         sump_dive: 2
       }
     };
-    const ledger = advanceWorksLedgerRouteReturn(state, {
-      id: "sump_dive",
-      label: "Sump Salvage Dive",
-      description: "",
-      family: "sump",
-      district: "Sump Works",
-      durationMs: 14_000,
-      cost: { scrap: 35, power: 4 },
-      reward: {},
-      unlockResource: null,
-      unlockAmount: 0
-    });
+    const ledger = advanceWorksLedgerRouteReturn(state, ROUTES.sump_dive);
     const withLedger = { ...state, worksLedger: ledger };
     const clues = deriveWorksAtlasClueRows(withLedger);
 
     expect(ledger.routeFamilyMastery.sump).toBe(1);
     expect(worksMasteryRouteCostMultiplier(withLedger, null)).toBe(1);
-    expect(worksMasteryRouteCostMultiplier(withLedger, {
-      id: "sump_dive",
-      label: "Sump Salvage Dive",
-      description: "",
-      family: "sump",
-      district: "Sump Works",
-      durationMs: 14_000,
-      cost: { scrap: 35, power: 4 },
-      reward: {},
-      unlockResource: null,
-      unlockAmount: 0
-    })).toBeLessThan(1);
+    expect(worksMasteryRouteCostMultiplier(withLedger, ROUTES.sump_dive)).toBeLessThan(1);
     expect(clues.find((row) => row.id === "sump_pressure")?.status).toBe("proven");
     expect(clues.find((row) => row.id === "route_memory")?.status).toBe("proven");
   });

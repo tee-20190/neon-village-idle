@@ -3,26 +3,31 @@
 **Single entry point for the What Turns Above docs tree.** Read this first; every
 other doc is reachable from here.
 
-Last updated: 2026-05-25 (**OFFICIAL CURRENT STATE:** the combined **What
+Last updated: 2026-05-26 (**OFFICIAL CURRENT STATE:** the combined **What
 Turns Above** prototype is the playable game baseline, and this working tree
-includes the expanded local roadmap implementation through Sessions 8-10 and
-the repo-doable post-10 production checklist. Default runtime enters
+includes the expanded local roadmap implementation through Sessions 8-10, the
+repo-doable post-10 production checklist, and the 2026-05-26 full game-map lock.
+Default runtime enters
 `src/reimagined/App.tsx` through `src/main.tsx`; the previous app is legacy
 reference through `?legacy=1`. The most important project document is now
 [`research/WHAT_TURNS_ABOVE_IDLE_AUTOPSY_IMPLEMENTATION_PLAN_LIVE_2026_05_24.md`](research/WHAT_TURNS_ABOVE_IDLE_AUTOPSY_IMPLEMENTATION_PLAN_LIVE_2026_05_24.md):
 the canonical WTA roadmap, identity contract, implementation checklist, and
-design guide. Treat older B5, command-console, walking-hub, and live-link docs
-as reference/history unless explicitly reopened or linked from the roadmap.)
+design guide. The imported full game-map source lives at
+[`research/WHAT_TURNS_ABOVE_FULL_GAMEMAP_PLAN_2026_05_26.md`](research/WHAT_TURNS_ABOVE_FULL_GAMEMAP_PLAN_2026_05_26.md),
+but the live roadmap remains authoritative. Treat older B5, command-console,
+walking-hub, and live-link docs as reference/history unless explicitly reopened
+or linked from the roadmap.)
 
 ---
 
 ## Read order for any new session
 
 1. **[`research/WHAT_TURNS_ABOVE_IDLE_AUTOPSY_IMPLEMENTATION_PLAN_LIVE_2026_05_24.md`](research/WHAT_TURNS_ABOVE_IDLE_AUTOPSY_IMPLEMENTATION_PLAN_LIVE_2026_05_24.md)** — canonical WTA roadmap, identity contract, design guide, and implementation checklist.
-2. **[`COMBINED_PROTOTYPE_SYNTHESIS_2026_05_21.md`](COMBINED_PROTOTYPE_SYNTHESIS_2026_05_21.md)** — current-state lock for the playable game baseline.
-3. **[`STEAM_VISION.md`](STEAM_VISION.md)** — strategy hub. Lane lock, pitch, design north stars, fork resolutions, timeline.
-4. **[`PHASE_1_PLAN.md`](PHASE_1_PLAN.md)** — historical slice sequencer plus current baseline update.
-5. **[`WORLD_ASCENSION_SPINE.md`](WORLD_ASCENSION_SPINE.md)** — long-arc fiction + save schema v18 + zone-unlock structure.
+2. **[`research/WHAT_TURNS_ABOVE_FULL_GAMEMAP_PLAN_2026_05_26.md`](research/WHAT_TURNS_ABOVE_FULL_GAMEMAP_PLAN_2026_05_26.md)** — imported full game-map source input distilled into the roadmap's 2026-05-26 lock.
+3. **[`COMBINED_PROTOTYPE_SYNTHESIS_2026_05_21.md`](COMBINED_PROTOTYPE_SYNTHESIS_2026_05_21.md)** — current-state lock for the playable game baseline.
+4. **[`STEAM_VISION.md`](STEAM_VISION.md)** — strategy hub. Lane lock, pitch, design north stars, fork resolutions, timeline.
+5. **[`PHASE_1_PLAN.md`](PHASE_1_PLAN.md)** — historical slice sequencer plus current baseline update.
+6. **[`WORLD_ASCENSION_SPINE.md`](WORLD_ASCENSION_SPINE.md)** — long-arc fiction + save schema v18 + zone-unlock structure.
 
 The roadmap plus this index is the load-bearing product surface. For Codex
 execution work, also read `AGENTS.md`, `AI_TEAM_OPERATING_MODEL.md`, and
@@ -30,10 +35,10 @@ execution work, also read `AGENTS.md`, `AI_TEAM_OPERATING_MODEL.md`, and
 
 ---
 
-## Current official state (2026-05-25)
+## Current official state (2026-05-26)
 
 The current playable game is the combined What Turns Above prototype in
-`src/reimagined/`. This working tree adds the 2026-05-25 expanded roadmap
+`src/reimagined/`. This working tree adds the 2026-05-26 full-map roadmap
 implementation on top of the earlier accepted `main` baseline.
 
 The code baseline is:
@@ -52,7 +57,11 @@ The canonical roadmap and design guide is
 [`research/WHAT_TURNS_ABOVE_IDLE_AUTOPSY_IMPLEMENTATION_PLAN_LIVE_2026_05_24.md`](research/WHAT_TURNS_ABOVE_IDLE_AUTOPSY_IMPLEMENTATION_PLAN_LIVE_2026_05_24.md).
 It owns the current roadmap ordering, identity contract, missing locks,
 standout pattern bank, source-of-truth integrity gate, and implementation
-checklist.
+checklist. The 2026-05-26 full game-map plan has been imported as
+[`research/WHAT_TURNS_ABOVE_FULL_GAMEMAP_PLAN_2026_05_26.md`](research/WHAT_TURNS_ABOVE_FULL_GAMEMAP_PLAN_2026_05_26.md)
+and distilled into the roadmap's Full Game Map Lock. It ranks first-cycle
+telemetry and pacing proof ahead of route quantity, Conditions, Watershed, or
+Above Engine scope.
 
 Current accepted behavior includes the first-session crank loop, fixer jobs,
 above-the-fold upgrades, drops, equipment, loadout frames, routes, Height,
@@ -86,10 +95,18 @@ mobile/Steam Deck readability proof, local QA instrumentation, dark-pattern
 audit, and closed-beta readiness truth rows. It remains local-first and does
 not claim public deployed URL proof, final external assets, or human fun.
 
-The next useful milestone is external validation: public/live-link smoke on a
-deployed URL, real human closed-beta playtest evidence, and final manual visual
-or audio asset production. Fix only Codex-verified issues from those gates
-before adding more systems.
+The latest local implementation milestone completes the repo-doable 2026-05-26
+full-map lock: first-cycle telemetry export, prototype-compressed pacing
+classification, route registry/topology/autopsy, Major Expedition ceremony,
+Route Memory primer, second-run comparison, automation audit/reserves/stop
+conditions, inventory pressure and auto-salvage spec, Pressure Drain,
+Switchback Relay, Gearwell state checklist, Conditions/Seals, Watershed proof,
+and an Above Engine BigNumber spike. Current reimagined pacing remains
+explicitly classified as prototype-compressed rather than full-game 60-120
+minute tuning. The next validation milestone is still external evidence:
+public/live-link smoke on a deployed URL, real human closed-beta playtest
+evidence, and final manual visual or audio asset production. Fix only
+Codex-verified issues from those gates before adding broader systems.
 
 ---
 
@@ -122,6 +139,7 @@ docs/
 | File | Role |
 |---|---|
 | [`research/WHAT_TURNS_ABOVE_IDLE_AUTOPSY_IMPLEMENTATION_PLAN_LIVE_2026_05_24.md`](research/WHAT_TURNS_ABOVE_IDLE_AUTOPSY_IMPLEMENTATION_PLAN_LIVE_2026_05_24.md) | **PRIMARY ROADMAP** — canonical WTA identity contract, design guide, implementation checklist, missing-locks ledger, standout pattern bank, and roadmap integrity gate. |
+| [`research/WHAT_TURNS_ABOVE_FULL_GAMEMAP_PLAN_2026_05_26.md`](research/WHAT_TURNS_ABOVE_FULL_GAMEMAP_PLAN_2026_05_26.md) | Imported source input plus current local implementation status for the full vertical Gearwell map, phase order, route-family expansion plan, BigNumber proof warning, and immediate 15-ticket backlog distilled into the primary roadmap. |
 | [`STEAM_VISION.md`](STEAM_VISION.md) | Hub — strategy, lane lock, pitch, fork resolutions, realistic timeline. |
 | [`PHASE_1_PLAN.md`](PHASE_1_PLAN.md) | Hub — Phase 1 slice sequencing (0.7 → 0.13). Banner at top notes what's shipped. |
 | [`WORLD_ASCENSION_SPINE.md`](WORLD_ASCENSION_SPINE.md) | Hub — long-arc fiction, 3-tier roadmap, save schema v18. |
@@ -226,6 +244,7 @@ Read on demand; never act on alone. Each represents a decision moment whose outc
 | File | Date | Conclusion |
 |---|---|---|
 | [`research/MARKET_SCAN_2026_05.md`](research/MARKET_SCAN_2026_05.md) | 2026-05-04 | Cozy-idle market scan; comp set + pricing context that drove the hybrid pivot. |
+| [`research/WHAT_TURNS_ABOVE_FULL_GAMEMAP_PLAN_2026_05_26.md`](research/WHAT_TURNS_ABOVE_FULL_GAMEMAP_PLAN_2026_05_26.md) | 2026-05-26 | Imported full game-map / implementation plan. Distilled into the primary roadmap's Full Game Map Lock; not a competing source of truth. |
 | [`research/RETENTION_TEARDOWN_2026_05.md`](research/RETENTION_TEARDOWN_2026_05.md) | 2026-05 | Retention failure modes; fed `workstreams/RETENTION_PLAN_2026_05.md`. |
 | [`research/VISUAL_STEAM_READINESS_AUDIT.md`](research/VISUAL_STEAM_READINESS_AUDIT.md) | 2026-05-06 | Art-pipeline gap analysis + readiness status. |
 | [`research/BACKDROP_PIVOT_DESIGN_VERDICT.md`](research/BACKDROP_PIVOT_DESIGN_VERDICT.md) | 2026-05-06 | Verdict on untracked v2 plates and capsules; locks `village_hero_v2` path. |

@@ -12,7 +12,9 @@ import {
 import {
   ASCEND_CHARGE_THRESHOLD,
   ASCEND_HEIGHT_THRESHOLD,
-  ASCEND_INSIGHT_THRESHOLD
+  ASCEND_INSIGHT_THRESHOLD,
+  PROJECT_ORDER,
+  ROUTE_ORDER
 } from "./sim/content";
 
 describe("stage visual model", () => {
@@ -81,6 +83,10 @@ describe("stage visual model", () => {
     expect(returnedModel.lastReturnLabel).toBe("Sump Salvage Dive");
     expect(returnedModel.routeMemoryMarks).toBeGreaterThan(0);
     expect(returnedModel.museumMilestones).toBeGreaterThan(0);
+    expect(returnedModel.gearwellChecklistComplete).toBe(true);
+    expect(returnedModel.gearwellMarks.filter((mark) => mark.kind === "route")).toHaveLength(
+      ROUTE_ORDER.length
+    );
     expect(returnedModel.returnMemoryMarkIndex).toBe(
       returnedModel.routeMemoryMarks - 1
     );
@@ -95,6 +101,9 @@ describe("stage visual model", () => {
     const workshop = applyQaState("workshop");
     const workshopModel = deriveStageVisualModel(workshop);
     expect(workshopModel.projectMarks).toContain("pumphouse_clock");
+    expect(workshopModel.gearwellMarks.filter((mark) => mark.kind === "project")).toHaveLength(
+      PROJECT_ORDER.length
+    );
     expect(workshopModel.rigSockets.press).toBe("coilBasket");
 
     const ready = {

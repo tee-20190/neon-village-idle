@@ -8,11 +8,11 @@ import {
   toggleAutoRefinery,
   toggleRecipe
 } from "../sim/engine";
-import { getRefineryBatchPreview } from "../sim/infrastructure";
+import { getRefineryBatchPreview, routeLaunchReserve } from "../sim/infrastructure";
 import { fmt } from "../format";
 import type { GameAction } from "../useGame";
 import { InfrastructureForecastCard } from "./InfrastructureForecastCard";
-import { formatMissingLine } from "./resourceText";
+import { formatMissingLine, formatResources } from "./resourceText";
 
 interface Props {
   state: GameState;
@@ -31,6 +31,8 @@ export function RefineryPanel({
     state.worksPosture.active === "foundry"
       ? getWorksPosturePreview(state, "foundry")
       : null;
+  const reserve = routeLaunchReserve(state);
+  const hasReserve = Object.values(reserve).some((value) => (value ?? 0) > 0);
   return (
     <div className="wta-panel-body">
       <section className="wta-panel-section">
@@ -63,6 +65,21 @@ export function RefineryPanel({
             <div className="wta-card-meta">Clear or switch it from Major Expedition.</div>
           </div>
         ) : null}
+      </section>
+
+      <section className="wta-panel-section" data-region="auto-refinery-reserve">
+        <h2>Max Rate Reserve</h2>
+        <div className="wta-card">
+          <div className="wta-card-title">Route launch protection</div>
+          <div className="wta-card-desc">
+            Max Rate spends only spare inputs after Route Loop reserve is held.
+          </div>
+          <div className="wta-card-meta">
+            {hasReserve
+              ? `Protected now: ${formatResources(reserve)}.`
+              : "No route reserve is active until Route Loop is on, Coil Ledger is built, and a route can be selected."}
+          </div>
+        </div>
       </section>
 
       <section className="wta-panel-section">

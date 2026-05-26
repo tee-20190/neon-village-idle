@@ -8,6 +8,10 @@ import {
   ROUTE_ORDER
 } from "./sim/content";
 import { activeRouteAnomaly } from "./sim/activeTexture";
+import {
+  gearwellStateChecklist,
+  type GearwellStageMark
+} from "./sim/gearwellStateChecklist";
 import { effectiveRouteCost } from "./sim/infrastructure";
 import { progressionMuseumMilestoneCount } from "./sim/progressionMuseum";
 import type {
@@ -60,6 +64,8 @@ export interface StageVisualModel {
   anomalyActive: boolean;
   anomalyRouteLabel: string | null;
   museumMilestones: number;
+  gearwellMarks: GearwellStageMark[];
+  gearwellChecklistComplete: boolean;
 }
 
 export interface StageReturnHandoffItem {
@@ -125,6 +131,7 @@ export function deriveStageVisualModel(state: GameState): StageVisualModel {
     state.r.height >= ASCEND_HEIGHT_THRESHOLD &&
     state.r.insight >= ASCEND_INSIGHT_THRESHOLD;
   const anomaly = activeRouteAnomaly(state);
+  const gearwellChecklist = gearwellStateChecklist(state);
 
   return {
     phase: derivePhase({
@@ -175,7 +182,9 @@ export function deriveStageVisualModel(state: GameState): StageVisualModel {
     returnHandoffItems: buildReturnHandoffItems(state.lastRouteReturn),
     anomalyActive: Boolean(anomaly),
     anomalyRouteLabel: anomaly ? ROUTES[anomaly.routeId]?.label ?? anomaly.routeId : null,
-    museumMilestones: progressionMuseumMilestoneCount(state)
+    museumMilestones: progressionMuseumMilestoneCount(state),
+    gearwellMarks: gearwellChecklist.marks,
+    gearwellChecklistComplete: gearwellChecklist.complete
   };
 }
 
@@ -273,6 +282,12 @@ function canAffordRoute(state: GameState, routeId: string): boolean {
   const route = ROUTES[routeId];
   if (!route) return false;
   if (route.unlockResource !== null && state.r[route.unlockResource] < route.unlockAmount) {
+    return false;
+  }
+  if (
+    route.unlockRouteId &&
+    (state.completedRoutes[route.unlockRouteId] ?? 0) < (route.unlockRouteReturns ?? 1)
+  ) {
     return false;
   }
   return Object.entries(effectiveRouteCost(state, route.cost, route)).every(

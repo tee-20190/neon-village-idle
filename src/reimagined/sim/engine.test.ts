@@ -9,6 +9,7 @@ import {
   canBuyUpgrade,
   canStartRoute,
   clearWorksPosture,
+  chooseWorkbenchMemory,
   completePressureCalibration,
   completeRoute,
   defaultRng,
@@ -26,6 +27,7 @@ import {
   getNextAction,
   getNextActionTarget,
   getPanelReadinessCue,
+  getRouteLoopDecision,
   getWorksPosturePreview,
   applyQaState,
   applyRouteLoadoutMemory,
@@ -41,6 +43,8 @@ import {
   selectWorksPosture,
   setDensityMode,
   setRouteDirective,
+  setRouteLoopMode,
+  setRouteLoopStopCondition,
   startRoute,
   shouldSurfaceRouteReturnNotice,
   tick,
@@ -66,7 +70,8 @@ import {
   getRouteTopology,
   getWorksDiagnostics,
   majorExpeditionCompletionReport,
-  previewAscension
+  previewAscension,
+  secondRunComparisonReport
 } from "./diagnostics";
 import {
   ASCEND_CHARGE_THRESHOLD,
@@ -85,7 +90,7 @@ describe("WTA sim - initial state", () => {
     expect(s.fixers[0].name).toBe("Tib");
     expect(s.r.scrap).toBe(0);
     expect(s.hasSeenTitle).toBe(false);
-    expect(s.v).toBe(15);
+    expect(s.v).toBe(18);
     expect(s.cycle).toBe(1);
     expect(s.settings.reducedMotion).toBe(false);
     expect(s.settings.densityMode).toBe("standard");
@@ -596,7 +601,7 @@ describe("Session 7 Works posture", () => {
     localStorage.setItem("wta_combined_prototype_v2", JSON.stringify(legacy));
 
     const migrated = loadState();
-    expect(migrated?.v).toBe(15);
+    expect(migrated?.v).toBe(18);
     expect(migrated?.worksPosture.active).toBe("balanced");
     expect(migrated?.worksLedger.railXp).toBe(0);
     expect(migrated?.worksLedger.residue).toBe(0);
@@ -1095,7 +1100,7 @@ describe("routes and projects", () => {
 
     expect(atThreshold.r.power).toBeGreaterThan(beforeThreshold.r.power);
     expect(atThreshold.r.light).toBeLessThan(beforeThreshold.r.light);
-    expect(atThreshold.activeRoute?.routeId).toBe("sump_dive");
+    expect(atThreshold.activeRoute?.routeId).toBe("pressure_drain");
   });
 
   it("lets the Workbench pressure stabilizer apply a capped route-local speed reward", () => {
@@ -1165,6 +1170,64 @@ describe("routes and projects", () => {
     s = tick(s, 1000, defaultRng(1));
 
     expect(s.activeRoute?.routeId).toBe("riser_echo");
+  });
+
+  it("route loop exposes mode and stop-condition decisions before dispatching", () => {
+    let s = initialState();
+    s = {
+      ...s,
+      r: { ...s.r, scrap: 500, power: 120, light: 80, height: 50, insight: 10 },
+      projects: { ...s.projects, coil_ledger: true },
+      automation: {
+        ...s.automation,
+        autoRoutes: true,
+        preferredRouteId: "gear_stair"
+      }
+    };
+
+    expect(getRouteLoopDecision(s).routeId).toBe("riser_echo");
+
+    s = setRouteLoopMode(s, "preferredThenFallback");
+
+    expect(getRouteLoopDecision(s).routeId).toBe("gear_stair");
+  });
+
+  it("route loop stop conditions hold for Major Expedition and breakpoint review", () => {
+    const readyForExpedition: GameState = {
+      ...initialState(),
+      r: {
+        ...initialState().r,
+        scrap: 500,
+        power: 120,
+        charge: ASCEND_CHARGE_THRESHOLD,
+        height: ASCEND_HEIGHT_THRESHOLD,
+        insight: ASCEND_INSIGHT_THRESHOLD
+      },
+      projects: { ...initialState().projects, coil_ledger: true },
+      automation: { ...initialState().automation, autoRoutes: true }
+    };
+
+    expect(tick(readyForExpedition, 1000).activeRoute).toBeNull();
+    expect(getRouteLoopDecision(readyForExpedition).stopReason).toContain(
+      "Major Expedition is ready"
+    );
+
+    let beforeBreakpoint: GameState = {
+      ...initialState(),
+      r: { ...initialState().r, scrap: 120, power: 20 },
+      completedRoutes: { sump_dive: 1 },
+      projects: { ...initialState().projects, coil_ledger: true },
+      automation: { ...initialState().automation, autoRoutes: true }
+    };
+    beforeBreakpoint = setRouteLoopStopCondition(beforeBreakpoint, "nextBreakpoint");
+
+    expect(tick(beforeBreakpoint, 1000).activeRoute).toBeNull();
+    expect(getRouteLoopDecision(beforeBreakpoint).stopReason).toContain(
+      "Sump Light Filter"
+    );
+
+    const noStop = setRouteLoopStopCondition(beforeBreakpoint, "never");
+    expect(tick(noStop, 1000).activeRoute?.routeId).toBe("sump_dive");
   });
 
   it("max-rate refinery preserves launch resources for route loop", () => {
@@ -1288,7 +1351,10 @@ describe("routes and projects", () => {
   });
 
   it("only surfaces a Refinery batch prompt when it unlocks a real route payoff", () => {
-    const useful = applyQaState("session4-infrastructure");
+    const useful = {
+      ...applyQaState("session4-infrastructure"),
+      completedRoutes: { sump_dive: 1 }
+    };
 
     expect(getNextActionTarget(useful).priority).toBe("refinery");
     expect(getNextActionTarget(useful).targetId).toBe("recipe-batch-scrap_to_power");
@@ -1421,6 +1487,38 @@ describe("payoff truthfulness", () => {
     expect(report?.nextStep).toContain("Next bottleneck:");
   });
 
+  it("files a Route Memory primer choice with measurable second-run comparison", () => {
+    const ready = {
+      ...initialState(),
+      r: {
+        ...initialState().r,
+        charge: ASCEND_CHARGE_THRESHOLD,
+        height: ASCEND_HEIGHT_THRESHOLD,
+        insight: ASCEND_INSIGHT_THRESHOLD
+      }
+    };
+    const baselineDuration = routeDurationMs(initialState(), ROUTES.sump_dive);
+    let next = ascend(ready);
+    const pendingReport = secondRunComparisonReport(next);
+
+    expect(next.workbench.pendingMemoryChoice).toBe(true);
+    expect(pendingReport?.summary).toContain("Route Memory primer choice is waiting");
+
+    next = chooseWorkbenchMemory(next, "route_tailor");
+    const report = secondRunComparisonReport(next);
+    const routeCost = report?.rows.find((row) => row.label === "Starter route cost");
+
+    expect(next.workbench.selectedMemory).toBe("route_tailor");
+    expect(routeCost?.secondRun).not.toBe(routeCost?.firstRun);
+    expect(routeCostReducerBreakdown(next).contributions.map((item) => item.label)).toContain(
+      "Remembered Route"
+    );
+    expect(routeDurationMs(next, ROUTES.sump_dive)).toBeLessThan(baselineDuration);
+    expect(report?.rows.find((row) => row.label === "First memory")?.secondRun).toBe(
+      "Remembered Route"
+    );
+  });
+
   it("makes Turns Above a real second-cycle yield hook", () => {
     const before = initialState();
     const after = {
@@ -1509,7 +1607,7 @@ describe("save / load", () => {
     localStorage.setItem("wta_combined_prototype_v1", JSON.stringify(legacy));
     const loaded = loadState();
     expect(loaded).not.toBeNull();
-    expect(loaded!.v).toBe(15);
+    expect(loaded!.v).toBe(18);
     expect(loaded!.r.scrap).toBe(77);
     expect(loaded!.settings.sound).toBe(true);
     expect(loaded!.settings.densityMode).toBe("standard");
@@ -1541,7 +1639,7 @@ describe("save / load", () => {
     };
 
     expect(loaded?.settings.densityMode).toBe("compact");
-    expect(parsed.schemaVersion).toBe(15);
+    expect(parsed.schemaVersion).toBe(18);
     expect(parsed.checksum).toBe(bundle.checksum);
     expect(parsed.storageKey).toBe("wta_combined_prototype_v2");
     expect(parsed.state.settings.densityMode).toBe("compact");
@@ -1572,7 +1670,7 @@ describe("save / load", () => {
     const loaded = loadState();
 
     expect(loaded).not.toBeNull();
-    expect(loaded!.v).toBe(15);
+    expect(loaded!.v).toBe(18);
     expect(loaded!.r.scrap).toBe(88);
     expect(loaded!.routeLoadoutMemory).toEqual({});
     expect(loaded!.infrastructure.bestRouteReturn).toBeNull();

@@ -59,6 +59,7 @@ import {
   WORKBENCH_REWARD_CAPS
 } from "./workbench";
 import {
+  nextRouteBreakpointForRoute,
   routeBreakpointsCrossedByReturn,
   routeDurationBreakpointMultiplier,
   routeRewardBreakpointPatch
@@ -101,6 +102,22 @@ import {
   createInitialWorksTextureState,
   routeDurationChamberMultiplier
 } from "./activeTexture";
+import {
+  applyRouteConditionLoadoutEffects,
+  applyRouteConditionReward,
+  completeActiveConditionForRoute,
+  createInitialRouteConditionState,
+  isManualCrankDisabledByCondition,
+  routeConditionDurationMultiplier,
+  routeConditionLightSoftCapBonus,
+  routeSealDurationMultiplier
+} from "./routeConditions";
+import {
+  canCompleteWatershed,
+  createInitialWatershedState,
+  pendingWatershedProofMarks,
+  watershedRouteCompressionMultiplier
+} from "./watershed";
 import type { CalibrationInput } from "./workbench";
 import type {
   AscensionTrait,
@@ -128,6 +145,8 @@ import type {
   RouteDirectiveId,
   RouteDirectiveSummary,
   RouteFamilyId,
+  RouteLoopMode,
+  RouteLoopStopCondition,
   RouteCalibrationState,
   RouteCalibrationSummary,
   RouteLoadoutEffects,
@@ -142,7 +161,7 @@ import type {
   WorksPostureId
 } from "./types";
 
-export const CURRENT_SCHEMA = 15;
+export const CURRENT_SCHEMA = 18;
 
 export interface NextActionTarget {
   text: string;
@@ -174,6 +193,20 @@ export interface PanelReadinessCue {
   label: string;
   targetId: string | null;
   payoff: string | null;
+}
+
+export interface RouteLoopDecision {
+  unlocked: boolean;
+  enabled: boolean;
+  canFire: boolean;
+  routeId: string | null;
+  routeLabel: string | null;
+  mode: RouteLoopMode;
+  modeLabel: string;
+  stopCondition: RouteLoopStopCondition;
+  stopConditionLabel: string;
+  stopReason: string | null;
+  fallbackLine: string;
 }
 
 export interface WorksPostureDeltaRow {
@@ -293,13 +326,17 @@ export function initialState(): GameState {
     charging: true,
     chargeRate: 0,
     ascension: { count: 0, perks: {}, turns: 0 },
+    watershed: createInitialWatershedState(),
     automation: {
       autoPatrol: false,
       autoLoadout: false,
       autoRefinery: false,
       autoRoutes: false,
-      preferredRouteId: "sump_dive"
+      preferredRouteId: "sump_dive",
+      routeLoopMode: "bestAffordable",
+      routeLoopStopCondition: "majorExpeditionReady"
     },
+    conditions: createInitialRouteConditionState(),
     pressure: {
       active: false,
       yieldMult: PRESSURE.yieldMult,
@@ -440,6 +477,9 @@ export function effectiveModsForFixer(state: GameState, fixer: Fixer): Effective
     mod.scrapMult += turnsYield;
     mod.powerMult += turnsYield;
     mod.manualMult += state.ascension.turns * 0.04;
+  }
+  if (state.workbench.persistentModifiers.jobSpeedBonus > 0) {
+    mod.durationMult *= 1 - state.workbench.persistentModifiers.jobSpeedBonus;
   }
   applyFixerLoadoutEffects(mod, fixer);
   // Pressure
@@ -603,6 +643,7 @@ export function manualWorkPreview(state: GameState): ManualWorkPreview {
 }
 
 export function manualWork(state: GameState): GameState {
+  if (isManualCrankDisabledByCondition(state)) return state;
   const msSinceClick = state.t - state.manual.lastClickAt;
   const frantic = msSinceClick < CRANK_RECOVERY_MS;
   const streak =
@@ -792,9 +833,9 @@ export function tick(state: GameState, dtMs: number, rng: RNG = Math.random): Ga
   next = runCharge(next, dtMs);
 
   if (next.automation.autoRoutes && next.projects.coil_ledger && !next.activeRoute) {
-    const route = selectAutomatedRoute(next, true);
-    if (route) {
-      next = startRoute(next, route.id);
+    const decision = getRouteLoopDecision(next);
+    if (decision.canFire && decision.routeId) {
+      next = startRoute(next, decision.routeId);
     }
   }
 
@@ -867,7 +908,7 @@ function runRefinery(state: GameState, dtMs: number): GameState {
 }
 
 function aggregateLightMult(state: GameState): number {
-  let mult = 1;
+  let mult = 1 + state.workbench.persistentModifiers.lightMemoryBonus;
   for (const f of state.fixers) {
     const m = effectiveModsForFixer(state, f);
     mult *= 1 + (m.lightMult - 1) / Math.max(1, state.fixers.length);
@@ -902,8 +943,9 @@ function applyLightSoftCap(state: GameState, incoming: number): number {
 function effectiveLightCaps(state: GameState): { threshold: number; retain: number }[] {
   const lift =
     (state.upgrades["light_softcap"] ?? 0) +
-    (state.ascension.perks.lightSoftCap ?? 0);
-  const factor = Math.pow(1.5, lift);
+    (state.ascension.perks.lightSoftCap ?? 0) +
+    routeConditionLightSoftCapBonus(state);
+  const factor = Math.pow(1.5, lift) * (1 + state.workbench.persistentModifiers.lightMemoryBonus);
   return LIGHT_SOFTCAPS.map((c) => ({ ...c, threshold: c.threshold * factor }));
 }
 
@@ -1020,8 +1062,12 @@ export function canStartRoute(state: GameState, routeId: string): boolean {
 }
 
 export function isRouteUnlocked(state: GameState, route: RouteDef): boolean {
-  if (route.unlockResource === null) return true;
-  return state.r[route.unlockResource] >= route.unlockAmount;
+  const resourceUnlocked =
+    route.unlockResource === null || state.r[route.unlockResource] >= route.unlockAmount;
+  const routeProofUnlocked =
+    !route.unlockRouteId ||
+    (state.completedRoutes[route.unlockRouteId] ?? 0) >= (route.unlockRouteReturns ?? 1);
+  return resourceUnlocked && routeProofUnlocked;
 }
 
 export function routeDurationMs(state: GameState, route: RouteDef): number {
@@ -1040,6 +1086,9 @@ export function routeDurationMs(state: GameState, route: RouteDef): number {
         routeFeedDurationMultiplier(state, route.id) *
         worksRailDurationMultiplier(state) *
         routeDurationChamberMultiplier(state, route) *
+        routeConditionDurationMultiplier(state, route) *
+        routeSealDurationMultiplier(state, route) *
+        watershedRouteCompressionMultiplier(state, route) *
         worksPostureRouteDurationMultiplier(state, postureId)
       ) /
         routeSpeedMultiplier(state)
@@ -1069,7 +1118,7 @@ export function routeRewardPreview(
     state,
     applyRouteDirectiveReward(
       addRewardPatch(
-        scaleRouteReward(state, route.reward, calibration, loadoutEffects),
+        scaleRouteReward(state, route.reward, calibration, loadoutEffects, route.id),
         routeRewardBreakpointPatch(state, routeId)
       ),
       directiveId
@@ -1137,7 +1186,8 @@ export function completeRoute(state: GameState): GameState {
           state,
           route.reward,
           calibrationState,
-          state.activeRoute.loadoutEffects
+          state.activeRoute.loadoutEffects,
+          route.id
         ),
         routeRewardBreakpointPatch(state, route.id)
       ),
@@ -1196,6 +1246,7 @@ export function completeRoute(state: GameState): GameState {
       feedChains
     }
   };
+  next = completeActiveConditionForRoute(next, route.id);
   next = recordBestRouteReturn(next, next.lastRouteReturn);
 
   if (foundEquipment) {
@@ -1479,11 +1530,69 @@ export function setPreferredRoute(state: GameState, routeId: string): GameState 
   };
 }
 
+export function setRouteLoopMode(state: GameState, mode: RouteLoopMode): GameState {
+  return {
+    ...state,
+    automation: { ...state.automation, routeLoopMode: mode }
+  };
+}
+
+export function setRouteLoopStopCondition(
+  state: GameState,
+  stopCondition: RouteLoopStopCondition
+): GameState {
+  return {
+    ...state,
+    automation: { ...state.automation, routeLoopStopCondition: stopCondition }
+  };
+}
+
+export function getRouteLoopDecision(state: GameState): RouteLoopDecision {
+  const mode = state.automation.routeLoopMode ?? "bestAffordable";
+  const stopCondition =
+    state.automation.routeLoopStopCondition ?? "majorExpeditionReady";
+  const stopReason = routeLoopStopReason(state, stopCondition);
+  const route = !stopReason ? selectAutomatedRoute(state, true) : null;
+  const preferred = ROUTES[state.automation.preferredRouteId] ?? ROUTES.sump_dive;
+  return {
+    unlocked: Boolean(state.projects.coil_ledger),
+    enabled: state.automation.autoRoutes,
+    canFire: Boolean(state.projects.coil_ledger && state.automation.autoRoutes && route),
+    routeId: route?.id ?? null,
+    routeLabel: route?.label ?? null,
+    mode,
+    modeLabel:
+      mode === "bestAffordable"
+        ? "Best affordable route first"
+        : "Preferred route, then best affordable",
+    stopCondition,
+    stopConditionLabel: routeLoopStopConditionLabel(stopCondition),
+    stopReason,
+    fallbackLine:
+      mode === "bestAffordable"
+        ? "Chooses the highest unlocked route it can afford, so it will climb past the starter route."
+        : `${preferred.label} is tried first; if it cannot launch, the strongest affordable route is used.`
+  };
+}
+
 function selectAutomatedRoute(
   state: GameState,
   requireAffordable: boolean
 ): RouteDef | null {
   const preferred = ROUTES[state.automation.preferredRouteId];
+  const mode = state.automation.routeLoopMode ?? "bestAffordable";
+
+  if (mode === "bestAffordable") {
+    for (let i = ROUTE_ORDER.length - 1; i >= 0; i -= 1) {
+      const route = ROUTES[ROUTE_ORDER[i]];
+      if (!route) continue;
+      const usable = requireAffordable
+        ? canStartRoute(state, route.id)
+        : isRouteUnlocked(state, route);
+      if (usable) return route;
+    }
+  }
+
   if (preferred && preferred.id !== "sump_dive") {
     const usable = requireAffordable
       ? canStartRoute(state, preferred.id)
@@ -1507,6 +1616,43 @@ function selectAutomatedRoute(
   return usable ? preferred : null;
 }
 
+function routeLoopStopReason(
+  state: GameState,
+  stopCondition: RouteLoopStopCondition
+): string | null {
+  if (!state.projects.coil_ledger) return "Locked until Coil Ledger is built.";
+  if (!state.automation.autoRoutes) return "Route Loop is off.";
+  if (state.activeRoute) {
+    const route = ROUTES[state.activeRoute.routeId];
+    return `${route?.label ?? "A route"} is already out.`;
+  }
+  if (stopCondition === "majorExpeditionReady" && canAscend(state)) {
+    return "Major Expedition is ready; Route Loop is holding for reset review.";
+  }
+  if (stopCondition === "nextBreakpoint") {
+    const candidate = selectAutomatedRoute(
+      { ...state, automation: { ...state.automation, routeLoopStopCondition: "never" } },
+      true
+    );
+    const breakpoint = candidate ? nextRouteBreakpointForRoute(state, candidate.id) : null;
+    if (candidate && breakpoint && breakpoint.forecastProgress >= 1) {
+      return `${candidate.label} would cross ${breakpoint.label}; Route Loop is holding for breakpoint review.`;
+    }
+  }
+  return null;
+}
+
+function routeLoopStopConditionLabel(stopCondition: RouteLoopStopCondition): string {
+  switch (stopCondition) {
+    case "majorExpeditionReady":
+      return "Stop when Major Expedition is ready";
+    case "nextBreakpoint":
+      return "Stop before the next route-memory breakpoint";
+    case "never":
+      return "Keep looping until it cannot launch";
+  }
+}
+
 export function routeSpeedMultiplier(state: GameState): number {
   return (
     1 +
@@ -1514,7 +1660,8 @@ export function routeSpeedMultiplier(state: GameState): number {
     (state.projects.coil_ledger ? 0.15 : 0) +
     (state.ascension.perks.automationTier ?? 0) * 0.04 +
     rigBoostFor(state).routeSpeed +
-    state.ascension.turns * 0.06
+    state.ascension.turns * 0.06 +
+    state.workbench.persistentModifiers.routeSpeedBonus
   );
 }
 
@@ -1640,9 +1787,15 @@ function scaleRouteReward(
   state: GameState,
   reward: Partial<Resources>,
   calibration?: RouteCalibrationState | null,
-  loadoutEffects: RouteLoadoutEffects | null = null
+  loadoutEffects: RouteLoadoutEffects | null = null,
+  routeId?: string
 ): Partial<Resources> {
-  const routeLoadout = loadoutEffects ?? routeLoadoutEffectsForState(state);
+  const route = routeId ? ROUTES[routeId] ?? null : null;
+  const routeLoadout = applyRouteConditionLoadoutEffects(
+    state,
+    route,
+    loadoutEffects ?? routeLoadoutEffectsForState(state)
+  );
   const routeMult = routeRewardMultiplier(state);
   const quality = calibration
     ? calibration.qualityBoost + calibration.choiceBoost + calibration.masteryBoost
@@ -1652,7 +1805,7 @@ function scaleRouteReward(
     ? calibration.stabilityBoost + state.workbench.persistentModifiers.stabilityBonus
     : state.workbench.persistentModifiers.stabilityBonus;
   const haulMult = 1 + quality + persistentQuality;
-  return {
+  return applyRouteConditionReward(state, route, {
     scrap: reward.scrap
       ? reward.scrap *
         routeLoadout.scrapMult *
@@ -1669,7 +1822,7 @@ function scaleRouteReward(
     height: reward.height ? reward.height * routeMult * haulMult : undefined,
     insight: reward.insight ? reward.insight * routeMult * haulMult : undefined,
     cogs: reward.cogs
-  };
+  });
 }
 
 function addRewardPatch(
@@ -2690,8 +2843,15 @@ export function ascend(state: GameState): GameState {
       autoPatrol: state.automation.autoPatrol,
       autoRefinery: state.automation.autoRefinery,
       autoLoadout: state.automation.autoLoadout,
-      autoRoutes: state.automation.autoRoutes
+      autoRoutes: state.automation.autoRoutes,
+      routeLoopMode: state.automation.routeLoopMode,
+      routeLoopStopCondition: state.automation.routeLoopStopCondition
     },
+    conditions: {
+      ...state.conditions,
+      activeId: null
+    },
+    watershed: { ...state.watershed },
     ascension: {
       count: state.ascension.count + 1,
       perks: { ...state.ascension.perks },
@@ -2747,6 +2907,56 @@ export function ascend(state: GameState): GameState {
   return {
     ...next,
     worksPosture: worksPostureWithUnlock(next)
+  };
+}
+
+export function completeWatershed(state: GameState): GameState {
+  if (!canCompleteWatershed(state)) return state;
+  const fresh = initialState();
+  const keptEquipment = collectAllEquipment(state);
+  return {
+    ...fresh,
+    v: state.v,
+    hasSeenTitle: state.hasSeenTitle,
+    activePanel: "ascend",
+    settings: { ...state.settings },
+    r: {
+      ...fresh.r,
+      cogs: state.r.cogs
+    },
+    inventory: keptEquipment,
+    loadoutFrames: { ...state.loadoutFrames },
+    activeLoadoutFrame: state.activeLoadoutFrame,
+    routeLoadoutMemory: { ...state.routeLoadoutMemory },
+    routeDirectives: { ...state.routeDirectives },
+    projects: { ...state.projects },
+    rigs: { ...state.rigs },
+    completedRoutes: { ...state.completedRoutes },
+    infrastructure: state.infrastructure,
+    workbench: mergeWorkbenchState(state.workbench),
+    worksLedger: state.worksLedger,
+    worksPosture: {
+      ...state.worksPosture,
+      retunesThisExpedition: 0
+    },
+    conditions: {
+      ...state.conditions,
+      activeId: null
+    },
+    automation: { ...state.automation },
+    ascension: { ...state.ascension },
+    watershed: {
+      count: state.watershed.count + 1,
+      proofMarks: state.watershed.proofMarks + pendingWatershedProofMarks(state),
+      echoes: state.watershed.echoes,
+      lastCompletedAtCycle: state.cycle
+    },
+    lifetime: { ...state.lifetime },
+    selectedFixerId: state.selectedFixerId,
+    log: trimLog([
+      ...state.log,
+      makeLog("system", "Watershed proof filed. The lower routes are compressed.", state.t)
+    ])
   };
 }
 

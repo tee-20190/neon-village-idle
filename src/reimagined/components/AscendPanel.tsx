@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { GameState } from "../sim/types";
 import {
   ASCEND_CHARGE_THRESHOLD,
@@ -7,11 +7,13 @@ import {
   ASCENSION_PERKS,
   ASCENSION_PERK_ORDER
 } from "../sim/content";
+import { aboveEngineSpikeReport } from "../sim/aboveEngineSpike";
 import {
   ascend,
   buyPerk,
   canAscend,
   clearWorksPosture,
+  completeWatershed,
   getWorksPosturePreviews,
   selectWorksPosture,
   toggleAutoPatrol,
@@ -19,7 +21,13 @@ import {
 } from "../sim/engine";
 import { fmt } from "../format";
 import type { GameAction } from "../useGame";
-import { majorExpeditionCompletionReport, previewAscension } from "../sim/diagnostics";
+import {
+  majorExpeditionCeremonyPlan,
+  majorExpeditionCompletionReport,
+  previewAscension,
+  secondRunComparisonReport
+} from "../sim/diagnostics";
+import { watershedReadinessReport } from "../sim/watershed";
 import { worksPostureComprehensionChecks } from "../sim/worksPosture";
 import type { WorksPostureId } from "../sim/types";
 
@@ -37,14 +45,36 @@ export function AscendPanel({
   highlightTargetId
 }: Props) {
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [ceremonyStepIndex, setCeremonyStepIndex] = useState<number | null>(null);
   const preview = previewAscension(state);
+  const ceremonySteps = majorExpeditionCeremonyPlan(state);
+  const activeCeremonyStep =
+    ceremonyStepIndex === null ? null : ceremonySteps[ceremonyStepIndex] ?? null;
   const completionReport = majorExpeditionCompletionReport(state);
+  const secondRunReport = secondRunComparisonReport(state);
+  const watershedReport = watershedReadinessReport(state);
+  const aboveEngineReport = aboveEngineSpikeReport(state);
   const posturePreviews = getWorksPosturePreviews(state);
   const postureUnlocked = posturePreviews.some((item) => item.unlocked);
   const postureChecks = postureUnlocked ? worksPostureComprehensionChecks(state) : [];
   const pending = preview.reward.cogs;
   const turns = preview.reward.turns;
   const canAsc = canAscend(state);
+
+  useEffect(() => {
+    if (ceremonyStepIndex === null || !canAsc) return;
+    const delay = state.settings.reducedMotion ? 80 : 520;
+    const timeout = window.setTimeout(() => {
+      if (ceremonyStepIndex < ceremonySteps.length - 1) {
+        setCeremonyStepIndex(ceremonyStepIndex + 1);
+        return;
+      }
+      setCeremonyStepIndex(null);
+      dispatch((s) => ascend(s));
+    }, delay);
+    return () => window.clearTimeout(timeout);
+  }, [canAsc, ceremonyStepIndex, ceremonySteps.length, dispatch, state.settings.reducedMotion]);
+
   return (
     <div className="wta-panel-body">
       <section className="wta-panel-section">
@@ -150,6 +180,85 @@ export function AscendPanel({
           </div>
         </section>
       ) : null}
+
+      {secondRunReport ? (
+        <section className="wta-panel-section" data-region="second-run-comparison">
+          <h2>{secondRunReport.title} <span className="wta-pill">before / after</span></h2>
+          <div className="wta-card">
+            <div className="wta-card-title">Second-run comparison</div>
+            <div className="wta-card-desc">{secondRunReport.summary}</div>
+            <div className="wta-contract-list">
+              {secondRunReport.rows.map((row) => (
+                <span key={row.label}>
+                  <strong>{row.label}</strong>
+                  {row.firstRun} to {row.secondRun}. {row.detail}
+                </span>
+              ))}
+            </div>
+          </div>
+        </section>
+      ) : null}
+
+      <section className="wta-panel-section" data-region="watershed-proof">
+        <h2>Watershed <span className="wta-pill">{watershedReport.ready ? "ready" : "proof"}</span></h2>
+        <div className={`wta-card ${watershedReport.ready ? "is-buildable" : "is-unaffordable"}`}>
+          <div className="wta-card-row">
+            <span className="wta-card-title">{watershedReport.title}</span>
+            <span className={`wta-card-badge ${watershedReport.ready ? "is-ready" : ""}`}>
+              {state.watershed.count} complete
+            </span>
+          </div>
+          <div className="wta-card-desc">{watershedReport.summary}</div>
+          <div className="wta-contract-list">
+            {watershedReport.rows.map((row) => (
+              <span key={row.id}>
+                <strong>{row.label}</strong>
+                {row.current} / {row.target}. {row.detail}
+              </span>
+            ))}
+          </div>
+          <details className="wta-solved-surface">
+            <summary>Reset contract</summary>
+            <div className="wta-contract-list">
+              <span><strong>Kept</strong>{watershedReport.kept.join("; ")}</span>
+              <span><strong>Reset</strong>{watershedReport.reset.join("; ")}</span>
+              <span><strong>Converted</strong>{watershedReport.converted.join("; ")}</span>
+              <span><strong>Newly easier</strong>{watershedReport.newlyEasier.join("; ")}</span>
+            </div>
+          </details>
+          <div className="wta-solved-surface" data-region="above-engine-proof">
+            <div className="wta-card-row">
+              <span className="wta-card-title">{aboveEngineReport.title}</span>
+              <span className={`wta-card-badge ${aboveEngineReport.passed ? "is-ready" : ""}`}>
+                {aboveEngineReport.passed ? "Passed" : aboveEngineReport.prerequisitesMet ? "Check" : "Locked"}
+              </span>
+            </div>
+            <div className="wta-card-desc">{aboveEngineReport.summary}</div>
+            <div className="wta-contract-list">
+              {aboveEngineReport.rows.map((row) => (
+                <span key={row.id}>
+                  <strong>{row.label}</strong>
+                  {row.status}. {row.detail}
+                </span>
+              ))}
+            </div>
+            <div className="wta-card-meta">{aboveEngineReport.nextAction}</div>
+          </div>
+          <div className="wta-card-row">
+            <span className="wta-card-meta">
+              Proof marks {state.watershed.proofMarks}; Echoes {state.watershed.echoes} locked
+            </span>
+            <button
+              type="button"
+              className={`wta-card-button ${watershedReport.ready ? "is-primary-action" : ""}`}
+              disabled={!watershedReport.ready}
+              onClick={() => dispatch((s) => completeWatershed(s))}
+            >
+              Hold Watershed
+            </button>
+          </div>
+        </div>
+      </section>
 
       <section className="wta-panel-section">
         <h2>Expedition Preview</h2>
@@ -357,7 +466,7 @@ export function AscendPanel({
                 className="wta-card-button is-primary-action"
                 onClick={() => {
                   setConfirmOpen(false);
-                  dispatch((s) => ascend(s));
+                  setCeremonyStepIndex(1);
                 }}
               >
                 Begin Major Expedition
@@ -366,6 +475,40 @@ export function AscendPanel({
           </div>
         </div>
       )}
+      {activeCeremonyStep ? (
+        <div
+          className="wta-confirm-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="wta-expedition-ceremony-title"
+          data-region="major-expedition-ceremony"
+        >
+          <div className="wta-confirm-card">
+            <span className="wta-offline-kicker">Major Expedition</span>
+            <h3 id="wta-expedition-ceremony-title">{activeCeremonyStep.label}</h3>
+            <p>{activeCeremonyStep.detail}</p>
+            <div className="wta-contract-list">
+              {ceremonySteps.map((step, index) => (
+                <span key={step.id}>
+                  <strong>{index < (ceremonyStepIndex ?? 0) ? "Filed" : index === ceremonyStepIndex ? "Now" : "Next"}</strong>
+                  {step.label}
+                </span>
+              ))}
+            </div>
+            <div className="wta-row-end">
+              <button
+                className="wta-card-button"
+                onClick={() => {
+                  setCeremonyStepIndex(null);
+                  dispatch((s) => ascend(s));
+                }}
+              >
+                Complete ceremony
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

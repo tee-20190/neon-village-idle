@@ -19,6 +19,7 @@ import {
   describeRouteLoadoutMemory,
   formatRewardLine,
   getNextActionTarget,
+  initialState,
   isRouteLoadoutMemoryApplied,
   isRouteUnlocked,
   pendingCogs,
@@ -45,6 +46,7 @@ import {
   routeFeedChainForecastsForTarget,
   routeFeedChainSummariesForTarget
 } from "./routeFeeds";
+import { WORKBENCH_MEMORY_CHOICES } from "./workbench";
 import {
   selectedWorksPostureId,
   worksPostureReturnSummary
@@ -107,11 +109,14 @@ export interface RouteTopologyNode {
   routeId: string;
   routeLabel: string;
   district: string;
+  tier: number;
   state: "active" | "locked" | "filed" | "dispatchable" | "bottlenecked";
   status: string;
   bottleneck: string;
   stationContext: string;
   nextUnlock: string;
+  visualStateHook: string;
+  firstClearProjectHook: string | null;
 }
 
 export interface RouteTopologyLink {
@@ -235,6 +240,30 @@ export interface MajorExpeditionCompletionReport {
   nextStep: string;
 }
 
+export interface SecondRunComparisonReport {
+  title: string;
+  summary: string;
+  rows: {
+    label: string;
+    firstRun: string;
+    secondRun: string;
+    detail: string;
+  }[];
+}
+
+export type MajorExpeditionCeremonyPhaseId =
+  | "ready"
+  | "departing"
+  | "above"
+  | "returned"
+  | "memory-mark";
+
+export interface MajorExpeditionCeremonyStep {
+  id: MajorExpeditionCeremonyPhaseId;
+  label: string;
+  detail: string;
+}
+
 const ROUTE_DISTRICTS: Record<string, RouteDistrictProfile> = {
   sump_dive: {
     district: "Sump Works",
@@ -245,6 +274,15 @@ const ROUTE_DISTRICTS: Record<string, RouteDistrictProfile> = {
     interaction: "First proof wakes Refinery and Workshop context.",
     leverage: "Repeated Sump proof primes Gear Stair and keeps the starter route relevant after its breakpoint."
   },
+  pressure_drain: {
+    district: "Sump Works",
+    primaryExport: "Scrap and Power recovery with Sump mastery proof",
+    secondaryDiscovery: "Spent Battery on first clear",
+    bottleneck: "Two filed Sump returns and a small Scrap/Power reserve",
+    nextUnlock: "Pressure Throttle context and a safer Gear relay setup",
+    interaction: "Pressure proof turns repeat Sump play into an explicit recovery route.",
+    leverage: "Pressure Drain vents the Switchback Relay instead of making the starter route a dead end."
+  },
   gear_stair: {
     district: "Gear Stair",
     primaryExport: "Charge, Height, and route proof",
@@ -253,6 +291,15 @@ const ROUTE_DISTRICTS: Record<string, RouteDistrictProfile> = {
     nextUnlock: "Riser Echo at 7 Insight, Major Expedition at 300 Charge",
     interaction: "Compass rigs and Workbench stability improve the climb.",
     leverage: "Gear surveys feed drain relays back to Sump Works and unlock stronger Workshop station context."
+  },
+  switchback_relay: {
+    district: "Gear Stair",
+    primaryExport: "Route speed, Charge, and side-stair proof",
+    secondaryDiscovery: "Far Stride on first clear",
+    bottleneck: "Two filed Gear Stair returns plus a Charge launch stake",
+    nextUnlock: "Route Loop project hook and Riser Echo preparation",
+    interaction: "Side-route proof improves both Gear routing and automation readiness.",
+    leverage: "Switchback Relay makes Gear returns feed back into the main stair instead of being a pure bigger-number route."
   },
   riser_echo: {
     district: "Riser Vents",
@@ -321,15 +368,7 @@ export function getRouteForecast(state: GameState, routeId: string): RouteForeca
 
   return {
     routeId,
-    district: ROUTE_DISTRICTS[routeId] ?? {
-      district: route?.district ?? "Route district",
-      primaryExport: "Route proof",
-      secondaryDiscovery: "No unique discovery recorded",
-      bottleneck: "Launch cost",
-      nextUnlock: "Next visible route threshold",
-      interaction: "Route return feeds the current cycle.",
-      leverage: "Route proof feeds the current cycle."
-    },
+    district: routeDistrictProfile(routeId, route),
     durationMs: route ? routeDurationMs(state, route) : 0,
     expectedReward: reward,
     expectedRewardLine: formatRewardLine(reward),
@@ -352,6 +391,27 @@ export function getRouteForecast(state: GameState, routeId: string): RouteForeca
       : null,
     feedChains: routeFeedChainForecastsForTarget(state, routeId),
     outgoingFeedChains: routeFeedChainForecastsFromSource(state, routeId)
+  };
+}
+
+function routeDistrictProfile(routeId: string, route: RouteDef | undefined): RouteDistrictProfile {
+  const profile = ROUTE_DISTRICTS[routeId];
+  if (profile && route) {
+    return {
+      ...profile,
+      bottleneck: route.bottleneckText,
+      nextUnlock: route.nextUnlockHint
+    };
+  }
+  if (profile) return profile;
+  return {
+      district: route?.district ?? "Route district",
+      primaryExport: "Route proof",
+      secondaryDiscovery: "No unique discovery recorded",
+      bottleneck: route?.bottleneckText ?? "Launch cost",
+      nextUnlock: route?.nextUnlockHint ?? "Next visible route threshold",
+      interaction: "Route return feeds the current cycle.",
+      leverage: "Route proof feeds the current cycle."
   };
 }
 
@@ -385,11 +445,14 @@ export function getRouteTopology(state: GameState): RouteTopology {
         routeId,
         routeLabel: route?.label ?? routeId,
         district: forecast.district.district,
+        tier: route?.tier ?? 0,
         state: nodeState,
         status,
         bottleneck: routeTopologyBottleneck(nodeState, forecast),
         stationContext: routeTopologyStationContext(routeId, forecast.district),
-        nextUnlock: routeTopologyNextUnlock(routeId, forecast.district)
+        nextUnlock: routeTopologyNextUnlock(route, forecast.district),
+        visualStateHook: route?.visualStateHook ?? "stage.route.unknown",
+        firstClearProjectHook: route?.firstClearProjectHook ?? null
       };
     }),
     links: ROUTE_ORDER.flatMap((routeId) =>
@@ -411,10 +474,22 @@ export function getRouteTopology(state: GameState): RouteTopology {
 
 function routeUnlockStatus(state: GameState, route: RouteDef | undefined): string {
   if (!route) return "Locked";
-  if (!route.unlockResource) return "Locked";
-  const missing = Math.max(0, route.unlockAmount - state.r[route.unlockResource]);
-  if (missing <= 0) return "Locked by route cost";
-  return `Locked: needs ${formatAmount(missing)} ${formatResourceName(route.unlockResource)}`;
+  if (route.unlockRouteId) {
+    const have = state.completedRoutes[route.unlockRouteId] ?? 0;
+    const need = route.unlockRouteReturns ?? 1;
+    const missing = Math.max(0, need - have);
+    if (missing > 0) {
+      const source = ROUTES[route.unlockRouteId]?.label ?? route.unlockRouteId;
+      return `Locked: file ${missing} more ${source} return${missing === 1 ? "" : "s"}`;
+    }
+  }
+  if (route.unlockResource) {
+    const missing = Math.max(0, route.unlockAmount - state.r[route.unlockResource]);
+    if (missing > 0) {
+      return `Locked: needs ${formatAmount(missing)} ${formatResourceName(route.unlockResource)}`;
+    }
+  }
+  return "Locked by route cost";
 }
 
 function routeTopologyBottleneck(
@@ -427,16 +502,15 @@ function routeTopologyBottleneck(
 
 function routeTopologyStationContext(routeId: string, profile: RouteDistrictProfile): string {
   if (routeId === "sump_dive") return "Refinery + Workshop wake from first proof.";
+  if (routeId === "pressure_drain") return "Lower Sump recovery proof vents the next Gear relay.";
   if (routeId === "gear_stair") return "Compass rigs + Workbench stabilize the climb.";
+  if (routeId === "switchback_relay") return "Side-stair proof pushes route speed and Route Loop context.";
   if (routeId === "riser_echo") return "Light, Charge, and route payload scaling.";
   return profile.interaction;
 }
 
-function routeTopologyNextUnlock(routeId: string, profile: RouteDistrictProfile): string {
-  if (routeId === "sump_dive") return "Gear Stair at 10 Height; Pumphouse at 2 Insight.";
-  if (routeId === "gear_stair") return "Riser Echo at 7 Insight; Expedition at 300 Charge.";
-  if (routeId === "riser_echo") return "Major Expedition value + Light ceiling pressure.";
-  return profile.nextUnlock;
+function routeTopologyNextUnlock(route: RouteDef | undefined, profile: RouteDistrictProfile): string {
+  return route?.nextUnlockHint ?? profile.nextUnlock;
 }
 
 function routeTopologyStationCue(state: GameState): RouteTopologyStationCue {
@@ -1054,6 +1128,118 @@ export function majorExpeditionCompletionReport(
   };
 }
 
+export function secondRunComparisonReport(
+  state: GameState
+): SecondRunComparisonReport | null {
+  if (state.ascension.count < 1) return null;
+  const baseline = initialState();
+  const route = ROUTES.sump_dive;
+  const baselineCost = effectiveRouteCost(baseline, route.cost, route);
+  const currentCost = effectiveRouteCost(state, route.cost, route);
+  const baselineDuration = routeDurationMs(baseline, route);
+  const currentDuration = routeDurationMs(state, route);
+  const memoryChoice = state.workbench.selectedMemory
+    ? WORKBENCH_MEMORY_CHOICES[state.workbench.selectedMemory]
+    : null;
+  const modifiers = state.workbench.persistentModifiers;
+  const costReducer = routeCostReducerBreakdown(state);
+
+  return {
+    title: `Run ${state.cycle} vs first run`,
+    summary:
+      state.workbench.pendingMemoryChoice
+        ? "A Route Memory primer choice is waiting; pick one to lock the second-run compression identity."
+        : memoryChoice
+          ? `${memoryChoice.label} is filed. The second run now exposes what became faster, cheaper, or easier to read.`
+          : "The expedition is complete, but no first memory has been selected yet.",
+    rows: [
+      {
+        label: "Starter route cost",
+        firstRun: formatRewardLine(baselineCost),
+        secondRun: formatRewardLine(currentCost),
+        detail: costReducer.contributions.length > 0
+          ? costReducer.contributions.map((item) => item.detail).join(" ")
+          : "No launch-cost memory is active yet."
+      },
+      {
+        label: "Starter route time",
+        firstRun: formatDurationLabel(baselineDuration),
+        secondRun: formatDurationLabel(currentDuration),
+        detail:
+          currentDuration < baselineDuration
+            ? "Turns Above, route scripts, rig memory, rail proof, or Remembered Route compressed dispatch time."
+            : "Route duration is still first-run length until route-speed memory or rail proof is earned."
+      },
+      {
+        label: "Routine work pace",
+        firstRun: "100% job duration",
+        secondRun: `${Math.round((1 - modifiers.jobSpeedBonus) * 100)}% job duration`,
+        detail:
+          modifiers.jobSpeedBonus > 0
+            ? "Remembered Hands makes routine fixer work start faster after the climb."
+            : "No hands memory is filed; routine job timing is carried by Cogs, gear, and Turns Above only."
+      },
+      {
+        label: "Light reroute",
+        firstRun: "100% Light handling",
+        secondRun: `${Math.round((1 + modifiers.lightMemoryBonus) * 100)}% Light handling`,
+        detail:
+          modifiers.lightMemoryBonus > 0
+            ? "Remembered Light improves Light output and the soft-cap threshold used by route prep."
+            : "No Light memory is filed; Light routing stays at first-run handling."
+      },
+      {
+        label: "First memory",
+        firstRun: "No route memory",
+        secondRun: memoryChoice?.label ?? "Choice pending",
+        detail:
+          memoryChoice?.description ??
+          "Pick one primer memory from Workbench to decide what the second run proves."
+      }
+    ]
+  };
+}
+
+export function majorExpeditionCeremonyPlan(
+  state: GameState
+): MajorExpeditionCeremonyStep[] {
+  const preview = previewAscension(state);
+  const rewardLabel = preview.reward.label;
+  const kept = preview.keptRows.map((row) => row.label).join(", ");
+  const converted = preview.convertedRows.map((row) => row.label).join(", ");
+  const easier = preview.easierRows[0]?.detail ?? preview.postExpedition;
+  return [
+    {
+      id: "ready",
+      label: "Major Expedition ready",
+      detail: canAscend(state)
+        ? `${rewardLabel} is ready. Review kept, reset, converted, newly easier, and next-cycle effect before departing.`
+        : `Not ready yet. ${missingAscensionLine(state)}`
+    },
+    {
+      id: "departing",
+      label: "Departing The Works",
+      detail:
+        "Scrap, Power, Light, Charge, Height, Insight, active jobs, active route, and cycle upgrades are packed away as reset-state proof."
+    },
+    {
+      id: "above",
+      label: "Above the Gearwell",
+      detail: `Converted proof: ${converted}. The climb reads Charge, Height, Insight, route readiness, and certified route proof.`
+    },
+    {
+      id: "returned",
+      label: "Returned to The Works",
+      detail: `Kept proof: ${kept}. Cogs, perks, gear, rigs, Workshop infrastructure, automation settings, and route memory remain legible.`
+    },
+    {
+      id: "memory-mark",
+      label: "Memory mark filed",
+      detail: `Newly easier: ${easier}`
+    }
+  ];
+}
+
 function pickRouteThreshold(
   state: GameState,
   route: RouteDef,
@@ -1086,6 +1272,25 @@ function pickRouteThreshold(
   for (const id of ROUTE_ORDER) {
     const target = ROUTES[id];
     if (!target || target.id === route.id || isRouteUnlocked(state, target)) continue;
+    if (target.unlockRouteId === route.id) {
+      const targetReturns = target.unlockRouteReturns ?? 1;
+      candidates.push(withPriority(
+        {
+          label: `${target.label} unlock`,
+          resource: "returns",
+          current: currentReturns,
+          target: targetReturns,
+          after: currentReturns + 1,
+          progress: currentReturns / Math.max(1, targetReturns),
+          forecastProgress: (currentReturns + 1) / Math.max(1, targetReturns),
+          note: currentReturns + 1 >= targetReturns
+            ? `${target.label} unlocks after this return.`
+            : `${target.label}: ${currentReturns + 1} / ${targetReturns} required returns after this run.`
+        },
+        1
+      ));
+      continue;
+    }
     if (!target.unlockResource || (reward[target.unlockResource] ?? 0) <= 0) continue;
     candidates.push(withPriority(
       makeResourceThreshold({
@@ -1483,6 +1688,15 @@ function signedAmount(value: number): string {
 function signedDuration(ms: number): string {
   const seconds = Math.max(1, Math.round(Math.abs(ms) / 1000));
   return `${ms >= 0 ? "-" : "+"}${seconds}s`;
+}
+
+function formatDurationLabel(ms: number): string {
+  const totalSeconds = Math.max(1, Math.round(ms / 1000));
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  if (minutes <= 0) return `${seconds}s`;
+  if (seconds === 0) return `${minutes}m`;
+  return `${minutes}m ${seconds}s`;
 }
 
 function asPct(value: number): string {
