@@ -890,6 +890,20 @@
   text-transform: none;
   white-space: nowrap;
 }
+.wta-tab-more {
+  align-self: stretch;
+  display: grid;
+  place-items: center;
+  min-height: 42px;
+  padding: 0 12px;
+  border-right: 1px solid var(--wta-line);
+  color: var(--wta-text-dim);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: rgba(255, 255, 255, 0.025);
+  white-space: nowrap;
+}
 .wta-tabs .wta-tab-badge {
   position: absolute;
   top: 6px;

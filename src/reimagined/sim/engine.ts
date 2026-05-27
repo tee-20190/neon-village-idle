@@ -3295,13 +3295,32 @@ export function getNextActionTarget(state: GameState): NextActionTarget {
   const routeKitObjective = bestRouteKitObjective(state);
   if (routeKitObjective) return routeKitObjective;
 
+  const hasRouteOrProof =
+    Boolean(state.activeRoute) ||
+    state.lifetime.routes > 0 ||
+    Object.values(state.completedRoutes).some((count) => count > 0) ||
+    state.r.height > 0 ||
+    state.r.insight > 0 ||
+    state.r.light > 0 ||
+    state.r.charge > 0;
+  if (state.cycle === 1 && !hasRouteOrProof && state.manual.clicks === 0) {
+    return {
+      text: "Pull the Hand Crank for immediate Scrap.",
+      cta: "Pull the Hand Crank",
+      panel: "works",
+      targetId: "manual-crank",
+      priority: "crank",
+      tone: "normal"
+    };
+  }
+
   const infrastructureObjective = bestInfrastructureObjective(state);
   if (infrastructureObjective) return infrastructureObjective;
 
   const chargeRouteObjective = bestChargeRouteObjective(state);
   if (chargeRouteObjective) return chargeRouteObjective;
 
-  if (state.r.scrap >= 8 && state.fixers.length < 2) {
+  if (state.manual.clicks > 0 && state.r.scrap >= 8 && state.fixers.length < 2) {
     return {
       text: "Hire another Fixer to parallelize The Works.",
       cta: "Hire Fixer",
@@ -3348,7 +3367,7 @@ export function getNextActionTarget(state: GameState): NextActionTarget {
   if (state.manual.clicks < 3 && state.r.scrap < 8) {
     return {
       text: "Pull the Hand Crank for immediate Scrap.",
-      cta: "Crank",
+      cta: "Pull the Hand Crank",
       panel: "works",
       targetId: "manual-crank",
       priority: "crank",
@@ -3818,6 +3837,7 @@ export function applyQaState(id: string): GameState {
   if (id === "hire-ready") {
     return {
       ...base,
+      manual: { ...base.manual, clicks: 1 },
       r: { ...base.r, scrap: 8 },
       activePanel: "works"
     };

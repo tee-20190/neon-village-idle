@@ -34,7 +34,7 @@ const TABS: {
   {
     id: "workbench",
     label: "Workbench",
-    shortLabel: "Bench",
+    shortLabel: "Wkbn",
     group: "systems",
     unlock: (s) => Boolean(s.activeRoute) || s.lifetime.routes > 0,
     unlockReason: "Launch or return any route."
@@ -66,7 +66,7 @@ const TABS: {
   {
     id: "loadout",
     label: "Loadout",
-    shortLabel: "Gear",
+    shortLabel: "Load",
     group: "progression",
     unlock: (s) => s.inventory.length > 0 || s.fixers.some((f) => f.loadout.tool || f.loadout.mod || f.loadout.token),
     unlockReason: "Find gear or equip a kit."
@@ -82,7 +82,7 @@ const TABS: {
   {
     id: "ascend",
     label: "Ascend",
-    shortLabel: "Exp",
+    shortLabel: "Asc",
     group: "progression",
     unlock: (s) => s.r.charge >= 100 || s.ascension.count > 0,
     unlockReason: "Bank 100 Charge to preview the climb."
@@ -92,8 +92,12 @@ const TABS: {
     label: "Stats",
     shortLabel: "Stats",
     group: "meta",
-    unlock: () => true,
-    unlockReason: ""
+    unlock: (s) =>
+      s.lifetime.routes > 0 ||
+      s.r.height > 0 ||
+      s.r.insight > 0 ||
+      s.ascension.count > 0,
+    unlockReason: "Return a route or file proof."
   }
 ];
 
@@ -147,10 +151,12 @@ export function deriveTabViewStates(state: GameState): TabViewState[] {
 export function Tabs({ state, onSelect, objective }: Props) {
   const cueTabId = firstCueTabId(state, objective);
   const tabStates = deriveTabViewStates(state);
+  const lockedCount = tabStates.filter((tab) => !tab.unlocked).length;
+  const nextUnlock = tabStates.find((tab) => !tab.unlocked && tab.unlockReason);
   return (
     <div className="wta-tabs" role="tablist">
       {TAB_GROUPS.map((group) => {
-        const tabs = tabStates.filter((tab) => tab.group === group.id);
+        const tabs = tabStates.filter((tab) => tab.group === group.id && tab.unlocked);
         if (tabs.length === 0) return null;
         return (
           <div key={group.id} className="wta-tab-group" data-group={group.id}>
@@ -172,24 +178,14 @@ export function Tabs({ state, onSelect, objective }: Props) {
                     role="tab"
                     aria-selected={isActive}
                     aria-label={tab.label}
-                    title={
-                      tab.unlocked
-                        ? cue.status === "none" ? undefined : cue.label
-                        : tab.unlockReason
-                    }
-                    className={`${isActive ? "is-active" : ""} ${tab.unlocked ? "" : "is-locked"} ${isLoudObjective ? "is-objective-tab" : ""} ${showCue ? `is-cue-${cue.status}` : ""}`}
-                    disabled={!tab.unlocked}
-                    onClick={() => tab.unlocked && onSelect(tab.id)}
+                    title={cue.status === "none" ? undefined : cue.label}
+                    className={`${isActive ? "is-active" : ""} ${isLoudObjective ? "is-objective-tab" : ""} ${showCue ? `is-cue-${cue.status}` : ""}`}
+                    onClick={() => onSelect(tab.id)}
                   >
                     <span className="wta-tab-label-full">{tab.label}</span>
                     <span className="wta-tab-label-short" aria-hidden="true">
                       {tab.shortLabel}
                     </span>
-                    {!tab.unlocked ? (
-                      <span className="wta-tab-unlock" aria-hidden="true">
-                        {tab.unlockReason}
-                      </span>
-                    ) : null}
                     {showCue && cue.badge ? (
                       <span className="wta-tab-badge" aria-hidden="true" title={cue.payoff ?? cue.label}>
                         {cue.badge}
@@ -202,6 +198,14 @@ export function Tabs({ state, onSelect, objective }: Props) {
           </div>
         );
       })}
+      {lockedCount > 0 ? (
+        <span
+          className="wta-tab-more"
+          title={nextUnlock?.unlockReason ?? "More systems unlock as The Works proves routes."}
+        >
+          More to unlock ({lockedCount})
+        </span>
+      ) : null}
     </div>
   );
 }

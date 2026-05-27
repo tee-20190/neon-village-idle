@@ -1793,10 +1793,11 @@ describe("dispatching jobs", () => {
 });
 
 describe("next action guidance", () => {
-  it("prioritizes hiring over routine idle-fixer reminders", () => {
+  it("prioritizes hiring over routine idle-fixer reminders after the first crank", () => {
     let s = dismissTitle(initialState());
     s = {
       ...s,
+      manual: { ...s.manual, clicks: 1 },
       r: { ...s.r, scrap: 8 },
       fixers: s.fixers.map((f) => ({
         ...f,
@@ -1810,7 +1811,8 @@ describe("next action guidance", () => {
   });
 
   it("keeps the early upgrade objective stable as fixers cycle", () => {
-    const base = dismissTitle(initialState());
+    const dismissed = dismissTitle(initialState());
+    const base = { ...dismissed, manual: { ...dismissed.manual, clicks: 1 } };
     const idle = {
       ...base,
       r: { ...base.r, scrap: 20 },
@@ -1856,7 +1858,8 @@ describe("next action guidance", () => {
 
     expect(objective.panel).toBe("works");
     expect(objective.targetId).not.toBe("recipe-scrap_to_power");
-    expect(objective.text).toContain("Hire another Fixer");
+    expect(objective.targetId).toBe("manual-crank");
+    expect(objective.text).toContain("Pull the Hand Crank");
   });
 
   it("routes a fresh return to reward review before gear inspection", () => {

@@ -118,15 +118,13 @@ describe("first-cycle cleanup truthfulness", () => {
     expect(isWorkshopTabUnlocked(fresh)).toBe(false);
   });
 
-  it("dims the Workshop tab with an unlock reason until its context exists", () => {
+  it("hides the Workshop tab behind the unlock placeholder until its context exists", () => {
     const { rerender } = render(
       <Tabs state={initialState()} onSelect={vi.fn()} />
     );
 
-    const lockedWorkshop = screen.getByRole("tab", { name: "Workshop" }) as HTMLButtonElement;
-    expect(lockedWorkshop.disabled).toBe(true);
-    expect(lockedWorkshop.className).toContain("is-locked");
-    expect(screen.getByText("File route Height or Insight proof.")).toBeTruthy();
+    expect(screen.queryByRole("tab", { name: "Workshop" })).toBeNull();
+    expect(screen.getByText("More to unlock (9)")).toBeTruthy();
 
     rerender(
       <Tabs
@@ -143,18 +141,14 @@ describe("first-cycle cleanup truthfulness", () => {
     expect((workshop as HTMLButtonElement).disabled).toBe(false);
   });
 
-  it("shows the fresh system map with locked reasons and Stats available", () => {
+  it("shows the fresh system map as The Works plus one unlock placeholder", () => {
     render(<Tabs state={initialState()} onSelect={vi.fn()} />);
 
     expect(screen.getByRole("tab", { name: "The Works" })).toBeTruthy();
-    expect(screen.getByRole("tab", { name: "Routes" })).toBeTruthy();
-    expect((screen.getByRole("tab", { name: "Refinery" }) as HTMLButtonElement).disabled).toBe(true);
-    expect((screen.getByRole("tab", { name: "Light" }) as HTMLButtonElement).disabled).toBe(true);
-    expect((screen.getByRole("tab", { name: "Loadout" }) as HTMLButtonElement).disabled).toBe(true);
-    expect((screen.getByRole("tab", { name: "Charge" }) as HTMLButtonElement).disabled).toBe(true);
-    expect((screen.getByRole("tab", { name: "Ascend" }) as HTMLButtonElement).disabled).toBe(true);
-    expect((screen.getByRole("tab", { name: "Stats" }) as HTMLButtonElement).disabled).toBe(false);
-    expect(deriveTabViewStates(initialState()).find((tab) => tab.id === "stats")?.unlocked).toBe(true);
+    expect(screen.queryByRole("tab", { name: "Routes" })).toBeNull();
+    expect(screen.queryByRole("tab", { name: "Stats" })).toBeNull();
+    expect(screen.getByText("More to unlock (9)")).toBeTruthy();
+    expect(deriveTabViewStates(initialState()).find((tab) => tab.id === "stats")?.unlocked).toBe(false);
   });
 
   it("keeps soft Workbench route-wait guidance out of orange tab-badge pressure", () => {
@@ -681,6 +675,7 @@ describe("first-cycle cleanup truthfulness", () => {
     });
     saveState({
       ...dismissTitle(initialState()),
+      manual: { ...initialState().manual, clicks: 1 },
       r: { ...initialState().r, scrap: 8 },
       activePanel: "works"
     });
@@ -776,7 +771,7 @@ describe("first-cycle cleanup truthfulness", () => {
     render(<ReimaginedApp />);
 
     expect(screen.queryByText("Route returned")).toBeNull();
-    expect(screen.getByRole("button", { name: /Hire another Fixer|Optimize jobs/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Hire Fixer is affordable|Optimize jobs/ })).toBeTruthy();
   });
 
   it("keeps prep readiness out of app-level route-return and tab badge pressure", () => {
@@ -829,9 +824,8 @@ describe("first-cycle cleanup truthfulness", () => {
 
     const objectiveBand = screen.getByText("Next action").closest("button");
     expect(objectiveBand?.textContent).not.toContain("Pumphouse Clock");
-    const routesTab = screen.getByRole("tab", { name: "Routes" });
-    expect(routesTab.className).not.toContain("is-cue-reward");
-    expect(routesTab.textContent).not.toContain("!");
+    expect(screen.queryByRole("tab", { name: "Routes" })).toBeNull();
+    expect(screen.getByText("More to unlock (8)")).toBeTruthy();
   });
 
   it("keeps the Stage out of persistent route-return overlay mode after notice dismissal", () => {
