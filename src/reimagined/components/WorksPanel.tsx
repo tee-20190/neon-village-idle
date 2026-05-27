@@ -7,7 +7,6 @@ import {
   dispatchFixer,
   effectiveModsForFixer,
   isJobUnlocked,
-  manualWork,
   manualWorkPreview,
   maxFixerSlots,
   selectFixer,
@@ -51,14 +50,6 @@ export function WorksPanel({
             data-objective-target="manual-crank"
             tabIndex={objectiveTargetId === "manual-crank" ? -1 : undefined}
           >
-            <button
-              type="button"
-              className="wta-clicker-button"
-              onClick={() => dispatch((s) => manualWork(s))}
-            >
-              <span>Crank The Works</span>
-              <strong>+{fmt(manualPreview.scrap, 1)} Scrap</strong>
-            </button>
             <div className="wta-clicker-stats">
               <span>Streak x{Math.max(1, state.manual.streak)}</span>
               <span>

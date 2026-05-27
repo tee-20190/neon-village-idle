@@ -94,6 +94,7 @@ export default function ReimaginedApp() {
     () => countUnreadLogEntries(state.log, lastSeenLogId),
     [lastSeenLogId, state.log]
   );
+  const titleDismissed = state.hasSeenTitle;
   const executableRouteId =
     state.activePanel === "routes" &&
     objective.panel === "routes" &&
@@ -271,46 +272,49 @@ export default function ReimaginedApp() {
       data-presentation-mode={presentationMode ? "true" : undefined}
       data-audio-cue-key={audioCueKey ?? undefined}
     >
-      <ResourceBar
-        state={state}
-        onHardReset={hardReset}
-        onToggleSettings={() => setSettingsOpen((v) => !v)}
-        routeReturnNoticeOpen={routeReturnNoticeOpen}
-        routeReturnSummary={state.lastRouteReturn}
-        onDismissRouteReturn={dismissRouteReturnNotice}
-        onClearRouteReturn={clearRouteReturnFromNotice}
-        onOpenRoutes={openRoutesFromNotice}
-      />
-      <Stage
-        state={state}
-        onManualWork={() => dispatch((s) => manualWork(s))}
-        showRouteReturnEvent={routeReturnNoticeOpen}
-        objectiveTargetId={objective.targetId}
-        highlightTargetId={highlightTargetId}
-        presentationMode={presentationMode}
-        machineMemoryVisible={machineMemoryVisible}
-        machineMemoryProofs={machineMemoryProofs}
-        onDismissMachineMemory={() => setMachineMemoryVisible(false)}
-        onExitPresentation={() => setPresentationMode(false)}
-      />
-      <div className="wta-panels">
-        {state.hasSeenTitle && (
+      {titleDismissed ? (
+        <>
+          <ResourceBar
+            state={state}
+            onHardReset={hardReset}
+            onToggleSettings={() => setSettingsOpen((v) => !v)}
+            routeReturnNoticeOpen={routeReturnNoticeOpen}
+            routeReturnSummary={state.lastRouteReturn}
+            onDismissRouteReturn={dismissRouteReturnNotice}
+            onClearRouteReturn={clearRouteReturnFromNotice}
+            onOpenRoutes={openRoutesFromNotice}
+          />
+          <Stage
+            state={state}
+            onManualWork={() => dispatch((s) => manualWork(s))}
+            showRouteReturnEvent={routeReturnNoticeOpen}
+            objectiveTargetId={objective.targetId}
+            highlightTargetId={highlightTargetId}
+            presentationMode={presentationMode}
+            machineMemoryVisible={machineMemoryVisible}
+            machineMemoryProofs={machineMemoryProofs}
+            onDismissMachineMemory={() => setMachineMemoryVisible(false)}
+            onExitPresentation={() => setPresentationMode(false)}
+          />
+          <div className="wta-panels">
           <NextActionBar
             objective={objective}
             onAction={openObjectiveTarget}
             actionLabel={canExecuteObjective ? objective.cta : "Show me"}
           />
-        )}
-        <StageProgress state={state} />
-        <Tabs state={state} onSelect={onSelectPanel} objective={objective} />
-        {renderPanel(state.activePanel, state, dispatch, objective.targetId, highlightTargetId)}
-      </div>
-      <Ticker
-        state={state}
-        unreadCount={unreadEventCount}
-        onMarkRead={markTickerRead}
-      />
-      {!state.hasSeenTitle && <TitleOverlay onEnter={enter} />}
+            <StageProgress state={state} />
+            <Tabs state={state} onSelect={onSelectPanel} objective={objective} />
+            {renderPanel(state.activePanel, state, dispatch, objective.targetId, highlightTargetId)}
+          </div>
+          <Ticker
+            state={state}
+            unreadCount={unreadEventCount}
+            onMarkRead={markTickerRead}
+          />
+        </>
+      ) : (
+        <TitleOverlay onEnter={enter} />
+      )}
       {offlineReport && (
         <OfflineModal report={offlineReport} onDismiss={dismissOfflineReport} />
       )}
