@@ -1,5 +1,9 @@
 import { fmt } from "../format";
-import { formatOfflineDuration, type OfflineReport } from "../sim/offline";
+import {
+  MAX_OFFLINE_MS,
+  formatOfflineDuration,
+  type OfflineReport
+} from "../sim/offline";
 
 interface Props {
   report: OfflineReport;
@@ -33,6 +37,26 @@ export function OfflineModal({ report, onDismiss }: Props) {
             </span>
           ))}
         </div>
+        <div className="wta-offline-ledger">
+          <strong>While away</strong>
+          {report.diagnosis.whileAwayUnlocks.map((line) => (
+            <span key={line.label}>
+              <small>{line.label}</small>
+              <b>{line.value}</b>
+              <em>{line.detail}</em>
+            </span>
+          ))}
+        </div>
+        <div className="wta-offline-ledger">
+          <strong>Forward projection</strong>
+          {report.diagnosis.forwardProjection.map((line) => (
+            <span key={line.label}>
+              <small>{line.label}</small>
+              <b>{line.value}</b>
+              <em>{line.detail}</em>
+            </span>
+          ))}
+        </div>
         <p className="wta-offline-flavor">
           Bottleneck: {report.diagnosis.bottleneck}
         </p>
@@ -41,7 +65,7 @@ export function OfflineModal({ report, onDismiss }: Props) {
         </p>
         <p className="wta-offline-flavor">
           Offline progress runs at {Math.round(report.efficiency * 100)}% efficiency,
-          capped at 8 hours.
+          capped at {formatOfflineDuration(MAX_OFFLINE_MS)}.
         </p>
         <button className="wta-title-button" onClick={onDismiss}>
           Resume

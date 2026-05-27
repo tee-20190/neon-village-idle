@@ -14,9 +14,12 @@ reference through `?legacy=1`. The most important project document is now
 the canonical WTA roadmap, identity contract, implementation checklist, and
 design guide. The imported full game-map source lives at
 [`research/WHAT_TURNS_ABOVE_FULL_GAMEMAP_PLAN_2026_05_26.md`](research/WHAT_TURNS_ABOVE_FULL_GAMEMAP_PLAN_2026_05_26.md),
-but the live roadmap remains authoritative. Treat older B5, command-console,
-walking-hub, and live-link docs as reference/history unless explicitly reopened
-or linked from the roadmap.)
+but the live roadmap remains authoritative. The 2026-05-26 player panel triage
+now lives at
+[`research/PLAYTEST_PANEL_2026_05_26_CODEX_FINDINGS_AND_GOAL_PLAN.md`](research/PLAYTEST_PANEL_2026_05_26_CODEX_FINDINGS_AND_GOAL_PLAN.md)
+and makes first-session sensory/signal repair the next Codex-local remediation
+gate. Treat older B5, command-console, walking-hub, and live-link docs as
+reference/history unless explicitly reopened or linked from the roadmap.)
 
 ---
 
@@ -24,10 +27,11 @@ or linked from the roadmap.)
 
 1. **[`research/WHAT_TURNS_ABOVE_IDLE_AUTOPSY_IMPLEMENTATION_PLAN_LIVE_2026_05_24.md`](research/WHAT_TURNS_ABOVE_IDLE_AUTOPSY_IMPLEMENTATION_PLAN_LIVE_2026_05_24.md)** — canonical WTA roadmap, identity contract, design guide, and implementation checklist.
 2. **[`research/WHAT_TURNS_ABOVE_FULL_GAMEMAP_PLAN_2026_05_26.md`](research/WHAT_TURNS_ABOVE_FULL_GAMEMAP_PLAN_2026_05_26.md)** — imported full game-map source input distilled into the roadmap's 2026-05-26 lock.
-3. **[`COMBINED_PROTOTYPE_SYNTHESIS_2026_05_21.md`](COMBINED_PROTOTYPE_SYNTHESIS_2026_05_21.md)** — current-state lock for the playable game baseline.
-4. **[`STEAM_VISION.md`](STEAM_VISION.md)** — strategy hub. Lane lock, pitch, design north stars, fork resolutions, timeline.
-5. **[`PHASE_1_PLAN.md`](PHASE_1_PLAN.md)** — historical slice sequencer plus current baseline update.
-6. **[`WORLD_ASCENSION_SPINE.md`](WORLD_ASCENSION_SPINE.md)** — long-arc fiction + save schema v18 + zone-unlock structure.
+3. **[`research/PLAYTEST_PANEL_2026_05_26_CODEX_FINDINGS_AND_GOAL_PLAN.md`](research/PLAYTEST_PANEL_2026_05_26_CODEX_FINDINGS_AND_GOAL_PLAN.md)** — official 28-archetype player panel triage and next `/goal` implementation prompt.
+4. **[`COMBINED_PROTOTYPE_SYNTHESIS_2026_05_21.md`](COMBINED_PROTOTYPE_SYNTHESIS_2026_05_21.md)** — current-state lock for the playable game baseline.
+5. **[`STEAM_VISION.md`](STEAM_VISION.md)** — strategy hub. Lane lock, pitch, design north stars, fork resolutions, timeline.
+6. **[`PHASE_1_PLAN.md`](PHASE_1_PLAN.md)** — historical slice sequencer plus current baseline update.
+7. **[`WORLD_ASCENSION_SPINE.md`](WORLD_ASCENSION_SPINE.md)** — long-arc fiction + save schema v18 + zone-unlock structure.
 
 The roadmap plus this index is the load-bearing product surface. For Codex
 execution work, also read `AGENTS.md`, `AI_TEAM_OPERATING_MODEL.md`, and
@@ -143,6 +147,7 @@ docs/
 |---|---|
 | [`research/WHAT_TURNS_ABOVE_IDLE_AUTOPSY_IMPLEMENTATION_PLAN_LIVE_2026_05_24.md`](research/WHAT_TURNS_ABOVE_IDLE_AUTOPSY_IMPLEMENTATION_PLAN_LIVE_2026_05_24.md) | **PRIMARY ROADMAP** — canonical WTA identity contract, design guide, implementation checklist, missing-locks ledger, standout pattern bank, and roadmap integrity gate. |
 | [`research/WHAT_TURNS_ABOVE_FULL_GAMEMAP_PLAN_2026_05_26.md`](research/WHAT_TURNS_ABOVE_FULL_GAMEMAP_PLAN_2026_05_26.md) | Imported source input plus current local implementation status for the full vertical Gearwell map, phase order, route-family expansion plan, BigNumber proof warning, and immediate 15-ticket backlog distilled into the primary roadmap. |
+| [`research/PLAYTEST_PANEL_2026_05_26_CODEX_FINDINGS_AND_GOAL_PLAN.md`](research/PLAYTEST_PANEL_2026_05_26_CODEX_FINDINGS_AND_GOAL_PLAN.md) | Official 28-archetype player panel triage, issue disposition matrix, phased remediation roadmap, and paste-ready `/goal` prompt for the next Codex implementation pass. |
 | [`STEAM_VISION.md`](STEAM_VISION.md) | Hub — strategy, lane lock, pitch, fork resolutions, realistic timeline. |
 | [`PHASE_1_PLAN.md`](PHASE_1_PLAN.md) | Hub — Phase 1 slice sequencing (0.7 → 0.13). Banner at top notes what's shipped. |
 | [`WORLD_ASCENSION_SPINE.md`](WORLD_ASCENSION_SPINE.md) | Hub — long-arc fiction, 3-tier roadmap, save schema v18. |
@@ -248,6 +253,7 @@ Read on demand; never act on alone. Each represents a decision moment whose outc
 |---|---|---|
 | [`research/MARKET_SCAN_2026_05.md`](research/MARKET_SCAN_2026_05.md) | 2026-05-04 | Cozy-idle market scan; comp set + pricing context that drove the hybrid pivot. |
 | [`research/WHAT_TURNS_ABOVE_FULL_GAMEMAP_PLAN_2026_05_26.md`](research/WHAT_TURNS_ABOVE_FULL_GAMEMAP_PLAN_2026_05_26.md) | 2026-05-26 | Imported full game-map / implementation plan. Distilled into the primary roadmap's Full Game Map Lock; not a competing source of truth. |
+| [`research/PLAYTEST_PANEL_2026_05_26_CODEX_FINDINGS_AND_GOAL_PLAN.md`](research/PLAYTEST_PANEL_2026_05_26_CODEX_FINDINGS_AND_GOAL_PLAN.md) | 2026-05-26 | Official 28-archetype player panel triage. Retargets next Codex-local implementation to first-session sensory/signal repair before broad content expansion. |
 | [`research/RETENTION_TEARDOWN_2026_05.md`](research/RETENTION_TEARDOWN_2026_05.md) | 2026-05 | Retention failure modes; fed `workstreams/RETENTION_PLAN_2026_05.md`. |
 | [`research/VISUAL_STEAM_READINESS_AUDIT.md`](research/VISUAL_STEAM_READINESS_AUDIT.md) | 2026-05-06 | Art-pipeline gap analysis + readiness status. |
 | [`research/BACKDROP_PIVOT_DESIGN_VERDICT.md`](research/BACKDROP_PIVOT_DESIGN_VERDICT.md) | 2026-05-06 | Verdict on untracked v2 plates and capsules; locks `village_hero_v2` path. |

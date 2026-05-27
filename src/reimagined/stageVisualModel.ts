@@ -19,6 +19,7 @@ import type {
   ResourceId,
   Resources,
   RigFrame,
+  RouteFamilyId,
   RouteReturnSummary
 } from "./sim/types";
 
@@ -66,6 +67,7 @@ export interface StageVisualModel {
   museumMilestones: number;
   gearwellMarks: GearwellStageMark[];
   gearwellChecklistComplete: boolean;
+  routeStations: StageRouteStation[];
 }
 
 export interface StageReturnHandoffItem {
@@ -73,6 +75,16 @@ export interface StageReturnHandoffItem {
   kind: ResourceId | "equipment" | "rig";
   label: string;
   amountLabel: string | null;
+}
+
+export interface StageRouteStation {
+  id: string;
+  label: string;
+  family: RouteFamilyId;
+  xOffset: number;
+  y: number;
+  status: "locked" | "bottlenecked" | "ready" | "active" | "proven";
+  returns: number;
 }
 
 export function deriveStageVisualModel(state: GameState): StageVisualModel {
@@ -184,8 +196,47 @@ export function deriveStageVisualModel(state: GameState): StageVisualModel {
     anomalyRouteLabel: anomaly ? ROUTES[anomaly.routeId]?.label ?? anomaly.routeId : null,
     museumMilestones: progressionMuseumMilestoneCount(state),
     gearwellMarks: gearwellChecklist.marks,
-    gearwellChecklistComplete: gearwellChecklist.complete
+    gearwellChecklistComplete: gearwellChecklist.complete,
+    routeStations: buildRouteStations(state)
   };
+}
+
+const ROUTE_FAMILY_Y: Record<RouteFamilyId, number> = {
+  sump: 548,
+  gear: 432,
+  riser: 304,
+  crown: 174
+};
+
+function buildRouteStations(state: GameState): StageRouteStation[] {
+  const familySeen: Partial<Record<RouteFamilyId, number>> = {};
+  return ROUTE_ORDER.map((id) => {
+    const route = ROUTES[id];
+    const familyIndex = familySeen[route.family] ?? 0;
+    familySeen[route.family] = familyIndex + 1;
+    const returns = state.completedRoutes[id] ?? 0;
+    const unlocked = isRouteUnlocked(state, route.id);
+    const status: StageRouteStation["status"] =
+      state.activeRoute?.routeId === id
+        ? "active"
+        : returns > 0
+          ? "proven"
+          : !unlocked
+            ? "locked"
+            : canAffordRoute(state, route.id)
+              ? "ready"
+              : "bottlenecked";
+
+    return {
+      id,
+      label: route.label,
+      family: route.family,
+      xOffset: familyIndex % 2 === 0 ? -24 : 24,
+      y: ROUTE_FAMILY_Y[route.family] - Math.floor(familyIndex / 2) * 28,
+      status,
+      returns
+    };
+  });
 }
 
 const RESOURCE_HANDOFF_ORDER: readonly ResourceId[] = [
@@ -281,6 +332,15 @@ function derivePhase({
 function canAffordRoute(state: GameState, routeId: string): boolean {
   const route = ROUTES[routeId];
   if (!route) return false;
+  if (!isRouteUnlocked(state, routeId)) return false;
+  return Object.entries(effectiveRouteCost(state, route.cost, route)).every(
+    ([resource, amount]) => state.r[resource as ResourceId] >= (amount ?? 0)
+  );
+}
+
+function isRouteUnlocked(state: GameState, routeId: string): boolean {
+  const route = ROUTES[routeId];
+  if (!route) return false;
   if (route.unlockResource !== null && state.r[route.unlockResource] < route.unlockAmount) {
     return false;
   }
@@ -290,9 +350,7 @@ function canAffordRoute(state: GameState, routeId: string): boolean {
   ) {
     return false;
   }
-  return Object.entries(effectiveRouteCost(state, route.cost, route)).every(
-    ([resource, amount]) => state.r[resource as ResourceId] >= (amount ?? 0)
-  );
+  return true;
 }
 
 function lightVisualCap(state: GameState): number {

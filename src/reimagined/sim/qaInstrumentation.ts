@@ -49,6 +49,13 @@ export function deriveQaInstrumentationRows(): QaInstrumentationRow[] {
       query: "?qaState=capture-mode",
       expectedSelector: '[data-capture-mode="true"]',
       purpose: "Store/trailer screenshot stability for local captures."
+    },
+    {
+      id: "presentation-stage",
+      label: "Presentation stage",
+      query: "?qaState=capture-mode&stageView=presentation",
+      expectedSelector: '[data-presentation-mode="true"]',
+      purpose: "Wordmark-on-Gearwell screenshot state for first public captures."
     }
   ];
 }

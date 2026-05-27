@@ -12,6 +12,7 @@ import {
   chooseWorkbenchMemory,
   completePressureCalibration,
   completeRoute,
+  crankSnackMilestoneStatus,
   defaultRng,
   dismissTitle,
   dispatchFixer,
@@ -184,6 +185,28 @@ describe("manual clicker", () => {
     s = buyUpgrade(s, "hand_crank");
     const after = manualWorkPreview(s).scrap;
     expect(after).toBeGreaterThan(before);
+  });
+
+  it("gives first-pull grace and files a visible 10-pull snack milestone", () => {
+    let s = dismissTitle(initialState());
+    s = { ...s, t: 1_000 };
+    s = manualWork(s);
+    const firstPull = s.manual.lastScrap;
+    s = manualWork(s);
+    expect(s.manual.lastScrap).toBeGreaterThanOrEqual(firstPull);
+    expect(manualWorkPreview(s).gracePullsRemaining).toBe(8);
+
+    while (s.manual.clicks < 10) {
+      s = manualWork(s);
+    }
+
+    expect(crankSnackMilestoneStatus(s.manual.clicks).reached).toBe(true);
+    expect(s.log.at(-1)?.kind).toBe("milestone");
+    expect(s.log.at(-1)?.text).toContain("10-pull snack milestone");
+
+    const beforePenalty = s.manual.lastScrap;
+    s = manualWork(s);
+    expect(s.manual.lastScrap).toBeLessThan(beforePenalty);
   });
 });
 
@@ -2090,6 +2113,10 @@ describe("reimagined QA states", () => {
   it("can boot deterministic title, route-returned, and cycle-2 surfaces", () => {
     expect(applyQaState("title").hasSeenTitle).toBe(false);
     expect(getNextActionTarget(applyQaState("charge-guidance")).targetId).toBe(
+      "route-gear_stair"
+    );
+    expect(canStartRoute(applyQaState("route-ready"), "gear_stair")).toBe(true);
+    expect(getNextActionTarget(applyQaState("route-ready")).targetId).toBe(
       "route-gear_stair"
     );
     expect(getNextActionTarget(applyQaState("hire-ready")).targetId).toBe(

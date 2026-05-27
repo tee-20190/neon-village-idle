@@ -12,6 +12,7 @@ import {
 } from "../sim/engine";
 import { inventoryPressureReport } from "../sim/inventoryPressure";
 import type { GameAction } from "../useGame";
+import { rarityBadgeLabel } from "../display";
 
 interface Props {
   state: GameState;
@@ -76,6 +77,9 @@ export function LoadoutPanel({
             <div className="wta-card-row">
               <span className="wta-card-meta">
                 {bestGear.rarity} {bestGear.kind} - x{bestGear.strength.toFixed(2)} strength
+              </span>
+              <span className={`wta-rarity-badge is-${bestGear.rarity}`}>
+                {rarityBadgeLabel(bestGear.rarity)}
               </span>
               <button
                 className="wta-card-button is-primary-action"
@@ -174,6 +178,9 @@ export function LoadoutPanel({
                   <strong className={`wta-rarity-${eq.rarity}`}>{equipmentLabel(eq)}</strong>
                   <span className="wta-card-meta">
                     {eq.rarity} {eq.kind} - x{eq.strength.toFixed(2)} strength
+                  </span>
+                  <span className={`wta-rarity-badge is-${eq.rarity}`}>
+                    {rarityBadgeLabel(eq.rarity)}
                   </span>
                   {safeCandidateIds.has(eq.id) && (
                     <span className="wta-card-badge is-ready">Safe duplicate</span>
@@ -299,6 +306,9 @@ function Slot({
           <span className="wta-slot-desc">{equipmentDescription(eq)}</span>
           <span className="wta-slot-meta">
             x{eq.strength.toFixed(2)} - {eq.rarity}
+          </span>
+          <span className={`wta-rarity-badge is-${eq.rarity}`}>
+            {rarityBadgeLabel(eq.rarity)}
           </span>
           <button
             className="wta-card-button"

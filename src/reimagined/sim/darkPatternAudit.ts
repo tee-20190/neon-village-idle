@@ -1,4 +1,9 @@
 import { activeRouteAnomaly, attentionPressureAuditRows } from "./activeTexture";
+import { inventoryPressureReport } from "./inventoryPressure";
+import {
+  deriveRouteLaunchNetFlowPreview,
+  hasAuthoredRouteMemoryPrimer
+} from "./playerPanelPhase2";
 import type { GameState } from "./types";
 
 export interface DarkPatternAuditRow {
@@ -12,6 +17,16 @@ export interface DarkPatternAuditRow {
 export function deriveDarkPatternAuditRows(state: GameState): DarkPatternAuditRow[] {
   const anomaly = activeRouteAnomaly(state);
   const pressureRows = attentionPressureAuditRows(state);
+  const routeNetFlow = deriveRouteLaunchNetFlowPreview(
+    state,
+    state.activeRoute?.routeId ?? state.automation.preferredRouteId
+  );
+  const salvage = inventoryPressureReport(state).autoSalvage;
+  const salvageProtected =
+    salvage.protectedLine.includes("equipped") &&
+    salvage.protectedLine.includes("saved frames") &&
+    salvage.protectedLine.includes("first-clear route gear") &&
+    salvage.outputLine.includes("before deleting anything");
   return [
     {
       id: "no_daily_pressure",
@@ -52,6 +67,33 @@ export function deriveDarkPatternAuditRows(state: GameState): DarkPatternAuditRo
       status: "pass",
       detail: "Route rewards, route feed chains, posture deltas, and formula drawers expose their sources.",
       proof: "No chance-based progression table is used for core route, Expedition, or Workshop math."
+    },
+    {
+      id: "route_net_flow_visibility",
+      label: "Route net-flow visibility",
+      status: routeNetFlow?.hasVisibleNetFlow ? "pass" : "blocked",
+      detail: routeNetFlow
+        ? `${routeNetFlow.routeLabel} launch preview includes cost-now, current-rate carry, return payload, and net delta rows.`
+        : "No selected route has a net-flow preview.",
+      proof: "Route launch confirmation and Live Rates share deriveRouteLaunchNetFlowPreview."
+    },
+    {
+      id: "irreversible_state_warning",
+      label: "Irreversible-state warning",
+      status: hasAuthoredRouteMemoryPrimer(state) ? "pass" : "guardrail",
+      detail: hasAuthoredRouteMemoryPrimer(state)
+        ? "A Route Memory primer has been authored for the next-run identity."
+        : "Major Expedition confirmation warns when no Route Memory primer has been authored.",
+      proof: "Ascend confirmation shows reset rows plus route-memory-primer-warning when selectedMemory is empty."
+    },
+    {
+      id: "future_salvage_safety",
+      label: "Future salvage safety",
+      status: salvageProtected ? "pass" : "blocked",
+      detail: salvageProtected
+        ? "Auto-Salvage remains a non-destructive spec with protected gear classes and Collection Archive-first output."
+        : "Auto-Salvage protection copy is missing a protected class or deletion guard.",
+      proof: `${salvage.protectedLine} ${salvage.outputLine}`
     }
   ];
 }

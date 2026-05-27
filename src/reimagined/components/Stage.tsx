@@ -1,13 +1,14 @@
 import { useMemo } from "react";
 import type { CSSProperties } from "react";
 import type { GameState, RigId } from "../sim/types";
-import { formatRewardLine, manualWorkPreview } from "../sim/engine";
+import { manualWorkPreview } from "../sim/engine";
 import { fmt, fmtDuration, fmtRate } from "../format";
 import {
   deriveStageVisualModel,
   type StageVisualPhase,
   type StageVisualModel
 } from "../stageVisualModel";
+import { ROUTE_FAMILY_ORDER, deriveRouteReturnAutopsyRows, routeFamilyToken } from "../display";
 
 interface Props {
   state: GameState;
@@ -15,6 +16,11 @@ interface Props {
   showRouteReturnEvent?: boolean;
   objectiveTargetId?: string;
   highlightTargetId?: string | null;
+  presentationMode?: boolean;
+  machineMemoryVisible?: boolean;
+  machineMemoryProofs?: string[];
+  onDismissMachineMemory?: () => void;
+  onExitPresentation?: () => void;
 }
 
 const ROUTE_X = 344;
@@ -31,9 +37,15 @@ export function Stage({
   onManualWork,
   showRouteReturnEvent = true,
   objectiveTargetId,
-  highlightTargetId
+  highlightTargetId,
+  presentationMode = false,
+  machineMemoryVisible = false,
+  machineMemoryProofs = [],
+  onDismissMachineMemory,
+  onExitPresentation
 }: Props) {
   const model = useMemo(() => deriveStageVisualModel(state), [state]);
+  const effectiveCaptureMode = state.settings.captureMode || presentationMode;
   const showReturnEvent =
     model.phase === "routeReturned" && showRouteReturnEvent;
   const visualPhase = showReturnEvent
@@ -45,7 +57,7 @@ export function Stage({
     80
   );
   const presentationQuiet =
-    state.settings.reducedMotion || state.settings.quietMode || state.settings.captureMode;
+    state.settings.reducedMotion || state.settings.quietMode || effectiveCaptureMode;
   const visualMachineSpeed = presentationQuiet ? Math.min(machineSpeed, 8) : machineSpeed;
   const gearDuration = mapRange(visualMachineSpeed, 0.5, 80, 30, 3);
   const fixerDots = useMemo(() => buildFixerDots(state), [state.fixers, state.t]);
@@ -65,7 +77,7 @@ export function Stage({
 
   return (
     <div
-      className={`wta-stage ${state.settings.reducedMotion ? "reduced-motion" : ""} ${state.settings.quietMode ? "is-quiet" : ""} ${state.settings.captureMode ? "is-capture" : ""}`}
+      className={`wta-stage ${state.settings.reducedMotion ? "reduced-motion" : ""} ${state.settings.quietMode ? "is-quiet" : ""} ${effectiveCaptureMode ? "is-capture" : ""} ${presentationMode ? "is-presentation" : ""}`}
       aria-label="The Works diorama"
       data-state={model.activeRouteLabel ? "route-active" : visualPhase}
       data-phase={visualPhase}
@@ -74,7 +86,8 @@ export function Stage({
       data-gearwell-checklist-complete={model.gearwellChecklistComplete ? "true" : "false"}
       data-gearwell-marks={model.gearwellMarks.length}
       data-quiet-mode={state.settings.quietMode ? "true" : undefined}
-      data-capture-mode={state.settings.captureMode ? "true" : undefined}
+      data-capture-mode={effectiveCaptureMode ? "true" : undefined}
+      data-presentation-mode={presentationMode ? "true" : undefined}
     >
       <svg viewBox="0 0 480 640" preserveAspectRatio="xMidYMid slice">
         <defs>
@@ -172,7 +185,7 @@ export function Stage({
         {showReturnEvent && (
           <>
             <RouteReturnHandoff model={model} />
-            <RouteReturnStamp model={model} />
+            <RouteReturnStamp model={model} state={state} />
           </>
         )}
 
@@ -191,6 +204,33 @@ export function Stage({
           {fmt(state.r.insight, 0)} insight
         </span>
       </div>
+      {machineMemoryVisible && machineMemoryProofs.length > 0 ? (
+        <div className="wta-machine-memory-strip" data-region="machine-remembers">
+          <div>
+            <strong>Machine Remembers</strong>
+            <span>{machineMemoryProofs.slice(0, 3).join(" / ")}</span>
+          </div>
+          <button type="button" onClick={onDismissMachineMemory}>
+            Dismiss
+          </button>
+        </div>
+      ) : null}
+      {presentationMode ? (
+        <div className="wta-presentation-wordmark" data-region="presentation-wordmark">
+          <div>
+            <span>What Turns Above</span>
+            <strong>ROUTE · PROOF · MEMORY</strong>
+          </div>
+          <div className="wta-presentation-hud">
+            <span>Gearwell Window</span>
+            <span>{model.routeMemoryMarks} memory marks</span>
+            <span>{fmt(state.r.charge, 0)} Charge</span>
+          </div>
+          <button type="button" onClick={onExitPresentation}>
+            Exit Presentation
+          </button>
+        </div>
+      ) : null}
       {onManualWork ? (
         <button
           type="button"
@@ -200,8 +240,8 @@ export function Stage({
           onClick={onManualWork}
         >
           <i aria-hidden="true" />
-          <span>Crank</span>
-          <small>+{fmt(manualPreview.scrap, 1)} scrap</small>
+          <span>CRANK</span>
+          <small>+{fmt(manualPreview.scrap, 1)} Scrap</small>
         </button>
       ) : null}
     </div>
@@ -323,6 +363,9 @@ function RouteSpine({
         strokeDasharray={lit ? "none" : "7 12"}
         opacity={lit ? 0.9 : model.routeReady ? 0.46 : 0.24}
       />
+      {model.routeStations.map((station) => (
+        <RouteStationNode key={station.id} station={station} />
+      ))}
       <RouteMemoryMarks model={model} showReturnEvent={showReturnEvent} />
       {model.routeReady && !model.activeRouteLabel && (
         <g className="wta-route-ready-marker">
@@ -361,6 +404,65 @@ function RouteSpine({
         </g>
       )}
       <InsightGlyphs model={model} />
+    </g>
+  );
+}
+
+function RouteStationNode({
+  station
+}: {
+  station: StageVisualModel["routeStations"][number];
+}) {
+  const token = routeFamilyToken(station.family);
+  const isLocked = station.status === "locked";
+  const isLit = station.status === "proven" || station.status === "active" || station.status === "ready";
+  return (
+    <g
+      className={`wta-route-station is-${station.status}`}
+      data-family={station.family}
+      data-status={station.status}
+      transform={`translate(${ROUTE_X + station.xOffset}, ${station.y})`}
+    >
+      <title>
+        {token.label}: {station.label} - {station.returns} proven
+      </title>
+      <line
+        x1={-station.xOffset}
+        y1="0"
+        x2={-station.xOffset * 0.25}
+        y2="0"
+        stroke={token.color}
+        strokeWidth="1"
+        opacity={isLit ? 0.68 : 0.24}
+        strokeDasharray={isLocked ? "3 4" : undefined}
+      />
+      <circle
+        r={station.status === "active" ? 9 : 7}
+        fill={isLit ? "rgba(8, 14, 22, 0.92)" : "rgba(8, 14, 22, 0.58)"}
+        stroke={token.color}
+        strokeWidth={station.status === "active" ? 2.2 : 1.4}
+        strokeDasharray={isLocked ? "3 3" : undefined}
+        opacity={isLocked ? 0.62 : 0.96}
+      />
+      {station.returns > 0 ? (
+        <path
+          d="M -3 0 L 0 -3 L 3 0 L 0 3 Z"
+          fill={token.color}
+          opacity="0.9"
+        />
+      ) : (
+        <circle r="2" fill={isLocked ? "#263447" : token.color} opacity="0.78" />
+      )}
+      <text
+        x={station.xOffset < 0 ? -13 : 13}
+        y="3"
+        textAnchor={station.xOffset < 0 ? "end" : "start"}
+        fill={isLit ? token.color : "#617084"}
+        fontSize="8"
+        letterSpacing="0.4"
+      >
+        {token.shortLabel}
+      </text>
     </g>
   );
 }
@@ -550,6 +652,9 @@ function WorksFloor({
   state: GameState;
   fixerDots: FixerDot[];
 }) {
+  const provenFamilies = ROUTE_FAMILY_ORDER.filter((family) =>
+    model.routeStations.some((station) => station.family === family && station.returns > 0)
+  );
   return (
     <g data-region="works-floor">
       <rect x="0" y="540" width="480" height="100" fill="url(#worksFloor)" />
@@ -609,6 +714,26 @@ function WorksFloor({
       <Refinery model={model} state={state} />
       <RigSockets model={model} />
       <ProjectPlates model={model} />
+      {provenFamilies.length > 0 ? (
+        <g data-region="family-residue-glyphs">
+          {provenFamilies.map((family, index) => {
+            const token = routeFamilyToken(family);
+            const x = 148 + index * 46;
+            return (
+              <g key={family} transform={`translate(${x}, 614)`}>
+                <path
+                  d="M -10 0 L 0 -7 L 10 0 L 0 7 Z"
+                  fill="rgba(8, 12, 20, 0.92)"
+                  stroke={token.color}
+                  strokeWidth="1"
+                  opacity="0.86"
+                />
+                <path d="M -5 0 L 5 0" stroke={token.color} strokeWidth="1" opacity="0.72" />
+              </g>
+            );
+          })}
+        </g>
+      ) : null}
 
       <g data-region="fixer-dots">
         {fixerDots.map((d, index) => (
@@ -1014,11 +1139,14 @@ function ProjectPlateLabel({
   );
 }
 
-function RouteReturnStamp({ model }: { model: StageVisualModel }) {
-  const reward = model.lastReturnReward ? formatRewardLine(model.lastReturnReward) : "haul logged";
-  const found = model.returnHandoffItems.find(
-    (item) => item.kind === "equipment" || item.kind === "rig"
-  );
+function RouteReturnStamp({
+  model,
+  state
+}: {
+  model: StageVisualModel;
+  state: GameState;
+}) {
+  const rows = deriveRouteReturnAutopsyRows(state);
   const returnStatus = model.returnFirstClear
     ? "FIRST CLEAR"
     : `CLEAR ${Math.max(1, model.returnCompletedCount)}`;
@@ -1033,15 +1161,16 @@ function RouteReturnStamp({ model }: { model: StageVisualModel }) {
       <text x="14" y="-28" fontFamily="Inter, sans-serif" fontSize="8" fill="#84f7d5" letterSpacing="1">
         {returnStatus}
       </text>
-      <text x="-76" y="-4" fontFamily="Inter, sans-serif" fontSize="11" fill="#f2f7fb">
-        {trimText(model.lastReturnLabel ?? "Crew returned", 22)}
-      </text>
-      <text x="-76" y="20" fontFamily="Inter, sans-serif" fontSize="8.5" fill="#b7cad8">
-        {trimText(reward, 33)}
-      </text>
-      <text x="-76" y="40" fontFamily="Inter, sans-serif" fontSize="8" fill="#84f7d5">
-        {found ? trimText(`Recovered ${found.label}`, 30) : "Handoff logged at the Works"}
-      </text>
+      {(rows ?? []).map((row, index) => (
+        <g key={row.title} transform={`translate(-76, ${-4 + index * 21})`}>
+          <text fontFamily="Inter, sans-serif" fontSize="6.8" fill="#ffca7a" letterSpacing="0.8">
+            {row.title}
+          </text>
+          <text y="10" fontFamily="Inter, sans-serif" fontSize="8" fill={index === 0 ? "#f2f7fb" : "#b7cad8"}>
+            {trimText(row.lines[0] ?? "Filed in the Works Ledger", 36)}
+          </text>
+        </g>
+      ))}
       <circle cx="66" cy="25" r="18" fill="none" stroke="#ffca7a" strokeWidth="2" opacity="0.75" />
       <circle cx="66" cy="25" r="12" fill="none" stroke="#ffca7a" strokeWidth="0.8" opacity="0.52" />
       <path d="M 56 25 H 76 M 66 15 V 35" stroke="#ffca7a" strokeWidth="1.4" opacity="0.75" />

@@ -2,6 +2,7 @@ import type { GameState, ResourceId } from "../sim/types";
 import type { RouteReturnSummary } from "../sim/types";
 import { fmt, fmtRate } from "../format";
 import { formatRewardLine } from "../sim/engine";
+import { resourceLabel } from "../display";
 
 interface Props {
   state: GameState;
@@ -44,7 +45,9 @@ export function ResourceBar({
         ))}
         {drawerResources.length > 0 && (
           <details className="wta-resource-drawer">
-            <summary>Resources</summary>
+            <summary aria-label={`${drawerResources.length} hidden ledger resources`}>
+              Ledger <span aria-hidden="true">▾{drawerResources.length}</span>
+            </summary>
             <div className="wta-resource-drawer-list">
               {drawerResources.map((resource) => (
                 <Resource key={resource.id} {...resource} compact />
@@ -147,27 +150,28 @@ interface ResourceView {
 
 function visibleResources(state: GameState): ResourceView[] {
   const context = contextResourcesForPanel(state);
-  const seenRoutes = state.r.height > 0 || state.r.insight > 0 || state.lifetime.routes > 0;
-  const unlocked: ResourceView[] = [
-    resourceView(state, "scrap", "Scrap", "is-scrap", "primary"),
-    ...(state.lifetime.power > 0 || state.r.power > 0 || state.r.scrap >= 20
-      ? [resourceView(state, "power", "Power", "is-power", "primary")]
-      : []),
-    ...(state.r.light > 0 || state.r.power >= 20 || context.has("light")
-      ? [resourceView(state, "light", "Light", "is-light", context.has("light") ? "primary" : "context")]
-      : []),
-    ...(state.r.charge > 0 || state.r.light >= 30 || context.has("charge")
-      ? [resourceView(state, "charge", "Charge", "is-charge", context.has("charge") ? "primary" : "context")]
-      : []),
-    ...(seenRoutes || context.has("height")
-      ? [resourceView(state, "height", "Height", "is-height", context.has("height") ? "primary" : "context", 0)]
-      : []),
-    ...(seenRoutes || context.has("insight")
-      ? [resourceView(state, "insight", "Insight", "is-insight", context.has("insight") ? "primary" : "context", 0)]
-      : []),
-    ...(state.r.cogs > 0 || state.ascension.count > 0
-      ? [resourceView(state, "cogs", "Cogs", "is-cogs", context.has("cogs") ? "primary" : "context", 0)]
-      : []),
+  const resources: ResourceId[] = [
+    "scrap",
+    "power",
+    "light",
+    "charge",
+    "height",
+    "insight",
+    "cogs"
+  ];
+  const unlocked: ResourceView[] = resources
+    .filter((id) => id === "scrap" || shouldShowResourceRow(state, id, context))
+    .map((id) =>
+      resourceView(
+        state,
+        id,
+        resourceLabel(id),
+        `is-${id}`,
+        shouldPromoteResource(state, id, context) ? "primary" : "drawer",
+        id === "height" || id === "insight" || id === "cogs" ? 0 : 1
+      )
+    )
+    .concat(
     ...(state.ascension.turns > 0
       ? [
           {
@@ -176,22 +180,78 @@ function visibleResources(state: GameState): ResourceView[] {
             label: "Turns",
             val: String(state.ascension.turns),
             delta: "",
-            tier: (state.activePanel === "ascend" || state.activePanel === "stats"
+            tier: (state.activePanel === "ascend" && primaryResourceCount(state, context) < 3
               ? "primary"
               : "drawer") as ResourceTier
           }
         ]
       : [])
-  ];
+    );
 
   const primary = unlocked.filter((resource) => resource.tier === "primary");
-  if (primary.length <= 5) return unlocked;
+  if (primary.length <= 3) return unlocked;
   let primaryCount = 0;
   return unlocked.map((resource) => {
     if (resource.tier !== "primary") return resource;
     primaryCount += 1;
-    return primaryCount <= 5 ? resource : { ...resource, tier: "context" };
+    return primaryCount <= 3 ? resource : { ...resource, tier: "drawer" };
   });
+}
+
+function shouldShowResourceRow(
+  state: GameState,
+  id: ResourceId,
+  context: Set<ResourceId>
+): boolean {
+  if (resourceHasBeenEarned(state, id)) return true;
+  if (!context.has(id)) return false;
+  switch (id) {
+    case "light":
+      return state.r.power >= 30 || state.refinery.power_to_light?.enabled === true;
+    case "charge":
+      return state.r.light >= 50 || state.charging;
+    case "height":
+    case "insight":
+      return state.lifetime.routes > 0 || state.activePanel === "routes";
+    case "cogs":
+      return state.ascension.count > 0 || state.activePanel === "ascend";
+    case "power":
+      return state.lifetime.power > 0 || state.r.power > 0 || state.rates.power > 0;
+    case "scrap":
+      return true;
+  }
+}
+
+function shouldPromoteResource(
+  state: GameState,
+  id: ResourceId,
+  context: Set<ResourceId>
+): boolean {
+  if (id === "scrap") return true;
+  if (id === "power") return resourceHasBeenEarned(state, id);
+  if (!context.has(id)) return false;
+  return resourceHasBeenEarned(state, id);
+}
+
+function primaryResourceCount(state: GameState, context: Set<ResourceId>): number {
+  return (["scrap", "power", "light", "charge", "height", "insight", "cogs"] as ResourceId[])
+    .filter((id) => id === "scrap" || shouldShowResourceRow(state, id, context))
+    .filter((id) => {
+      if (id === "scrap") return true;
+      if (id === "power") return resourceHasBeenEarned(state, id);
+      return context.has(id) && resourceHasBeenEarned(state, id);
+    }).length;
+}
+
+function resourceHasBeenEarned(state: GameState, id: ResourceId): boolean {
+  if (state.r[id] > 0) return true;
+  if (id === "scrap" || id === "power" || id === "height" || id === "insight") {
+    return state.lifetime[id] > 0;
+  }
+  if (id === "light") return state.rates.light > 0;
+  if (id === "charge") return state.rates.charge > 0 || state.chargeRate > 0;
+  if (id === "cogs") return state.ascension.count > 0;
+  return false;
 }
 
 function contextResourcesForPanel(state: GameState): Set<ResourceId> {

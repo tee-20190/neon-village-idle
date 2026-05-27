@@ -171,7 +171,7 @@ export const WORKS_GLOSSARY: WorksGlossaryEntry[] = [
   },
   {
     term: "Audio hook",
-    definition: "A cue key for route-return, project-completion, or Major Expedition sound design; hooks exist before final audio assets are claimed.",
+    definition: "A procedural cue key for manual crank, route-return, project-completion, or Major Expedition feedback; no final audio assets are claimed.",
     surface: "Stats, Settings"
   },
   {

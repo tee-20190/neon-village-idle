@@ -10,79 +10,101 @@ interface Props {
 const TABS: {
   id: GameState["activePanel"];
   label: string;
+  shortLabel: string;
   group: "core" | "progression" | "systems" | "meta";
   unlock: (s: GameState) => boolean;
-  hideWhenLocked?: boolean;
+  unlockReason: string;
 }[] = [
   {
     id: "works",
     label: "The Works",
+    shortLabel: "Works",
     group: "core",
-    unlock: () => true
+    unlock: () => true,
+    unlockReason: ""
   },
   {
     id: "routes",
     label: "Routes",
+    shortLabel: "Rtes",
     group: "core",
-    unlock: (s) => s.r.power >= 4 || s.r.height > 0 || s.lifetime.routes > 0
+    unlock: (s) => s.r.power >= 4 || s.r.height > 0 || s.lifetime.routes > 0,
+    unlockReason: "Reach 4 Power or return a route."
   },
   {
     id: "workbench",
     label: "Workbench",
+    shortLabel: "Bench",
     group: "systems",
     unlock: (s) => Boolean(s.activeRoute) || s.lifetime.routes > 0,
-    hideWhenLocked: true
+    unlockReason: "Launch or return any route."
   },
   {
     id: "refinery",
     label: "Refinery",
+    shortLabel: "Ref",
     group: "core",
     unlock: isRefineryTabUnlocked,
-    hideWhenLocked: true
+    unlockReason: "Return a route or enable a refinery line."
   },
   {
     id: "workshop",
     label: "Workshop",
+    shortLabel: "Shop",
     group: "progression",
     unlock: isWorkshopTabUnlocked,
-    hideWhenLocked: true
+    unlockReason: "File route Height or Insight proof."
   },
   {
     id: "light",
     label: "Light",
+    shortLabel: "Light",
     group: "systems",
     unlock: (s) => s.r.light > 0 || s.r.power >= 30,
-    hideWhenLocked: true
+    unlockReason: "Bank Light or reach 30 Power."
   },
   {
     id: "loadout",
     label: "Loadout",
+    shortLabel: "Gear",
     group: "progression",
     unlock: (s) => s.inventory.length > 0 || s.fixers.some((f) => f.loadout.tool || f.loadout.mod || f.loadout.token),
-    hideWhenLocked: true
+    unlockReason: "Find gear or equip a kit."
   },
   {
     id: "charge",
     label: "Charge",
+    shortLabel: "Chg",
     group: "systems",
     unlock: (s) => s.r.charge > 0 || s.r.light >= 50,
-    hideWhenLocked: true
+    unlockReason: "Bank Charge or reach 50 Light."
   },
   {
     id: "ascend",
     label: "Ascend",
+    shortLabel: "Exp",
     group: "progression",
     unlock: (s) => s.r.charge >= 100 || s.ascension.count > 0,
-    hideWhenLocked: true
+    unlockReason: "Bank 100 Charge to preview the climb."
   },
   {
     id: "stats",
     label: "Stats",
+    shortLabel: "Stats",
     group: "meta",
-    unlock: (s) => s.lifetime.timePlayedMs > 30_000 || s.lifetime.routes > 0,
-    hideWhenLocked: true
+    unlock: () => true,
+    unlockReason: ""
   }
 ];
+
+export interface TabViewState {
+  id: GameState["activePanel"];
+  label: string;
+  shortLabel: string;
+  group: (typeof TABS)[number]["group"];
+  unlocked: boolean;
+  unlockReason: string;
+}
 
 const TAB_GROUPS: {
   id: (typeof TABS)[number]["group"];
@@ -111,21 +133,30 @@ export function isRefineryTabUnlocked(state: GameState): boolean {
   );
 }
 
+export function deriveTabViewStates(state: GameState): TabViewState[] {
+  return TABS.map((tab) => ({
+    id: tab.id,
+    label: tab.label,
+    shortLabel: tab.shortLabel,
+    group: tab.group,
+    unlocked: tab.unlock(state),
+    unlockReason: tab.unlockReason
+  }));
+}
+
 export function Tabs({ state, onSelect, objective }: Props) {
+  const cueTabId = firstCueTabId(state, objective);
+  const tabStates = deriveTabViewStates(state);
   return (
     <div className="wta-tabs" role="tablist">
       {TAB_GROUPS.map((group) => {
-        const tabs = TABS.filter((tab) => tab.group === group.id).filter((tab) => {
-          const unlocked = tab.unlock(state);
-          return unlocked || !tab.hideWhenLocked;
-        });
+        const tabs = tabStates.filter((tab) => tab.group === group.id);
         if (tabs.length === 0) return null;
         return (
           <div key={group.id} className="wta-tab-group" data-group={group.id}>
             <span className="wta-tab-group-label">{group.label}</span>
             <div className="wta-tab-group-buttons">
               {tabs.map((tab) => {
-                const unlocked = tab.unlock(state);
                 const isActive = state.activePanel === tab.id;
                 const isObjective = objective ? objective.panel === tab.id : false;
                 const isLoudObjective =
@@ -133,18 +164,32 @@ export function Tabs({ state, onSelect, objective }: Props) {
                     ? objective.priority !== "wait" && objective.tone !== "normal"
                     : false;
                 const cue = getPanelReadinessCue(state, tab.id, objective);
-                const showCue = unlocked && !isActive && cue.status !== "none";
+                const showCue =
+                  tab.unlocked && !isActive && cue.status !== "none" && tab.id === cueTabId;
                 return (
                   <button
                     key={tab.id}
                     role="tab"
                     aria-selected={isActive}
-                    title={cue.status === "none" ? undefined : cue.label}
-                    className={`${isActive ? "is-active" : ""} ${unlocked ? "" : "is-locked"} ${isLoudObjective ? "is-objective-tab" : ""} ${showCue ? `is-cue-${cue.status}` : ""}`}
-                    disabled={!unlocked}
-                    onClick={() => unlocked && onSelect(tab.id)}
+                    aria-label={tab.label}
+                    title={
+                      tab.unlocked
+                        ? cue.status === "none" ? undefined : cue.label
+                        : tab.unlockReason
+                    }
+                    className={`${isActive ? "is-active" : ""} ${tab.unlocked ? "" : "is-locked"} ${isLoudObjective ? "is-objective-tab" : ""} ${showCue ? `is-cue-${cue.status}` : ""}`}
+                    disabled={!tab.unlocked}
+                    onClick={() => tab.unlocked && onSelect(tab.id)}
                   >
-                    {tab.label}
+                    <span className="wta-tab-label-full">{tab.label}</span>
+                    <span className="wta-tab-label-short" aria-hidden="true">
+                      {tab.shortLabel}
+                    </span>
+                    {!tab.unlocked ? (
+                      <span className="wta-tab-unlock" aria-hidden="true">
+                        {tab.unlockReason}
+                      </span>
+                    ) : null}
                     {showCue && cue.badge ? (
                       <span className="wta-tab-badge" aria-hidden="true" title={cue.payoff ?? cue.label}>
                         {cue.badge}
@@ -159,4 +204,24 @@ export function Tabs({ state, onSelect, objective }: Props) {
       })}
     </div>
   );
+}
+
+function firstCueTabId(
+  state: GameState,
+  objective: NextActionTarget | undefined
+): GameState["activePanel"] | null {
+  const objectiveTab = objective?.panel;
+  if (
+    objectiveTab &&
+    state.activePanel !== objectiveTab &&
+    TABS.some((tab) => tab.id === objectiveTab && tab.unlock(state))
+  ) {
+    return objectiveTab;
+  }
+  for (const tab of TABS) {
+    if (state.activePanel === tab.id || !tab.unlock(state)) continue;
+    const cue = getPanelReadinessCue(state, tab.id, objective);
+    if (cue.status !== "none") return tab.id;
+  }
+  return null;
 }

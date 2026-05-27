@@ -1,11 +1,13 @@
 import type { NextActionTarget } from "../sim/engine";
+import { formatObjectiveDisplayText } from "../display";
 
 interface Props {
   objective: NextActionTarget;
   onAction: () => void;
+  actionLabel?: string;
 }
 
-export function NextActionBar({ objective, onAction }: Props) {
+export function NextActionBar({ objective, onAction, actionLabel = "Show me" }: Props) {
   return (
     <button
       type="button"
@@ -15,8 +17,8 @@ export function NextActionBar({ objective, onAction }: Props) {
       onClick={onAction}
     >
       <span className="wta-nextaction-kicker">Next action</span>
-      <strong className="wta-nextaction-text">{objective.text}</strong>
-      <span className="wta-nextaction-cta">{objective.cta}</span>
+      <strong className="wta-nextaction-text">{formatObjectiveDisplayText(objective.text)}</strong>
+      <span className="wta-nextaction-cta">{actionLabel}</span>
     </button>
   );
 }

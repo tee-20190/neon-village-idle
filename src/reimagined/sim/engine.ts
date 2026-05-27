@@ -604,10 +604,34 @@ export interface ManualWorkPreview {
   power: number;
   streak: number;
   cadenceMult: number;
+  gracePullsRemaining: number;
+  snackMilestoneRemaining: number;
 }
 
 const CRANK_RECOVERY_MS = 700;
 const CRANK_FRANTIC_MULT = 0.35;
+export const CRANK_GRACE_PULLS = 10;
+export const CRANK_SNACK_MILESTONE_PULLS = 10;
+
+export function crankSnackMilestoneStatus(clicks: number): {
+  reached: boolean;
+  remaining: number;
+  label: string;
+} {
+  const remaining = Math.max(0, CRANK_SNACK_MILESTONE_PULLS - clicks);
+  return {
+    reached: remaining === 0,
+    remaining,
+    label:
+      remaining === 0
+        ? "10-pull snack milestone filed."
+        : `${remaining} pull${remaining === 1 ? "" : "s"} to the 10-pull snack milestone.`
+  };
+}
+
+export function isCrankSnackMilestonePull(clicks: number): boolean {
+  return clicks === CRANK_SNACK_MILESTONE_PULLS;
+}
 
 export function manualWorkPreview(state: GameState): ManualWorkPreview {
   const fixer =
@@ -623,7 +647,9 @@ export function manualWorkPreview(state: GameState): ManualWorkPreview {
   const turnsBonus = state.ascension.turns * 0.04;
   const streak = Math.max(1, state.manual.streak || 1);
   const streakMult = 1 + Math.min(streak - 1, 24) * 0.025;
+  const gracePullsRemaining = Math.max(0, CRANK_GRACE_PULLS - state.manual.clicks);
   const cadenceMult =
+    gracePullsRemaining <= 0 &&
     state.t - state.manual.lastClickAt < CRANK_RECOVERY_MS
       ? CRANK_FRANTIC_MULT
       : 1;
@@ -640,15 +666,24 @@ export function manualWorkPreview(state: GameState): ManualWorkPreview {
       streakMult *
       cadenceMult
     : 0;
-  return { scrap, power, streak, cadenceMult };
+  return {
+    scrap,
+    power,
+    streak,
+    cadenceMult,
+    gracePullsRemaining,
+    snackMilestoneRemaining: crankSnackMilestoneStatus(state.manual.clicks).remaining
+  };
 }
 
 export function manualWork(state: GameState): GameState {
   if (isManualCrankDisabledByCondition(state)) return state;
   const msSinceClick = state.t - state.manual.lastClickAt;
-  const frantic = msSinceClick < CRANK_RECOVERY_MS;
+  const nextClicks = state.manual.clicks + 1;
+  const frantic =
+    state.manual.clicks >= CRANK_GRACE_PULLS && msSinceClick < CRANK_RECOVERY_MS;
   const streak =
-    !frantic && msSinceClick <= 1_500
+     !frantic && msSinceClick <= 1_500
       ? Math.min(25, state.manual.streak + 1)
       : frantic
         ? Math.max(1, state.manual.streak)
@@ -658,7 +693,6 @@ export function manualWork(state: GameState): GameState {
     manual: { ...state.manual, streak }
   };
   const preview = manualWorkPreview(workingState);
-  const nextClicks = state.manual.clicks + 1;
   const next: GameState = {
     ...state,
     r: {
@@ -680,6 +714,13 @@ export function manualWork(state: GameState): GameState {
     }
   };
   const prompted = updatePrompts(next);
+  if (isCrankSnackMilestonePull(nextClicks)) {
+    return appendLog(
+      prompted,
+      "milestone",
+      "10-pull snack milestone filed. The Works is awake enough to leave and return."
+    );
+  }
   if (nextClicks === 1 || nextClicks % 25 === 0) {
     return appendLog(
       prompted,
@@ -3802,6 +3843,31 @@ export function applyQaState(id: string): GameState {
       completedRoutes: { sump_dive: 1 },
       projects: { ...base.projects, pumphouse_clock: true },
       activePanel: "works",
+      firstPrompts: { ...base.firstPrompts, routes: true }
+    };
+  }
+
+  if (id === "route-ready") {
+    return {
+      ...base,
+      r: {
+        ...base.r,
+        scrap: 120,
+        power: 26,
+        height: 12,
+        insight: 2,
+        charge: 1
+      },
+      lifetime: {
+        ...base.lifetime,
+        height: 12,
+        insight: 2,
+        routes: 1
+      },
+      completedRoutes: { sump_dive: 1 },
+      projects: { ...base.projects, pumphouse_clock: true },
+      inventory: [],
+      activePanel: "routes",
       firstPrompts: { ...base.firstPrompts, routes: true }
     };
   }

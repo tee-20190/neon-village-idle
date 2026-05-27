@@ -16,17 +16,24 @@ interface Props {
   onClose: () => void;
   dispatch: (action: GameAction) => void;
   onHardReset: () => void;
+  stageView?: StageViewMode;
+  onStageViewChange?: (mode: StageViewMode) => void;
 }
+
+type StageViewMode = "play" | "capture" | "presentation";
 
 export function SettingsMenu({
   state,
   open,
   onClose,
   dispatch,
-  onHardReset
+  onHardReset,
+  stageView,
+  onStageViewChange
 }: Props) {
   const [copyStatus, setCopyStatus] = useState<string | null>(null);
   const exportBundle = useMemo(() => buildSaveExportBundle(state), [state]);
+  const activeStageView: StageViewMode = stageView ?? (state.settings.captureMode ? "capture" : "play");
 
   if (!open) return null;
 
@@ -50,6 +57,19 @@ export function SettingsMenu({
     anchor.click();
     URL.revokeObjectURL(href);
     setCopyStatus("Backup file prepared with checksum.");
+  };
+
+  const changeStageView = (mode: StageViewMode) => {
+    if (onStageViewChange) {
+      onStageViewChange(mode);
+      return;
+    }
+    if (mode === "capture" && !state.settings.captureMode) {
+      dispatch((s) => toggleCaptureMode(s));
+    }
+    if (mode === "play" && state.settings.captureMode) {
+      dispatch((s) => toggleCaptureMode(s));
+    }
   };
 
   return (
@@ -93,19 +113,27 @@ export function SettingsMenu({
             {state.settings.quietMode ? "ON" : "OFF"}
           </button>
         </div>
-        <div className="wta-settings-row">
+        <div className="wta-settings-row is-stage-view">
           <div>
-            <span>Capture mode</span>
+            <span>Stage view</span>
+            <div className="wta-settings-meta">Capture mode</div>
             <div className="wta-settings-meta">
-              Stabilizes presentation for screenshots without changing the sim.
+              Capture mode stabilizes screenshots; Presentation adds a Gearwell wordmark without changing the sim.
             </div>
           </div>
-          <button
-            className={`wta-toggle ${state.settings.captureMode ? "is-on" : ""}`}
-            onClick={() => dispatch((s) => toggleCaptureMode(s))}
-          >
-            {state.settings.captureMode ? "ON" : "OFF"}
-          </button>
+          <div className="wta-segmented" role="group" aria-label="Stage view">
+            {(["play", "capture", "presentation"] as const).map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                className={activeStageView === mode ? "is-on" : ""}
+                aria-pressed={activeStageView === mode}
+                onClick={() => changeStageView(mode)}
+              >
+                {mode === "play" ? "Play" : mode === "capture" ? "Capture" : "Presentation"}
+              </button>
+            ))}
+          </div>
         </div>
         <div className="wta-settings-row">
           <span>Panel density</span>

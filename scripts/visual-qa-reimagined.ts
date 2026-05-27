@@ -216,7 +216,7 @@ const STATES: readonly StateSpec[] = [
     id: "combined-post-ascension",
     label: "Combined prototype post-ascension memory",
     query: { qaState: "post-ascension" },
-    waitForSelector: '.wta-stage[data-phase="cycleMemory"]'
+    waitForSelector: '[data-region="machine-remembers"]'
   },
   {
     id: "combined-closed-beta-readiness",
@@ -235,6 +235,12 @@ const STATES: readonly StateSpec[] = [
     label: "Combined prototype capture mode",
     query: { qaState: "capture-mode" },
     waitForSelector: '[data-capture-mode="true"]'
+  },
+  {
+    id: "combined-presentation-stage",
+    label: "Combined prototype presentation stage",
+    query: { qaState: "capture-mode", stageView: "presentation" },
+    waitForSelector: '[data-presentation-mode="true"]'
   },
   {
     id: "combined-reduced-motion",

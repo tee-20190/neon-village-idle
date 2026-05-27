@@ -86,7 +86,7 @@ describe("Works posture UI", () => {
     expect(screen.getByText("Save/export trust")).toBeTruthy();
     expect(screen.getByRole("heading", { name: /Progression Museum/ })).toBeTruthy();
     expect(screen.getByText("Audio identity hooks")).toBeTruthy();
-    expect(screen.getAllByText(/Hook only/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Procedural Web Audio bridge/).length).toBeGreaterThan(0);
     expect(screen.getAllByText("The Works Ledger").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Certified route return").length).toBeGreaterThan(0);
     expect(screen.getByText("Terms used by the Ledger")).toBeTruthy();

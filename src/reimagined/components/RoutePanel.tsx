@@ -1,3 +1,4 @@
+import { useState, type CSSProperties } from "react";
 import { ROUTE_DIRECTIVES, ROUTE_DIRECTIVE_ORDER, ROUTES, ROUTE_ORDER } from "../sim/content";
 import type {
   GameState,
@@ -37,6 +38,14 @@ import {
   type RouteForecast,
   type RouteTopology
 } from "../sim/diagnostics";
+import {
+  ROUTE_FAMILY_ORDER,
+  deriveRouteFamilyMemoryLine,
+  deriveRouteReturnAutopsyRows,
+  projectLabel,
+  resourceLabel,
+  routeFamilyToken
+} from "../display";
 import { WORKS_POSTURES } from "../sim/worksPosture";
 import { formatRouteFeedEffect, formatRouteFeedPotential } from "../sim/routeFeeds";
 import { effectiveRouteCost, routeCostReducerBreakdown } from "../sim/infrastructure";
@@ -54,6 +63,10 @@ import {
   clearActiveRouteCondition,
   routeConditionRows
 } from "../sim/routeConditions";
+import {
+  deriveRouteLaunchNetFlowPreview,
+  type RouteLaunchNetFlowPreview
+} from "../sim/playerPanelPhase2";
 
 interface Props {
   state: GameState;
@@ -72,12 +85,25 @@ export function RoutePanel({
   const routeIds = ROUTE_ORDER.filter(
     (id) => !isRouteCardPruned(state, id, objectiveTargetId ?? null)
   );
+  const routeGroups = groupRouteIdsByFamily(routeIds);
   const filedRouteIds = ROUTE_ORDER.filter((id) =>
     isRouteCardPruned(state, id, objectiveTargetId ?? null)
   );
   const automationRows = deriveAutomationComposerRows(state);
   const conditionRows = routeConditionRows(state);
   const routeLoop = getRouteLoopDecision(state);
+  const [pendingRouteId, setPendingRouteId] = useState<string | null>(null);
+  const pendingRoutePreview = pendingRouteId
+    ? deriveRouteLaunchNetFlowPreview(state, pendingRouteId)
+    : null;
+  const confirmRouteLaunch = () => {
+    if (!pendingRouteId || !canStartRoute(state, pendingRouteId)) {
+      setPendingRouteId(null);
+      return;
+    }
+    dispatch((s) => startRoute(s, pendingRouteId));
+    setPendingRouteId(null);
+  };
 
   return (
     <div className="wta-panel-body">
@@ -108,20 +134,21 @@ export function RoutePanel({
             highlightTargetId={highlightTargetId}
           />
         ) : null}
-        <div className="wta-card-grid" data-region="active-route-choices">
-          {routeIds.map((id) => (
-            <RouteCard
-              key={id}
-              route={ROUTES[id]}
+        <div className="wta-route-family-groups" data-region="active-route-choices">
+          {routeGroups.map(({ family, ids }) => (
+            <RouteFamilyGroup
+              key={family}
+              family={family}
+              routeIds={ids}
               state={state}
               objectiveTargetId={objectiveTargetId}
               highlightTargetId={highlightTargetId}
-              onStart={() => dispatch((s) => startRoute(s, id))}
-              onSetDirective={(directiveId) =>
+              onStartRoute={(id) => setPendingRouteId(id)}
+              onSetDirective={(id, directiveId) =>
                 dispatch((s) => setRouteDirective(s, id, directiveId))
               }
-              onSaveKit={() => dispatch((s) => saveRouteLoadoutMemory(s, id))}
-              onApplyKit={() => dispatch((s) => applyRouteLoadoutMemory(s, id))}
+              onSaveKit={(id) => dispatch((s) => saveRouteLoadoutMemory(s, id))}
+              onApplyKit={(id) => dispatch((s) => applyRouteLoadoutMemory(s, id))}
             />
           ))}
         </div>
@@ -134,7 +161,7 @@ export function RoutePanel({
                   key={id}
                   route={ROUTES[id]}
                   state={state}
-                  onStart={() => dispatch((s) => startRoute(s, id))}
+                  onStart={() => setPendingRouteId(id)}
                 />
               ))}
             </div>
@@ -277,9 +304,75 @@ export function RoutePanel({
               </span>
             ))}
           </div>
-        </details>
-      </section>
+          </details>
+        </section>
+        {pendingRoutePreview ? (
+          <RouteLaunchConfirm
+            preview={pendingRoutePreview}
+            onCancel={() => setPendingRouteId(null)}
+            onConfirm={confirmRouteLaunch}
+          />
+        ) : null}
     </div>
+  );
+}
+
+function RouteFamilyGroup({
+  family,
+  routeIds,
+  state,
+  objectiveTargetId,
+  highlightTargetId,
+  onStartRoute,
+  onSetDirective,
+  onSaveKit,
+  onApplyKit
+}: {
+  family: RouteDef["family"];
+  routeIds: string[];
+  state: GameState;
+  objectiveTargetId?: string;
+  highlightTargetId?: string | null;
+  onStartRoute: (id: string) => void;
+  onSetDirective: (id: string, directiveId: RouteDirectiveId) => void;
+  onSaveKit: (id: string) => void;
+  onApplyKit: (id: string) => void;
+}) {
+  const token = routeFamilyToken(family);
+  const returns = routeIds.reduce(
+    (total, id) => total + (state.completedRoutes[id] ?? 0),
+    0
+  );
+  const style = familyVars(family);
+
+  return (
+    <section className="wta-route-family-group" data-family={family} style={style}>
+      <header className="wta-route-family-head">
+        <span className="wta-route-family-stripe" aria-hidden="true" />
+        <div>
+          <h3>
+            {token.label.toUpperCase()} - proven {returns}x
+          </h3>
+          <p>{token.feedLine}</p>
+          <small>{deriveRouteFamilyMemoryLine(state, family)}</small>
+        </div>
+      </header>
+      <div className="wta-route-family-rail">
+        {routeIds.map((id) => (
+          <RouteCard
+            key={id}
+            route={ROUTES[id]}
+            state={state}
+            objectiveTargetId={objectiveTargetId}
+            highlightTargetId={highlightTargetId}
+            onStart={() => onStartRoute(id)}
+            onSetDirective={(directiveId) => onSetDirective(id, directiveId)}
+            onSaveKit={() => onSaveKit(id)}
+            onApplyKit={() => onApplyKit(id)}
+          />
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -296,7 +389,7 @@ function LastRouteReturn({
 }) {
   const summary = state.lastRouteReturn;
   if (!summary) return null;
-  const autopsy = getRouteReturnAutopsy(state);
+  const rows = deriveRouteReturnAutopsyRows(state);
   const targetId = "route-return";
   return (
     <div
@@ -315,90 +408,23 @@ function LastRouteReturn({
           {summary.firstClear ? "First clear" : `${summary.completedCount} returns`}
         </span>
       </div>
-      <div className="wta-reward-grid">
-        {Object.entries(summary.reward)
-          .filter(([, amount]) => (amount ?? 0) > 0)
-          .map(([resource, amount]) => (
-            <span key={resource} className={`wta-reward-chip is-${resource}`}>
-              <strong>+{fmt(amount ?? 0, 0)}</strong>
-              {resource}
-            </span>
+      <div className="wta-card-meta">Return autopsy</div>
+      {rows ? (
+        <div className="wta-return-autopsy-rows" aria-label="Route return autopsy">
+          {rows.map((row) => (
+            <div key={row.title} className="wta-return-autopsy-row">
+              <strong>{row.title}</strong>
+              <ul>
+                {row.lines.map((line) => (
+                  <li key={line}>
+                    <AutopsyLine line={line} />
+                  </li>
+                ))}
+              </ul>
+            </div>
           ))}
-      </div>
-      {autopsy && (
-        <div className="wta-autopsy">
-          <div className="wta-autopsy-head">
-            <strong>Return autopsy</strong>
-            <span>Main source: {autopsy.mainSource}</span>
-          </div>
-          <div className="wta-autopsy-grid">
-            {autopsy.contributions.map((item) => (
-              <span key={item.label}>
-                <strong>{item.label}</strong>
-                {item.detail}
-              </span>
-            ))}
-          </div>
-          <div className="wta-card-meta">Bottleneck: {autopsy.bottleneck}</div>
-          <div className="wta-card-meta">Next threshold: {autopsy.nextThreshold}</div>
-        </div>
-      )}
-      {summary.calibration && (
-        <div className="wta-calibration-return">
-          <strong>{summary.calibration.gradeLabel}</strong>
-          <span>
-            Workbench tuning: +{Math.round(summary.calibration.speedBoost * 100)}% route speed.
-          </span>
-          <span>
-            Quality +{Math.round(summary.calibration.qualityBoost * 100)}% / Choice +{Math.round(summary.calibration.choiceBoost * 100)}% / Stability +{Math.round(summary.calibration.stabilityBoost * 100)}%.
-          </span>
-          {summary.calibration.previewText ? (
-            <span>{summary.calibration.previewText}</span>
-          ) : null}
-        </div>
-      )}
-      <div className="wta-route-directive-return">
-        <strong>Directive: {summary.directive.label}</strong>
-        <span>{summary.directive.returnText}</span>
-        <span>{summary.directive.effectText}</span>
-      </div>
-      {summary.worksPosture ? (
-        <div className="wta-route-directive-return">
-          <strong>Works posture: {summary.worksPosture.label}</strong>
-          <span>{summary.worksPosture.effectText}</span>
-          <span>{summary.worksPosture.sourceMetric}</span>
-          <span>Informational only; this return does not create a tab badge by itself.</span>
         </div>
       ) : null}
-      {summary.readiness ? (
-        <div className="wta-route-directive-return">
-          <strong>Readiness stack</strong>
-          <span>
-            {summary.readiness.familyLabel}: {summary.readiness.total}/{summary.readiness.cap}
-          </span>
-          <span>{summary.readiness.effectText}</span>
-          <span>{summary.readiness.useRule}</span>
-        </div>
-      ) : null}
-      {summary.feedChains.length > 0 ? (
-        <div className="wta-route-feed-return">
-          <strong>Feed chain</strong>
-          {summary.feedChains.map((feed) => (
-            <span key={feed.id}>{formatRouteFeedEffect(feed)}</span>
-          ))}
-          <span>No tab or Next Action fires just because this capped feed exists.</span>
-        </div>
-      ) : null}
-      {(summary.foundEquipmentLabel || summary.foundRigLabel) && (
-        <div className="wta-stack wta-recovered-stack">
-          {summary.foundEquipmentLabel && (
-            <span className="wta-card-meta">New gear recovered: {summary.foundEquipmentLabel}</span>
-          )}
-          {summary.foundRigLabel && (
-            <span className="wta-card-meta">New rig recovered: {summary.foundRigLabel}</span>
-          )}
-        </div>
-      )}
       <div className="wta-card-row">
         <span className="wta-card-desc">Payload landed at The Works. Review it before repeating the route.</span>
         <div className="wta-row">
@@ -433,6 +459,17 @@ function LastRouteReturn({
   );
 }
 
+function AutopsyLine({ line }: { line: string }) {
+  const routeBaselinePrefix = "Route baseline: ";
+  if (!line.startsWith(routeBaselinePrefix)) return <>{line}</>;
+  const detail = line.slice(routeBaselinePrefix.length);
+  return (
+    <>
+      <strong className="wta-autopsy-label">Route baseline</strong>: {detail}
+    </>
+  );
+}
+
 function RouteTopologyStrip({ topology }: { topology: RouteTopology }) {
   return (
     <div className="wta-route-topology" aria-label="Compact Works route topology">
@@ -451,7 +488,7 @@ function RouteTopologyStrip({ topology }: { topology: RouteTopology }) {
             <small>Station: {node.stationContext}</small>
             <small>Next: {node.nextUnlock}</small>
             {node.firstClearProjectHook ? (
-              <small>First-clear hook: {node.firstClearProjectHook}</small>
+              <small>First-clear hook: {projectLabel(node.firstClearProjectHook)}</small>
             ) : null}
           </span>
         ))}
@@ -660,6 +697,18 @@ function RouteCard({
     : canStart
       ? "is-buildable"
       : "is-unaffordable";
+  const token = routeFamilyToken(route.family);
+  const statusLine = !unlocked
+    ? `Locked - ${route.nextUnlockHint}`
+    : canStart
+      ? "Ready at the station rail"
+      : missing.length > 0
+        ? `Waiting on ${missing.map((line) => `${fmt(line.missing, 0)} ${formatRouteResource(line.resource)}`).join(" / ")}`
+        : "Waiting on active route";
+  const threshold = forecast.nextThreshold;
+  const memoryLine = `${token.shortLabel} memory: ${returns} return${
+    returns === 1 ? "" : "s"
+  }; ${threshold.label} ${Math.round(threshold.forecastProgress * 100)}% after run.`;
 
   const triggerStart = () => {
     if (canStart) onStart();
@@ -673,6 +722,8 @@ function RouteCard({
         highlightTargetId,
         `wta-card ${cardClass}`
       )}
+      data-route-family={route.family}
+      style={familyVars(route.family)}
       data-objective-target={targetId}
       role={canStart ? "button" : undefined}
       tabIndex={canStart || objectiveTargetId === targetId ? 0 : undefined}
@@ -692,6 +743,24 @@ function RouteCard({
         <span className="wta-card-meta">{returns} returns</span>
       </div>
       <div className="wta-card-desc">{route.description}</div>
+      <div className="wta-route-card-ledger" aria-label={`${route.label} route ledger`}>
+        <span>
+          <strong>Duration</strong>
+          {fmtDuration(routeDurationMs(state, route))}
+        </span>
+        <span>
+          <strong>Purpose</strong>
+          {formatRewardLine(route.reward)}
+        </span>
+        <span>
+          <strong>Status</strong>
+          {statusLine}
+        </span>
+        <span>
+          <strong>Memory</strong>
+          {memoryLine}
+        </span>
+      </div>
       <div className="wta-card-meta">
         Cost: {formatRouteCost(state, route, effectiveCost)}
       </div>
@@ -701,9 +770,6 @@ function RouteCard({
           {Math.round(reducer.cap * 100)}%.
         </div>
       ) : null}
-      <div className="wta-card-meta">
-        Reward: {formatRewardLine(route.reward)}
-      </div>
       <RouteForecastBlock forecast={forecast} />
       <RouteDirectivePicker
         route={route}
@@ -951,6 +1017,66 @@ function RouteKitForecast({ forecast }: { forecast: RouteForecast }) {
   );
 }
 
+function RouteLaunchConfirm({
+  preview,
+  onCancel,
+  onConfirm
+}: {
+  preview: RouteLaunchNetFlowPreview;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  return (
+    <div
+      className="wta-confirm-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="wta-route-launch-confirm-title"
+    >
+      <div className="wta-confirm-card">
+        <span className="wta-offline-kicker">Route launch</span>
+        <h3 id="wta-route-launch-confirm-title">Dispatch {preview.routeLabel}?</h3>
+        <p>
+          Cost is paid now. The ledger below projects current rates and the route
+          return over {fmtDuration(preview.durationMs)} so the launch does not read
+          as pure loss.
+        </p>
+        {preview.reducerPercent > 0 ? (
+          <div className="wta-card-meta">
+            Launch compression active: -{Math.round(preview.reducerPercent * 100)}%.
+          </div>
+        ) : null}
+        <div className="wta-live-diff-table is-net-flow" role="table" aria-label="Route launch net-flow preview">
+          <div role="row" className="wta-live-diff-head">
+            <span>Resource</span>
+            <span>Cost now</span>
+            <span>While route runs</span>
+            <span>Return</span>
+            <span>Net</span>
+          </div>
+          {preview.rows.map((row) => (
+            <div key={row.resource} role="row" className="wta-live-diff-row">
+              <span>{resourceLabel(row.resource)}</span>
+              <span>{formatSignedValue(-row.costNow)}</span>
+              <span>{formatSignedValue(row.generatedDuringRoute)}</span>
+              <span>{formatSignedValue(row.rewardOnReturn)}</span>
+              <span>{formatSignedValue(row.netDelta)}</span>
+            </div>
+          ))}
+        </div>
+        <div className="wta-row-end">
+          <button className="wta-card-button" onClick={onCancel}>
+            Cancel
+          </button>
+          <button className="wta-card-button is-primary-action" onClick={onConfirm}>
+            Dispatch route
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function routeButtonLabel(
   route: RouteDef,
   unlocked: boolean,
@@ -983,9 +1109,32 @@ function formatRouteResource(resource: string | null): string {
   return resource.charAt(0).toUpperCase() + resource.slice(1);
 }
 
+function formatSignedValue(value: number): string {
+  if (Math.abs(value) < 0.005) return "0";
+  return `${value > 0 ? "+" : ""}${fmt(value, Math.abs(value) < 10 ? 1 : 0)}`;
+}
+
 function formatThresholdValue(value: number, resource: RouteForecast["nextThreshold"]["resource"]): string {
   if (resource === "returns") return String(Math.round(value));
   return fmt(value, value < 10 ? 1 : 0);
+}
+
+function groupRouteIdsByFamily(routeIds: string[]): {
+  family: RouteDef["family"];
+  ids: string[];
+}[] {
+  return ROUTE_FAMILY_ORDER.map((family) => ({
+    family,
+    ids: routeIds.filter((id) => ROUTES[id]?.family === family)
+  })).filter((group) => group.ids.length > 0);
+}
+
+function familyVars(family: RouteDef["family"]): CSSProperties {
+  const token = routeFamilyToken(family);
+  return {
+    "--wta-family-color": token.color,
+    "--wta-family-soft": token.softColor
+  } as CSSProperties;
 }
 
 function objectiveClass(

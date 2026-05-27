@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import type { GameState } from "../sim/types";
 import {
   ASCEND_CHARGE_THRESHOLD,
@@ -28,8 +28,12 @@ import {
   secondRunComparisonReport
 } from "../sim/diagnostics";
 import { watershedReadinessReport } from "../sim/watershed";
-import { worksPostureComprehensionChecks } from "../sim/worksPosture";
+import { WORKS_POSTURES, worksPostureComprehensionChecks } from "../sim/worksPosture";
 import type { WorksPostureId } from "../sim/types";
+import {
+  deriveExpeditionReadinessSummary,
+  hasAuthoredRouteMemoryPrimer
+} from "../sim/playerPanelPhase2";
 
 interface Props {
   state: GameState;
@@ -70,6 +74,8 @@ export function AscendPanel({
   const pending = preview.reward.cogs;
   const turns = preview.reward.turns;
   const canAsc = canAscend(state);
+  const expeditionReadiness = deriveExpeditionReadinessSummary(state);
+  const routeMemoryPrimerAuthored = hasAuthoredRouteMemoryPrimer(state);
 
   useEffect(() => {
     if (ceremonyStepIndex === null || !canAsc) return;
@@ -123,6 +129,12 @@ export function AscendPanel({
               {preview.reward.label}
             </strong>
           </div>
+          <ExpeditionLedger
+            kept={preview.keptRows}
+            reset={preview.resetRows}
+            converted={preview.convertedRows}
+            newlyEasier={[...preview.easierRows, ...preview.postResetProofRows]}
+          />
           <div className="wta-requirement-list">
             <Requirement
               label="Charge"
@@ -142,19 +154,49 @@ export function AscendPanel({
               precision={0}
             />
           </div>
+          <div className="wta-expedition-readiness" data-region="expedition-readiness">
+            <div className="wta-card-row">
+              <strong>Expedition readiness</strong>
+              <span className={`wta-card-badge ${expeditionReadiness.ready ? "is-ready" : ""}`}>
+                {expeditionReadiness.percent}%
+              </span>
+            </div>
+            <div className="wta-progress is-route-threshold" aria-label={`Expedition readiness ${expeditionReadiness.percent}%`}>
+              <div style={{ width: `${expeditionReadiness.percent}%` }} />
+            </div>
+            <div className="wta-contract-list">
+              {expeditionReadiness.rows.map((row) => (
+                <span key={row.resource}>
+                  <strong>{row.label}</strong>
+                  {fmt(row.have, row.resource === "charge" ? 0 : 0)} / {fmt(row.need, 0)}
+                  {row.missing > 0 ? `; missing ${fmt(row.missing, 0)}` : "; ready"}
+                </span>
+              ))}
+            </div>
+          </div>
           <div className="wta-card-row">
             <button
               className={`wta-card-button ${canAsc ? "is-primary-action" : ""}`}
               disabled={!canAsc}
               onClick={() => setConfirmOpen(true)}
             >
-              {canAsc ? "Begin Major Expedition" : "Not ready"}
+              {canAsc ? "Crank the Major Expedition" : "Not ready"}
             </button>
           </div>
-          {preview.oneMoreRoute ? (
+          {expeditionReadiness.oneMoreRoute ? (
             <div className="wta-ascend-preview-note">
               <strong>One more route</strong>
-              <span>{preview.oneMoreRoute.note}</span>
+              <span>{expeditionReadiness.oneMoreRoute.note}</span>
+              <span>
+                Cog/Turn preview: {formatSigned(expeditionReadiness.oneMoreRoute.cogsDelta)} Cog
+                {Math.abs(expeditionReadiness.oneMoreRoute.cogsDelta) === 1 ? "" : "s"},{" "}
+                {formatSigned(expeditionReadiness.oneMoreRoute.turnsDelta)} Turns.
+              </span>
+              <span>
+                Deltas: {expeditionReadiness.oneMoreRoute.deltas
+                  .map((delta) => `${delta.label} ${formatSigned(delta.delta)}`)
+                  .join(" / ")}
+              </span>
             </div>
           ) : null}
           {preview.readiness ? (
@@ -322,6 +364,11 @@ export function AscendPanel({
             Pick one reversible next-cycle priority. It is free, switchable, and
             does not spend Cogs, Charge, Light, or route memory.
           </p>
+          <WorksPostureDial
+            previews={posturePreviews}
+            activeId={state.worksPosture.active}
+            dispatch={dispatch}
+          />
           <div className="wta-card-grid is-posture-grid">
             {posturePreviews.map((item) => (
               <div
@@ -469,6 +516,15 @@ export function AscendPanel({
               <PreviewRows title="Converted" rows={preview.convertedRows} compact />
               <PreviewRows title="Post-reset proof" rows={preview.postResetProofRows} compact />
             </div>
+            {!routeMemoryPrimerAuthored ? (
+              <div className="wta-warning-card" data-region="route-memory-primer-warning">
+                <strong>Route Memory primer not authored</strong>
+                <span>
+                  This climb can still proceed, but no Workbench primer has been
+                  chosen to explain the next run's route-memory identity.
+                </span>
+              </div>
+            ) : null}
             <div className="wta-row-end">
               <button className="wta-card-button" onClick={() => setConfirmOpen(false)}>
                 Cancel
@@ -480,7 +536,7 @@ export function AscendPanel({
                   setCeremonyStepIndex(1);
                 }}
               >
-                Begin Major Expedition
+                Crank the Major Expedition
               </button>
             </div>
           </div>
@@ -548,6 +604,118 @@ function PreviewRows({
   );
 }
 
+function ExpeditionLedger({
+  kept,
+  reset,
+  converted,
+  newlyEasier
+}: {
+  kept: { label: string; detail: string }[];
+  reset: { label: string; detail: string }[];
+  converted: { label: string; detail: string }[];
+  newlyEasier: { label: string; detail: string }[];
+}) {
+  return (
+    <div className="wta-major-ledger" aria-label="Major Expedition ledger">
+      <LedgerColumn title="KEPT" subtitle="things the machine remembers" rows={kept} />
+      <LedgerColumn title="RESET" subtitle="cycled with the machine" rows={reset} />
+      <LedgerColumn title="CONVERTED" subtitle="proof traded into climb hardware" rows={converted} />
+      <LedgerColumn title="NEWLY EASIER" subtitle="post-reset proof and next opening" rows={newlyEasier} />
+    </div>
+  );
+}
+
+function LedgerColumn({
+  title,
+  subtitle,
+  rows
+}: {
+  title: string;
+  subtitle: string;
+  rows: { label: string; detail: string }[];
+}) {
+  return (
+    <div className="wta-major-ledger-col">
+      <strong>{title}</strong>
+      <small>{subtitle}</small>
+      <ul>
+        {rows.slice(0, 5).map((row) => (
+          <li key={`${title}-${row.label}`}>
+            <span>{row.label}</span>
+            {row.detail}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function WorksPostureDial({
+  previews,
+  activeId,
+  dispatch
+}: {
+  previews: ReturnType<typeof getWorksPosturePreviews>;
+  activeId: WorksPostureId;
+  dispatch: (action: GameAction) => void;
+}) {
+  const activeDef = WORKS_POSTURES[activeId] ?? WORKS_POSTURES.balanced;
+  const options = [
+    {
+      id: "balanced" as const,
+      label: WORKS_POSTURES.balanced.shortLabel,
+      summary: WORKS_POSTURES.balanced.summary,
+      unlocked: true
+    },
+    ...previews.map((item) => ({
+      id: item.id as WorksPostureId,
+      label: item.label.replace(" Posture", ""),
+      summary: item.summary,
+      unlocked: item.unlocked
+    }))
+  ];
+  const activeIndex = Math.max(
+    0,
+    options.findIndex((item) => item.id === activeId)
+  );
+
+  return (
+    <div className="wta-posture-dial-wrap" data-region="works-posture-dial">
+      <div
+        className="wta-posture-dial"
+        role="radiogroup"
+        aria-label="Works Posture dial"
+        style={{ "--wta-posture-index": activeIndex } as CSSProperties}
+      >
+        <span className="wta-posture-dial-arrow" aria-hidden="true" />
+        {options.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            role="radio"
+            aria-checked={item.id === activeId}
+            className={item.id === activeId ? "is-active" : ""}
+            disabled={!item.unlocked}
+            onClick={() =>
+              dispatch((s) =>
+                item.id === "balanced"
+                  ? clearWorksPosture(s)
+                  : selectWorksPosture(s, item.id)
+              )
+            }
+          >
+            <span>{item.label}</span>
+          </button>
+        ))}
+      </div>
+      <p className="wta-posture-dial-summary">
+        <strong>{activeDef.label}</strong>
+        {activeDef.summary}
+      </p>
+    </div>
+  );
+}
+
 function Requirement({
   label,
   have,
@@ -563,7 +731,12 @@ function Requirement({
   const ready = missing <= 0;
   return (
     <div className={`wta-requirement ${ready ? "is-ready" : ""}`}>
-      <span>{label}</span>
+      <span>
+        <span className="wta-requirement-check" aria-hidden="true">
+          {ready ? "✓" : "□"}
+        </span>
+        {label}
+      </span>
       <strong>
         {fmt(have, precision)} / {fmt(need, precision)}
       </strong>
@@ -594,6 +767,11 @@ function descForTrait(t: string, mag: number): string {
     case "automationTier": return `Reserved for future automation scripting; no current runtime effect.`;
     default: return "";
   }
+}
+
+function formatSigned(value: number): string {
+  if (Math.abs(value) < 0.005) return "0";
+  return `${value > 0 ? "+" : ""}${fmt(value, Math.abs(value) < 10 ? 1 : 0)}`;
 }
 
 function objectiveClass(

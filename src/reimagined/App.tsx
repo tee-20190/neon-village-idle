@@ -1,13 +1,16 @@
 import "./style.css";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useGame } from "./useGame";
 import {
   clearRouteReturn,
+  canStartRoute,
   dismissTitle,
   getNextActionTarget,
   manualWork,
   setPanel,
-  shouldSurfaceRouteReturnNotice
+  shouldSurfaceRouteReturnNotice,
+  startRoute,
+  toggleCaptureMode
 } from "./sim/engine";
 import { Stage } from "./components/Stage";
 import { ResourceBar } from "./components/ResourceBar";
@@ -25,10 +28,19 @@ import { WorkshopPanel } from "./components/WorkshopPanel";
 import { StatsPanel } from "./components/StatsPanel";
 import { WorkbenchPanel } from "./components/WorkbenchPanel";
 import { NextActionBar } from "./components/NextActionBar";
+import { StageProgress } from "./components/StageProgress";
 import { OfflineModal } from "./components/OfflineModal";
 import { SettingsMenu } from "./components/SettingsMenu";
 import type { PanelId } from "./sim/types";
-import { latestWorksAudioCueKey } from "./sim/audioHooks";
+import { deriveWorksAudioCueKey } from "./sim/audioHooks";
+import {
+  countUnreadLogEntries,
+  deriveDocumentTitle
+} from "./sim/sessionSignals";
+import { playProceduralWorksAudioCue } from "./audioPlayback";
+import { deriveMachineMemoryProofs } from "./display";
+
+type StageViewMode = "play" | "capture" | "presentation";
 
 export default function ReimaginedApp() {
   const {
@@ -45,7 +57,31 @@ export default function ReimaginedApp() {
   } | null>(null);
   const [dismissedRouteReturnKey, setDismissedRouteReturnKey] = useState<string | null>(null);
   const [routeReturnNoticeOpen, setRouteReturnNoticeOpen] = useState(false);
+  const [lastSeenLogId, setLastSeenLogId] = useState<string | null>(
+    () => state.log.at(-1)?.id ?? null
+  );
+  const [audioCueKey, setAudioCueKey] = useState<string | null>(null);
+  const [presentationMode, setPresentationMode] = useState(() =>
+    typeof window !== "undefined"
+      ? new URLSearchParams(window.location.search).get("stageView") === "presentation"
+      : false
+  );
+  const [machineMemoryVisible, setMachineMemoryVisible] = useState(() =>
+    typeof window !== "undefined"
+      ? new URLSearchParams(window.location.search).get("qaState") === "post-ascension"
+      : false
+  );
+  const previousCycleRef = useRef(state.cycle);
+  const previousAscensionRef = useRef(state.ascension.count);
+  const previousAudioStateRef = useRef(state);
   const objective = useMemo(() => getNextActionTarget(state), [state]);
+  const stageView: StageViewMode = presentationMode
+    ? "presentation"
+    : state.settings.captureMode
+      ? "capture"
+      : "play";
+  const effectiveCaptureMode = state.settings.captureMode || presentationMode;
+  const machineMemoryProofs = useMemo(() => deriveMachineMemoryProofs(state), [state]);
   const routeReturnHasPayoff = useMemo(
     () => shouldSurfaceRouteReturnNotice(state),
     [state]
@@ -54,14 +90,64 @@ export default function ReimaginedApp() {
   const routeReturnKey = state.lastRouteReturn
     ? `${state.lastRouteReturn.routeId}:${state.lastRouteReturn.completedCount}`
     : null;
-  const audioCueKey =
-    state.settings.sound && !state.settings.quietMode
-      ? latestWorksAudioCueKey(state)
+  const unreadEventCount = useMemo(
+    () => countUnreadLogEntries(state.log, lastSeenLogId),
+    [lastSeenLogId, state.log]
+  );
+  const executableRouteId =
+    state.activePanel === "routes" &&
+    objective.panel === "routes" &&
+    objective.priority === "route" &&
+    objective.targetId.startsWith("route-")
+      ? objective.targetId.slice("route-".length)
       : null;
+  const canExecuteObjective =
+    (state.activePanel === "works" &&
+      objective.panel === "works" &&
+      objective.targetId === "manual-crank") ||
+    (Boolean(executableRouteId) &&
+      executableRouteId !== null &&
+      canStartRoute(state, executableRouteId));
 
   useEffect(() => {
-    document.title = "What Turns Above";
-  }, []);
+    document.title = deriveDocumentTitle(state, unreadEventCount);
+  }, [state, unreadEventCount]);
+
+  useEffect(() => {
+    const cueKey = deriveWorksAudioCueKey(previousAudioStateRef.current, state);
+    previousAudioStateRef.current = state;
+    if (!cueKey || !state.settings.sound || state.settings.quietMode) {
+      if (!state.settings.sound || state.settings.quietMode) setAudioCueKey(null);
+      return;
+    }
+    setAudioCueKey(cueKey);
+    playProceduralWorksAudioCue(cueKey);
+  }, [state]);
+
+  useEffect(() => {
+    const cycleIncreased = state.cycle > previousCycleRef.current;
+    const ascensionIncreased = state.ascension.count > previousAscensionRef.current;
+    previousCycleRef.current = state.cycle;
+    previousAscensionRef.current = state.ascension.count;
+    if (cycleIncreased || ascensionIncreased) {
+      setMachineMemoryVisible(true);
+    }
+  }, [state.ascension.count, state.cycle]);
+
+  useEffect(() => {
+    if (!machineMemoryVisible) return;
+    const timeout = window.setTimeout(() => setMachineMemoryVisible(false), 8_000);
+    return () => window.clearTimeout(timeout);
+  }, [machineMemoryVisible, state.ascension.count, state.cycle]);
+
+  useEffect(() => {
+    if (!presentationMode) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setPresentationMode(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [presentationMode]);
 
   const dismissRouteReturnNotice = useCallback(() => {
     if (routeReturnKey) setDismissedRouteReturnKey(routeReturnKey);
@@ -76,11 +162,6 @@ export default function ReimaginedApp() {
     if (dismissedRouteReturnKey === routeReturnKey) return;
 
     setRouteReturnNoticeOpen(true);
-    const timeout = window.setTimeout(() => {
-      setDismissedRouteReturnKey(routeReturnKey);
-      setRouteReturnNoticeOpen(false);
-    }, 10_000);
-    return () => window.clearTimeout(timeout);
   }, [dismissedRouteReturnKey, routeReturnHasPayoff, routeReturnKey, state.settings.quietMode]);
 
   useEffect(() => {
@@ -98,6 +179,19 @@ export default function ReimaginedApp() {
     dispatch((s) => setPanel(s, panel));
   };
   const openObjectiveTarget = () => {
+    if (
+      state.activePanel === "works" &&
+      objective.panel === "works" &&
+      objective.targetId === "manual-crank"
+    ) {
+      dispatch((s) => manualWork(s));
+      return;
+    }
+    if (executableRouteId && canStartRoute(state, executableRouteId)) {
+      dismissRouteReturnNotice();
+      dispatch((s) => startRoute(s, executableRouteId));
+      return;
+    }
     if (objective.panel === "routes") dismissRouteReturnNotice();
     setObjectivePulse((current) => ({
       targetId: objective.targetId,
@@ -113,6 +207,25 @@ export default function ReimaginedApp() {
     dismissRouteReturnNotice();
     dispatch((s) => clearRouteReturn(s));
   };
+  const markTickerRead = useCallback(() => {
+    setLastSeenLogId(state.log.at(-1)?.id ?? null);
+  }, [state.log]);
+  const setStageView = useCallback(
+    (mode: StageViewMode) => {
+      if (mode === "presentation") {
+        setPresentationMode(true);
+        return;
+      }
+      setPresentationMode(false);
+      if (mode === "capture" && !state.settings.captureMode) {
+        dispatch((s) => toggleCaptureMode(s));
+      }
+      if (mode === "play" && state.settings.captureMode) {
+        dispatch((s) => toggleCaptureMode(s));
+      }
+    },
+    [dispatch, state.settings.captureMode]
+  );
 
   useEffect(() => {
     if (!objectivePulse) return;
@@ -154,7 +267,8 @@ export default function ReimaginedApp() {
       className="wta-root"
       data-density={state.settings.densityMode}
       data-quiet-mode={state.settings.quietMode ? "true" : undefined}
-      data-capture-mode={state.settings.captureMode ? "true" : undefined}
+      data-capture-mode={effectiveCaptureMode ? "true" : undefined}
+      data-presentation-mode={presentationMode ? "true" : undefined}
       data-audio-cue-key={audioCueKey ?? undefined}
     >
       <ResourceBar
@@ -173,15 +287,29 @@ export default function ReimaginedApp() {
         showRouteReturnEvent={routeReturnNoticeOpen}
         objectiveTargetId={objective.targetId}
         highlightTargetId={highlightTargetId}
+        presentationMode={presentationMode}
+        machineMemoryVisible={machineMemoryVisible}
+        machineMemoryProofs={machineMemoryProofs}
+        onDismissMachineMemory={() => setMachineMemoryVisible(false)}
+        onExitPresentation={() => setPresentationMode(false)}
       />
       <div className="wta-panels">
         {state.hasSeenTitle && (
-          <NextActionBar objective={objective} onAction={openObjectiveTarget} />
+          <NextActionBar
+            objective={objective}
+            onAction={openObjectiveTarget}
+            actionLabel={canExecuteObjective ? objective.cta : "Show me"}
+          />
         )}
+        <StageProgress state={state} />
         <Tabs state={state} onSelect={onSelectPanel} objective={objective} />
         {renderPanel(state.activePanel, state, dispatch, objective.targetId, highlightTargetId)}
       </div>
-      <Ticker state={state} />
+      <Ticker
+        state={state}
+        unreadCount={unreadEventCount}
+        onMarkRead={markTickerRead}
+      />
       {!state.hasSeenTitle && <TitleOverlay onEnter={enter} />}
       {offlineReport && (
         <OfflineModal report={offlineReport} onDismiss={dismissOfflineReport} />
@@ -192,6 +320,8 @@ export default function ReimaginedApp() {
         onClose={() => setSettingsOpen(false)}
         dispatch={dispatch}
         onHardReset={hardReset}
+        stageView={stageView}
+        onStageViewChange={setStageView}
       />
     </div>
   );

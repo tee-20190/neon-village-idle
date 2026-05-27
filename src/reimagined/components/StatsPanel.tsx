@@ -14,6 +14,7 @@ import {
   deriveWorksLedgerEntries,
   worksLedgerDefinitionRows
 } from "../sim/worksLedger";
+import { deriveStatsLiveDiffRows } from "../display";
 import {
   deriveAllocationGrammarRows,
   deriveFormulaSourceRows,
@@ -25,6 +26,7 @@ import { deriveWorksAudioHooks } from "../sim/audioHooks";
 import { deriveDarkPatternAuditRows } from "../sim/darkPatternAudit";
 import { deriveClosedBetaReadinessRows } from "../sim/closedBetaReadiness";
 import { deriveQaInstrumentationRows } from "../sim/qaInstrumentation";
+import { deriveLiveRatesSummary } from "../sim/playerPanelPhase2";
 
 interface Props {
   state: GameState;
@@ -55,9 +57,95 @@ export function StatsPanel({ state }: Props) {
   const darkPatternRows = deriveDarkPatternAuditRows(state);
   const closedBetaRows = deriveClosedBetaReadinessRows(state);
   const qaRows = deriveQaInstrumentationRows();
+  const liveDiff = deriveStatsLiveDiffRows(state);
+  const liveRates = deriveLiveRatesSummary(state);
+  const [showAllLiveDiff, setShowAllLiveDiff] = useState(false);
+  const liveDiffRows = showAllLiveDiff ? liveDiff.rows : liveDiff.rows.slice(0, 20);
 
   return (
     <div className="wta-panel-body">
+      <section className="wta-panel-section" data-region="stats-live-diff">
+        <h2>{liveDiff.title} <span className="wta-pill">live diff</span></h2>
+        {liveDiffRows.length > 0 ? (
+          <div className="wta-live-diff-table" role="table" aria-label={`${liveDiff.title} resource diff`}>
+            <div role="row" className="wta-live-diff-head">
+              <span>Resource</span>
+              <span>Before/source</span>
+              <span>After/value</span>
+              <span>Delta</span>
+              <span>Source</span>
+            </div>
+            {liveDiffRows.map((row) => (
+              <div key={row.id} role="row" className="wta-live-diff-row">
+                <span>{row.resource}</span>
+                <span>{row.before}</span>
+                <span>{row.after}</span>
+                <span>{row.delta}</span>
+                <span>{row.source}</span>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="wta-empty">No route return or Works Ledger delta is filed yet.</p>
+        )}
+        {liveDiff.rows.length > 20 ? (
+          <button
+            type="button"
+            className="wta-card-button"
+            onClick={() => setShowAllLiveDiff((value) => !value)}
+          >
+            {showAllLiveDiff ? "Show fewer" : "Show all"}
+          </button>
+        ) : null}
+      </section>
+      <section className="wta-panel-section" data-region="live-rates">
+        <h2>Live Rates <span className="wta-pill">numeric</span></h2>
+        <div className="wta-stat-grid">
+          {liveRates.rates.map((row) => (
+            <Stat key={row.id} label={row.label} val={formatRateValue(row.perSec)} />
+          ))}
+        </div>
+        <div className="wta-live-rate-grid">
+          <div className="wta-card">
+            <div className="wta-card-title">Refinery throughput</div>
+            <div className="wta-contract-list">
+              {liveRates.refinery.map((row) => (
+                <span key={row.id}>
+                  <strong>{row.label}</strong>
+                  {row.enabled ? "Enabled" : "Off"} at {Math.round(row.allocation * 100)}%
+                  <small>
+                    -{formatRateValue(row.inputPerSec)} {row.inputResource} / +{formatRateValue(row.outputPerSec)} {row.outputResource}
+                  </small>
+                </span>
+              ))}
+            </div>
+          </div>
+          {liveRates.selectedRoute ? (
+            <div className="wta-card">
+              <div className="wta-card-title">Selected route: {liveRates.selectedRoute.routeLabel}</div>
+              <div className="wta-card-meta">Duration: {fmtDuration(liveRates.selectedRoute.durationMs)}</div>
+              <div className="wta-live-diff-table is-net-flow" role="table" aria-label="Selected route duration and cost decomposition">
+                <div role="row" className="wta-live-diff-head">
+                  <span>Resource</span>
+                  <span>Cost now</span>
+                  <span>Rate carry</span>
+                  <span>Return</span>
+                  <span>Net</span>
+                </div>
+                {liveRates.selectedRoute.rows.map((row) => (
+                  <div key={row.resource} role="row" className="wta-live-diff-row">
+                    <span>{row.resource}</span>
+                    <span>{formatSignedValue(-row.costNow)}</span>
+                    <span>{formatSignedValue(row.generatedDuringRoute)}</span>
+                    <span>{formatSignedValue(row.rewardOnReturn)}</span>
+                    <span>{formatSignedValue(row.netDelta)}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : null}
+        </div>
+      </section>
       <section className="wta-panel-section" data-objective-target="stats-roadmap">
         <h2>Current Works State <span className="wta-pill">diagnosis</span></h2>
         <div className="wta-card-grid">
@@ -439,4 +527,14 @@ function Stat({ label, val }: { label: string; val: string }) {
       <strong className="wta-stat-val">{val}</strong>
     </div>
   );
+}
+
+function formatRateValue(value: number): string {
+  if (Math.abs(value) < 0.005) return "0.00/s";
+  return `${fmt(value, Math.abs(value) < 10 ? 2 : 1)}/s`;
+}
+
+function formatSignedValue(value: number): string {
+  if (Math.abs(value) < 0.005) return "0";
+  return `${value > 0 ? "+" : ""}${fmt(value, Math.abs(value) < 10 ? 1 : 0)}`;
 }

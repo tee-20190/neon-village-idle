@@ -3,6 +3,7 @@ import { JOBS, JOB_ORDER, UPGRADES, UPGRADE_ORDER } from "../sim/content";
 import {
   buyUpgrade,
   canBuyUpgrade,
+  crankSnackMilestoneStatus,
   dispatchFixer,
   effectiveModsForFixer,
   isJobUnlocked,
@@ -32,6 +33,7 @@ export function WorksPanel({
   const slots = maxFixerSlots(state);
   const idleFixers = state.fixers.filter((f) => f.jobMsRemaining <= 0);
   const manualPreview = manualWorkPreview(state);
+  const snackMilestone = crankSnackMilestoneStatus(state.manual.clicks);
   return (
     <div className="wta-panel-body wta-works-panel">
       <div className="wta-works-priority">
@@ -42,7 +44,7 @@ export function WorksPanel({
           <p>
             Active clicking speeds the first loop. Pull the crank for immediate Scrap;
             once Power is online, each pull also throws a small spark into the ledger.
-            It pays best on a steady beat; frantic pulls lose leverage.
+            The first 10 pulls get grace; after that, a steady beat pays more.
           </p>
           <div
             className={objectiveClass("manual-crank", objectiveTargetId, highlightTargetId, "wta-clicker-card")}
@@ -59,8 +61,16 @@ export function WorksPanel({
             </button>
             <div className="wta-clicker-stats">
               <span>Streak x{Math.max(1, state.manual.streak)}</span>
+              <span>
+                {snackMilestone.reached
+                  ? snackMilestone.label
+                  : `${snackMilestone.remaining} pulls to snack milestone`}
+              </span>
+              {manualPreview.gracePullsRemaining > 0 && (
+                <span>{manualPreview.gracePullsRemaining} grace pulls before recovery matters</span>
+              )}
               {manualPreview.cadenceMult < 1 && (
-                <span>Crank recovering - next pull is softened</span>
+                <span>Crank recovering - wait half a beat for full leverage</span>
               )}
               <span>
                 Last +{fmt(state.manual.lastScrap, 1)} scrap

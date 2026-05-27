@@ -828,7 +828,7 @@ export function getWorksDiagnostics(state: GameState): WorksDiagnostics {
     sourceLines: [
       "Route forecasts use the same reward scaler as route completion.",
       `Major Expedition Cogs use Charge chunks at ${ASCEND_CHARGE_THRESHOLD}, route proof, and Gearwell Window if built.`,
-      "Offline settlement uses real ticks at 80% simulated uptime and stops at the 8 hour cap."
+      "Offline settlement uses real ticks at 80% simulated uptime and stops at the 24 hour cap."
     ]
   };
 }

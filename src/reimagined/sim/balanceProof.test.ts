@@ -31,6 +31,9 @@ describe("closed-beta proof harness", () => {
 
     expect(auditRows.find((row) => row.id === "no_daily_pressure")?.status).toBe("pass");
     expect(auditRows.find((row) => row.id === "local_first_save")?.detail).toContain("No backend");
+    expect(auditRows.find((row) => row.id === "route_net_flow_visibility")?.status).toBe("pass");
+    expect(auditRows.find((row) => row.id === "irreversible_state_warning")?.detail).toContain("Major Expedition confirmation");
+    expect(auditRows.find((row) => row.id === "future_salvage_safety")?.status).toBe("pass");
     expect(qaRows.map((row) => row.id)).toContain("capture-mode");
     expect(state.settings.quietMode).toBe(true);
     expect(applyQaState("capture-mode").settings.captureMode).toBe(true);

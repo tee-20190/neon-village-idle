@@ -9,6 +9,13 @@ Update 2026-05-26: the full game-map / implementation plan was imported as
 and distilled into the Full Game Map Lock below. That imported plan is a source
 input; this live roadmap remains the authoritative ordering surface.
 
+Update 2026-05-26 player panel: the 28-archetype playtest panel under
+`PLAYTEST_PANEL_2026_05_26/` is official player-evidence input. Codex triage
+and the next implementation prompt are locked in
+[`PLAYTEST_PANEL_2026_05_26_CODEX_FINDINGS_AND_GOAL_PLAN.md`](PLAYTEST_PANEL_2026_05_26_CODEX_FINDINGS_AND_GOAL_PLAN.md).
+Its immediate gate is first-session sensory/signal repair before broad content
+expansion.
+
 Purpose: accumulate Codex-adjudicated findings from the 14-game GPT 5.5 Pro
 Extended idle autopsy program into a concrete implementation plan for **What
 Turns Above**.

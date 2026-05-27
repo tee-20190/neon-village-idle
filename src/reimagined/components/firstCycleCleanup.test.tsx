@@ -12,7 +12,12 @@ import { ResourceBar } from "./ResourceBar";
 import { RoutePanel } from "./RoutePanel";
 import { Stage } from "./Stage";
 import { StatsPanel } from "./StatsPanel";
-import { isRefineryTabUnlocked, isWorkshopTabUnlocked, Tabs } from "./Tabs";
+import {
+  deriveTabViewStates,
+  isRefineryTabUnlocked,
+  isWorkshopTabUnlocked,
+  Tabs
+} from "./Tabs";
 import { WorkbenchPanel } from "./WorkbenchPanel";
 import { WorkshopPanel } from "./WorkshopPanel";
 import { WorksPanel } from "./WorksPanel";
@@ -113,12 +118,15 @@ describe("first-cycle cleanup truthfulness", () => {
     expect(isWorkshopTabUnlocked(fresh)).toBe(false);
   });
 
-  it("hides the Workshop tab until its context exists", () => {
+  it("dims the Workshop tab with an unlock reason until its context exists", () => {
     const { rerender } = render(
       <Tabs state={initialState()} onSelect={vi.fn()} />
     );
 
-    expect(screen.queryByRole("tab", { name: "Workshop" })).toBeNull();
+    const lockedWorkshop = screen.getByRole("tab", { name: "Workshop" }) as HTMLButtonElement;
+    expect(lockedWorkshop.disabled).toBe(true);
+    expect(lockedWorkshop.className).toContain("is-locked");
+    expect(screen.getByText("File route Height or Insight proof.")).toBeTruthy();
 
     rerender(
       <Tabs
@@ -135,17 +143,18 @@ describe("first-cycle cleanup truthfulness", () => {
     expect((workshop as HTMLButtonElement).disabled).toBe(false);
   });
 
-  it("keeps late systems out of the fresh tab row", () => {
+  it("shows the fresh system map with locked reasons and Stats available", () => {
     render(<Tabs state={initialState()} onSelect={vi.fn()} />);
 
     expect(screen.getByRole("tab", { name: "The Works" })).toBeTruthy();
     expect(screen.getByRole("tab", { name: "Routes" })).toBeTruthy();
-    expect(screen.queryByRole("tab", { name: "Refinery" })).toBeNull();
-    expect(screen.queryByRole("tab", { name: "Light" })).toBeNull();
-    expect(screen.queryByRole("tab", { name: "Loadout" })).toBeNull();
-    expect(screen.queryByRole("tab", { name: "Charge" })).toBeNull();
-    expect(screen.queryByRole("tab", { name: "Ascend" })).toBeNull();
-    expect(screen.queryByRole("tab", { name: "Stats" })).toBeNull();
+    expect((screen.getByRole("tab", { name: "Refinery" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("tab", { name: "Light" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("tab", { name: "Loadout" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("tab", { name: "Charge" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("tab", { name: "Ascend" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("tab", { name: "Stats" }) as HTMLButtonElement).disabled).toBe(false);
+    expect(deriveTabViewStates(initialState()).find((tab) => tab.id === "stats")?.unlocked).toBe(true);
   });
 
   it("keeps soft Workbench route-wait guidance out of orange tab-badge pressure", () => {
@@ -320,6 +329,32 @@ describe("first-cycle cleanup truthfulness", () => {
     expect(screen.getAllByText("Breakpoint").length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Future Sump returns also bring a small Light sample/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Bottleneck:/).length).toBeGreaterThan(0);
+  });
+
+  it("confirms route launch with current-rate net-flow math before spending", () => {
+    const dispatch = vi.fn();
+    render(
+      <RoutePanel
+        state={{
+          ...initialState(),
+          r: { ...initialState().r, scrap: 100, power: 20 },
+          rates: { scrap: 1, power: 0.5, light: 0, charge: 0 }
+        }}
+        dispatch={dispatch}
+      />
+    );
+
+    fireEvent.click(screen.getAllByRole("button", { name: "Dispatch" })[0]);
+
+    expect(screen.getByRole("dialog", { name: "Dispatch Sump Salvage Dive?" })).toBeTruthy();
+    expect(screen.getByText("Cost now")).toBeTruthy();
+    expect(screen.getByText("While route runs")).toBeTruthy();
+    expect(screen.getAllByText("-35").length).toBeGreaterThan(0);
+    expect(screen.getByRole("dialog", { name: "Dispatch Sump Salvage Dive?" }).textContent).toMatch(/\+\d/);
+    expect(dispatch).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Dispatch route" }));
+    expect(dispatch).toHaveBeenCalledTimes(1);
   });
 
   it("surfaces Crown Intake and the automation composer as existing route grammar", () => {
@@ -1060,6 +1095,10 @@ describe("first-cycle cleanup truthfulness", () => {
 
     expect(screen.getByRole("heading", { name: /Current Works State/ })).toBeTruthy();
     expect(screen.getByRole("heading", { name: /Bottleneck Roadmap/ })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: /Live Rates/ })).toBeTruthy();
+    expect(screen.getByText("Scrap/sec")).toBeTruthy();
+    expect(screen.getByText("Refinery throughput")).toBeTruthy();
+    expect(screen.getByText(/Selected route:/)).toBeTruthy();
     expect(screen.getByText(/Route forecasts use the same reward scaler/)).toBeTruthy();
     expect(container.textContent).not.toContain("scrap_bonus");
     expect(screen.getByRole("button", { name: "Away" })).toBeTruthy();
@@ -1077,10 +1116,21 @@ describe("first-cycle cleanup truthfulness", () => {
     );
 
     expect(screen.getByRole("heading", { name: "Expedition Preview" })).toBeTruthy();
-    expect(screen.getByText("Route Memory project")).toBeTruthy();
-    expect(screen.getByText("Cycle resources")).toBeTruthy();
+    expect(screen.getByText("Expedition readiness")).toBeTruthy();
+    expect(screen.getAllByText("Route Memory project").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Cycle resources").length).toBeGreaterThan(0);
     expect(screen.getByText(/One more route/)).toBeTruthy();
+    expect(screen.getByText(/Deltas:/)).toBeTruthy();
     expect(screen.getByText(/After expedition:/)).toBeTruthy();
+  });
+
+  it("warns before Major Expedition when no Route Memory primer is authored", () => {
+    render(<AscendPanel state={routeMemoryCompressionReadyState()} dispatch={vi.fn()} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Crank the Major Expedition" }));
+
+    expect(screen.getByText("Route Memory primer not authored")).toBeTruthy();
+    expect(screen.getByText(/no Workbench primer has been chosen/)).toBeTruthy();
   });
 
   it("renders Major Expedition converted, newly easier, and post-reset memory proof", () => {
@@ -1094,9 +1144,9 @@ describe("first-cycle cleanup truthfulness", () => {
     expect(screen.getAllByText("Converted").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Newly easier").length).toBeGreaterThan(0);
     expect(screen.getByText("Post-reset proof")).toBeTruthy();
-    expect(screen.getByText("Certified return")).toBeTruthy();
+    expect(screen.getAllByText("Certified return").length).toBeGreaterThan(0);
     expect(screen.getAllByText(/launch-cost compression/).length).toBeGreaterThan(0);
-    expect(screen.getByText(/still certified in The Works Ledger/)).toBeTruthy();
+    expect(screen.getAllByText(/still certified in The Works Ledger/).length).toBeGreaterThan(0);
   });
 
   it("runs Major Expedition through a visible ceremony state machine before reset", async () => {
@@ -1110,8 +1160,8 @@ describe("first-cycle cleanup truthfulness", () => {
       />
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Begin Major Expedition" }));
-    fireEvent.click(screen.getAllByRole("button", { name: "Begin Major Expedition" }).at(-1)!);
+    fireEvent.click(screen.getByRole("button", { name: "Crank the Major Expedition" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "Crank the Major Expedition" }).at(-1)!);
 
     expect(screen.getByRole("dialog", { name: "Departing The Works" })).toBeTruthy();
     expect(screen.getByText("Above the Gearwell")).toBeTruthy();
@@ -1167,18 +1217,23 @@ describe("first-cycle cleanup truthfulness", () => {
     expect(screen.getByText(/Offline route work settled cleanly/)).toBeTruthy();
     expect(screen.getByText("Productive uptime")).toBeTruthy();
     expect(screen.getByText("Offline cap")).toBeTruthy();
+    expect(screen.getByText("While away")).toBeTruthy();
+    expect(screen.getByText("Forward projection")).toBeTruthy();
     expect(screen.getAllByText("Routes").length).toBeGreaterThan(0);
     expect(screen.getByText(/Bottleneck:/)).toBeTruthy();
+    expect(screen.getByText(/capped at 24 hours/)).toBeTruthy();
   });
 
-  it("softens frantic crank spam instead of rewarding same-frame clicks", () => {
+  it("softens frantic crank spam after the first 10 grace pulls", () => {
     let state = initialState();
     state = { ...state, hasSeenTitle: true, t: 1_000 };
-    state = manualWork(state);
-    const firstPull = state.manual.lastScrap;
+    while (state.manual.clicks < 10) {
+      state = manualWork(state);
+    }
+    const gracePull = state.manual.lastScrap;
     state = manualWork(state);
 
-    expect(state.manual.lastScrap).toBeLessThan(firstPull);
-    expect(state.manual.streak).toBe(1);
+    expect(state.manual.lastScrap).toBeLessThan(gracePull);
+    expect(state.manual.streak).toBe(10);
   });
 });

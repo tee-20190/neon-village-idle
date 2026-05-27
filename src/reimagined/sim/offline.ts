@@ -3,14 +3,15 @@
 import {
   canAscend,
   getNextActionTarget,
+  isRouteUnlocked,
   pendingCogs,
   pendingTurns,
   tick
 } from "./engine";
-import { RECIPES, ROUTES } from "./content";
+import { RECIPES, ROUTES, ROUTE_ORDER } from "./content";
 import type { GameState, ResourceId } from "./types";
 
-const MAX_OFFLINE_MS = 8 * 60 * 60 * 1000;
+export const MAX_OFFLINE_MS = 24 * 60 * 60 * 1000;
 const STEP_MS = 5000;
 const EFFICIENCY = 0.8;
 
@@ -23,6 +24,8 @@ export interface OfflineLedgerLine {
 export interface OfflineDiagnosis {
   headline: string;
   ledger: OfflineLedgerLine[];
+  whileAwayUnlocks: OfflineLedgerLine[];
+  forwardProjection: OfflineLedgerLine[];
   bottleneck: string;
   nextThreshold: string;
 }
@@ -159,13 +162,16 @@ function diagnoseOffline({
         .map((recipe) => `${recipe.label} needs ${formatResourceName(recipe.inputResource)}`)
         .join("; ")}`
     : "No enabled refinery line ended starved";
+  const capWindow = formatOfflineDuration(MAX_OFFLINE_MS);
 
   return {
-    headline: routesCompleted > 0
-      ? "Offline route work settled cleanly."
-      : deltas.length > 0
-        ? "Offline production settled cleanly."
-        : "The Works had little queued work to settle.",
+    headline: cappedMs > 0
+      ? "A full day of offline work settled; the rest waited without penalty."
+      : routesCompleted > 0
+        ? "Offline route work settled cleanly."
+        : deltas.length > 0
+          ? "Offline production settled cleanly."
+          : "The Works had little queued work to settle.",
     ledger: [
       {
         label: "Productive uptime",
@@ -176,8 +182,8 @@ function diagnoseOffline({
         label: "Offline cap",
         value: cappedMs > 0 ? "Cap hit" : "Within cap",
         detail: cappedMs > 0
-          ? `${formatOfflineDuration(cappedMs)} exceeded the 8 hour settlement window.`
-          : "No offline time was clipped by the 8 hour cap."
+          ? `${formatOfflineDuration(cappedMs)} exceeded the ${capWindow} settlement window; no streak or claim was lost.`
+          : `No offline time was clipped by the ${capWindow} cap.`
       },
       {
         label: "Routes",
@@ -197,11 +203,95 @@ function diagnoseOffline({
         detail: "Starvation means an enabled recipe ended without its input resource."
       }
     ],
+    whileAwayUnlocks: deriveWhileAwayUnlocks(before, after, routesCompleted),
+    forwardProjection: deriveForwardProjection(after),
     bottleneck: objective.text,
     nextThreshold: canAscend(after)
       ? `Major Expedition ready for +${pendingCogs(after)} Cog${pendingCogs(after) === 1 ? "" : "s"} and +${pendingTurns(after)} Turns Above.`
       : objective.text
   };
+}
+
+function deriveWhileAwayUnlocks(
+  before: GameState,
+  after: GameState,
+  routesCompleted: number
+): OfflineLedgerLine[] {
+  const rows: OfflineLedgerLine[] = [];
+  if (routesCompleted > 0) {
+    rows.push({
+      label: "Route return",
+      value: `${routesCompleted} filed`,
+      detail: "Route return rewards, first-clear hooks, and route proof used the normal return path."
+    });
+  }
+  for (const routeId of ROUTE_ORDER) {
+    const route = ROUTES[routeId];
+    if (!route) continue;
+    if (!isRouteUnlocked(before, route) && isRouteUnlocked(after, route)) {
+      rows.push({
+        label: "Route unlocked",
+        value: route.label,
+        detail: route.nextUnlockHint
+      });
+    }
+  }
+  if (!canAscend(before) && canAscend(after)) {
+    rows.push({
+      label: "Major Expedition",
+      value: "Ready",
+      detail: "Charge, Height, and Insight crossed the climb threshold while away."
+    });
+  }
+  if (rows.length > 0) return rows.slice(0, 4);
+  return [
+    {
+      label: "Unlocks",
+      value: "No new gates",
+      detail: "Progress still banked; no daily claim or streak window was missed."
+    }
+  ];
+}
+
+function deriveForwardProjection(after: GameState): OfflineLedgerLine[] {
+  const projectionMs = 30 * 60 * 1000;
+  const seconds = projectionMs / 1000;
+  const resourceProjection = (["scrap", "power", "light", "charge"] as const)
+    .map((resource) => ({
+      resource,
+      amount: Math.max(0, after.rates[resource] * seconds)
+    }))
+    .filter((entry) => entry.amount > 0.005);
+  const rows: OfflineLedgerLine[] = [];
+
+  if (resourceProjection.length > 0) {
+    rows.push({
+      label: "Next 30 minutes",
+      value: resourceProjection
+        .map((entry) => `+${formatAmount(entry.amount)} ${formatResourceName(entry.resource)}`)
+        .join(", "),
+      detail: "Projection uses the live rates filed when you returned."
+    });
+  } else {
+    rows.push({
+      label: "Next 30 minutes",
+      value: "No steady rate",
+      detail: getNextActionTarget(after).text
+    });
+  }
+
+  if (after.activeRoute) {
+    const route = ROUTES[after.activeRoute.routeId];
+    rows.push({
+      label: "Route timer",
+      value: formatOfflineDuration(after.activeRoute.msRemaining),
+      detail: route
+        ? `${route.label} remains queued on the same completion path.`
+        : "Active route remains queued on the same completion path."
+    });
+  }
+
+  return rows;
 }
 
 export function formatOfflineDuration(ms: number): string {
