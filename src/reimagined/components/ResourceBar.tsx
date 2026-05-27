@@ -117,20 +117,32 @@ function RouteReturnNotice({
 
 function Resource({
   cls,
+  icon,
   label,
   val,
   delta,
+  ghost = false,
   compact = false
 }: {
   cls: string;
+  icon: string;
   label: string;
   val: string;
   delta: string;
+  ghost?: boolean;
   compact?: boolean;
 }) {
+  const className = ["wta-resource", cls, ghost ? "is-ghost" : "", compact ? "is-compact" : ""]
+    .filter(Boolean)
+    .join(" ");
   return (
-    <div className={`wta-resource ${cls} ${compact ? "is-compact" : ""}`}>
-      <span className="wta-resource-label">{label}</span>
+    <div className={className}>
+      <span className="wta-resource-label">
+        <span className="wta-resource-icon" aria-hidden="true">
+          {icon}
+        </span>
+        <span>{label}</span>
+      </span>
       <span className="wta-resource-val">{val}</span>
       {delta ? <span className="wta-resource-delta">{delta}</span> : null}
     </div>
@@ -142,60 +154,58 @@ type ResourceTier = "primary" | "context" | "drawer";
 interface ResourceView {
   id: ResourceId | "turns";
   cls: string;
+  icon: string;
   label: string;
   val: string;
   delta: string;
   tier: ResourceTier;
+  ghost?: boolean;
 }
 
 function visibleResources(state: GameState): ResourceView[] {
   const context = contextResourcesForPanel(state);
-  const resources: ResourceId[] = [
-    "scrap",
-    "power",
-    "light",
-    "charge",
-    "height",
-    "insight",
-    "cogs"
-  ];
-  const unlocked: ResourceView[] = resources
-    .filter((id) => id === "scrap" || shouldShowResourceRow(state, id, context))
+  const primaryResources: ResourceId[] = ["scrap", "power", "charge", "height", "insight"];
+  const drawerResources = (["light", "cogs"] as ResourceId[]).filter((id) =>
+    shouldShowResourceRow(state, id, context)
+  );
+
+  return primaryResources
     .map((id) =>
       resourceView(
         state,
         id,
         resourceLabel(id),
         `is-${id}`,
-        shouldPromoteResource(state, id, context) ? "primary" : "drawer",
-        id === "height" || id === "insight" || id === "cogs" ? 0 : 1
+        "primary",
+        id === "height" || id === "insight" ? 0 : 1,
+        id !== "scrap" && !resourceHasBeenEarned(state, id)
       )
     )
     .concat(
-    ...(state.ascension.turns > 0
-      ? [
-          {
-            id: "turns" as const,
-            cls: "is-turns",
-            label: "Turns",
-            val: String(state.ascension.turns),
-            delta: "",
-            tier: (state.activePanel === "ascend" && primaryResourceCount(state, context) < 3
-              ? "primary"
-              : "drawer") as ResourceTier
-          }
-        ]
-      : [])
+      drawerResources.map((id) =>
+        resourceView(
+          state,
+          id,
+          resourceLabel(id),
+          `is-${id}`,
+          "drawer",
+          id === "cogs" ? 0 : 1
+        )
+      ),
+      ...(state.ascension.turns > 0
+        ? [
+            {
+              id: "turns" as const,
+              cls: "is-turns",
+              icon: resourceIcon("turns"),
+              label: "Turns",
+              val: String(state.ascension.turns),
+              delta: "",
+              tier: "drawer" as ResourceTier
+            }
+          ]
+        : [])
     );
-
-  const primary = unlocked.filter((resource) => resource.tier === "primary");
-  if (primary.length <= 3) return unlocked;
-  let primaryCount = 0;
-  return unlocked.map((resource) => {
-    if (resource.tier !== "primary") return resource;
-    primaryCount += 1;
-    return primaryCount <= 3 ? resource : { ...resource, tier: "drawer" };
-  });
 }
 
 function shouldShowResourceRow(
@@ -220,27 +230,6 @@ function shouldShowResourceRow(
     case "scrap":
       return true;
   }
-}
-
-function shouldPromoteResource(
-  state: GameState,
-  id: ResourceId,
-  context: Set<ResourceId>
-): boolean {
-  if (id === "scrap") return true;
-  if (id === "power") return resourceHasBeenEarned(state, id);
-  if (!context.has(id)) return false;
-  return resourceHasBeenEarned(state, id);
-}
-
-function primaryResourceCount(state: GameState, context: Set<ResourceId>): number {
-  return (["scrap", "power", "light", "charge", "height", "insight", "cogs"] as ResourceId[])
-    .filter((id) => id === "scrap" || shouldShowResourceRow(state, id, context))
-    .filter((id) => {
-      if (id === "scrap") return true;
-      if (id === "power") return resourceHasBeenEarned(state, id);
-      return context.has(id) && resourceHasBeenEarned(state, id);
-    }).length;
 }
 
 function resourceHasBeenEarned(state: GameState, id: ResourceId): boolean {
@@ -281,7 +270,8 @@ function resourceView(
   label: string,
   cls: string,
   tier: ResourceTier,
-  precision = 1
+  precision = 1,
+  ghost = false
 ): ResourceView {
   const rate =
     id === "scrap" || id === "power" || id === "light" || id === "charge"
@@ -290,11 +280,34 @@ function resourceView(
   return {
     id,
     cls,
+    icon: resourceIcon(id),
     label,
     val: fmt(state.r[id], precision),
     delta: rate,
-    tier
+    tier,
+    ghost
   };
+}
+
+function resourceIcon(id: ResourceId | "turns"): string {
+  switch (id) {
+    case "scrap":
+      return "◆";
+    case "power":
+      return "⚡";
+    case "light":
+      return "✦";
+    case "charge":
+      return "●";
+    case "height":
+      return "▲";
+    case "insight":
+      return "◇";
+    case "cogs":
+      return "◎";
+    case "turns":
+      return "↺";
+  }
 }
 
 function signedRate(rate: number): string {

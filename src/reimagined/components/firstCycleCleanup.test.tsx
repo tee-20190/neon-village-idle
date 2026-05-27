@@ -784,6 +784,39 @@ describe("first-cycle cleanup truthfulness", () => {
     expect(onDismiss).toHaveBeenCalledTimes(2);
   });
 
+  it("shows five primary resource slots with glyphs on a fresh header", () => {
+    render(
+      <ResourceBar
+        state={dismissTitle(initialState())}
+        onHardReset={vi.fn()}
+        onToggleSettings={vi.fn()}
+      />
+    );
+
+    for (const label of ["Scrap", "Power", "Charge", "Height", "Insight"]) {
+      expect(screen.getByText(label)).toBeTruthy();
+    }
+
+    const icons = Array.from(document.querySelectorAll(".wta-resource-icon")).map(
+      (icon) => icon.textContent
+    );
+    expect(icons).toEqual(expect.arrayContaining(["◆", "⚡", "●", "▲", "◇"]));
+    expect(document.querySelectorAll(".wta-resource.is-ghost").length).toBe(4);
+  });
+
+  it("keeps the Stage footer to signed non-zero rates", () => {
+    const state: GameState = {
+      ...dismissTitle(initialState()),
+      rates: { ...initialState().rates, scrap: 1.75, power: 0, light: 0, charge: 0 }
+    };
+
+    render(<Stage state={state} />);
+
+    expect(screen.getByText("Rates: +1.8/s Scrap")).toBeTruthy();
+    expect(screen.queryByText(/0\.0\/s power/i)).toBeNull();
+    expect(screen.queryByText(/0m \/ 0 insight/i)).toBeNull();
+  });
+
   it("does not open the app-level route return notice for a trivial repeat return", () => {
     let state: GameState = {
       ...dismissTitle(initialState()),

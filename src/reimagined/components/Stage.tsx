@@ -198,11 +198,7 @@ export function Stage({
 
       <div className="wta-stage-overlay">
         <span>{overlayTitle}</span>
-        <span>
-          {fmtRate(state.rates.scrap)} scrap / {fmtRate(state.rates.power)} power /{" "}
-          {fmtRate(state.rates.charge)} charge / {fmt(state.r.height, 0)}m /{" "}
-          {fmt(state.r.insight, 0)} insight
-        </span>
+        <span>{stageRateSummary(state)}</span>
       </div>
       {machineMemoryVisible && machineMemoryProofs.length > 0 ? (
         <div className="wta-machine-memory-strip" data-region="machine-remembers">
@@ -1229,6 +1225,23 @@ function getNonBlockingVisualPhase(model: StageVisualModel): StageVisualPhase {
   if (model.refineryIntensity > 0.12) return "refining";
   if (model.workIntensity > 0.18) return "working";
   return "fresh";
+}
+
+function stageRateSummary(state: GameState): string {
+  const parts = [
+    ["Scrap", state.rates.scrap],
+    ["Power", state.rates.power],
+    ["Light", state.rates.light],
+    ["Charge", state.rates.charge]
+  ]
+    .filter(([, rate]) => Math.abs(rate as number) >= 0.005)
+    .map(([label, rate]) => {
+      const numericRate = rate as number;
+      const sign = numericRate > 0 ? "+" : "-";
+      return `${sign}${fmtRate(Math.abs(numericRate))} ${label}`;
+    });
+
+  return parts.length > 0 ? `Rates: ${parts.join(" / ")}` : "Rates wake after the first crank.";
 }
 
 function TierLabel({
