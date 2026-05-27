@@ -341,7 +341,7 @@ export function formatObjectiveDisplayText(text: string): string {
 
 export function formatTickerLine(entry: LogEntry | null): string {
   if (!entry) return "works ledger - waiting";
-  const text = entry.text;
+  const text = stripTickerDebugPrefix(entry.text);
   const returnedRoute = Object.values(ROUTES).find((route) =>
     text.startsWith(`${route.label} returned`)
   );
@@ -364,6 +364,10 @@ export function formatTickerLine(entry: LogEntry | null): string {
     return `works posture - ${text.toLowerCase().replace(/\.$/, "")}`;
   }
   return text.toLowerCase().replace(/\.$/, "");
+}
+
+function stripTickerDebugPrefix(text: string): string {
+  return text.replace(/^\s*(?:\[[^\]]+\]\s*)+/, "").trim();
 }
 
 export function rarityBadgeLabel(rarity: Equipment["rarity"]): string {

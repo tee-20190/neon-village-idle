@@ -116,9 +116,11 @@ export function SettingsMenu({
         <div className="wta-settings-row is-stage-view">
           <div>
             <span>Stage view</span>
-            <div className="wta-settings-meta">Capture mode</div>
-            <div className="wta-settings-meta">
-              Capture mode stabilizes screenshots; Presentation adds a Gearwell wordmark without changing the sim.
+            <div
+              className="wta-settings-meta"
+              title="Capture mode stabilizes screenshots; Presentation adds a Gearwell wordmark without changing the sim."
+            >
+              Capture / presentation options
             </div>
           </div>
           <div className="wta-segmented" role="group" aria-label="Stage view">

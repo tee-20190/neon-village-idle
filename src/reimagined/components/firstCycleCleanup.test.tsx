@@ -10,6 +10,7 @@ import { NextActionBar } from "./NextActionBar";
 import { OfflineModal } from "./OfflineModal";
 import { RefineryPanel } from "./RefineryPanel";
 import { ResourceBar } from "./ResourceBar";
+import { SettingsMenu } from "./SettingsMenu";
 import { RoutePanel } from "./RoutePanel";
 import { Stage } from "./Stage";
 import { StageProgress } from "./StageProgress";
@@ -23,6 +24,7 @@ import {
 import { WorkbenchPanel } from "./WorkbenchPanel";
 import { WorkshopPanel } from "./WorkshopPanel";
 import { WorksPanel } from "./WorksPanel";
+import { Ticker } from "./Ticker";
 import {
   applyQaState,
   ascend,
@@ -847,6 +849,33 @@ describe("first-cycle cleanup truthfulness", () => {
     expect(document.querySelectorAll(".wta-resource.is-ghost").length).toBe(4);
   });
 
+  it("labels settings plainly and keeps Stage view help to one default line", () => {
+    const state = dismissTitle(initialState());
+
+    render(
+      <>
+        <ResourceBar
+          state={state}
+          onHardReset={vi.fn()}
+          onToggleSettings={vi.fn()}
+        />
+        <SettingsMenu
+          state={state}
+          open
+          onClose={vi.fn()}
+          dispatch={vi.fn()}
+          onHardReset={vi.fn()}
+        />
+      </>
+    );
+
+    expect(screen.getByRole("button", { name: "SETTINGS" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Menu" })).toBeNull();
+    const stageViewHelp = screen.getByText("Capture / presentation options");
+    expect(stageViewHelp.getAttribute("title")).toContain("Capture mode stabilizes screenshots");
+    expect(screen.queryByText(/Presentation adds a Gearwell wordmark/)).toBeNull();
+  });
+
   it("keeps the Stage footer to signed non-zero rates", () => {
     const state: GameState = {
       ...dismissTitle(initialState()),
@@ -858,6 +887,31 @@ describe("first-cycle cleanup truthfulness", () => {
     expect(screen.getByText("Rates: +1.8/s Scrap")).toBeTruthy();
     expect(screen.queryByText(/0\.0\/s power/i)).toBeNull();
     expect(screen.queryByText(/0m \/ 0 insight/i)).toBeNull();
+  });
+
+  it("labels the current Stage map tier and marks future tiers as locked", () => {
+    const { container } = render(<Stage state={initialState()} />);
+
+    expect(container.textContent).toContain("YOU ARE HERE: THE WORKS - TIER 1");
+    expect(container.textContent).toContain("LOCKED - TIER 2");
+    expect(container.textContent).toContain("LOCKED - TIER 6");
+  });
+
+  it("strips bracket debug tags from player-visible ticker entries", () => {
+    const state: GameState = {
+      ...dismissTitle(initialState()),
+      log: [
+        { id: "debug-action", kind: "action", text: "[ACTION] Pulled the hand crank.", t: 1 },
+        { id: "debug-star", kind: "system", text: "[*] Gearwell woke.", t: 2 }
+      ]
+    };
+
+    render(<Ticker state={state} unreadCount={2} onMarkRead={vi.fn()} />);
+
+    const ticker = screen.getByRole("status");
+    expect(ticker.textContent).not.toMatch(/\[[^\]]+\]/);
+    expect(ticker.textContent).toContain("gearwell woke");
+    expect(ticker.textContent).toContain("pulled the hand crank");
   });
 
   it("does not open the app-level route return notice for a trivial repeat return", () => {

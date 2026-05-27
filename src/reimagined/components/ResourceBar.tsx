@@ -67,7 +67,7 @@ export function ResourceBar({
       )}
       <div className="wta-options">
         <button title="Open settings" onClick={onToggleSettings}>
-          Menu
+          SETTINGS
         </button>
         <button title="Wipe save and start over" onClick={confirmHardReset}>
           Reset

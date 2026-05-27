@@ -116,7 +116,7 @@ describe("Works posture UI", () => {
 
     expect(screen.getByText("Panel density")).toBeTruthy();
     expect(screen.getByText("Quiet Hours")).toBeTruthy();
-    expect(screen.getByText("Capture mode")).toBeTruthy();
+    expect(screen.getByText("Capture / presentation options")).toBeTruthy();
     expect(screen.getByText("Save/export trust")).toBeTruthy();
     expect(screen.getByText(/checksum/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Copy export" })).toBeTruthy();

@@ -313,12 +313,12 @@ function UpperMystery({ state }: { state: GameState }) {
 function TierLabels() {
   return (
     <>
-      <TierLabel y={70} text="The Veil" opacity={0.34} />
-      <TierLabel y={170} text="The Crown" opacity={0.4} />
-      <TierLabel y={250} text="Rainline / Horizon" opacity={0.52} />
-      <TierLabel y={350} text="The Risers" opacity={0.64} />
-      <TierLabel y={440} text="The Gears" opacity={0.78} />
-      <TierLabel y={540} text="The Works" opacity={0.98} highlight />
+      <TierLabel y={70} text="The Veil" tier={6} opacity={0.34} locked />
+      <TierLabel y={170} text="The Crown" tier={5} opacity={0.4} locked />
+      <TierLabel y={250} text="Rainline / Horizon" tier={4} opacity={0.52} locked />
+      <TierLabel y={350} text="The Risers" tier={3} opacity={0.64} locked />
+      <TierLabel y={440} text="The Gears" tier={2} opacity={0.78} locked />
+      <TierLabel y={540} text="The Works" tier={1} opacity={0.98} highlight current />
     </>
   );
 }
@@ -1247,13 +1247,19 @@ function stageRateSummary(state: GameState): string {
 function TierLabel({
   y,
   text,
+  tier,
   opacity,
-  highlight = false
+  highlight = false,
+  locked = false,
+  current = false
 }: {
   y: number;
   text: string;
+  tier: number;
   opacity: number;
   highlight?: boolean;
+  locked?: boolean;
+  current?: boolean;
 }) {
   return (
     <g opacity={opacity}>
@@ -1267,6 +1273,34 @@ function TierLabel({
       >
         {text.toUpperCase()}
       </text>
+      {locked ? (
+        <text
+          x="20"
+          y={y + 15}
+          fontFamily="Inter, sans-serif"
+          fontSize="7.5"
+          letterSpacing="1.6"
+          fill="#6f7f96"
+        >
+          LOCKED - TIER {tier}
+        </text>
+      ) : null}
+      {current ? (
+        <g data-region="current-tier-callout" transform={`translate(16 ${y + 12})`}>
+          <path d="M 0 0 H 136 L 148 10 H 220" fill="none" stroke="#84f7d5" strokeWidth="1" opacity="0.72" />
+          <rect x="0" y="4" width="186" height="22" rx="4" fill="rgba(8, 14, 22, 0.86)" stroke="#84f7d5" strokeWidth="1" />
+          <text
+            x="8"
+            y="19"
+            fontFamily="Inter, sans-serif"
+            fontSize="8.5"
+            letterSpacing="0.9"
+            fill="#d7e7df"
+          >
+            YOU ARE HERE: THE WORKS - TIER 1
+          </text>
+        </g>
+      ) : null}
     </g>
   );
 }

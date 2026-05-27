@@ -1,6 +1,6 @@
 import type { GameState } from "../sim/types";
 import { formatTickerLine } from "../display";
-import { tickerEventTag, tickerEventTagLabel } from "../sim/sessionSignals";
+import { tickerEventTag } from "../sim/sessionSignals";
 
 interface Props {
   state: GameState;
@@ -25,7 +25,6 @@ export function Ticker({ state, unreadCount, onMarkRead }: Props) {
             {unreadCount > 0 ? `${unreadCount} unread` : "read"}
           </span>
           <span className={`wta-ticker-item is-${latestTag}`}>
-            <span className="wta-ticker-kind">[{tickerEventTagLabel(latest)}]</span>
             {formatTickerLine(latest)}
           </span>
         </summary>
@@ -34,7 +33,6 @@ export function Ticker({ state, unreadCount, onMarkRead }: Props) {
             const tag = tickerEventTag(entry);
             return (
               <span key={entry.id} className={`wta-ticker-item is-${tag}`}>
-                <span className="wta-ticker-kind">[{tickerEventTagLabel(entry)}]</span>
                 {formatTickerLine(entry)}
               </span>
             );
