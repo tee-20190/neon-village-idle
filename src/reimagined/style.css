@@ -862,6 +862,12 @@
 .wta-tab-label-short {
   display: none;
 }
+.wta-tab-active-glyph {
+  display: inline-block;
+  margin-right: 5px;
+  color: currentColor;
+  font-size: 10px;
+}
 .wta-tabs button:hover { color: var(--wta-text); }
 .wta-tabs button.is-active {
   color: var(--wta-mint);
@@ -1336,6 +1342,12 @@
   color: var(--wta-coral);
   font-size: 12px;
   line-height: 1.35;
+}
+.wta-missing-costs::before {
+  content: "⚠";
+  color: var(--wta-coral);
+  font-weight: 900;
+  line-height: 1;
 }
 
 .wta-card-grid {
@@ -1940,7 +1952,26 @@
   cursor: pointer;
 }
 .wta-fixer.is-selected { border-color: var(--wta-mint); }
-.wta-fixer-name { font-weight: 600; font-size: 14px; width: 70px; }
+.wta-fixer-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 600;
+  font-size: 14px;
+  width: 70px;
+}
+.wta-fixer-selected-glyph {
+  display: inline-grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--wta-mint);
+  color: #06110f;
+  font-size: 10px;
+  font-weight: 900;
+  line-height: 1;
+}
 .wta-fixer-progress { flex: 1; }
 .wta-fixer-job { font-size: 12px; color: var(--wta-text-dim); width: 126px; text-align: right; }
 
@@ -2233,6 +2264,18 @@
   background: rgba(255, 140, 140, 0.07);
   color: var(--wta-text-soft);
   font-size: 12px;
+}
+.wta-warning-card::before {
+  content: "⚠";
+  width: 18px;
+  height: 18px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(255, 140, 140, 0.18);
+  color: var(--wta-coral);
+  font-weight: 900;
+  line-height: 1;
 }
 .wta-warning-card strong {
   color: var(--wta-coral);
@@ -2851,13 +2894,23 @@
 }
 .wta-nextaction-cta {
   flex: 0 0 auto;
-  border: 1px solid var(--wta-line-strong);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid transparent;
   border-radius: var(--wta-radius-sm);
-  padding: 3px 8px;
-  color: var(--wta-mint);
+  padding: 4px 10px;
+  background: var(--wta-mint);
+  color: #06110f;
   font-size: 11px;
+  font-weight: 900;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+  box-shadow: 0 0 0 1px rgba(6, 17, 15, 0.65), 0 0 14px rgba(132, 247, 213, 0.24);
+}
+.wta-nextaction-cta-glyph {
+  font-size: 12px;
+  line-height: 1;
 }
 
 .wta-frame.is-active {

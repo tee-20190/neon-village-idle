@@ -172,6 +172,12 @@ export function Tabs({ state, onSelect, objective }: Props) {
                 const cue = getPanelReadinessCue(state, tab.id, objective);
                 const showCue =
                   tab.unlocked && !isActive && cue.status !== "none" && tab.id === cueTabId;
+                const badge =
+                  showCue && (cue.status === "ready" || cue.status === "reward")
+                    ? cue.badge ?? "!"
+                    : isLoudObjective
+                      ? "!"
+                      : null;
                 return (
                   <button
                     key={tab.id}
@@ -182,13 +188,18 @@ export function Tabs({ state, onSelect, objective }: Props) {
                     className={`${isActive ? "is-active" : ""} ${isLoudObjective ? "is-objective-tab" : ""} ${showCue ? `is-cue-${cue.status}` : ""}`}
                     onClick={() => onSelect(tab.id)}
                   >
+                    {isActive ? (
+                      <span className="wta-tab-active-glyph" aria-hidden="true">
+                        ▶
+                      </span>
+                    ) : null}
                     <span className="wta-tab-label-full">{tab.label}</span>
                     <span className="wta-tab-label-short" aria-hidden="true">
                       {tab.shortLabel}
                     </span>
-                    {showCue && cue.badge ? (
+                    {badge ? (
                       <span className="wta-tab-badge" aria-hidden="true" title={cue.payoff ?? cue.label}>
-                        {cue.badge}
+                        {badge}
                       </span>
                     ) : null}
                   </button>

@@ -42,6 +42,19 @@ import { deriveMachineMemoryProofs } from "./display";
 
 type StageViewMode = "play" | "capture" | "presentation";
 
+const PANEL_ACTION_LABELS: Record<PanelId, string> = {
+  works: "The Works",
+  routes: "Routes",
+  workbench: "Workbench",
+  refinery: "Refinery",
+  workshop: "Workshop",
+  light: "Light",
+  charge: "Charge",
+  loadout: "Loadout",
+  ascend: "Ascend",
+  stats: "Stats"
+};
+
 export default function ReimaginedApp() {
   const {
     state,
@@ -300,7 +313,7 @@ export default function ReimaginedApp() {
           <NextActionBar
             objective={objective}
             onAction={openObjectiveTarget}
-            actionLabel={canExecuteObjective ? objective.cta : "Show me"}
+            actionLabel={canExecuteObjective ? objective.cta : PANEL_ACTION_LABELS[objective.panel]}
           />
             <StageProgress state={state} />
             <Tabs state={state} onSelect={onSelectPanel} objective={objective} />

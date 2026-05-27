@@ -6,6 +6,7 @@ import ReimaginedApp from "../App";
 import { AscendPanel } from "./AscendPanel";
 import { ChargePanel } from "./ChargePanel";
 import { LoadoutPanel } from "./LoadoutPanel";
+import { NextActionBar } from "./NextActionBar";
 import { OfflineModal } from "./OfflineModal";
 import { RefineryPanel } from "./RefineryPanel";
 import { ResourceBar } from "./ResourceBar";
@@ -150,6 +151,28 @@ describe("first-cycle cleanup truthfulness", () => {
     expect(screen.queryByRole("tab", { name: "Stats" })).toBeNull();
     expect(screen.getByText("More to unlock (9)")).toBeTruthy();
     expect(deriveTabViewStates(initialState()).find((tab) => tab.id === "stats")?.unlocked).toBe(false);
+    expect(screen.getByRole("tab", { name: "The Works" }).textContent).toContain("▶");
+  });
+
+  it("adds shape badges to loud objective tabs", () => {
+    const state: GameState = {
+      ...dismissTitle(initialState()),
+      r: { ...initialState().r, scrap: 40, power: 4 }
+    };
+    const objective = {
+      text: "Start Sump Salvage Dive.",
+      cta: "Start Route",
+      panel: "routes",
+      targetId: "route-sump_dive",
+      priority: "route",
+      tone: "ready"
+    } as const;
+
+    const { container } = render(<Tabs state={state} objective={objective} onSelect={vi.fn()} />);
+    const routesTab = screen.getByRole("tab", { name: "Routes" });
+
+    expect(routesTab.className).toContain("is-objective-tab");
+    expect(container.querySelector(".wta-tab-badge")?.textContent).toBe("!");
   });
 
   it("collapses Stage Progress to a plain next-milestone summary", () => {
@@ -164,7 +187,7 @@ describe("first-cycle cleanup truthfulness", () => {
   });
 
   it("keeps Works section prose behind help controls by default", () => {
-    render(<WorksPanel state={initialState()} dispatch={vi.fn()} />);
+    const { container } = render(<WorksPanel state={initialState()} dispatch={vi.fn()} />);
 
     expect(screen.getByLabelText("Hand Crank help")).toBeTruthy();
     expect(screen.getByLabelText("Upgrades help")).toBeTruthy();
@@ -176,6 +199,26 @@ describe("first-cycle cleanup truthfulness", () => {
     expect(screen.queryByText(/grace pulls/)).toBeNull();
     expect(screen.getByText(/pulls to first reward/)).toBeTruthy();
     expect(screen.getByText(/free pulls/)).toBeTruthy();
+    expect(container.querySelector(".wta-fixer.is-selected .wta-fixer-selected-glyph")?.textContent).toBe("✓");
+  });
+
+  it("renders Next Action CTA as destination copy with an arrow glyph", () => {
+    const objective = {
+      text: "Open Routes.",
+      cta: "Start Route",
+      panel: "routes",
+      targetId: "route-sump_dive",
+      priority: "route",
+      tone: "ready"
+    } as const;
+    const { container } = render(
+      <NextActionBar objective={objective} actionLabel="Routes" onAction={vi.fn()} />
+    );
+
+    const cta = container.querySelector(".wta-nextaction-cta");
+    expect(cta?.textContent).toContain("Routes");
+    expect(cta?.textContent).toContain("→");
+    expect(cta?.textContent).not.toMatch(/show me/i);
   });
 
   it("keeps soft Workbench route-wait guidance out of orange tab-badge pressure", () => {

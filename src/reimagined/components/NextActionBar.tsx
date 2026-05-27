@@ -18,7 +18,12 @@ export function NextActionBar({ objective, onAction, actionLabel = "Show me" }: 
     >
       <span className="wta-nextaction-kicker">Next action</span>
       <strong className="wta-nextaction-text">{formatObjectiveDisplayText(objective.text)}</strong>
-      <span className="wta-nextaction-cta">{actionLabel}</span>
+      <span className="wta-nextaction-cta">
+        <span>{actionLabel}</span>
+        <span className="wta-nextaction-cta-glyph" aria-hidden="true">
+          →
+        </span>
+      </span>
     </button>
   );
 }

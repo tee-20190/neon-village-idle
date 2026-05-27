@@ -243,7 +243,14 @@ function FixerRow({
       className={`wta-fixer ${selected ? "is-selected" : ""}`}
       onClick={onClick}
     >
-      <div className="wta-fixer-name">{fixer.name}</div>
+      <div className="wta-fixer-name">
+        {selected ? (
+          <span className="wta-fixer-selected-glyph" aria-hidden="true">
+            ✓
+          </span>
+        ) : null}
+        <span>{fixer.name}</span>
+      </div>
       <div className="wta-fixer-progress">
         <div className="wta-progress">
           <div style={{ width: `${progress * 100}%` }} />
