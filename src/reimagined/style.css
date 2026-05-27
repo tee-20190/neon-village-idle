@@ -926,22 +926,36 @@
   background: rgba(10, 20, 24, 0.52);
 }
 .wta-stage-progress > summary {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
   gap: 12px;
   padding: 9px 14px;
   color: var(--wta-text);
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   cursor: pointer;
 }
-.wta-stage-progress > summary span:last-child {
+.wta-stage-progress-summary-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.wta-stage-progress-summary-copy strong {
+  color: var(--wta-amber);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.wta-stage-progress-summary-copy span {
+  color: var(--wta-text-soft);
+  font-size: 12px;
+  line-height: 1.35;
+}
+.wta-stage-progress-count {
   color: var(--wta-mint);
   font-family: "JetBrains Mono", "IBM Plex Mono", ui-monospace, monospace;
   font-size: 11px;
+  white-space: nowrap;
 }
 .wta-stage-progress-body {
   display: grid;
@@ -989,14 +1003,38 @@
   font-size: 10px;
   line-height: 1.2;
 }
-.wta-stage-progress-marks span[data-status="ready"] {
+.wta-stage-progress-mark {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+}
+.wta-stage-progress-icon {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 50%;
+  color: var(--wta-text-dim);
+  font-size: 11px;
+  font-weight: 900;
+}
+.wta-stage-progress-mark.is-stage-ready {
   border-color: rgba(248, 217, 122, 0.22);
   background: rgba(248, 217, 122, 0.045);
 }
-.wta-stage-progress-marks span[data-status="active"],
-.wta-stage-progress-marks span[data-status="lit"] {
+.wta-stage-progress-mark.is-stage-ready .wta-stage-progress-icon {
+  color: var(--wta-amber);
+  border-color: rgba(248, 217, 122, 0.42);
+}
+.wta-stage-progress-mark.is-stage-active,
+.wta-stage-progress-mark.is-stage-reached {
   border-color: rgba(132, 247, 213, 0.2);
   background: rgba(132, 247, 213, 0.045);
+}
+.wta-stage-progress-mark.is-stage-active .wta-stage-progress-icon,
+.wta-stage-progress-mark.is-stage-reached .wta-stage-progress-icon {
+  color: var(--wta-mint);
+  border-color: rgba(132, 247, 213, 0.46);
 }
 
 @keyframes wta-pulse {
@@ -1069,6 +1107,36 @@
 }
 .wta-works-panel .wta-panel-section h2 {
   margin-bottom: 7px;
+}
+.wta-section-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 7px;
+}
+.wta-section-heading h2,
+.wta-works-panel .wta-section-heading h2 {
+  margin: 0;
+}
+.wta-section-help {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 1px solid rgba(132, 247, 213, 0.3);
+  border-radius: 50%;
+  background: rgba(132, 247, 213, 0.08);
+  color: var(--wta-mint);
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0;
+  cursor: help;
+}
+.wta-section-help:focus-visible,
+.wta-section-help:hover {
+  background: rgba(132, 247, 213, 0.16);
+  outline: 2px solid rgba(132, 247, 213, 0.35);
+  outline-offset: 2px;
 }
 .wta-works-panel .wta-panel-section p {
   margin-bottom: 8px;

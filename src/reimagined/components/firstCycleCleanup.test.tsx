@@ -11,6 +11,7 @@ import { RefineryPanel } from "./RefineryPanel";
 import { ResourceBar } from "./ResourceBar";
 import { RoutePanel } from "./RoutePanel";
 import { Stage } from "./Stage";
+import { StageProgress } from "./StageProgress";
 import { StatsPanel } from "./StatsPanel";
 import {
   deriveTabViewStates,
@@ -149,6 +150,32 @@ describe("first-cycle cleanup truthfulness", () => {
     expect(screen.queryByRole("tab", { name: "Stats" })).toBeNull();
     expect(screen.getByText("More to unlock (9)")).toBeTruthy();
     expect(deriveTabViewStates(initialState()).find((tab) => tab.id === "stats")?.unlocked).toBe(false);
+  });
+
+  it("collapses Stage Progress to a plain next-milestone summary", () => {
+    const { container } = render(<StageProgress state={initialState()} />);
+    const disclosure = container.querySelector(".wta-stage-progress") as HTMLDetailsElement;
+
+    expect(disclosure.open).toBe(false);
+    expect(disclosure.textContent).toContain("Next milestone");
+    expect(disclosure.textContent).toContain("Sump Salvage Dive needs 35 Scrap, 4 Power.");
+    expect(disclosure.textContent).toContain("0/14 milestones reached");
+    expect(disclosure.textContent).not.toMatch(/\bdark\b|\blit\b/i);
+  });
+
+  it("keeps Works section prose behind help controls by default", () => {
+    render(<WorksPanel state={initialState()} dispatch={vi.fn()} />);
+
+    expect(screen.getByLabelText("Hand Crank help")).toBeTruthy();
+    expect(screen.getByLabelText("Upgrades help")).toBeTruthy();
+    expect(screen.getByLabelText("Fixers help")).toBeTruthy();
+    expect(screen.getByLabelText("Jobs help")).toBeTruthy();
+    expect(screen.queryByText(/Active clicking speeds the first loop/)).toBeNull();
+    expect(screen.queryByText(/routing more economy/)).toBeNull();
+    expect(screen.queryByText(/snack milestone/)).toBeNull();
+    expect(screen.queryByText(/grace pulls/)).toBeNull();
+    expect(screen.getByText(/pulls to first reward/)).toBeTruthy();
+    expect(screen.getByText(/free pulls/)).toBeTruthy();
   });
 
   it("keeps soft Workbench route-wait guidance out of orange tab-badge pressure", () => {

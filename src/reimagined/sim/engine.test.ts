@@ -1844,7 +1844,7 @@ describe("next action guidance", () => {
     };
 
     expect(getNextAction(idle)).toBe(
-      "Hire Fixer is affordable. Buy upgrades before routing more economy through systems."
+      "Hire Fixer is affordable. Upgrades make your Fixers and Crank more efficient."
     );
     expect(getNextAction(busy)).toBe(getNextAction(idle));
   });

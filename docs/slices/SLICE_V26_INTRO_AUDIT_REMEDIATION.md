@@ -1,6 +1,6 @@
 # Slice V26: Intro Audit Remediation
 
-**Status:** In Progress — pass 1 started.
+**Status:** In Progress — pass 3 of 6 underway.
 **Reference docs:** `AGENTS.md`, `docs/AI_TEAM_OPERATING_MODEL.md`, `docs/CODEX_EXECUTION_CONTRACT.md`, `docs/INDEX.md`.
 **Active gate at draft time:** Public/live-link proof on deployed URL (per `docs/INDEX.md` Current Critical Path 2026-05-25). This slice unblocks the gate — a Steam-refund-decision player quits during the first 3 minutes of the build as it ships today, so the live-link gate cannot succeed until the intro is repaired.
 

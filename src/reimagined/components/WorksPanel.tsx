@@ -37,14 +37,15 @@ export function WorksPanel({
     <div className="wta-panel-body wta-works-panel">
       <div className="wta-works-priority">
         <section className="wta-panel-section wta-works-crank">
-          <h2>
-            Hand Crank <span className="wta-pill">{state.manual.clicks} pulls</span>
-          </h2>
-          <p>
-            Active clicking speeds the first loop. Pull the crank for immediate Scrap;
-            once Power is online, each pull also throws a small spark into the ledger.
-            The first 10 pulls get grace; after that, a steady beat pays more.
-          </p>
+          <div className="wta-section-heading">
+            <h2>
+              Hand Crank <span className="wta-pill">{state.manual.clicks} pulls</span>
+            </h2>
+            <SectionHelp
+              label="Hand Crank help"
+              text="Pull the crank for immediate Scrap. Once Power is online, each pull also adds a small spark."
+            />
+          </div>
           <div
             className={objectiveClass("manual-crank", objectiveTargetId, highlightTargetId, "wta-clicker-card")}
             data-objective-target="manual-crank"
@@ -55,10 +56,10 @@ export function WorksPanel({
               <span>
                 {snackMilestone.reached
                   ? snackMilestone.label
-                  : `${snackMilestone.remaining} pulls to snack milestone`}
+                  : `${snackMilestone.remaining} pulls to first reward`}
               </span>
               {manualPreview.gracePullsRemaining > 0 && (
-                <span>{manualPreview.gracePullsRemaining} grace pulls before recovery matters</span>
+                <span>{manualPreview.gracePullsRemaining} free pulls</span>
               )}
               {manualPreview.cadenceMult < 1 && (
                 <span>Crank recovering - wait half a beat for full leverage</span>
@@ -79,8 +80,13 @@ export function WorksPanel({
         </section>
 
       <section className="wta-panel-section wta-works-upgrades">
-        <h2>Upgrades</h2>
-        <p>Permanent improvements to The Works. Buy these before routing more economy through systems.</p>
+        <div className="wta-section-heading">
+          <h2>Upgrades</h2>
+          <SectionHelp
+            label="Upgrades help"
+            text="Upgrades make your Fixers and Crank more efficient."
+          />
+        </div>
         <div className="wta-card-grid wta-upgrade-grid">
           {UPGRADE_ORDER.map((id) => {
             const def = UPGRADES[id];
@@ -140,13 +146,15 @@ export function WorksPanel({
 
       <div className="wta-works-secondary">
         <section className="wta-panel-section">
-          <h2>
-            Fixers <span className="wta-pill">{state.fixers.length} / {slots}</span>
-          </h2>
-          <p>
-            Dispatch fixers from the conveyor. Idle fixers wait at the bench. Equip them
-            in the Loadout panel once drops arrive.
-          </p>
+          <div className="wta-section-heading">
+            <h2>
+              Fixers <span className="wta-pill">{state.fixers.length} / {slots}</span>
+            </h2>
+            <SectionHelp
+              label="Fixers help"
+              text="Fixers take jobs while you tune The Works. Loadout options appear after drops arrive."
+            />
+          </div>
           <div className="wta-stack">
             {state.fixers.map((f) => (
               <FixerRow
@@ -162,10 +170,13 @@ export function WorksPanel({
         </section>
 
         <section className="wta-panel-section">
-          <h2>Jobs</h2>
-          <p>
-            Pick a job for an idle fixer. Longer hauls yield more, but tie up the fixer.
-          </p>
+          <div className="wta-section-heading">
+            <h2>Jobs</h2>
+            <SectionHelp
+              label="Jobs help"
+              text="Pick a job for an idle Fixer. Longer hauls yield more, but keep the Fixer busy."
+            />
+          </div>
           <div className="wta-card-grid">
             {JOB_ORDER.map((id) => {
               const job = JOBS[id];
@@ -191,6 +202,20 @@ export function WorksPanel({
         </section>
       </div>
     </div>
+  );
+}
+
+function SectionHelp({ label, text }: { label: string; text: string }) {
+  return (
+    <button
+      type="button"
+      className="wta-section-help"
+      aria-label={label}
+      title={text}
+      onClick={(event) => event.preventDefault()}
+    >
+      ?
+    </button>
   );
 }
 

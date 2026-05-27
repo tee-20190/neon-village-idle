@@ -10,6 +10,7 @@ import {
   type GearwellStageMark,
   type GearwellStageMarkKind
 } from "./sim/gearwellStateChecklist";
+import { effectiveRouteCost } from "./sim/infrastructure";
 import { getRouteForecast, getRouteReturnAutopsy } from "./sim/diagnostics";
 import { deriveWorksLedgerEntries } from "./sim/worksLedger";
 import type {
@@ -319,7 +320,7 @@ export function deriveStageProgressSurface(state: GameState): StageProgressSurfa
     totalCount: checklist.marks.length,
     readyCount,
     activeCount,
-    currentBlocker: current ? currentBlockerLine(current) : "Stage hooks are waiting for proof.",
+    currentBlocker: current ? currentBlockerLine(state, current) : "Stage hooks are waiting for proof.",
     sections: [
       stageProgressSection("route", "Routes", checklist.marks),
       stageProgressSection("project", "Projects", checklist.marks),
@@ -404,7 +405,7 @@ function stageProgressSection(
   };
 }
 
-function currentBlockerLine(mark: GearwellStageMark): string {
+function currentBlockerLine(state: GameState, mark: GearwellStageMark): string {
   if (mark.status === "active") {
     return `${mark.label} is active now. Watch ${mark.source}.`;
   }
@@ -414,7 +415,21 @@ function currentBlockerLine(mark: GearwellStageMark): string {
   if (mark.status === "lit") {
     return `${mark.label} is already lit. ${mark.source}.`;
   }
+  if (mark.kind === "route") {
+    const routeId = mark.id.replace("route:", "");
+    const route = ROUTES[routeId];
+    if (route) {
+      return `${route.label} needs ${formatCostLine(effectiveRouteCost(state, route.cost, route))}.`;
+    }
+  }
   return `${mark.label} waits on ${mark.source}.`;
+}
+
+function formatCostLine(cost: Partial<Record<ResourceId, number>>): string {
+  const parts = (Object.entries(cost) as Array<[ResourceId, number | undefined]>)
+    .filter(([, amount]) => (amount ?? 0) > 0)
+    .map(([resource, amount]) => `${formatAmount(amount ?? 0)} ${RESOURCE_LABELS[resource]}`);
+  return parts.length ? parts.join(", ") : "route proof";
 }
 
 function formatAmount(value: number): string {

@@ -3609,7 +3609,7 @@ function bestWorksUpgradeObjective(state: GameState): NextActionTarget | null {
   if (!upgradeId) return null;
   const upgrade = UPGRADES[upgradeId];
   return {
-    text: `${upgrade.label} is affordable. Buy upgrades before routing more economy through systems.`,
+    text: `${upgrade.label} is affordable. Upgrades make your Fixers and Crank more efficient.`,
     cta: "Buy upgrade",
     panel: "works",
     targetId: `upgrade-${upgradeId}`,

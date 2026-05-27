@@ -16,6 +16,8 @@ describe("display helpers", () => {
 
     expect(fresh.totalCount).toBeGreaterThan(0);
     expect(fresh.currentBlocker).toContain("Sump Salvage Dive");
+    expect(fresh.currentBlocker).toContain("needs 35 Scrap, 4 Power");
+    expect(fresh.currentBlocker).not.toContain("launch cost");
     expect(fresh.sections.map((section) => section.label)).toEqual([
       "Routes",
       "Projects",
