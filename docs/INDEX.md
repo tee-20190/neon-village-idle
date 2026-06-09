@@ -174,6 +174,7 @@ Codex `/goal` targets. Each spec is rigorously written: acceptance criteria, in/
 | File | Status | Purpose |
 |---|---|---|
 | [`slices/SLICE_V26_INTRO_AUDIT_REMEDIATION.md`](slices/SLICE_V26_INTRO_AUDIT_REMEDIATION.md) | SHIPPED 2026-05-27 | First-3-min intro fix pass - 17 sub-tasks from 2026-05-27 4-agent playtest swarm (refund/unplayable/colorblind-fail/offensive convergent verdict). |
+| [`slices/SLICE_V27_INTRO_VIDEO_GAP_PASS.md`](slices/SLICE_V27_INTRO_VIDEO_GAP_PASS.md) | SHIPPED 2026-05-27 | 8 sub-tasks closing the V26-missed gaps from the 2026-05-27 video-evidence critique (refunder / skipper / streamer / tonal). Ambient motion, world-tonal anchors, feedback-moment animation. |
 | [`slices/SLICE_0_13_ASCENSION_SPINE.md`](slices/SLICE_0_13_ASCENSION_SPINE.md) | SHIPPED 2026-05-06 | Save schema v17→v18, full-screen default, diegetic atlas, atlas panel, first-route carryover. Master spec retained as post-ship reference. |
 | [`slices/SLICE_0_13_PARALLEL_PROMPTS.md`](slices/SLICE_0_13_PARALLEL_PROMPTS.md) | In flight | Sibling deliverables (Greenline postcard + Miri lines) that ship via panel fallbacks until they land. |
 | [`slices/SLICE_0_14_DROPS_SIM_FOUNDATION.md`](slices/SLICE_0_14_DROPS_SIM_FOUNDATION.md) | SHIPPED before 2026-05-08 | First hybrid slice. Save schema v18→v20, drop engine, pity counter, route-return hook, cap-enforced `getActiveDropModifiers`, starter drop defs, and simulator assertions. Implementation evidence: `af8c5ca`. |

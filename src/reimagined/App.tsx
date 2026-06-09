@@ -31,7 +31,9 @@ import { NextActionBar } from "./components/NextActionBar";
 import { StageProgress } from "./components/StageProgress";
 import { OfflineModal } from "./components/OfflineModal";
 import { SettingsMenu } from "./components/SettingsMenu";
+import { MilestoneToast } from "./components/MilestoneToast";
 import type { PanelId } from "./sim/types";
+import type { LogEntry } from "./sim/types";
 import { deriveWorksAudioCueKey } from "./sim/audioHooks";
 import {
   countUnreadLogEntries,
@@ -70,6 +72,7 @@ export default function ReimaginedApp() {
   } | null>(null);
   const [dismissedRouteReturnKey, setDismissedRouteReturnKey] = useState<string | null>(null);
   const [routeReturnNoticeOpen, setRouteReturnNoticeOpen] = useState(false);
+  const [milestoneToastEntry, setMilestoneToastEntry] = useState<LogEntry | null>(null);
   const [lastSeenLogId, setLastSeenLogId] = useState<string | null>(
     () => state.log.at(-1)?.id ?? null
   );
@@ -87,6 +90,7 @@ export default function ReimaginedApp() {
   const previousCycleRef = useRef(state.cycle);
   const previousAscensionRef = useRef(state.ascension.count);
   const previousAudioStateRef = useRef(state);
+  const previousToastLogIdRef = useRef(state.log.at(-1)?.id ?? null);
   const objective = useMemo(() => getNextActionTarget(state), [state]);
   const stageView: StageViewMode = presentationMode
     ? "presentation"
@@ -187,6 +191,19 @@ export default function ReimaginedApp() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [dismissRouteReturnNotice, routeReturnNoticeOpen]);
 
+  useEffect(() => {
+    const latest = state.log.at(-1);
+    if (!titleDismissed) {
+      previousToastLogIdRef.current = latest?.id ?? null;
+      return;
+    }
+    if ((latest?.id ?? null) === previousToastLogIdRef.current) return;
+    previousToastLogIdRef.current = latest?.id ?? null;
+    if (latest?.kind === "milestone") {
+      setMilestoneToastEntry(latest);
+    }
+  }, [state.log, titleDismissed]);
+
   const enter = () => dispatch((s) => dismissTitle(s));
   const onSelectPanel = (panel: PanelId) => {
     if (panel === "routes") dismissRouteReturnNotice();
@@ -224,6 +241,9 @@ export default function ReimaginedApp() {
   const markTickerRead = useCallback(() => {
     setLastSeenLogId(state.log.at(-1)?.id ?? null);
   }, [state.log]);
+  const dismissMilestoneToast = useCallback(() => {
+    setMilestoneToastEntry(null);
+  }, []);
   const setStageView = useCallback(
     (mode: StageViewMode) => {
       if (mode === "presentation") {
@@ -289,7 +309,6 @@ export default function ReimaginedApp() {
         <>
           <ResourceBar
             state={state}
-            onHardReset={hardReset}
             onToggleSettings={() => setSettingsOpen((v) => !v)}
             routeReturnNoticeOpen={routeReturnNoticeOpen}
             routeReturnSummary={state.lastRouteReturn}
@@ -309,12 +328,16 @@ export default function ReimaginedApp() {
             onDismissMachineMemory={() => setMachineMemoryVisible(false)}
             onExitPresentation={() => setPresentationMode(false)}
           />
-          <div className="wta-panels">
-          <NextActionBar
-            objective={objective}
-            onAction={openObjectiveTarget}
-            actionLabel={canExecuteObjective ? objective.cta : PANEL_ACTION_LABELS[objective.panel]}
+          <MilestoneToast
+            entry={milestoneToastEntry}
+            onDismiss={dismissMilestoneToast}
           />
+          <div className="wta-panels">
+            <NextActionBar
+              objective={objective}
+              onAction={openObjectiveTarget}
+              actionLabel={canExecuteObjective ? objective.cta : PANEL_ACTION_LABELS[objective.panel]}
+            />
             <StageProgress state={state} />
             <Tabs state={state} onSelect={onSelectPanel} objective={objective} />
             {renderPanel(state.activePanel, state, dispatch, objective.targetId, highlightTargetId)}

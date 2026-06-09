@@ -59,7 +59,9 @@ export function Stage({
   const presentationQuiet =
     state.settings.reducedMotion || state.settings.quietMode || effectiveCaptureMode;
   const visualMachineSpeed = presentationQuiet ? Math.min(machineSpeed, 8) : machineSpeed;
-  const gearDuration = mapRange(visualMachineSpeed, 0.5, 80, 30, 3);
+  const gearTempo =
+    model.workIntensity <= 0.1 && model.refineryIntensity <= 0 ? 0.5 : visualMachineSpeed;
+  const gearDuration = mapRange(gearTempo, 0.5, 80, 116.5, 20);
   const fixerDots = useMemo(() => buildFixerDots(state), [state.fixers, state.t]);
   const manualPreview = manualWorkPreview(state);
   const activeRouteText = model.activeRouteLabel
@@ -113,6 +115,11 @@ export function Stage({
           <linearGradient id="heightCol" x1="0" x2="0" y1="1" y2="0">
             <stop offset="0%" stopColor="#5d4aaa" stopOpacity="0.35" />
             <stop offset="100%" stopColor="#d7ccff" stopOpacity="0.85" />
+          </linearGradient>
+          <linearGradient id="tierRailPressure" x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0%" stopColor="#79d9ff" stopOpacity="0.12" />
+            <stop offset="58%" stopColor="#84f7d5" stopOpacity="0.38" />
+            <stop offset="100%" stopColor="#84f7d5" stopOpacity="0.92" />
           </linearGradient>
           <radialGradient id="refineryGlow" cx="50%" cy="50%" r="50%">
             <stop
@@ -176,7 +183,7 @@ export function Stage({
 
         <g opacity="0.96" transform="translate(0, 468)">
           <Gear cx={130} cy={4} r={70} teeth={16} duration={gearDuration} fill="#11182a" stroke="#40516d" />
-          <Gear cx={304} cy={-30} r={90} teeth={18} duration={gearDuration * 1.1} fill="#141a2b" stroke="#52627f" reverse />
+          <Gear cx={304} cy={-30} r={90} teeth={18} duration={gearDuration * 1.5} fill="#141a2b" stroke="#52627f" reverse />
           <Gear cx={432} cy={18} r={56} teeth={14} duration={gearDuration * 0.85} fill="#0f1525" stroke="#32425d" />
         </g>
 
@@ -311,15 +318,22 @@ function UpperMystery({ state }: { state: GameState }) {
 }
 
 function TierLabels() {
+  const tiers = [
+    { y: 70, text: "The Veil", tier: 6, opacity: 0.22, locked: true },
+    { y: 170, text: "The Crown", tier: 5, opacity: 0.25, locked: true },
+    { y: 250, text: "Rainline / Horizon", tier: 4, opacity: 0.44, locked: true },
+    { y: 350, text: "The Risers", tier: 3, opacity: 0.58, locked: true },
+    { y: 440, text: "The Gears", tier: 2, opacity: 0.72, locked: true },
+    { y: 540, text: "The Works", tier: 1, opacity: 1, highlight: true, current: true }
+  ];
+
   return (
-    <>
-      <TierLabel y={70} text="The Veil" tier={6} opacity={0.34} locked />
-      <TierLabel y={170} text="The Crown" tier={5} opacity={0.4} locked />
-      <TierLabel y={250} text="Rainline / Horizon" tier={4} opacity={0.52} locked />
-      <TierLabel y={350} text="The Risers" tier={3} opacity={0.64} locked />
-      <TierLabel y={440} text="The Gears" tier={2} opacity={0.78} locked />
-      <TierLabel y={540} text="The Works" tier={1} opacity={0.98} highlight current />
-    </>
+    <g className="wta-tier-rail" data-region="tier-rail-pressure">
+      <line x1="10" y1="58" x2="10" y2="556" stroke="url(#tierRailPressure)" strokeWidth="2.4" />
+      {tiers.map((tier) => (
+        <TierLabel key={tier.tier} {...tier} />
+      ))}
+    </g>
   );
 }
 
@@ -1261,13 +1275,24 @@ function TierLabel({
   locked?: boolean;
   current?: boolean;
 }) {
+  const labelSize = tier >= 5 ? 8.5 : tier === 4 ? 9.8 : highlight ? 13 : 11.2;
+
   return (
-    <g opacity={opacity}>
+    <g className={`wta-tier-label ${current ? "is-current" : ""} ${locked ? "is-locked" : ""}`} opacity={opacity}>
+      <circle
+        className={current ? "wta-tier-current-anchor" : "wta-tier-lock-anchor"}
+        cx="10"
+        cy={y - 3}
+        r={current ? 4.5 : 2.4}
+        fill={current ? "#84f7d5" : "#35445a"}
+        stroke={current ? "#d7fff4" : "#6f7f96"}
+        strokeWidth={current ? 1.2 : 0.6}
+      />
       <text
         x="20"
         y={y}
         fontFamily="Inter, sans-serif"
-        fontSize={highlight ? 13 : 12}
+        fontSize={labelSize}
         letterSpacing="2.4"
         fill={highlight ? "#84f7d5" : "#b7cad8"}
       >
@@ -1327,11 +1352,14 @@ function Gear({
   const innerR = r * 0.42;
   const path = useMemo(() => buildGearPath(r, teeth), [r, teeth]);
   const anim: CSSProperties = {
-    transformOrigin: `${cx}px ${cy}px`,
-    animation: `wta-spin${reverse ? "-rev" : ""} ${duration}s linear infinite`
+    transformOrigin: `${cx}px ${cy}px`
   };
+  const gearStyle = {
+    ...anim,
+    "--wta-gear-duration": `${duration}s`
+  } as CSSProperties;
   return (
-    <g style={anim}>
+    <g className={`wta-stage-gear ${reverse ? "is-reverse" : ""}`} style={gearStyle}>
       <path d={path} transform={`translate(${cx}, ${cy})`} fill={fill} stroke={stroke} strokeWidth={1} />
       <circle cx={cx} cy={cy} r={innerR} fill="#070b14" stroke={stroke} />
       <circle cx={cx} cy={cy} r={innerR * 0.4} fill={stroke} />

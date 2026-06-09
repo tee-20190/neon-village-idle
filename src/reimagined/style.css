@@ -163,6 +163,10 @@
 .wta-resource.is-ghost {
   opacity: 0.42;
 }
+.wta-resource.is-pulsing {
+  animation: wta-resource-gain-pulse 180ms ease-out both;
+  transform-origin: center;
+}
 .wta-resource.is-compact {
   min-width: 0;
   width: 100%;
@@ -664,6 +668,21 @@
 .wta-route-marker.is-near-complete {
   animation: wta-route-ready-pulse 1.15s ease-in-out infinite;
 }
+.wta-stage-gear {
+  animation: wta-spin var(--wta-gear-duration, 60s) linear infinite;
+}
+.wta-stage-gear.is-reverse {
+  animation-name: wta-spin-rev;
+}
+.wta-tier-rail {
+  filter: drop-shadow(0 0 8px rgba(132, 247, 213, 0.08));
+}
+.wta-tier-label.is-current {
+  filter: drop-shadow(0 0 8px rgba(132, 247, 213, 0.24));
+}
+.wta-tier-current-anchor {
+  filter: drop-shadow(0 0 7px rgba(132, 247, 213, 0.66));
+}
 .wta-route-station text {
   font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
   text-transform: uppercase;
@@ -792,6 +811,41 @@
   0%, 100% { opacity: 0.72; }
   50% { opacity: 1; }
 }
+@keyframes wta-gear-alive-pulse {
+  0%, 100% { opacity: 0.84; }
+  50% { opacity: 0.96; }
+}
+@keyframes wta-resource-gain-pulse {
+  0% {
+    transform: scale(1);
+    border-color: var(--wta-line);
+    box-shadow: none;
+  }
+  52% {
+    transform: scale(1.08);
+    border-color: rgba(132, 247, 213, 0.92);
+    box-shadow: 0 0 0 2px rgba(132, 247, 213, 0.18), 0 0 18px rgba(132, 247, 213, 0.42);
+  }
+  100% {
+    transform: scale(1);
+    border-color: var(--wta-line);
+    box-shadow: none;
+  }
+}
+@keyframes wta-resource-gain-glow {
+  0% {
+    border-color: var(--wta-line);
+    box-shadow: none;
+  }
+  55% {
+    border-color: rgba(132, 247, 213, 0.96);
+    box-shadow: 0 0 0 2px rgba(132, 247, 213, 0.18), 0 0 16px rgba(132, 247, 213, 0.38);
+  }
+  100% {
+    border-color: var(--wta-line);
+    box-shadow: none;
+  }
+}
 
 /* ---------- Panels ---------- */
 
@@ -902,7 +956,7 @@
   display: block;
   max-width: 112px;
   overflow: hidden;
-  text-overflow: ellipsis;
+  text-overflow: clip;
   color: var(--wta-text-dim);
   font-size: 9px;
   line-height: 1.15;
@@ -2602,6 +2656,58 @@
   box-shadow: var(--wta-shadow);
 }
 
+.wta-milestone-toast {
+  position: fixed;
+  top: 82px;
+  left: 26vw;
+  z-index: 18;
+  width: min(360px, calc(100vw - 32px));
+  min-height: 120px;
+  display: grid;
+  align-content: center;
+  gap: 6px;
+  padding: 18px 20px;
+  border: 1px solid rgba(132, 247, 213, 0.78);
+  border-radius: var(--wta-radius);
+  background:
+    linear-gradient(135deg, rgba(132, 247, 213, 0.12), rgba(255, 202, 122, 0.06)),
+    rgba(7, 12, 20, 0.9);
+  color: var(--wta-text);
+  text-align: left;
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.42), 0 0 26px rgba(132, 247, 213, 0.16);
+  cursor: pointer;
+  animation: wta-milestone-toast-in 300ms cubic-bezier(.19, .9, .24, 1.12) both,
+    wta-milestone-toast-out 300ms ease-in 1500ms forwards;
+}
+.wta-milestone-toast-kicker,
+.wta-milestone-toast-stamp {
+  color: var(--wta-amber);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.wta-milestone-toast strong {
+  color: var(--wta-mint);
+  font-size: 18px;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+.wta-milestone-toast-stamp {
+  justify-self: start;
+  padding: 3px 8px;
+  border: 1px solid rgba(255, 202, 122, 0.62);
+  border-radius: var(--wta-radius-sm);
+  transform: rotate(-2deg);
+}
+@keyframes wta-milestone-toast-in {
+  0% { opacity: 0; transform: translateY(-8px) scale(0.98); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes wta-milestone-toast-out {
+  to { opacity: 0; transform: translateY(-4px) scale(0.99); }
+}
+
 /* Title overlay */
 .wta-title-overlay {
   position: fixed;
@@ -3129,6 +3235,9 @@
 }
 .wta-danger:hover { background: rgba(255, 140, 140, 0.16); }
 .wta-stage.reduced-motion svg * { animation: none !important; }
+.wta-stage.reduced-motion svg .wta-stage-gear {
+  animation: wta-gear-alive-pulse 4s ease-in-out infinite !important;
+}
 
 /* Workbench */
 .wta-workbench-grid {
@@ -3597,7 +3706,7 @@
     font-size: 9px;
     letter-spacing: 0.03em;
     overflow: hidden;
-    text-overflow: ellipsis;
+    text-overflow: clip;
   }
   .wta-tabs button.is-active {
     flex-grow: 1.8;
@@ -3686,10 +3795,20 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .wta-resource.is-pulsing {
+    animation: wta-resource-gain-glow 150ms ease-out both;
+    transform: none;
+  }
+  .wta-milestone-toast {
+    animation: none;
+  }
   .wta-clicker-hotspot i {
     animation: none;
   }
   .wta-stage svg * {
     animation: none !important;
+  }
+  .wta-stage svg .wta-stage-gear {
+    animation: wta-gear-alive-pulse 4s ease-in-out infinite !important;
   }
 }

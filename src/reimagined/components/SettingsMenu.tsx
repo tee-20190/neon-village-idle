@@ -185,7 +185,7 @@ export function SettingsMenu({
               }
             }}
           >
-            Hard reset
+            Reset save
           </button>
         </div>
         <div className="wta-settings-meta">

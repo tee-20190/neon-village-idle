@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import type { GameState, ResourceId } from "../sim/types";
 import type { RouteReturnSummary } from "../sim/types";
 import { fmt, fmtRate } from "../format";
@@ -6,7 +7,6 @@ import { resourceLabel } from "../display";
 
 interface Props {
   state: GameState;
-  onHardReset: () => void;
   onToggleSettings: () => void;
   routeReturnNoticeOpen?: boolean;
   routeReturnSummary?: RouteReturnSummary | null;
@@ -17,7 +17,6 @@ interface Props {
 
 export function ResourceBar({
   state,
-  onHardReset,
   onToggleSettings,
   routeReturnNoticeOpen = false,
   routeReturnSummary = null,
@@ -29,29 +28,40 @@ export function ResourceBar({
   const primaryResources = resources.filter((resource) => resource.tier === "primary");
   const drawerResources = resources.filter((resource) => resource.tier !== "primary");
   const production = productionSummary(state);
-  const confirmHardReset = () => {
-    if (window.confirm("Wipe save and reset all progress?")) {
-      onHardReset();
-    }
-  };
+  const resourcePulseKeys = useResourceGainPulseKeys(state);
 
   return (
     <div className="wta-topbar">
       <div className="wta-title">What Turns Above</div>
       <div className="wta-subtitle">Cycle {state.cycle} - The Works</div>
       <div className="wta-resources">
-        {primaryResources.map((resource) => (
-          <Resource key={resource.id} {...resource} />
-        ))}
+        {primaryResources.map((resource) => {
+          const pulseKey = pulseKeyForResource(resource.id, resourcePulseKeys);
+          return (
+            <Resource
+              key={`${resource.id}:${pulseKey ?? 0}`}
+              {...resource}
+              pulsing={pulseKey !== undefined}
+            />
+          );
+        })}
         {drawerResources.length > 0 && (
           <details className="wta-resource-drawer">
             <summary aria-label={`${drawerResources.length} hidden ledger resources`}>
               Ledger <span aria-hidden="true">▾{drawerResources.length}</span>
             </summary>
             <div className="wta-resource-drawer-list">
-              {drawerResources.map((resource) => (
-                <Resource key={resource.id} {...resource} compact />
-              ))}
+              {drawerResources.map((resource) => {
+                const pulseKey = pulseKeyForResource(resource.id, resourcePulseKeys);
+                return (
+                  <Resource
+                    key={`${resource.id}:${pulseKey ?? 0}`}
+                    {...resource}
+                    compact
+                    pulsing={pulseKey !== undefined}
+                  />
+                );
+              })}
             </div>
           </details>
         )}
@@ -68,9 +78,6 @@ export function ResourceBar({
       <div className="wta-options">
         <button title="Open settings" onClick={onToggleSettings}>
           SETTINGS
-        </button>
-        <button title="Wipe save and start over" onClick={confirmHardReset}>
-          Reset
         </button>
       </div>
     </div>
@@ -122,7 +129,8 @@ function Resource({
   val,
   delta,
   ghost = false,
-  compact = false
+  compact = false,
+  pulsing = false
 }: {
   cls: string;
   icon: string;
@@ -131,8 +139,15 @@ function Resource({
   delta: string;
   ghost?: boolean;
   compact?: boolean;
+  pulsing?: boolean;
 }) {
-  const className = ["wta-resource", cls, ghost ? "is-ghost" : "", compact ? "is-compact" : ""]
+  const className = [
+    "wta-resource",
+    cls,
+    ghost ? "is-ghost" : "",
+    compact ? "is-compact" : "",
+    pulsing ? "is-pulsing" : ""
+  ]
     .filter(Boolean)
     .join(" ");
   return (
@@ -326,4 +341,80 @@ function productionSummary(state: GameState): string {
     .filter(([, rate]) => Math.abs(rate as number) >= 0.005)
     .map(([label, rate]) => `${label} ${signedRate(rate as number)}`);
   return parts.slice(0, 3).join(" - ");
+}
+
+const PULSING_RESOURCE_IDS: ResourceId[] = ["scrap", "power", "charge", "height", "insight"];
+const RESOURCE_PULSE_MS = 220;
+
+type ResourcePulseKeys = Partial<Record<ResourceId, number>>;
+
+function useResourceGainPulseKeys(state: GameState): ResourcePulseKeys {
+  const previousValuesRef = useRef<Record<ResourceId, number>>(snapshotResourceValues(state));
+  const timersRef = useRef<Partial<Record<ResourceId, number>>>({});
+  const [pulseKeys, setPulseKeys] = useState<ResourcePulseKeys>({});
+
+  useEffect(() => {
+    const currentValues = snapshotResourceValues(state);
+    const previousValues = previousValuesRef.current;
+    previousValuesRef.current = currentValues;
+
+    const increased = PULSING_RESOURCE_IDS.filter(
+      (id) => currentValues[id] > previousValues[id] + 0.0001
+    );
+    if (increased.length === 0) return;
+
+    const baseKey = Date.now();
+    setPulseKeys((current) => {
+      const next = { ...current };
+      increased.forEach((id, index) => {
+        next[id] = baseKey + index;
+      });
+      return next;
+    });
+
+    increased.forEach((id) => {
+      const existing = timersRef.current[id];
+      if (existing) window.clearTimeout(existing);
+      const pulseKey = baseKey + increased.indexOf(id);
+      timersRef.current[id] = window.setTimeout(() => {
+        setPulseKeys((current) => {
+          if (current[id] !== pulseKey) return current;
+          const next = { ...current };
+          delete next[id];
+          return next;
+        });
+        delete timersRef.current[id];
+      }, RESOURCE_PULSE_MS);
+    });
+  }, [state.r.scrap, state.r.power, state.r.charge, state.r.height, state.r.insight]);
+
+  useEffect(() => {
+    return () => {
+      Object.values(timersRef.current).forEach((timer) => {
+        if (timer) window.clearTimeout(timer);
+      });
+    };
+  }, []);
+
+  return pulseKeys;
+}
+
+function snapshotResourceValues(state: GameState): Record<ResourceId, number> {
+  return {
+    scrap: state.r.scrap,
+    power: state.r.power,
+    light: state.r.light,
+    charge: state.r.charge,
+    height: state.r.height,
+    insight: state.r.insight,
+    cogs: state.r.cogs
+  };
+}
+
+function pulseKeyForResource(
+  id: ResourceView["id"],
+  pulseKeys: ResourcePulseKeys
+): number | undefined {
+  if (!PULSING_RESOURCE_IDS.includes(id as ResourceId)) return undefined;
+  return pulseKeys[id as ResourceId];
 }

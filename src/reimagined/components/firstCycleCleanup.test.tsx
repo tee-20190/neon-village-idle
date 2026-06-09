@@ -806,7 +806,6 @@ describe("first-cycle cleanup truthfulness", () => {
     render(
       <ResourceBar
         state={state}
-        onHardReset={vi.fn()}
         onToggleSettings={vi.fn()}
         routeReturnNoticeOpen
         routeReturnSummary={state.lastRouteReturn}
@@ -833,7 +832,6 @@ describe("first-cycle cleanup truthfulness", () => {
     render(
       <ResourceBar
         state={dismissTitle(initialState())}
-        onHardReset={vi.fn()}
         onToggleSettings={vi.fn()}
       />
     );
@@ -856,7 +854,6 @@ describe("first-cycle cleanup truthfulness", () => {
       <>
         <ResourceBar
           state={state}
-          onHardReset={vi.fn()}
           onToggleSettings={vi.fn()}
         />
         <SettingsMenu

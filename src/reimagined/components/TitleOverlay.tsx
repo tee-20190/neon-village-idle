@@ -22,7 +22,7 @@ export function TitleOverlay({ onEnter }: Props) {
       </div>
       <div className="wta-title-overlay-inner">
         <h1 className="wta-title-mark">What Turns Above</h1>
-        <p className="wta-title-tag">Climb the deeps.</p>
+        <p className="wta-title-tag">Climb the deeps of the Gearwell.</p>
         <button className="wta-title-button" onClick={onEnter}>
           Enter The Works
         </button>
