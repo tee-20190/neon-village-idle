@@ -1,4 +1,4 @@
-# CLAUDE.md — Neon Village (Claude Code)
+# CLAUDE.md — What Turns Above (Claude Code)
 
 Project rules for Claude Code working in this repo. Hard ceiling: **200 lines.**
 
@@ -6,9 +6,9 @@ Project rules for Claude Code working in this repo. Hard ceiling: **200 lines.**
 
 ## Project identity
 
-Browser-based cozy cyberpunk idle/sim game. Solo-dev project. Steam EA target is now late 2027 at earliest after the 2026-05-17 Path B NGU-depth scope reopen; older mid-2027 references are historical unless a later doc re-locks the timeline. The word "cyberpunk" is **internal-only** — never in public/store/trailer/capsule copy.
+**What Turns Above** — browser-based NGU-tier endless-ascension idle game in a vertical-mystery shell (The Gearwell; the colossal whole stays unnamed in-fiction). "Neon Village" is the internal repo codename only. Solo-dev project. Steam EA target late 2027 at earliest (post Path B scope reopen, 2026-05-17). The word "cyberpunk" is **internal-only** — never in public/store/trailer/capsule copy.
 
-The game combines a small walkable pixel village (Phaser), deterministic idle/sim progression (TypeScript), React dashboard panels, expedition-based progression, and prestige framed as a major expedition.
+The game is a menu-heavy React optimizer surface over a deterministic TypeScript sim core, with a state-reactive ambient Gearwell Stage, expedition-based progression, and prestige framed as a Major Expedition. The walkable village hub was **killed 2026-05-17**; pre-pivot docs live in `docs/archive/`.
 
 Strategic lens: **idle game first, visuals as differentiator and reward surface.** Mechanical depth wins when the two compete. (`docs/AI_TEAM_OPERATING_MODEL.md` §Operating Rules.)
 
@@ -21,19 +21,18 @@ Run before delegation advice, before reviewing Codex output, before authoring a 
 3. Read `docs/CODEX_EXECUTION_CONTRACT.md` (live execution contract: dirty-tree first, iteration floors, verification ladder, tooling rules).
 4. Read `docs/INDEX.md` (canonical orientation; current critical path; active gate).
 5. `git status --short --branch` to see the dirty tree.
-6. Identify the **active gate** from the `docs/INDEX.md` Current Critical Path table and any linked gate doc (e.g., `docs/LIVE_LINK_PLAYTEST_GATE.md`, `docs/COMMAND_CONSOLE_*.md`).
+6. Identify the **active gate** from the `docs/INDEX.md` Current Critical Path section and any linked gate doc (e.g., `docs/LIVE_LINK_PLAYTEST_GATE.md`).
 
 `.claude/state.md` is a session snapshot, not truth. Read it for context, but trust the live commands above.
 
 ## Architecture (mirrored from AGENTS.md — `AGENTS.md` is authoritative)
 
-Three layers, kept separate:
+Current baseline is `src/reimagined/`. Two layers, kept separate:
 
-1. **Sim core** — pure TypeScript. No React, no Phaser, no DOM. Owns resources, ticks, upgrades, expeditions, prestige, save/load, offline progress.
-2. **Village renderer** — Phaser. Player movement, scene, interactables, prompts, ambient visuals. Does not own progression math.
-3. **UI layer** — React. HUD, panels, quickbar, map, notifications, dashboards. Calls sim actions; does not duplicate game logic.
+1. **Sim core** — `src/reimagined/sim/` (engine.ts, content.ts, types.ts…). Pure TypeScript. No React, no DOM. Owns resources, ticks, upgrades, routes, expeditions, prestige, save/load, offline progress.
+2. **UI layer** — `src/reimagined/components/`. React, including the ambient Gearwell Stage (React/SVG — `Stage.tsx`). Calls sim actions; does not duplicate game logic.
 
-Formulas live in `src/sim/formulas.ts` or content config. Content data is separate from engine logic. Randomness is deterministic or injectable for tests.
+There is **no Phaser in the current baseline**. Phaser exists only in the legacy app (`src/phaser/`, behind `?legacy=1`), retained as reference. Formulas live in the sim core or content config, never in components. Randomness is deterministic or injectable for tests.
 
 ## Branching
 
@@ -56,7 +55,7 @@ All output is input until verified. Codex output is not exempt. Claims earn weig
 | Work type | Required proof |
 |---|---|
 | Sim/core progression | Targeted Vitest, then `npm.cmd run test` if shared behavior touched. `npm.cmd run balance:sim` for balance/cap/idle/prestige/route/drop/companion/economy. |
-| UI / React / Phaser | Targeted tests, `npm.cmd run build`, browser proof at `http://127.0.0.1:5173/`. |
+| UI / React | Targeted tests, `npm.cmd run build`, browser proof at `http://127.0.0.1:5173/`. |
 | Visual / layout | `npm.cmd run visual:qa`, then read `test-results/visual-qa/latest/summary.md`. Green = floor, not taste verdict. |
 | Live-link / public gate | Localhost is insufficient. Vercel deployment + smoke deployed URL. |
 | Docs-only operating-rule changes | `git diff --check` minimum; broader tests not required unless behavior changed. |
@@ -65,7 +64,8 @@ All output is input until verified. Codex output is not exempt. Claims earn weig
 
 Restrict direct file edits to:
 
-- `CLAUDE.md` (this file), `.claude/` config, project-local Claude harness.
+- `CLAUDE.md` (this file), `AGENTS.md`, `.claude/` config, project-local Claude harness.
+- **Docs organization** — `docs/INDEX.md`, archive moves/banners, slice-spec authoring, and rules-doc upkeep. Claude is the project organizer (user mandate, 2026-06-09): keeping orientation docs truthful after pivots is Claude's lane.
 - One-off scripts the user explicitly names.
 - Hotfixes the user explicitly names as such.
 
@@ -106,7 +106,7 @@ If a request looks adjacent to one of these, flag it and wait for explicit appro
 
 - This file under 200 lines.
 - Never paste file contents into GPT 5.5 Pro Extended prompts — it has read-only repo access; reference paths only.
-- Never modify `src/sim/save.ts` schema without an explicit slice spec naming the version bump.
+- Never modify save schema or migration code (legacy `src/sim/save.ts` or the `src/reimagined/sim/` save layer) without an explicit slice spec naming the version bump.
 - Never edit a building sprite without the alpha=0 corner check (`scripts/process-building-sprites.py`).
 - Never use the word "cyberpunk" in public-facing copy (store, trailer, capsule, marketing).
 - Never delete a superseded doc — archive to `docs/archive/` with a banner (per `docs/INDEX.md` §Conventions).

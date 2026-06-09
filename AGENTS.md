@@ -31,9 +31,8 @@ The React ledger panels are for optimization and power-user control.
 
 ## Current official build
 
-As of 2026-05-24, the official playable state of the game is the combined
-**What Turns Above** prototype on `main`, accepted through
-`8542fee Fix route loop refinery active pacing`.
+The official playable state of the game is the combined **What Turns Above**
+prototype on `main`.
 
 - The default runtime loads `src/reimagined/App.tsx` from `src/main.tsx`.
 - The previous app shell remains available only as a legacy reference through
@@ -42,15 +41,13 @@ As of 2026-05-24, the official playable state of the game is the combined
   as the current roadmap and design guide. Treat
   `docs/COMBINED_PROTOTYPE_SYNTHESIS_2026_05_21.md` as the playable baseline
   record for what the game is now.
-- Older B5, command-console, walking-hub, and live-link docs remain useful
-  history/reference, but they are not the active baseline unless the user
-  explicitly reopens them.
-- The immediate gate is high-volume Antigravity / Gemini 3.5 Flash surrogate
-  first-cycle playtesting against the combined prototype, using
-  `docs/research/ANTIGRAVITY_FIRST_CYCLE_SURROGATE_PROTOCOL_2026_05_22.md`,
-  followed by Codex-verified focused feel, balance, readability, and UX fixes.
-  Treat this as repeated blind-player friction evidence, not proof of human fun.
-  Real human playtest evidence remains stronger when available.
+- Superseded walking-hub, command-console, and pre-pivot slice docs live under
+  `docs/archive/`; they are history/reference, not the active baseline, unless
+  the user explicitly reopens them.
+- **The active gate lives in `docs/INDEX.md` §Current critical path.** Do not
+  hardcode a gate here; INDEX.md owns it. Playtest-panel and surrogate evidence
+  is repeated blind-player friction evidence, not proof of human fun. Real
+  human playtest evidence remains stronger when available.
 
 ## Branching
 
@@ -60,7 +57,7 @@ Short-lived branches or PRs are allowed when they materially improve review, iso
 
 ## AI team operating model
 
-For cross-model work, read `docs/AI_TEAM_OPERATING_MODEL.md`. Codex, GPT 5.5 Pro Extended, Claude Opus 4.7 / Claude Code, Claude.ai Design, and Gemini / Google AI Studio start as peer collaborators. No model wins by role. Claims win by evidence freshness, repo visibility, reproducibility, tests, browser proof, and alignment with the active playtest gate. Codex usually performs local edits and verification because it has the current filesystem, shell, test, build, and browser access, not because its judgment is inherently higher authority. The user manually bridges external systems when useful.
+For cross-model work, read `docs/AI_TEAM_OPERATING_MODEL.md`. Codex, GPT 5.5 Pro Extended, Claude Code, Claude.ai Design, and Gemini / Google AI Studio start as peer collaborators. No model wins by role. Claims win by evidence freshness, repo visibility, reproducibility, tests, browser proof, and alignment with the active playtest gate. Codex usually performs local edits and verification because it has the current filesystem, shell, test, build, and browser access, not because its judgment is inherently higher authority. The user manually bridges external systems when useful.
 
 ## Codex execution contract
 
@@ -79,20 +76,17 @@ Keep these layers separate:
 - No DOM access.
 - Responsible for resources, ticks, upgrades, expeditions, prestige, save/load, and offline progress.
 
-2. Ambient backdrop renderer
-- Phaser.
-- Responsible for decorative/ambient backdrop presentation, state-reactive atmosphere, and reduced-motion-safe visual feedback behind the React menu surfaces.
-- Should not own player movement, primary navigation, interactables, prompts, or core progression math.
-
-3. UI layer
-- React.
-- Responsible for HUD, panels, quickbar, map, notifications, and dashboards.
+2. UI layer
+- React (including the ambient Gearwell Stage, which is React/SVG/CSS — see `src/reimagined/components/Stage.tsx`).
+- Responsible for HUD, panels, ledgers, notifications, dashboards, and state-reactive ambient presentation.
 - Should call simulation actions instead of duplicating game logic.
+
+Note on Phaser: the current What Turns Above baseline (`src/reimagined/`) contains **no Phaser code**. Phaser exists only in the legacy app (`src/phaser/`, reachable via `?legacy=1`) and as a package dependency. Do not add Phaser to the reimagined baseline without an explicit slice spec.
 
 ## Engineering conventions
 
 - Prefer small, readable files.
-- Keep formulas in sim/formulas.ts or content config.
+- Keep formulas in the sim core (`src/reimagined/sim/`) or content config (`src/reimagined/sim/content.ts`), never in components.
 - Keep content data separate from engine logic.
 - Use TypeScript types for game state and content definitions.
 - Make randomness deterministic or injectable where tests need stability.
