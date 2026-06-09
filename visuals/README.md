@@ -7,8 +7,8 @@ This directory is the working source of truth for generated and hand-authored vi
 1. `visuals/CODEX_PROMPT_AUTHOR_BRIEF.md` - operating manual for visual prompt authorship, tool choice, text policy, palette, and handoff blocks.
 2. `visuals/STYLE_GUIDE.md` - compact style lock for palette, light, format, and tone.
 3. `visuals/ASSET_REGISTRY.md` - asset status and approval notes.
-4. `docs/HUB_VISUAL_DESIGN_DIRECTION.md` - hub-zone camera grammar and Commons Plaza side-on parallax rules.
-5. `docs/design/COMMONS_PLAZA_V2_GEMINI_RASTER_BRIEF.md` - current Commons Plaza raster-plane generation package. The filename is legacy; the package itself names the current tool.
+4. `docs/archive/HUB_VISUAL_DESIGN_DIRECTION.md` - hub-zone camera grammar and Commons Plaza side-on parallax rules.
+5. `docs/archive/COMMONS_PLAZA_V2_GEMINI_RASTER_BRIEF.md` - current Commons Plaza raster-plane generation package. The filename is legacy; the package itself names the current tool.
 
 ## Layout
 

@@ -15,7 +15,7 @@ Read the linked deep research report + repo state, return a paste-ready content-
 **Spine — read end-to-end:**
 
 1. `docs/research/content_density_audit/gpt55_pro_47k.md` — the deep research report you (GPT 5.5 Pro Extended) authored 2026-05-08. **Source of truth for every quantitative claim.** Cite section headers or quoted phrases from this report.
-2. `docs/HYBRID_ROADMAP_2026_05_07.md` — strategic lock 2026-05-07. Two-family Drops + Companions hybrid, +49% aggregate modifier ceiling, slice 0.14–0.23 spec, asset pipeline, onboarding gates. Gameplan must compose with this, never contradict.
+2. `docs/archive/HYBRID_ROADMAP_2026_05_07.md` — strategic lock 2026-05-07. Two-family Drops + Companions hybrid, +49% aggregate modifier ceiling, slice 0.14–0.23 spec, asset pipeline, onboarding gates. Gameplan must compose with this, never contradict.
 3. `docs/INDEX.md` — current shipped state. Through 2026-05-09: slices 0.14–0.23 SHIPPED, visual `/goal` in flight (V1–V7 shipped, more pending). **Content-density slices wait for visual `/goal` completion before firing.**
 4. `src/sim/types.ts` — canonical resource IDs, drop slots / rarities / channels, companion habitats / affinities, codex tiers, save version (v22). Use IDs verbatim.
 5. `src/village/hubZones.ts` — canonical 6 hub zones. Use IDs verbatim.
@@ -32,7 +32,7 @@ Read the linked deep research report + repo state, return a paste-ready content-
 
 # Strategic locks — DO NOT REOPEN
 
-Confirmed in `docs/HYBRID_ROADMAP_2026_05_07.md` and `docs/STEAM_VISION.md`:
+Confirmed in `docs/archive/HYBRID_ROADMAP_2026_05_07.md` and `docs/STEAM_VISION.md`:
 
 - Hybrid (Drops + Companions) is final. **No third first-class family.**
 - Cozy lane lock: NGU/FAPI emotional engines, Chillquarium/Ropuka/Bongo Cat presentation. **No casino energy, no power-pack monetization, no daily-attendance pressure, no combat, no VO.**

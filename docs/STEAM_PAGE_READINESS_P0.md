@@ -1,7 +1,7 @@
 # Steam Page Readiness P0
 
 Date: 2026-05-10
-Source spec: `docs/STEAM_PROFITABILITY_OPERATING_PLAN_2026_05_10.md`
+Source spec: `docs/archive/STEAM_PROFITABILITY_OPERATING_PLAN_2026_05_10.md`
 Primary criterion: Steam-page-ready and June 2027 Next-Fest-anchored, not feature-complete.
 
 ## Verdict
@@ -311,8 +311,8 @@ Patch status: completed in this goal run.
 Scanned files:
 
 - `docs/STEAM_VISION.md`: stale marketing and Next Fest schedule language found and patched.
-- `docs/PHASE_1_PLAN.md`: no direct conflict found; it describes Phase 1 product priorities and already says Steam EA appeal is judged by screenshots, short clips, and idle readability.
-- `docs/STEAM_PROFITABILITY_OPERATING_PLAN_2026_05_10.md`: source of truth for this P0 packet.
+- `docs/archive/PHASE_1_PLAN.md`: no direct conflict found; it describes Phase 1 product priorities and already says Steam EA appeal is judged by screenshots, short clips, and idle readability.
+- `docs/archive/STEAM_PROFITABILITY_OPERATING_PLAN_2026_05_10.md`: source of truth for this P0 packet.
 
 ## S13 - Scope Control
 

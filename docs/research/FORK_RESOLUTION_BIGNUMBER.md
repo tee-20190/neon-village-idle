@@ -1,6 +1,6 @@
 # Fork resolution — BigNumber vs finite-cap
 
-> Resolved 2026-05-04. Reconfirmed in `docs/PHASE_1_PLAN.md` Slice 0.9.
+> Resolved 2026-05-04. Reconfirmed in `docs/archive/PHASE_1_PLAN.md` Slice 0.9.
 
 The BigNumber argument is real. Idle players often expect long arcs, prestige compounding, and resource values that eventually exceed normal JavaScript-number comfort. A `break_eternity.js`-style scaffold would future-proof late-game scaling, make it easier to add deep prestige layers, and reduce anxiety around overflow as content grows. It also aligns with the NGU side of the stated inspiration set: some players enjoy enormous numbers because they signal absurd, durable progression.
 

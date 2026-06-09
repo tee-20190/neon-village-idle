@@ -39,7 +39,7 @@ This mirrors the drop icons workflow (see memory `project_drop_icons_v1_brief.md
 2. **`gpt55_heavy_42k.md`** — sibling GPT report. Cross-reference for any disputed numeric claims (e.g., NGU equipment count: Pro says 350+, Heavy says 514). Triangulation.
 3. **`gemini_B_90k.md`** — Gemini Pro report. Read selectively for vector ideas Pro Extended may have missed; ignore its fabricated p90 / codex-week metrics.
 4. The **original deep research prompt** is preserved in conversation transcript at `~/.claude/projects/C--Users-15516-Desktop-neon-village-idle/87f458ec-3d69-4f6f-846f-3770b7d7529e.jsonl`. Match Pro Extended's deliverables against the prompt's 12 numbered asks to identify any structural gaps.
-5. **`docs/HYBRID_ROADMAP_2026_05_07.md`** — current strategic lock; the gameplan must compose with it, not contradict it.
+5. **`docs/archive/HYBRID_ROADMAP_2026_05_07.md`** — current strategic lock; the gameplan must compose with it, not contradict it.
 6. **`docs/INDEX.md`** — current shipped state (slices 0.14–0.23 implemented per codex's last megagoal fire).
 7. **`src/sim/types.ts`** — canonical resource IDs (biomass / parts / supplies / scrap / routeData / blueprints / routeMemory). Gameplan must use these, not invented ones.
 8. **`src/village/hubZones.ts`** — canonical 6 hub zones. Gameplan must use these.

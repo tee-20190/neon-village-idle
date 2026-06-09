@@ -1,6 +1,6 @@
 # Steam EA Readiness Self-Evaluation
 
-Scope: code-side hardening toward the mid-2027 Steam Early Access target in `docs/STEAM_VISION.md` and `docs/PHASE_1_PLAN.md`.
+Scope: code-side hardening toward the mid-2027 Steam Early Access target in `docs/STEAM_VISION.md` and `docs/archive/PHASE_1_PLAN.md`.
 
 Out-of-scope guardrails preserved:
 - Full-screen primary game lane stays locked.

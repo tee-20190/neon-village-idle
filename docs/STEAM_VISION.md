@@ -21,7 +21,7 @@ human first-cycle playtest, then focused feel, balance, readability, and UX fixe
 
 ## Hybrid pivot 2026-05-07
 
-CtS shell + 2 first-class probabilistic families (Expedition Drops + Companion Collection) locked and shipped as the 0.14-0.23 arc. Its future-facing finite-cap / two-family constraints are now historical after the Path B reopen. See [`docs/HYBRID_ROADMAP_2026_05_07.md`](HYBRID_ROADMAP_2026_05_07.md) for shipped provenance, not future scope limits.
+CtS shell + 2 first-class probabilistic families (Expedition Drops + Companion Collection) locked and shipped as the 0.14-0.23 arc. Its future-facing finite-cap / two-family constraints are now historical after the Path B reopen. See [`docs/archive/HYBRID_ROADMAP_2026_05_07.md`](archive/HYBRID_ROADMAP_2026_05_07.md) for shipped provenance, not future scope limits.
 
 ## Lane lock (2026-05-06)
 
@@ -110,7 +110,7 @@ The repo has moved past the original foundation plan and the first content-densi
 **Post-EA / conditional work**
 Production Steamworks setup, depot/release branch work, Steam Cloud decisions, store assets, and hardware/package QA remain platform/manual work. Mobile and companion dock stay post-EA. BigNumber / high-ceiling scaling and new optimizer systems are no longer post-EA by default; they are pre-EA Path B proof work.
 
-**Demoted to post-EA (2026-05-06 hybrid pivot):** native node addon for per-region click-through (slice 0.12) and the companion-dock shell. These were locked as EA-critical under the 2026-05-05 companion-lane decision; the hybrid pivot reclassifies them as the post-EA path that lights up companion mode as a secondary feature. Electron itself stays in scope for full-screen Windows distribution. macOS still deferred to post-EA bridge for the same reasons (no doc-proven public-API equivalent to Win32 region shaping). Roughly 2.0–3.5 weeks reclaimed from the EA critical path; see `docs/PHASE_1_PLAN.md` for slice-level reallocation.
+**Demoted to post-EA (2026-05-06 hybrid pivot):** native node addon for per-region click-through (slice 0.12) and the companion-dock shell. These were locked as EA-critical under the 2026-05-05 companion-lane decision; the hybrid pivot reclassifies them as the post-EA path that lights up companion mode as a secondary feature. Electron itself stays in scope for full-screen Windows distribution. macOS still deferred to post-EA bridge for the same reasons (no doc-proven public-API equivalent to Win32 region shaping). Roughly 2.0–3.5 weeks reclaimed from the EA critical path; see `docs/archive/PHASE_1_PLAN.md` for slice-level reallocation.
 
 **Store page reframe (2026-05-06):** first screenshot is the living village, second is expedition route choice, third is a project completing into a visible village change, fourth is prestige/world-memory. No bottom-of-screen coexistence promise on the capsule or first-fold copy.
 

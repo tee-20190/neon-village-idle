@@ -67,7 +67,7 @@ Probe URL:
 
 Relevant files:
 
-- `docs/COMMAND_CONSOLE_FIRST_SESSION_PLAYTEST_2026_05_12.md`
+- `docs/archive/COMMAND_CONSOLE_FIRST_SESSION_PLAYTEST_2026_05_12.md`
 - `docs/LIVE_LINK_PLAYTEST_GATE.md`
 - `src/ui/CommandConsole.tsx`
 - `src/content/expeditionRoutes.ts`
@@ -260,7 +260,7 @@ Decision question:
 Route choice technically works, but does the first route decision create real agency?
 
 If you can access the repo, read only these files unless you need one narrow follow-up:
-- docs/COMMAND_CONSOLE_FIRST_SESSION_PLAYTEST_2026_05_12.md
+- docs/archive/COMMAND_CONSOLE_FIRST_SESSION_PLAYTEST_2026_05_12.md
 - docs/LIVE_LINK_PLAYTEST_GATE.md
 - src/ui/CommandConsole.tsx
 - src/content/expeditionRoutes.ts
@@ -311,4 +311,4 @@ Do not treat this as a preselected answer. It is only the likely implementation 
 - `src/ui/CommandConsole.test.tsx`
 - `src/sim/objectives.test.ts`
 - `src/sim/expeditions.test.ts`
-- `docs/COMMAND_CONSOLE_FIRST_SESSION_PLAYTEST_2026_05_12.md`
+- `docs/archive/COMMAND_CONSOLE_FIRST_SESSION_PLAYTEST_2026_05_12.md`

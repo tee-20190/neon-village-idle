@@ -9,11 +9,11 @@
 3. **Walkable village hub layer KILLED** — Hub Model C / RAINLINE_HUB direction superseded. Game pivots to NGU-style menu-heavy interface; The Works appears as ambient backdrop, not a 2D walkable scene.
 4. **"Cozy" lane positioning dropped as a constraint** — diegetic cozy moments allowed where they serve the journey, but not load-bearing for audience or marketing positioning. Audience comp set rotated: out — Chillquarium / Ropuka / Bongo Cat / desktop-companion lane. In — NGU / AntiMatter Dimensions / Realm Grinder / Idle Loops mechanically; Citizen Sleeper / Silo / Disco Elysium atmospherically.
 
-This is the canonical creative direction for all visual / brand / fiction / mechanical work going forward. Supersedes v1.1's two-tier nomenclature, the walkable-hub framing, the cozy lane anchoring, [`HUB_VISUAL_DESIGN_DIRECTION.md`](HUB_VISUAL_DESIGN_DIRECTION.md), the locked Rainline palette as universal, and the "Architecture A" backdrop pivot in [`research/BACKDROP_PIVOT_DESIGN_VERDICT.md`](research/BACKDROP_PIVOT_DESIGN_VERDICT.md).
+This is the canonical creative direction for all visual / brand / fiction / mechanical work going forward. Supersedes v1.1's two-tier nomenclature, the walkable-hub framing, the cozy lane anchoring, [`HUB_VISUAL_DESIGN_DIRECTION.md`](archive/HUB_VISUAL_DESIGN_DIRECTION.md), the locked Rainline palette as universal, and the "Architecture A" backdrop pivot in [`research/BACKDROP_PIVOT_DESIGN_VERDICT.md`](research/BACKDROP_PIVOT_DESIGN_VERDICT.md).
 
 **v1.2 downstream cleanup (pending follow-up passes):**
-- [`HYBRID_ROADMAP_2026_05_07.md`](HYBRID_ROADMAP_2026_05_07.md) — CtS walkable-shell framing dies; NGU-style Drops + FAPI-style Companions mechanical systems survive; ~5-8 codex-weeks of hub-ladder slice planning needs rebuild against the 6-tier gradient.
-- [`RAINLINE_HUB_C_MODEL_GAMEPLAN.md`](RAINLINE_HUB_C_MODEL_GAMEPLAN.md) — future hub expansion direction SUPERSEDED. Shipped M1-M5 work remains historical and may be ripped out / repurposed in a focused later pass.
+- [`HYBRID_ROADMAP_2026_05_07.md`](archive/HYBRID_ROADMAP_2026_05_07.md) — CtS walkable-shell framing dies; NGU-style Drops + FAPI-style Companions mechanical systems survive; ~5-8 codex-weeks of hub-ladder slice planning needs rebuild against the 6-tier gradient.
+- [`RAINLINE_HUB_C_MODEL_GAMEPLAN.md`](archive/RAINLINE_HUB_C_MODEL_GAMEPLAN.md) — future hub expansion direction SUPERSEDED. Shipped M1-M5 work remains historical and may be ripped out / repurposed in a focused later pass.
 - [`STEAM_VISION.md`](STEAM_VISION.md), `AGENTS.md`, `CLAUDE.md` — Phaser layer's role becomes ambient-backdrop / decorative-only; sim/UI/Phaser separation rules need surgical revision in next pass.
 - **Timeline implication:** EA late 2027 minimum still holds.
 

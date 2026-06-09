@@ -66,7 +66,7 @@ Local project and machine surfaces checked:
 - `docs/AI_TEAM_OPERATING_MODEL.md`
 - `docs/INDEX.md`
 - `docs/LIVE_LINK_PLAYTEST_GATE.md`
-- `docs/COMMAND_CONSOLE_FIRST_SESSION_PLAYTEST_2026_05_12.md`
+- `docs/archive/COMMAND_CONSOLE_FIRST_SESSION_PLAYTEST_2026_05_12.md`
 - `package.json`
 - `C:\Users\15516\.codex\skills`
 - `C:\Users\15516\.codex\plugins\cache`
