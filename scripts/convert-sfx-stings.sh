@@ -3,8 +3,15 @@
 # Per-sting: trim to target duration, fade out tail, loudnorm to -14 LUFS, encode OGG vorbis.
 set -euo pipefail
 
-FFMPEG="/c/Users/15516/AppData/Local/Microsoft/WinGet/Packages/Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe/ffmpeg-8.1.1-full_build/bin/ffmpeg.exe"
+FFMPEG="${FFMPEG:-ffmpeg}"
 DIR="$(cd "$(dirname "$0")/.." && pwd)/public/audio/stings"
+SOURCE_DIR="${1:-$DIR}"
+OUTPUT_DIR="${2:-$DIR}"
+
+if ! command -v "$FFMPEG" >/dev/null 2>&1; then
+  echo "FFmpeg not found. Install it on PATH or set FFMPEG to its executable." >&2
+  exit 1
+fi
 
 # format: name|target_sec|fade_start_sec|fade_dur_sec
 SPECS=(
@@ -18,10 +25,20 @@ SPECS=(
   "sfx_major_expedition_launch|2.50|1.95|0.55"
 )
 
+# Validate the whole input batch before replacing any outputs.
+for spec in "${SPECS[@]}"; do
+  name="${spec%%|*}"
+  if [[ ! -f "$SOURCE_DIR/_raw_$name.mp3" ]]; then
+    echo "Missing input: $SOURCE_DIR/_raw_$name.mp3" >&2
+    exit 1
+  fi
+done
+mkdir -p "$OUTPUT_DIR"
+
 for spec in "${SPECS[@]}"; do
   IFS='|' read -r name dur fade_start fade_dur <<< "$spec"
-  src="$DIR/_raw_$name.mp3"
-  dst="$DIR/$name.ogg"
+  src="$SOURCE_DIR/_raw_$name.mp3"
+  dst="$OUTPUT_DIR/$name.ogg"
   echo "=== $name (trim to ${dur}s, fade out from ${fade_start}s for ${fade_dur}s) ==="
   "$FFMPEG" -y -i "$src" \
     -t "$dur" \
@@ -32,4 +49,4 @@ for spec in "${SPECS[@]}"; do
 done
 
 echo "Done. Final files:"
-ls -la "$DIR"/*.ogg
+ls -la "$OUTPUT_DIR"/*.ogg

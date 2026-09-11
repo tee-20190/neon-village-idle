@@ -1,32 +1,28 @@
 """
 Surgical CRT desat for Gearwell hero v5.2.
 
-Two CRT salvage screens in the v5.2 NB2 output read as saturated cyan and break
-the warm village color chord. NB2 missed this refinement three iterations in a row.
-This script masks the saturated-cyan pixels and applies a hue/saturation/value shift
-to land Claude.ai Design's #3 refinement post-hoc.
+Masks saturated-cyan pixels in two screen regions and applies a
+hue/saturation/value shift to match the warm village color palette.
 
 Target shift per CRT pixel:
 - Hue: -12 deg (cyan -> mint-leaning)
-- Saturation: -30%
-- Value: -18%
+- Saturation: subtract 0.30, clamped to [0, 1]
+- Value: subtract 0.18, clamped to [0, 1]
 
 Mask strategy: select pixels in saturated-cyan range (high B+G, low R, high
 saturation, mid-high value). Tight enough to skip atmospheric haze and lantern rim.
 """
 
-from PIL import Image
-import numpy as np
+import argparse
 import colorsys
+from pathlib import Path
 import sys
-
-SRC = r"C:\Users\15516\Downloads\Generated Image May 17, 2026 - 3_20PM.jpg"
-DST = r"C:\Users\15516\Desktop\neon-village-idle\visuals\generated\heroes\gearwell_hero_v1.png"
-DEBUG_MASK = r"C:\Users\15516\Desktop\neon-village-idle\visuals\generated\heroes\_debug_crt_mask.png"
 
 
 def shift_hsv(rgb_arr, mask, dh_deg, ds_frac, dv_frac):
-    """In-place HSV shift on rgb_arr where mask is True."""
+    """Return a copy with HSV shifted where mask is True."""
+    import numpy as np
+
     out = rgb_arr.copy()
     ys, xs = np.where(mask)
     if len(ys) == 0:
@@ -54,6 +50,8 @@ def build_crt_mask(rgb):
 
     Spatial guard: restrict to two rectangular ROIs that contain the screens.
     """
+    import numpy as np
+
     r = rgb[:, :, 0].astype(np.int16)
     g = rgb[:, :, 1].astype(np.int16)
     b = rgb[:, :, 2].astype(np.int16)
@@ -75,8 +73,24 @@ def build_crt_mask(rgb):
 
 
 def main():
-    print(f"reading {SRC}")
-    img = Image.open(SRC).convert("RGB")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("source", type=Path, help="Source hero image")
+    parser.add_argument("output", type=Path, help="Output PNG (use a separate file)")
+    parser.add_argument("--debug-mask", type=Path, help="Optional mask preview PNG")
+    args = parser.parse_args()
+    if not args.source.is_file():
+        parser.error("source image does not exist")
+    paths = [args.source.resolve(), args.output.resolve()]
+    if args.debug_mask:
+        paths.append(args.debug_mask.resolve())
+    if len(paths) != len(set(paths)):
+        parser.error("source, output and debug mask must use distinct paths")
+    # Keep --help usable without installing optional asset-processing packages.
+    import numpy as np
+    from PIL import Image
+
+    print(f"reading {args.source}")
+    img = Image.open(args.source).convert("RGB")
     rgb = np.array(img)
     print(f"shape: {rgb.shape}")
 
@@ -90,16 +104,19 @@ def main():
         print(f"WARNING: mask covers >5% of image ({n / mask.size * 100:.2f}%) - may be over-inclusive")
 
     # write debug mask
-    dbg = np.zeros_like(rgb)
-    dbg[mask] = [255, 0, 255]  # magenta highlight on masked pixels
-    blend = (rgb * 0.6 + dbg * 0.4).astype(np.uint8)
-    Image.fromarray(blend).save(DEBUG_MASK)
-    print(f"debug mask written: {DEBUG_MASK}")
+    if args.debug_mask:
+        dbg = np.zeros_like(rgb)
+        dbg[mask] = [255, 0, 255]  # magenta highlight on masked pixels
+        blend = (rgb * 0.6 + dbg * 0.4).astype(np.uint8)
+        args.debug_mask.parent.mkdir(parents=True, exist_ok=True)
+        Image.fromarray(blend).save(args.debug_mask, "PNG")
+        print(f"debug mask written: {args.debug_mask}")
 
-    # apply CRT shift: hue -12 deg, saturation -30%, value -18%
+    # Apply an additive shift in normalized HSV space.
     out = shift_hsv(rgb, mask, dh_deg=-12.0, ds_frac=-0.30, dv_frac=-0.18)
-    Image.fromarray(out).save(DST, "PNG")
-    print(f"output: {DST}")
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    Image.fromarray(out).save(args.output, "PNG")
+    print(f"output: {args.output}")
 
 
 if __name__ == "__main__":

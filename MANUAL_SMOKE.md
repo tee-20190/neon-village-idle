@@ -1,3 +1,7 @@
+> Historical legacy-runtime record. For the current React prototype, start with
+> [README](README.md) and the [development index](docs/INDEX.md).
+> This file does not define the active work queue or current verification.
+
 # Manual Smoke Notes
 
 ## Desktop presentation hotfix

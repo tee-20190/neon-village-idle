@@ -2687,6 +2687,14 @@
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
+@media (max-width: 600px) {
+  .wta-milestone-toast {
+    left: 16px;
+    right: 16px;
+    width: auto;
+    overflow-wrap: anywhere;
+  }
+}
 .wta-milestone-toast strong {
   color: var(--wta-mint);
   font-size: 18px;

@@ -21,17 +21,19 @@ vi.mock("phaser", () => ({
       FIT: "FIT",
       CENTER_BOTH: "CENTER_BOTH"
     },
-    Game: phaserMocks.Game.mockImplementation(() => ({
-      destroy: phaserMocks.destroy
-    }))
+    Game: phaserMocks.Game.mockImplementation(function () {
+      return { destroy: phaserMocks.destroy };
+    })
   }
 }));
 
 vi.mock("./VillageScene", () => ({
-  VillageScene: sceneMocks.VillageScene.mockImplementation(() => ({
-    setAmbientCuesSuppressed: vi.fn(),
-    setVisualState: vi.fn()
-  }))
+  VillageScene: sceneMocks.VillageScene.mockImplementation(function () {
+    return {
+      setAmbientCuesSuppressed: vi.fn(),
+      setVisualState: vi.fn()
+    };
+  })
 }));
 
 vi.mock("./HubZonePlate", () => ({

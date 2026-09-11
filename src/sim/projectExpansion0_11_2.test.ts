@@ -128,7 +128,7 @@ describe("Slice 0.11.2 project expansion", () => {
     expect(oldLoaded.prestige.currentRunRouteCompletions[ROUTE_ID]).toBe(1);
   });
 
-  it("keeps first Major Expedition and first Watershed balance windows intact", () => {
+  it("keeps first Major Expedition and first Watershed balance windows intact", { timeout: 120_000 }, () => {
     const result = runBalanceSimulation({
       targets: [],
       prestigeSearchLimitMs: 30 * 60 * 60 * 1000

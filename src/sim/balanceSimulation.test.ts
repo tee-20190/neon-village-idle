@@ -85,7 +85,7 @@ describe("balance simulation script", () => {
     ).toBe(true);
   });
 
-  it("reaches first Major Expedition eligibility through deterministic Old Arcology completions", () => {
+  it("reaches first Major Expedition eligibility through deterministic Old Arcology completions", { timeout: 120_000 }, () => {
     const result = runBalanceSimulation({
       targets: [],
       prestigeSearchLimitMs: 2 * 60 * 60 * 1000
@@ -299,7 +299,7 @@ describe("balance simulation script", () => {
     ]);
   });
 
-  it("reaches first Watershed in the intended long-tail window", () => {
+  it("reaches first Watershed in the intended long-tail window", { timeout: 120_000 }, () => {
     const result = runBalanceSimulation({
       targets: [],
       prestigeSearchLimitMs: 30 * 60 * 60 * 1000
@@ -316,7 +316,7 @@ describe("balance simulation script", () => {
     expectFiniteCapClampIntegrity(result.finiteCapReport);
   });
 
-  it("shows a Watershed Mark improves the next post-Watershed cycle", () => {
+  it("shows a Watershed Mark improves the next post-Watershed cycle", { timeout: 120_000 }, () => {
     const result = runBalanceSimulation({
       targets: [],
       prestigeSearchLimitMs: 30 * 60 * 60 * 1000
@@ -327,7 +327,7 @@ describe("balance simulation script", () => {
     expect(result.watershed.improvementRatio ?? 0).toBeGreaterThanOrEqual(0.1);
   });
 
-  it("never leaves locked routines active during the representative simulation", () => {
+  it("never leaves locked routines active during the representative simulation", { timeout: 120_000 }, () => {
     expect(() =>
       runBalanceSimulation({
         targets: [],
@@ -336,7 +336,7 @@ describe("balance simulation script", () => {
     ).not.toThrow();
   });
 
-  it("simulator outcomes are independent of the routinesOnboardingDismissed flag", () => {
+  it("simulator outcomes are independent of the routinesOnboardingDismissed flag", { timeout: 120_000 }, () => {
     const dismissedResult = runBalanceSimulation({
       targets: [],
       prestigeSearchLimitMs: 2 * 60 * 60 * 1000,

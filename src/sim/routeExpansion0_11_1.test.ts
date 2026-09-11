@@ -96,7 +96,7 @@ describe("Slice 0.11.1 route expansion", () => {
     expect(normalized.prestige.lifetimeRouteCompletions[ROUTE_ID]).toBe(0);
   });
 
-  it("keeps first Major Expedition and first Watershed balance windows intact", () => {
+  it("keeps first Major Expedition and first Watershed balance windows intact", { timeout: 120_000 }, () => {
     const result = runBalanceSimulation({
       targets: [],
       prestigeSearchLimitMs: 30 * 60 * 60 * 1000

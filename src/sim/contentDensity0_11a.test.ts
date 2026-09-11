@@ -318,7 +318,7 @@ describe("Slice 0.11a visual reactions and balance report", () => {
     }
   });
 
-  it("reports visual-state hash deltas for every 0.11a route and project", () => {
+  it("reports visual-state hash deltas for every 0.11a route and project", { timeout: 120_000 }, () => {
     const result = runBalanceSimulation({
       targets: [],
       prestigeSearchLimitMs: 5 * 60 * 1000

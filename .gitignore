@@ -48,3 +48,9 @@ playtest-artifacts/gpt55-pro-extended-visual-audit-2026-05-22/*.png
 audio-staging/
 
 .vercel
+
+# Local configuration and asset-tool caches
+.env
+.env.*
+!.env.example
+__pycache__/

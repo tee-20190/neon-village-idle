@@ -358,8 +358,10 @@ function useResourceGainPulseKeys(state: GameState): ResourcePulseKeys {
     const previousValues = previousValuesRef.current;
     previousValuesRef.current = currentValues;
 
+    // Coalesce continuous production into one visible pulse. Restarting it on
+    // every simulation frame remounts the pill and chains passive state updates.
     const increased = PULSING_RESOURCE_IDS.filter(
-      (id) => currentValues[id] > previousValues[id] + 0.0001
+      (id) => currentValues[id] > previousValues[id] + 0.0001 && !timersRef.current[id]
     );
     if (increased.length === 0) return;
 
@@ -373,8 +375,6 @@ function useResourceGainPulseKeys(state: GameState): ResourcePulseKeys {
     });
 
     increased.forEach((id) => {
-      const existing = timersRef.current[id];
-      if (existing) window.clearTimeout(existing);
       const pulseKey = baseKey + increased.indexOf(id);
       timersRef.current[id] = window.setTimeout(() => {
         setPulseKeys((current) => {

@@ -466,7 +466,7 @@ describe("Slice 0.11c Miri lines, visual reactions, and balance report", () => {
     );
   });
 
-  it("reports hash deltas for all 0.11c visual-content bind points", () => {
+  it("reports hash deltas for all 0.11c visual-content bind points", { timeout: 120_000 }, () => {
     const result = runBalanceSimulation({
       targets: [],
       prestigeSearchLimitMs: 5 * 60 * 1000

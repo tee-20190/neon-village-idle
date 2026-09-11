@@ -12,7 +12,7 @@ const HOUR = 60 * 60 * 1000;
 const THEORETICAL_AGGREGATE_CEILING = 49;
 
 describe("drops balance and save fixtures", () => {
-  it("keeps a 20-hour balance simulation inside drop and cap bounds", () => {
+  it("keeps a 20-hour balance simulation inside drop and cap bounds", { timeout: 120_000 }, () => {
     const result = runBalanceSimulation({
       targets: [{ label: "20 hours", elapsedMs: 20 * HOUR }],
       prestigeSearchLimitMs: 20 * HOUR

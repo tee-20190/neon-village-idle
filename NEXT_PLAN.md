@@ -1,3 +1,7 @@
+> Historical legacy-runtime record. For the current React prototype, start with
+> [README](README.md) and the [development index](docs/INDEX.md).
+> This file does not define the active work queue or current verification.
+
 # Next Plan
 
 The next plan is not "add more stuff." The current slice already has a village,

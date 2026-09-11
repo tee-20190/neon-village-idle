@@ -11,6 +11,13 @@ baseline. Default runtime enters `src/reimagined/App.tsx` through
 
 ---
 
+## Reader entry points
+
+[README](../README.md) explains setup and capabilities.
+[Development history](DEVELOPMENT.md) summarizes decisions with commit evidence;
+[verification](VERIFICATION.md) records the September 2026 maintenance checks.
+This portfolio preparation pass does not change the gameplay roadmap below.
+
 ## Read order for any new session
 
 1. **[`research/WHAT_TURNS_ABOVE_IDLE_AUTOPSY_IMPLEMENTATION_PLAN_LIVE_2026_05_24.md`](research/WHAT_TURNS_ABOVE_IDLE_AUTOPSY_IMPLEMENTATION_PLAN_LIVE_2026_05_24.md)** — PRIMARY ROADMAP: canonical WTA identity contract, design guide, implementation checklist.
